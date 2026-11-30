@@ -100,7 +100,7 @@
           class="px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
           자동사격 ON
         </button>
-        <button id="btnPause" type="button" title="일시정지 (P)"
+        <button id="btnPause" type="button" title="일시정지 (ESC / P)"
           class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
           ⏸
         </button>
@@ -163,7 +163,7 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-slate-400">필살 폭탄</span>
-              <span class="font-bold text-amber-300">X / Shift 키 (미사일 폭격)</span>
+              <span class="font-bold text-amber-300">더블클릭 · X / Shift 키</span>
             </div>
           </div>
 
@@ -191,10 +191,18 @@
             </div>
           </div>
 
-          <button id="btnStart" type="button"
-            class="mt-4 w-full py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-emerald-500 to-sky-600 hover:from-emerald-400 hover:to-sky-500 text-white shadow-lg shadow-sky-500/30 active:scale-[0.98] transition">
-            입학하기
-          </button>
+          <div id="challengeBanner" class="hidden mt-2.5 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-bold"></div>
+
+          <div class="mt-4 flex gap-2">
+            <button id="btnStart" type="button"
+              class="flex-1 py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-emerald-500 to-sky-600 hover:from-emerald-400 hover:to-sky-500 text-white shadow-lg shadow-sky-500/30 active:scale-[0.98] transition">
+              입학하기
+            </button>
+            <button id="btnOpenBoardStart" type="button"
+              class="px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 active:scale-[0.98] transition">
+              🏆 랭킹
+            </button>
+          </div>
         </div>
       </div>
 
@@ -202,8 +210,8 @@
       <div id="overlayPause" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/70">
         <div class="glass-panel w-full max-w-xs rounded-2xl p-6 text-center">
           <h2 class="text-xl font-bold text-white">잠시 휴식 (일시정지)</h2>
-          <p class="text-xs text-slate-400 mt-1">P 키 또는 아래 버튼으로 실험을 재개합니다.</p>
-          <div class="mt-5 flex flex-col gap-2.5">
+          <p class="text-xs text-slate-400 mt-1">ESC · P 키 또는 아래 버튼으로 재개합니다.</p>
+          <div class="mt-5 flex flex-col gap-2">
             <button id="btnResume" type="button"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-sky-500 hover:bg-sky-400 text-white transition">
               계속하기
@@ -211,6 +219,10 @@
             <button id="btnRestartFromPause" type="button"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
               처음부터 다시
+            </button>
+            <button id="btnHomeFromPause" type="button"
+              class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
+              🏠 홈으로
             </button>
           </div>
         </div>
@@ -259,10 +271,45 @@
             </div>
           </div>
 
-          <button id="btnRestart" type="button"
-            class="mt-4 w-full py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition">
-            재입학하기
-          </button>
+          <div class="mt-4 grid grid-cols-2 gap-2">
+            <button id="btnRestart" type="button"
+              class="py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition">
+              재입학하기
+            </button>
+            <button id="btnHomeFromOver" type="button"
+              class="py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 active:scale-[0.98] transition">
+              🏠 홈으로
+            </button>
+          </div>
+
+          <div class="mt-2 grid grid-cols-2 gap-2">
+            <button id="btnOpenBoardOver" type="button"
+              class="py-2 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/40 transition">
+              🏆 명예의 전당
+            </button>
+            <button id="btnShareScore" type="button"
+              class="py-2 rounded-xl font-bold text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 transition">
+              🔗 기록 링크 복사
+            </button>
+          </div>
+          <div id="shareToast" class="hidden mt-2 text-[11px] font-semibold text-emerald-300"></div>
+        </div>
+      </div>
+
+      <!-- Leaderboard Modal -->
+      <div id="overlayLeaderboard" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/85 z-20">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-5 text-center flex flex-col max-h-[90%]">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-lg font-black text-amber-300">🏆 명예의 전당 TOP 10</h2>
+            <button id="btnCloseBoard" type="button"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700">
+              닫기
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400 text-left mb-2.5">
+            내 기기 기록과 공유 링크로 받은 친구들의 점수가 함께 저장됩니다.
+          </p>
+          <div id="leaderboardList" class="flex-1 overflow-y-auto space-y-1.5 text-left pr-1"></div>
         </div>
       </div>
     </main>
@@ -283,7 +330,7 @@
       </div>
 
       <div class="hidden sm:block text-[11px] text-slate-400 text-center leading-snug">
-        <div><strong class="text-slate-200">화살표 키</strong> 달리기 · <strong class="text-amber-300">X</strong> 폭탄 · <strong class="text-emerald-300">F</strong> 전체화면</div>
+        <div><strong class="text-slate-200">화살표 키</strong> 달리기 · <strong class="text-amber-300">더블클릭/X</strong> 폭탄 · <strong class="text-emerald-300">F</strong> 전체화면</div>
         <div><strong class="text-rose-400">P</strong> 공격 강화 · <strong class="text-yellow-300">★</strong> 연구비 점수!</div>
       </div>
 
@@ -402,6 +449,10 @@
       const overlayStart = document.getElementById('overlayStart');
       const overlayPause = document.getElementById('overlayPause');
       const overlayGameOver = document.getElementById('overlayGameOver');
+      const overlayLeaderboard = document.getElementById('overlayLeaderboard');
+      const leaderboardList = document.getElementById('leaderboardList');
+      const challengeBanner = document.getElementById('challengeBanner');
+      const shareToast = document.getElementById('shareToast');
 
       const playerNameInput = document.getElementById('playerNameInput');
       const overPlayerBadge = document.getElementById('overPlayerBadge');
@@ -417,7 +468,13 @@
       const btnPause = document.getElementById('btnPause');
       const btnResume = document.getElementById('btnResume');
       const btnRestartFromPause = document.getElementById('btnRestartFromPause');
+      const btnHomeFromPause = document.getElementById('btnHomeFromPause');
       const btnRestart = document.getElementById('btnRestart');
+      const btnHomeFromOver = document.getElementById('btnHomeFromOver');
+      const btnOpenBoardStart = document.getElementById('btnOpenBoardStart');
+      const btnOpenBoardOver = document.getElementById('btnOpenBoardOver');
+      const btnCloseBoard = document.getElementById('btnCloseBoard');
+      const btnShareScore = document.getElementById('btnShareScore');
       const btnMute = document.getElementById('btnMute');
       const btnFullscreen = document.getElementById('btnFullscreen');
       const btnAutoFire = document.getElementById('btnAutoFire');
@@ -551,6 +608,100 @@
       }
       const savedRec = loadRecords();
       playerNameInput.value = savedRec.playerName;
+
+      // --- Shared & Local Top-10 Leaderboard ---
+      function loadLeaderboard() {
+        try {
+          const raw = localStorage.getItem('phd_crusher_leaderboard');
+          if (raw) {
+            const arr = JSON.parse(raw);
+            if (Array.isArray(arr)) return arr;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function saveLeaderboard(list) {
+        try {
+          localStorage.setItem('phd_crusher_leaderboard', JSON.stringify(list.slice(0, 10)));
+        } catch (e) {}
+      }
+
+      function addLeaderboardEntry(entry) {
+        const list = loadLeaderboard();
+        const dup = list.some(item =>
+          item.name === entry.name &&
+          item.score === entry.score &&
+          item.wave === entry.wave &&
+          item.power === entry.power
+        );
+        if (!dup && entry.score > 0) {
+          list.push(entry);
+          list.sort((a, b) => b.score - a.score || b.wave - a.wave);
+          saveLeaderboard(list);
+        }
+      }
+
+      function importChallengeFromUrl() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const raw = params.get('chal');
+          if (!raw) return;
+          const parts = raw.split('|');
+          if (parts.length < 4) return;
+          const cName = decodeURIComponent(parts[0]).slice(0, 12) || '도전자';
+          const cScore = parseInt(parts[1], 10) || 0;
+          const cWave = parseInt(parts[2], 10) || 1;
+          const cPower = parseInt(parts[3], 10) || 1;
+          if (cScore > 0) {
+            addLeaderboardEntry({
+              name: cName,
+              score: cScore,
+              wave: cWave,
+              power: cPower,
+              source: '공유',
+              ts: Date.now()
+            });
+            challengeBanner.textContent = `🔥 ${cName}님의 도전장: ${cScore.toLocaleString()}점 (${cWave}단계 · LV.${cPower})`;
+            challengeBanner.classList.remove('hidden');
+          }
+        } catch (e) {}
+      }
+
+      function renderLeaderboard() {
+        const list = loadLeaderboard();
+        leaderboardList.innerHTML = '';
+        if (list.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'py-8 text-center text-xs text-slate-400';
+          empty.textContent = '아직 등록된 기록이 없습니다. 첫 번째 박사가 되어보세요!';
+          leaderboardList.appendChild(empty);
+          return;
+        }
+        list.forEach((item, idx) => {
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 text-xs';
+          const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+          const tag = item.source === '공유' ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px]">공유</span>' : '';
+          row.innerHTML = `
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-arcade text-amber-300 w-5 shrink-0">${medal}</span>
+              <span class="font-bold text-white truncate">${escapeHtml(item.name)}</span>${tag}
+            </div>
+            <div class="text-right shrink-0">
+              <div class="font-arcade text-amber-300">${Number(item.score).toLocaleString()}</div>
+              <div class="text-[10px] text-slate-400">${item.wave}단계 · LV.${item.power}</div>
+            </div>
+          `;
+          leaderboardList.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
 
       // --- Game State ---
       const state = {
@@ -770,41 +921,32 @@
         }
       }
 
-      // --- Bomb Action (Realistic Flying Warhead + Expanding Shockwave) ---
+      // --- Bomb Action (Smooth Instantaneous Detonation + Expanding Shockwave) ---
+      let lastBombTriggerTs = 0;
       function triggerBomb() {
         if (state.mode !== 'playing') return;
+        const now = performance.now();
+        if (now - lastBombTriggerTs < 220) return;
         const p = state.player;
         if (!p || p.bombs <= 0) return;
 
+        lastBombTriggerTs = now;
         Sound.init();
         p.bombs -= 1;
         p.invuln = Math.max(p.invuln, 2.2);
-        Sound.bombLaunch();
-
-        const targetY = Math.max(130, Math.min(GAME_H * 0.36, p.y - 260));
-        state.activeBombs.push({
-          x: p.x,
-          y: p.y - 24,
-          vy: -190,
-          accel: -1450,
-          targetY,
-          life: 0.48,
-          spin: 0,
-          trailTimer: 0
-        });
-        spawnParticles(p.x, p.y - 14, '#cbd5e1', 8, 90);
+        detonateBomb(p.x, p.y - 18);
         updateHUD();
       }
 
       function detonateBomb(x, y) {
-        state.bombFlash = 0.48;
-        state.shake = 18;
+        state.bombFlash = 0.32;
+        state.shake = 12;
         Sound.bomb();
 
-        spawnParticles(x, y, '#ffffff', 24, 300);
-        spawnParticles(x, y, '#fef08a', 32, 260);
-        spawnParticles(x, y, '#f97316', 38, 220);
-        spawnParticles(x, y, '#ef4444', 28, 170);
+        spawnParticles(x, y, '#ffffff', 20, 260);
+        spawnParticles(x, y, '#fef08a', 26, 220);
+        spawnParticles(x, y, '#fb923c', 30, 185);
+        spawnParticles(x, y, '#38bdf8', 16, 150);
 
         const pLv = state.player ? state.player.power : 1;
         const bombBossDmg = Math.round((45 + state.wave * 15) * (1 + (pLv - 1) * 0.22));
@@ -812,9 +954,10 @@
         state.shockwaves.push({
           x,
           y,
-          radius: 18,
-          maxRadius: Math.hypot(GAME_W, GAME_H),
-          speed: 980,
+          radius: 24,
+          maxRadius: Math.hypot(GAME_W, GAME_H) * 1.05,
+          progress: 0,
+          duration: 0.56,
           alpha: 1,
           bossDmg: bombBossDmg,
           damagedIds: new Set()
@@ -1161,6 +1304,15 @@
         overBest.textContent = state.bestScore.toLocaleString();
         overBestWave.textContent = `${state.bestWave}단계`;
         overBestPower.textContent = `LV.${state.bestPower}`;
+        shareToast.classList.add('hidden');
+        addLeaderboardEntry({
+          name: state.playerName,
+          score: state.score,
+          wave: state.wave,
+          power: state.maxPower,
+          source: '내 기록',
+          ts: Date.now()
+        });
         overlayGameOver.classList.remove('hidden');
       }
 
@@ -1399,11 +1551,13 @@
           }
         }
 
-        // Bomb Shockwaves
+        // Bomb Shockwaves (smooth ease-out expansion)
         for (let i = state.shockwaves.length - 1; i >= 0; i--) {
           const sw = state.shockwaves[i];
-          sw.radius += sw.speed * dt;
-          sw.alpha = Math.max(0, 1 - sw.radius / sw.maxRadius);
+          sw.progress = Math.min(1, sw.progress + dt / sw.duration);
+          const ease = 1 - Math.pow(1 - sw.progress, 2.4);
+          sw.radius = 24 + (sw.maxRadius - 24) * ease;
+          sw.alpha = Math.max(0, 1 - Math.pow(sw.progress, 1.35));
 
           for (let j = state.enemyBullets.length - 1; j >= 0; j--) {
             const b = state.enemyBullets[j];
@@ -1419,12 +1573,12 @@
               sw.damagedIds.add(e);
               e.hp -= e.isBoss ? sw.bossDmg : 99999;
               e.hitFlash = 0.22;
-              spawnParticles(e.x, e.y, '#fb923c', 16, 190);
+              spawnParticles(e.x, e.y, '#fb923c', 14, 175);
               if (e.hp <= 0) handleEnemyDestroyed(e, j);
             }
           }
 
-          if (sw.radius >= sw.maxRadius) state.shockwaves.splice(i, 1);
+          if (sw.progress >= 1) state.shockwaves.splice(i, 1);
         }
 
         for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -1653,31 +1807,37 @@
           drawPlayer(state.player);
         }
 
-        // Expanding Bomb Shockwaves
+        // Expanding Bomb Shockwaves (Silky multi-ring radial pulse)
         for (const sw of state.shockwaves) {
           ctx.save();
-          ctx.globalAlpha = Math.min(1, sw.alpha * 1.2);
-          ctx.strokeStyle = '#f97316';
-          ctx.lineWidth = 18 * sw.alpha + 4;
-          ctx.shadowColor = '#f97316';
-          ctx.shadowBlur = 20;
-          ctx.beginPath();
-          ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
-          ctx.stroke();
+          const a = Math.min(1, sw.alpha * 1.15);
+          ctx.globalAlpha = a;
 
-          ctx.strokeStyle = '#fef9c3';
-          ctx.lineWidth = 7 * sw.alpha + 2;
-          ctx.beginPath();
-          ctx.arc(sw.x, sw.y, Math.max(2, sw.radius - 10), 0, Math.PI * 2);
-          ctx.stroke();
-
-          const gradSw = ctx.createRadialGradient(sw.x, sw.y, sw.radius * 0.65, sw.x, sw.y, sw.radius);
+          const gradSw = ctx.createRadialGradient(sw.x, sw.y, Math.max(1, sw.radius * 0.45), sw.x, sw.y, sw.radius);
           gradSw.addColorStop(0, 'rgba(251, 146, 60, 0)');
-          gradSw.addColorStop(1, `rgba(254, 240, 138, ${sw.alpha * 0.25})`);
+          gradSw.addColorStop(0.75, `rgba(251, 146, 60, ${a * 0.18})`);
+          gradSw.addColorStop(0.94, `rgba(254, 240, 138, ${a * 0.36})`);
+          gradSw.addColorStop(1, 'rgba(255, 255, 255, 0)');
           ctx.fillStyle = gradSw;
           ctx.beginPath();
           ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
           ctx.fill();
+
+          ctx.strokeStyle = '#fb923c';
+          ctx.lineWidth = 12 * a + 2;
+          ctx.shadowColor = '#f97316';
+          ctx.shadowBlur = 22;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, Math.max(2, sw.radius - 4), 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = '#fef9c3';
+          ctx.lineWidth = 4 * a + 1.5;
+          ctx.shadowColor = '#fef08a';
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, Math.max(2, sw.radius - 14), 0, Math.PI * 2);
+          ctx.stroke();
           ctx.restore();
         }
 
@@ -2188,6 +2348,15 @@
         overlayGameOver.classList.add('hidden');
       }
 
+      function goHome() {
+        resetGame();
+        state.mode = 'start';
+        overlayPause.classList.add('hidden');
+        overlayGameOver.classList.add('hidden');
+        overlayLeaderboard.classList.add('hidden');
+        overlayStart.classList.remove('hidden');
+      }
+
       function togglePause() {
         if (state.mode === 'playing') {
           state.mode = 'paused';
@@ -2197,6 +2366,39 @@
           overlayPause.classList.add('hidden');
           state.lastTs = performance.now();
         }
+      }
+
+      function copyShareLink() {
+        const base = window.location.href.split('?')[0];
+        const payload = `${encodeURIComponent(state.playerName)}|${state.score}|${state.wave}|${state.maxPower}`;
+        const shareUrl = `${base}?chal=${payload}`;
+        const text = `[박사과정 부수기] ${state.playerName}님의 기록: ${state.score.toLocaleString()}점 (${state.wave}단계, 강화 LV.${state.maxPower})! 도전하기 👉 ${shareUrl}`;
+
+        const done = () => {
+          shareToast.textContent = '기록 도전장 링크가 복사되었습니다! 친구에게 공유해 보세요.';
+          shareToast.classList.remove('hidden');
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done).catch(() => {
+            fallbackCopy(text);
+            done();
+          });
+        } else {
+          fallbackCopy(text);
+          done();
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
       }
 
       function toggleMute() {
@@ -2272,7 +2474,7 @@
           return;
         }
 
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace', 'Escape'].includes(e.code)) {
           e.preventDefault();
         }
         Sound.init();
@@ -2286,7 +2488,11 @@
         if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
           triggerBomb();
         }
-        if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Backspace' || e.key === 'Escape' || e.key === 'Cancel') {
+          if (!overlayLeaderboard.classList.contains('hidden')) {
+            overlayLeaderboard.classList.add('hidden');
+            return;
+          }
           if (state.mode === 'playing' || state.mode === 'paused') togglePause();
         }
         if (e.code === 'KeyM') {
@@ -2321,11 +2527,32 @@
         };
       }
 
+      let lastTouchTapTs = 0;
+      let lastTouchTapX = 0;
+      let lastTouchTapY = 0;
+
+      canvas.addEventListener('dblclick', (e) => {
+        if (state.mode !== 'playing') return;
+        e.preventDefault();
+        triggerBomb();
+      });
+
       canvas.addEventListener('pointerdown', (e) => {
         Sound.init();
         if (state.mode !== 'playing') return;
-        pointer.active = true;
         const pt = getCanvasPoint(e);
+        if (e.pointerType === 'touch') {
+          const now = performance.now();
+          if (now - lastTouchTapTs < 280 && Math.hypot(pt.x - lastTouchTapX, pt.y - lastTouchTapY) < 48) {
+            triggerBomb();
+            lastTouchTapTs = 0;
+          } else {
+            lastTouchTapTs = now;
+            lastTouchTapX = pt.x;
+            lastTouchTapY = pt.y;
+          }
+        }
+        pointer.active = true;
         pointer.lastX = pt.x;
         pointer.lastY = pt.y;
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2371,7 +2598,21 @@
       btnStart.addEventListener('click', startGame);
       btnRestart.addEventListener('click', startGame);
       btnRestartFromPause.addEventListener('click', startGame);
+      btnHomeFromPause.addEventListener('click', goHome);
+      btnHomeFromOver.addEventListener('click', goHome);
       btnResume.addEventListener('click', togglePause);
+      btnOpenBoardStart.addEventListener('click', () => {
+        renderLeaderboard();
+        overlayLeaderboard.classList.remove('hidden');
+      });
+      btnOpenBoardOver.addEventListener('click', () => {
+        renderLeaderboard();
+        overlayLeaderboard.classList.remove('hidden');
+      });
+      btnCloseBoard.addEventListener('click', () => {
+        overlayLeaderboard.classList.add('hidden');
+      });
+      btnShareScore.addEventListener('click', copyShareLink);
       btnPause.addEventListener('click', togglePause);
       btnMute.addEventListener('click', toggleMute);
       btnFullscreen.addEventListener('click', toggleFullscreen);
@@ -2383,6 +2624,7 @@
       window.addEventListener('resize', resizeCanvas);
 
       window.onload = function () {
+        importChallengeFromUrl();
         resetGame();
         resizeCanvas();
         if (state.rafId) cancelAnimationFrame(state.rafId);
