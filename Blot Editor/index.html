@@ -196,6 +196,23 @@
       display: flex; align-items: center; gap: 8px;
     }
     .header-actions { display: flex; align-items: center; gap: 7px; }
+    .brand-group { display: flex; align-items: center; gap: 10px; }
+    .workshop-menu { position: relative; display: inline-flex; align-items: center; }
+    .workshop-dropdown {
+      position: absolute; top: calc(100% + 6px); left: 0; min-width: 196px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 8px; box-shadow: var(--shadow-md); padding: 5px;
+      display: none; flex-direction: column; gap: 3px; z-index: 1200;
+    }
+    .workshop-dropdown.open { display: flex; }
+    .workshop-dropdown a {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 10px; border-radius: 6px; text-decoration: none;
+      color: var(--text); font-size: 12.5px; font-weight: 600;
+      text-shadow: none; white-space: nowrap;
+      transition: background 0.12s ease;
+    }
+    .workshop-dropdown a:hover { background: var(--primary-soft); color: var(--primary); }
 
     /* STRICT Black Text Outline ONLY on .top-header & .step-nav buttons */
     .top-header button,
@@ -589,7 +606,20 @@
   <div class="app-shell">
     <!-- Top Header -->
     <header class="top-header">
-      <div class="brand-title">Blot editor</div>
+      <div class="brand-group">
+        <div class="brand-title">Blot editor</div>
+        <div class="workshop-menu" id="workshopMenu">
+          <button id="btnWorkshop" type="button" aria-expanded="false">🛠️ 제작자의 공방 ▾</button>
+          <div class="workshop-dropdown" id="workshopDropdown">
+            <a href="https://hyunas42.github.io/4Public/BreakingPhD/" target="_blank" rel="noopener noreferrer">
+              <span>BreakingPhD</span><span>↗</span>
+            </a>
+            <a href="https://hyunas42.github.io/4Public/Insert%20tips/" target="_blank" rel="noopener noreferrer">
+              <span>Insert tips</span><span>↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
       <div class="header-actions">
         <button id="btnSettings" type="button">⚙️ 설정</button>
         <button id="btnResetOriginal" type="button">원본으로 돌아가기</button>
@@ -4789,6 +4819,106 @@
         }
         e.target.value = '';
       });
+
+      // Creator Workshop Dropdown: auto-discovers items from hyunas42/4Public/Games
+      (() => {
+        const btn = $('btnWorkshop');
+        const dd = $('workshopDropdown');
+        const wrap = $('workshopMenu');
+        if (!btn || !dd || !wrap) return;
+
+        const GH_USER = 'hyunas42';
+        const GH_REPO = '4Public';
+        const GH_DIR = 'Games';
+        const GH_API = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/${encodeURIComponent(GH_DIR)}`;
+        const ROOT_PAGES = `https://${GH_USER}.github.io/${GH_REPO}/`;
+        const GAMES_PAGES = `${ROOT_PAGES}${encodeURIComponent(GH_DIR)}/`;
+        const CACHE_KEY = 'blotWorkshopLinksCacheV3';
+        const CACHE_TTL_MS = 10 * 60 * 1000;
+        const FALLBACK_LINKS = [
+          { name: 'BreakingPhD', url: `${ROOT_PAGES}BreakingPhD/` },
+          { name: 'Insert tips', url: `${ROOT_PAGES}Insert%20tips/` }
+        ];
+
+        const closeDd = () => {
+          dd.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        };
+
+        const renderLinks = (entries) => {
+          const list = Array.isArray(entries) && entries.length ? entries : FALLBACK_LINKS;
+          dd.innerHTML = list.map((it) => {
+            return `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(it.name)}</span><span>↗</span></a>`;
+          }).join('');
+          dd.querySelectorAll('a').forEach((a) => on(a, 'click', closeDd));
+        };
+
+        let fetchedOnce = false;
+        const loadWorkshopLinks = async () => {
+          if (fetchedOnce) return;
+          fetchedOnce = true;
+
+          try {
+            const raw = localStorage.getItem(CACHE_KEY);
+            if (raw) {
+              const cached = JSON.parse(raw);
+              if (Array.isArray(cached?.entries) && cached.entries.length) {
+                renderLinks(cached.entries);
+                if (Date.now() - (cached.ts || 0) < CACHE_TTL_MS) return;
+              }
+            }
+          } catch {}
+
+          try {
+            const res = await fetch(GH_API, { headers: { Accept: 'application/vnd.github+json' } });
+            if (!res.ok) return;
+            const items = await res.json();
+            if (!Array.isArray(items)) return;
+
+            const entries = [];
+            items.forEach((it) => {
+              if (!it || !it.name || it.name.startsWith('.')) return;
+              if (it.type === 'dir') {
+                entries.push({
+                  name: it.name,
+                  url: `${GAMES_PAGES}${encodeURIComponent(it.name)}/`
+                });
+              } else if (it.type === 'file' && /\.html?$/i.test(it.name) && it.name.toLowerCase() !== 'index.html') {
+                entries.push({
+                  name: it.name.replace(/\.html?$/i, ''),
+                  url: `${GAMES_PAGES}${encodeURIComponent(it.name)}`
+                });
+              }
+            });
+
+            entries.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+            if (entries.length) {
+              renderLinks(entries);
+              try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), entries }));
+              } catch {}
+            }
+          } catch {
+            // Keep fallback/cached links silently if offline or rate-limited
+          }
+        };
+
+        renderLinks(FALLBACK_LINKS);
+
+        on(btn, 'click', (e) => {
+          e.stopPropagation();
+          const willOpen = !dd.classList.contains('open');
+          dd.classList.toggle('open', willOpen);
+          btn.setAttribute('aria-expanded', String(willOpen));
+          if (willOpen) loadWorkshopLinks();
+        });
+        document.addEventListener('click', (e) => {
+          if (!wrap.contains(e.target)) closeDd();
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && dd.classList.contains('open')) closeDd();
+        });
+      })();
 
       // =====================================================================
       // 17. STARTUP INITIALIZATION (Preserve & Merge Existing Macros / Ladders)
