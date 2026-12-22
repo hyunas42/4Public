@@ -66,17 +66,17 @@
       <!-- Title & Mode Selector -->
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <div class="flex items-center gap-1.5 pr-1">
-          <div id="brandDot" class="w-3 h-3 rounded-full bg-rose-500 ring-2 ring-rose-200 transition-colors"></div>
+          <div id="brandDot" class="w-3 h-3 rounded-full bg-slate-200 ring-2 ring-slate-300 transition-colors"></div>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-800 whitespace-nowrap">한땀 한땀 팁 꼽기</h1>
         </div>
 
         <!-- Tip Size Tabs -->
         <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" role="tablist" aria-label="팁 규격 선택">
           <button type="button" data-size="10p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-rose-500"></span>10p
+            <span class="w-2 h-2 rounded-full bg-white border border-slate-400"></span>10p
           </button>
           <button type="button" data-size="200p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-amber-400"></span>200p
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>200p
           </button>
           <button type="button" data-size="1000p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
             <span class="w-2 h-2 rounded-full bg-sky-500"></span>1000p
@@ -140,13 +140,13 @@
     <!-- Subtle Bottom-Left Hint Strip -->
     <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow">
       <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-      <span>마우스로 팁을 드래그(또는 클릭)해 빈 구멍에 하나씩 꼽으세요</span>
+      <span>마우스를 꾹 누른 채 천천히 드래그해 꼽으세요 · 너무 빠르게 움직이면 떨어집니다</span>
     </div>
 
     <!-- Completion Modal -->
     <div id="completeModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div id="modalAccentBar" class="h-2 w-full bg-rose-500"></div>
+        <div id="modalAccentBar" class="h-2 w-full bg-slate-400"></div>
         <div class="p-6 text-center">
           <div id="modalBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">
             완료 · 시간 기록됨
@@ -202,67 +202,67 @@
       labelText: '10 µL',
       subText: 'MICRO TIP · 96',
       next: '200p',
-      // Real-life 10µL: frosted clear/natural tiny slender tip (~31mm), coral-red / rose rack insert
-      dotClass: 'bg-rose-500',
-      ringClass: 'ring-rose-200',
-      accentHex: '#e11d48',
-      rackTrayTop: '#e85d75',
-      rackTrayShade: '#be3a52',
-      rackWallOuter: '#f2f5f8',
+      // 10µL: transparent clear tip (~31mm), frosted clear rack insert
+      dotClass: 'bg-white border border-slate-400',
+      ringClass: 'ring-slate-200',
+      accentHex: '#64748b',
+      rackTrayTop: '#dce4ec',
+      rackTrayShade: '#94a3b8',
+      rackWallOuter: '#f8fafc',
       rackWallEdge: '#cbd5e1',
-      rackLidTint: 'rgba(241, 245, 249, 0.50)',
+      rackLidTint: 'rgba(241, 245, 249, 0.42)',
       rackLidBorder: 'rgba(148, 163, 184, 0.55)',
-      wellBore: '#33151c',
-      wellRim: '#f48fa1',
-      tipBody: 'rgba(248, 251, 255, 0.88)',
-      tipBodyEdge: '#94a3b8',
-      tipHighlight: 'rgba(255, 255, 255, 0.96)',
-      tipCollar: '#e2e8f0',
+      wellBore: '#1e293b',
+      wellRim: '#f8fafc',
+      tipBody: 'rgba(255, 255, 255, 0.62)',
+      tipBodyEdge: 'rgba(100, 116, 139, 0.72)',
+      tipHighlight: 'rgba(255, 255, 255, 0.98)',
+      tipCollar: 'rgba(241, 245, 249, 0.88)',
       tipCollarInner: '#475569',
-      tipGradRing: 'rgba(100, 116, 139, 0.45)',
+      tipGradRing: 'rgba(100, 116, 139, 0.42)',
       tipLengthFactor: 0.72,
       tipWidthFactor: 0.62,
       wellHoleRatio: 0.25,
       collarScale: 0.78,
-      tapeColor: '#fde68a',
-      tapeText: '#991b1b',
+      tapeColor: '#f1f5f9',
+      tapeText: '#334155',
       soundBaseFreq: 1380,
-      bulkTrayBg: '#f6eef0',
-      bulkTrayRim: '#d9b5be'
+      bulkTrayBg: '#f1f5f9',
+      bulkTrayRim: '#cbd5e1'
     },
     '200p': {
       id: '200p',
       name: '200p (200µL)',
       labelText: '200 µL',
-      subText: 'YELLOW TIP · 96',
+      subText: 'RED TIP · 96',
       next: '1000p',
-      // Real-life 200µL: classic yellow translucent tip (~53mm), yellow rack insert
-      dotClass: 'bg-amber-400',
-      ringClass: 'ring-amber-200',
-      accentHex: '#eab308',
-      rackTrayTop: '#f5c52b',
-      rackTrayShade: '#ca9a0d',
-      rackWallOuter: '#fef9e7',
-      rackWallEdge: '#d6c278',
-      rackLidTint: 'rgba(254, 249, 195, 0.40)',
-      rackLidBorder: 'rgba(180, 145, 30, 0.48)',
-      wellBore: '#3b2d06',
-      wellRim: '#fde047',
-      tipBody: 'rgba(253, 212, 58, 0.90)',
-      tipBodyEdge: '#a16207',
-      tipHighlight: 'rgba(255, 251, 224, 0.90)',
-      tipCollar: '#facc15',
-      tipCollarInner: '#713f12',
-      tipGradRing: 'rgba(133, 77, 14, 0.42)',
+      // 200µL: translucent red tip (~53mm), red rack insert
+      dotClass: 'bg-red-500',
+      ringClass: 'ring-red-200',
+      accentHex: '#dc2626',
+      rackTrayTop: '#ef4444',
+      rackTrayShade: '#b91c1c',
+      rackWallOuter: '#fef2f2',
+      rackWallEdge: '#f8a5a5',
+      rackLidTint: 'rgba(254, 226, 226, 0.40)',
+      rackLidBorder: 'rgba(220, 38, 38, 0.42)',
+      wellBore: '#450a0a',
+      wellRim: '#fca5a5',
+      tipBody: 'rgba(239, 68, 68, 0.88)',
+      tipBodyEdge: '#991b1b',
+      tipHighlight: 'rgba(254, 226, 226, 0.90)',
+      tipCollar: '#ef4444',
+      tipCollarInner: '#7f1d1d',
+      tipGradRing: 'rgba(127, 29, 29, 0.45)',
       tipLengthFactor: 0.98,
       tipWidthFactor: 0.88,
       wellHoleRatio: 0.30,
       collarScale: 0.90,
-      tapeColor: '#fef08a',
-      tapeText: '#854d0e',
+      tapeColor: '#fee2e2',
+      tapeText: '#991b1b',
       soundBaseFreq: 1020,
-      bulkTrayBg: '#faf7ec',
-      bulkTrayRim: '#dfd1a1'
+      bulkTrayBg: '#fdf2f2',
+      bulkTrayRim: '#ebb3b3'
     },
     '1000p': {
       id: '1000p',
@@ -485,8 +485,37 @@
     hoveredWellIdx: -1,
     effects: [], // ripples, floating labels, confetti
     confetti: [],
+    fallingTips: [], // mid-air dropped tips animating down
+    dragSpeed: 0,
+    smoothedSpeed: 0,
+    lastMoveTime: 0,
+    lastMovePos: { x: 0, y: 0 },
+    slipRisk: 0,
+    dropCount: 0,
     benchNoiseCanvas: null
   };
+
+  // Drag physics threshold (px/s): steady hand drags safely, fast flicks slip & drop!
+  const SLIP_SPEED_THRESHOLD = 920;
+
+  function getBulkHeapCount() {
+    const baseHeap = state.size === '10p' ? 185 : state.size === '200p' ? 165 : 145;
+    return Math.max(baseHeap, state.targetCount + 64);
+  }
+
+  function randomHeapCoord() {
+    // Natural poured-pile distribution clustered toward the center of the tray
+    const u1 = Math.random();
+    const u2 = Math.random();
+    const r = Math.pow(u1, 0.72) * 0.48;
+    const theta = u2 * Math.PI * 2;
+    const nx = 0.5 + Math.cos(theta) * r * (0.94 + Math.random() * 0.14);
+    const ny = 0.5 + Math.sin(theta) * r * (0.92 + Math.random() * 0.16);
+    return {
+      nx: Math.max(0.05, Math.min(0.95, nx)),
+      ny: Math.max(0.05, Math.min(0.95, ny))
+    };
+  }
 
   // ---- DOM Elements ----
   const canvas = document.getElementById('gameCanvas');
@@ -650,6 +679,11 @@
     state.hoveredWellIdx = -1;
     state.effects = [];
     state.confetti = [];
+    state.fallingTips = [];
+    state.dragSpeed = 0;
+    state.smoothedSpeed = 0;
+    state.slipRisk = 0;
+    state.dropCount = 0;
 
     // Prepare 96 wells; if targetCount < 96, prefill remaining rows so the box looks realistic
     state.wells = [];
@@ -677,13 +711,15 @@
       }
     }
 
-    // Create scattered loose tips matching targetCount
+    // Create an abundant heaped mound of bulk tips (far more than targetCount)
     state.looseTips = [];
-    for (let i = 0; i < state.targetCount; i++) {
+    const totalBulk = getBulkHeapCount();
+    for (let i = 0; i < totalBulk; i++) {
+      const c = randomHeapCoord();
       const tip = {
         id: i + 1,
-        nx: 0.06 + Math.random() * 0.88,
-        ny: 0.06 + Math.random() * 0.88,
+        nx: c.nx,
+        ny: c.ny,
         x: 0,
         y: 0,
         angle: (Math.random() * Math.PI * 2),
@@ -704,8 +740,9 @@
     const b = layout.bulk;
     const margin = Math.max(16, Math.min(28, b.w * 0.09));
     for (const t of state.looseTips) {
-      t.nx = 0.06 + Math.random() * 0.88;
-      t.ny = 0.06 + Math.random() * 0.88;
+      const c = randomHeapCoord();
+      t.nx = c.nx;
+      t.ny = c.ny;
       t.x = b.x + margin + t.nx * Math.max(10, b.w - margin * 2);
       t.y = b.y + 42 + t.ny * Math.max(10, b.h - 62);
       t.angle = Math.random() * Math.PI * 2;
@@ -928,24 +965,70 @@
     return true;
   }
 
-  function returnHeldTipToBench(px, py) {
+  function returnHeldTipToBench(px, py, reason = 'release') {
     const tip = state.looseTips.find(t => t.id === state.heldTipId);
     if (!tip) return;
     const b = layout.bulk;
     const margin = Math.max(18, Math.min(30, b.w * 0.09));
-    // Clamp inside bulk tray if dropped nearby, otherwise snap to previous tray location
+    const startX = state.heldDisplayPos.x;
+    const startY = state.heldDisplayPos.y;
+    const startAngle = state.heldAngle;
+
+    // Where it lands back in the bulk pile
     const insideBulk = px >= b.x + 6 && px <= b.x + b.w - 6 && py >= b.y + 30 && py <= b.y + b.h - 6;
+    let landX, landY;
     if (insideBulk) {
-      const cx = Math.max(b.x + margin, Math.min(b.x + b.w - margin, px));
-      const cy = Math.max(b.y + 42, Math.min(b.y + b.h - 20, py));
-      tip.x = cx;
-      tip.y = cy;
-      tip.nx = (cx - (b.x + margin)) / Math.max(10, b.w - margin * 2);
-      tip.ny = (cy - (b.y + 42)) / Math.max(10, b.h - 62);
-      tip.angle = tip.angle + (Math.random() - 0.5) * 0.4;
+      landX = Math.max(b.x + margin, Math.min(b.x + b.w - margin, px));
+      landY = Math.max(b.y + 42, Math.min(b.y + b.h - 20, py));
+      tip.nx = (landX - (b.x + margin)) / Math.max(10, b.w - margin * 2);
+      tip.ny = (landY - (b.y + 42)) / Math.max(10, b.h - 62);
+    } else {
+      const c = randomHeapCoord();
+      tip.nx = c.nx;
+      tip.ny = c.ny;
+      landX = b.x + margin + tip.nx * Math.max(10, b.w - margin * 2);
+      landY = b.y + 42 + tip.ny * Math.max(10, b.h - 62);
     }
+    tip.x = landX;
+    tip.y = landY;
+    tip.angle = startAngle + (Math.random() - 0.5) * 0.9;
+
+    // Add brief falling visual if dropped outside the bulk tray
+    const dist = Math.hypot(startX - landX, startY - landY);
+    if (!insideBulk || reason === 'slip' || dist > 26) {
+      state.fallingTips.push({
+        tipId: tip.id,
+        sx: startX,
+        sy: startY,
+        tx: landX,
+        ty: landY,
+        sa: startAngle,
+        ta: tip.angle,
+        life: 0.28,
+        maxLife: 0.28
+      });
+    }
+
+    if (reason === 'slip' || (!insideBulk && reason === 'release')) {
+      state.dropCount += 1;
+      state.effects.push({
+        type: 'label',
+        x: startX,
+        y: startY - 18,
+        text: reason === 'slip' ? '앗! 미끄러짐' : '떨어뜨림!',
+        life: 0.72,
+        maxLife: 0.72,
+        color: '#dc2626'
+      });
+    }
+
     state.heldTipId = null;
     state.heldIsDrag = false;
+    state.dragSpeed = 0;
+    state.smoothedSpeed = 0;
+    state.slipRisk = 0;
+    state.hoveredWellIdx = -1;
+    canvas.className = '';
     playDropClatterSound();
   }
 
@@ -966,36 +1049,18 @@
     state.pointerDownPos = pos;
     state.pointerDownTime = performance.now();
 
-    // If user already holds a tip (from click-to-pick), try placing it here
-    if (state.heldTipId !== null && !state.heldIsDrag) {
-      const wellIdx = hitTestWell(pos.x, pos.y);
-      if (wellIdx !== -1) {
-        tryPlaceHeldTip(wellIdx);
-        return;
-      }
-      // Clicked another tip -> switch held tip
-      const otherTip = hitTestTip(pos.x, pos.y);
-      if (otherTip) {
-        state.heldTipId = otherTip.id;
-        state.heldDisplayPos = { x: pos.x, y: pos.y };
-        state.heldAngle = otherTip.angle;
-        const maxZ = state.looseTips.reduce((m, t) => Math.max(m, t.zOrder), 0);
-        otherTip.zOrder = maxZ + 1;
-        playPickupSound();
-        return;
-      }
-      // Otherwise drop it back
-      returnHeldTipToBench(pos.x, pos.y);
-      return;
-    }
-
-    // Pick up a loose tip
+    // Direct drag-only: must hold down and drag carefully!
     const hit = hitTestTip(pos.x, pos.y);
     if (hit) {
       state.heldTipId = hit.id;
       state.heldIsDrag = true;
       state.heldDisplayPos = { x: hit.x, y: hit.y };
       state.heldAngle = hit.angle;
+      state.lastMoveTime = performance.now();
+      state.lastMovePos = { x: pos.x, y: pos.y };
+      state.dragSpeed = 0;
+      state.smoothedSpeed = 0;
+      state.slipRisk = 0;
       const maxZ = state.looseTips.reduce((m, t) => Math.max(m, t.zOrder), 0);
       hit.zOrder = maxZ + 1;
       try { canvas.setPointerCapture(e.pointerId); } catch {}
@@ -1006,8 +1071,25 @@
 
   canvas.addEventListener('pointermove', (e) => {
     const pos = getCanvasCoords(e);
+    const now = performance.now();
     state.pointerPos = pos;
-    if (state.heldTipId !== null) {
+
+    if (state.heldTipId !== null && state.heldIsDrag) {
+      const dtSec = Math.max(0.008, (now - state.lastMoveTime) / 1000);
+      const dist = Math.hypot(pos.x - state.lastMovePos.x, pos.y - state.lastMovePos.y);
+      const instSpeed = dist / dtSec;
+      state.dragSpeed = instSpeed;
+      state.smoothedSpeed = state.smoothedSpeed * 0.62 + instSpeed * 0.38;
+      state.lastMoveTime = now;
+      state.lastMovePos = { x: pos.x, y: pos.y };
+      state.slipRisk = Math.min(1, state.smoothedSpeed / SLIP_SPEED_THRESHOLD);
+
+      // Too fast / reckless drag -> tip slips and drops mid-way!
+      if (state.smoothedSpeed > SLIP_SPEED_THRESHOLD && dist > 6) {
+        returnHeldTipToBench(pos.x, pos.y, 'slip');
+        return;
+      }
+
       state.hoveredWellIdx = hitTestWell(pos.x, pos.y);
       state.hoveredTipId = null;
       canvas.className = 'dragging';
@@ -1020,10 +1102,8 @@
   });
 
   canvas.addEventListener('pointerup', (e) => {
-    if (state.heldTipId === null || !state.heldIsDrag) return;
+    if (state.heldTipId === null) return;
     const pos = getCanvasCoords(e);
-    const dragDist = Math.hypot(pos.x - state.pointerDownPos.x, pos.y - state.pointerDownPos.y);
-    const elapsed = performance.now() - state.pointerDownTime;
 
     const wellIdx = hitTestWell(pos.x, pos.y);
     if (wellIdx !== -1) {
@@ -1031,18 +1111,19 @@
       return;
     }
 
-    // Short tap without moving much -> keep holding for click-to-place mode!
-    if (dragDist < 12 && elapsed < 260) {
-      state.heldIsDrag = false;
-      return;
-    }
-
-    returnHeldTipToBench(pos.x, pos.y);
+    // Released before reaching an empty well -> drop the tip immediately!
+    returnHeldTipToBench(pos.x, pos.y, 'release');
   });
 
   canvas.addEventListener('pointercancel', () => {
     if (state.heldTipId !== null) {
-      returnHeldTipToBench(state.pointerPos.x, state.pointerPos.y);
+      returnHeldTipToBench(state.pointerPos.x, state.pointerPos.y, 'release');
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (state.heldTipId !== null) {
+      returnHeldTipToBench(state.pointerPos.x, state.pointerPos.y, 'release');
     }
   });
 
@@ -1178,8 +1259,28 @@
     ctx.textAlign = 'right';
     ctx.font = '700 11px "Inter", "Pretendard", sans-serif';
     ctx.fillStyle = cfg.accentHex;
-    ctx.fillText(`남은 팁 ${state.looseTips.length}개`, b.x + b.w - 14, b.y + 18);
+    ctx.fillText(`여유 벌크 ${state.looseTips.length}개`, b.x + b.w - 14, b.y + 18);
     ctx.restore();
+
+    // Soft mound depth shading under the piled heap
+    if (state.looseTips.length > 0) {
+      const cx = b.x + b.w * 0.5;
+      const cy = b.y + 34 + (b.h - 42) * 0.5;
+      const rx = Math.max(40, (b.w - 32) * 0.44);
+      const ry = Math.max(36, (b.h - 60) * 0.44);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      const mg = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx);
+      mg.addColorStop(0, 'rgba(15, 23, 42, 0.14)');
+      mg.addColorStop(0.55, 'rgba(15, 23, 42, 0.06)');
+      mg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
     // Empty message when all tips are racked
     if (state.looseTips.length === 0 && state.heldTipId === null) {
@@ -1607,13 +1708,23 @@
       }
     }
 
-    // Smoothly follow pointer with held tip
+    // Smoothly follow pointer with held tip & decay grip speed
     if (state.heldTipId !== null) {
-      const followRate = Math.min(1, dt * 28);
+      const followRate = Math.min(1, dt * 26);
       state.heldDisplayPos.x += (state.pointerPos.x - state.heldDisplayPos.x) * followRate;
       state.heldDisplayPos.y += (state.pointerPos.y - state.heldDisplayPos.y) * followRate;
       const targetAngle = state.hoveredWellIdx !== -1 ? 0 : -0.18;
       state.heldAngle += (targetAngle - state.heldAngle) * Math.min(1, dt * 16);
+      state.smoothedSpeed *= Math.max(0, 1 - dt * 5.2);
+      state.slipRisk = Math.min(1, state.smoothedSpeed / SLIP_SPEED_THRESHOLD);
+    }
+
+    // Update falling tip animations
+    for (let i = state.fallingTips.length - 1; i >= 0; i--) {
+      state.fallingTips[i].life -= dt;
+      if (state.fallingTips[i].life <= 0) {
+        state.fallingTips.splice(i, 1);
+      }
     }
 
     // Update effects
@@ -1637,20 +1748,43 @@
     drawBulkTray();
     drawTipRackBox();
 
-    // Draw loose tips in Z-order (excluding held tip)
+    // Draw loose tips in Z-order (excluding held & currently falling tips)
+    const fallingIds = new Set(state.fallingTips.map(f => f.tipId));
     const sorted = [...state.looseTips].sort((a, b) => a.zOrder - b.zOrder);
     for (const tip of sorted) {
-      if (tip.id === state.heldTipId) continue;
+      if (tip.id === state.heldTipId || fallingIds.has(tip.id)) continue;
       drawPipetteTip(tip.x, tip.y, tip.angle, 1.0, false, tip.id === state.hoveredTipId);
+    }
+
+    // Draw mid-air falling tips dropping back into the tray
+    for (const f of state.fallingTips) {
+      const p = 1 - f.life / f.maxLife;
+      const ease = 1 - Math.pow(1 - p, 2);
+      const fx = f.sx + (f.tx - f.sx) * ease;
+      const fy = f.sy + (f.ty - f.sy) * ease + Math.sin(p * Math.PI) * 18;
+      const fa = f.sa + (f.ta - f.sa) * ease;
+      const fs = 1.12 - ease * 0.12;
+      drawPipetteTip(fx, fy, fa, fs, p < 0.75, false);
     }
 
     // Draw effects
     drawEffects();
 
-    // Draw held tip on top with elevated shadow & hand-feel scale
+    // Draw held tip on top with elevated shadow & slip-warning wobble
     if (state.heldTipId !== null) {
       const scale = state.hoveredWellIdx !== -1 ? 1.04 : 1.12;
-      drawPipetteTip(state.heldDisplayPos.x, state.heldDisplayPos.y, state.heldAngle, scale, true, false);
+      const wobble = state.slipRisk > 0.45 ? Math.sin(now * 0.05) * (state.slipRisk - 0.45) * 0.45 : 0;
+      if (state.slipRisk > 0.55) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(state.heldDisplayPos.x, state.heldDisplayPos.y, 26, 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(220, 38, 38, ${(state.slipRisk - 0.45) * 1.1})`;
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([5, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+      drawPipetteTip(state.heldDisplayPos.x, state.heldDisplayPos.y, state.heldAngle + wobble, scale, true, false);
     }
 
     requestAnimationFrame(frame);
