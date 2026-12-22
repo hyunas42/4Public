@@ -1370,15 +1370,15 @@
         const bRect = body.getBoundingClientRect();
 
         const cropRight = (cRect.left - bRect.left) + pads.left + sel.w * scale;
-        const cropBottom = (cRect.top - bRect.top) + pads.top + (sel.yOffset + sel.h) * scale;
+        const cropTop = (cRect.top - bRect.top) + pads.top + sel.yOffset * scale;
 
         const boxW = box.offsetWidth || 276;
         const boxH = box.offsetHeight || 96;
 
         let left = cropRight - boxW;
-        let top = cropBottom + 6;
-        if (top + boxH > bRect.height - 8) {
-          top = cropBottom - boxH - 4;
+        let top = cropTop - boxH - 6;
+        if (top < 8) {
+          top = Math.max(8, cropTop + 4);
         }
         left = clamp(left, 8, Math.max(8, bRect.width - boxW - 8));
         top = clamp(top, 8, Math.max(8, bRect.height - boxH - 8));
@@ -1481,7 +1481,7 @@
           tb.innerHTML = `
             <span class="card-title">2. 수평 맞추기</span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 해당 crop 우측 하단에 수평 맞추기 바가 표시됩니다.</span>
+              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 해당 crop 우측 상단 위에 수평 맞추기 창이 표시됩니다.</span>
               <button type="button" class="btn-teal btn-sm" id="btnAutoLevelAll">전체 자동 수평 맞추기</button>
               <button type="button" class="btn-primary btn-sm" id="btnGoStep3">3단계로 →</button>
             </div>
@@ -4319,26 +4319,35 @@
         return fb;
       };
 
-      // Inject true native PowerPoint picture borders (<a:ln> inside <p:pic><p:spPr>) so no covering rectangle is needed
-      const injectNativePicBordersInPptx = async (arrayBuf) => {
+      // Inject true native PowerPoint picture borders (<a:ln> inside <p:pic><p:spPr>) onto the first N crop <p:pic> elements of each slide
+      const injectNativePicBordersInPptx = async (arrayBuf, slidePicMeta) => {
         if (typeof window.JSZip === 'undefined') {
           return new Blob([arrayBuf], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
         }
         const zip = await window.JSZip.loadAsync(arrayBuf);
-        const slidePaths = Object.keys(zip.files).filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p));
-        for (const sp of slidePaths) {
-          let xml = await zip.file(sp).async('string');
+        for (let i = 0; i < slidePicMeta.length; i++) {
+          const meta = slidePicMeta[i];
+          if (!meta || meta.cropCount <= 0 || meta.borderEmu <= 0) continue;
+          const sp = `ppt/slides/slide${i + 1}.xml`;
+          const fileEntry = zip.file(sp);
+          if (!fileEntry) continue;
+
+          let xml = await fileEntry.async('string');
+          let picIdx = 0;
+          const lnXml = `<a:ln w="${meta.borderEmu}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${meta.borderHex}"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
+
           xml = xml.replace(/<p:pic[\s\S]*?<\/p:pic>/g, (picXml) => {
-            const m = picXml.match(/descr="BLOT_PIC_BORDER:([0-9A-F]{6}):(\d+)"/);
-            if (!m) return picXml;
-            const hex = m[1];
-            const emu = m[2];
-            let updated = picXml.replace(m[0], 'descr="Blot crop"');
-            const lnXml = `<a:ln w="${emu}"><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></a:ln>`;
-            if (updated.includes('</p:spPr>')) {
-              updated = updated.replace('</p:spPr>', `${lnXml}</p:spPr>`);
-            }
-            return updated;
+            const cur = picIdx++;
+            if (cur >= meta.cropCount) return picXml;
+            return picXml.replace(/<p:spPr[^>]*>[\s\S]*?<\/p:spPr>/, (spPrXml) => {
+              let cleaned = spPrXml
+                .replace(/<a:ln[\s\S]*?<\/a:ln>/g, '')
+                .replace(/<a:ln[^>]*\/>/g, '');
+              if (cleaned.includes('</a:prstGeom>')) {
+                return cleaned.replace('</a:prstGeom>', `</a:prstGeom>${lnXml}`);
+              }
+              return cleaned.replace('</p:spPr>', `${lnXml}</p:spPr>`);
+            });
           });
           zip.file(sp, xml);
         }
@@ -4359,10 +4368,10 @@
           const SLIDE_W = 13.333;
           const SLIDE_H = 7.5;
           const MARGIN_X = 0.35;
-          const MARGIN_Y = 0.35;
+          const MARGIN_BOTTOM = 0.35;
           const CENTER_GAP = 0.43;
           const HALF_W = (SLIDE_W - MARGIN_X * 2 - CENTER_GAP) / 2; // ~6.1 in per side
-          const MAX_H = SLIDE_H - MARGIN_Y * 2;
+          const slidePicMeta = [];
 
           for (const item of savedSlides) {
             const slide = pptx.addSlide();
@@ -4370,7 +4379,29 @@
             const layout = computeSlideLayout(model);
             const srcImg = model.img || (model.imgDataUrl ? await loadImageEl(model.imgDataUrl) : null);
 
-            // Compute exact logical bounding box across all editable elements (Left Half)
+            // 1. Native Slide Title placed separately at the top-left of the slide
+            let contentTop = 0.35;
+            if (layout.title.text) {
+              const titleFontPt = Math.max(8, layout.title.fontSize);
+              const titleHIn = Math.max(0.45, titleFontPt * PT_TO_IN * 1.45);
+              slide.addText(layout.title.text, {
+                x: MARGIN_X,
+                y: 0.22,
+                w: SLIDE_W - MARGIN_X * 2,
+                h: titleHIn,
+                fontFace: layout.title.fontFamily || 'Arial',
+                fontSize: titleFontPt,
+                bold: !!layout.title.bold,
+                color: '000000',
+                align: 'left',
+                valign: 'top',
+                margin: 0
+              });
+              contentTop = 0.22 + titleHIn + 0.16;
+            }
+            const MAX_H = Math.max(1.5, SLIDE_H - contentTop - MARGIN_BOTTOM);
+
+            // Compute exact logical bounding box across figure elements only (excluding title)
             let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
             const expand = (x1, y1, x2, y2) => {
               if (x1 < minX) minX = x1;
@@ -4379,10 +4410,6 @@
               if (y2 > maxY) maxY = y2;
             };
 
-            if (layout.title.text) {
-              const titleW = measureTextPt(layout.title.text, layout.title.fontSize, layout.title.bold, layout.title.fontFamily) + 12;
-              expand(layout.title.x, layout.title.y, layout.title.x + titleW, layout.title.y + layout.title.fontSize * 1.35);
-            }
             layout.cropBoxes.forEach((cb) => expand(cb.x, cb.y, cb.x + cb.w, cb.y + cb.h));
             layout.lines.forEach((ln) => expand(Math.min(ln.x1, ln.x2), Math.min(ln.y1, ln.y2), Math.max(ln.x1, ln.x2), Math.max(ln.y1, ln.y2)));
             layout.texts.forEach((t) => {
@@ -4401,52 +4428,32 @@
             const fit = Math.min(1, HALF_W / contentWIn, MAX_H / contentHIn);
 
             const oxIn = MARGIN_X + (HALF_W - contentWIn * fit) / 2;
-            const oyIn = MARGIN_Y + (MAX_H - contentHIn * fit) / 2;
+            const oyIn = contentTop + (MAX_H - contentHIn * fit) / 2;
             const toX = (pt) => oxIn + (pt - minX) * PT_TO_IN * fit;
             const toY = (pt) => oyIn + (pt - minY) * PT_TO_IN * fit;
             const toS = (pt) => pt * PT_TO_IN * fit;
 
-            // 1. Native Slide Title
-            if (layout.title.text) {
-              const titleW = Math.max(80, measureTextPt(layout.title.text, layout.title.fontSize, layout.title.bold, layout.title.fontFamily) * 1.25 + 24);
-              const titleH = layout.title.fontSize * 1.45;
-              slide.addText(layout.title.text, {
-                x: toX(layout.title.x),
-                y: toY(layout.title.y),
-                w: toS(titleW),
-                h: toS(titleH),
-                fontFace: layout.title.fontFamily || 'Arial',
-                fontSize: Math.max(6, Math.round(layout.title.fontSize * fit * 10) / 10),
-                bold: !!layout.title.bold,
-                color: '000000',
-                align: 'left',
-                valign: 'top',
-                margin: 0
-              });
-            }
-
-            // 2. Each Individual Cropped Blot Image with TRUE Native Picture Border (no overlay rectangle)
+            // 2. Each Individual Cropped Blot Image (borders injected directly onto <p:pic><p:spPr><a:ln>)
             const borderHex = hexNoHash(layout.cfg.borderColor, '000000');
-            const borderEmu = layout.cfg.borderPt > 0 ? Math.max(3175, Math.round(layout.cfg.borderPt * fit * 12700)) : 0;
+            const borderEmu = layout.cfg.borderPt > 0 ? Math.max(6350, Math.round(layout.cfg.borderPt * fit * 12700)) : 0;
+            let addedCropCount = 0;
             for (const cb of layout.cropBoxes) {
               if (srcImg) {
                 const bc = document.createElement('canvas');
                 bc.width = Math.max(1, Math.round(cb.blot.w));
                 bc.height = Math.max(1, Math.round(cb.blot.h));
                 bc.getContext('2d').drawImage(srcImg, cb.blot.x, cb.blot.y, cb.blot.w, cb.blot.h, 0, 0, bc.width, bc.height);
-                const imgOpts = {
+                slide.addImage({
                   data: bc.toDataURL('image/png'),
                   x: toX(cb.x),
                   y: toY(cb.y),
                   w: toS(cb.w),
                   h: toS(cb.h)
-                };
-                if (borderEmu > 0) {
-                  imgOpts.altText = `BLOT_PIC_BORDER:${borderHex}:${borderEmu}`;
-                }
-                slide.addImage(imgOpts);
+                });
+                addedCropCount++;
               }
             }
+            slidePicMeta.push({ cropCount: addedCropCount, borderHex, borderEmu });
 
             // 3. All Divider Lines & Marker Tick Lines (Native Line Shapes)
             for (const ln of layout.lines) {
@@ -4502,7 +4509,7 @@
               slide.addText(t.text, textOpts);
             }
 
-            // 5. Right Side: Trimmed High-Res JPG Figure Image
+            // 5. Right Side: Trimmed High-Res JPG Figure Image (added AFTER crop images so border injection skips it)
             const { canvas: jpgCanvas, bw: jpgBw, bh: jpgBh } = await rasterizeSlideCanvas(model, { includeTitle: false, scale: 3, trimWhitespace: true });
             const jpgWIn = Math.max(0.2, jpgBw * PT_TO_IN);
             const jpgHIn = Math.max(0.2, jpgBh * PT_TO_IN);
@@ -4511,7 +4518,7 @@
             const finalJpgH = jpgHIn * jpgFit;
             const rightAreaX = MARGIN_X + HALF_W + CENTER_GAP;
             const jpgX = rightAreaX + (HALF_W - finalJpgW) / 2;
-            const jpgY = MARGIN_Y + (MAX_H - finalJpgH) / 2;
+            const jpgY = contentTop + (MAX_H - finalJpgH) / 2;
 
             slide.addImage({
               data: jpgCanvas.toDataURL('image/jpeg', 0.95),
@@ -4523,7 +4530,7 @@
           }
 
           const rawBuf = await pptx.write({ outputType: 'arraybuffer' });
-          const blob = await injectNativePicBordersInPptx(rawBuf);
+          const blob = await injectNativePicBordersInPptx(rawBuf, slidePicMeta);
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
