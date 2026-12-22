@@ -1041,11 +1041,19 @@
       // Measure text width in pt using offscreen canvas
       const measureCanvas = document.createElement('canvas');
       const measureCtx = measureCanvas.getContext('2d');
+      const textMeasureCache = new Map();
       const measureTextPt = (text, pt, bold, fontFamily) => {
         const s = String(text || '');
         if (!s) return 0;
-        measureCtx.font = `${bold ? '700' : '400'} ${pt}px "${fontFamily || 'Arial'}", sans-serif`;
-        return measureCtx.measureText(s).width;
+        const ff = fontFamily || 'Arial';
+        const key = `${bold ? 1 : 0}|${pt}|${ff}|${s}`;
+        const cached = textMeasureCache.get(key);
+        if (cached !== undefined) return cached;
+        measureCtx.font = `${bold ? '700' : '400'} ${pt}px "${ff}", sans-serif`;
+        const w = measureCtx.measureText(s).width;
+        if (textMeasureCache.size > 1500) textMeasureCache.clear();
+        textMeasureCache.set(key, w);
+        return w;
       };
 
       const getActiveLadder = () => ladders.find((l) => l.id === activeLadderId) || ladders[0] || DEFAULT_LADDERS[0];
@@ -2063,32 +2071,64 @@
       })();
 
       // Step 1 -> Step 2 Vertical Stitching (0.0° original orientation, 10px gap)
-      const rebuildStitchedComposite = async () => {
-        if (!stitchedParts.length) return;
-        const maxW = Math.max(...stitchedParts.map((p) => p.w));
-        const gap = 10;
-        let curY = 0;
-        stitchedParts.forEach((p) => { p.yOffset = curY; curY += p.h + gap; });
-        const totalH = Math.max(1, curY - gap);
+      // Single-flight latest-wins guard prevents stale overwrites & redundant PNG encodes during fast drags
+      let stitchRebuildRunning = false;
+      let stitchRebuildDirty = false;
+      let stitchRebuildWaiters = [];
 
-        const c = document.createElement('canvas');
-        c.width = maxW; c.height = totalH;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, maxW, totalH);
+      const rebuildStitchedComposite = () => {
+        if (!stitchedParts.length) return Promise.resolve();
+        stitchRebuildDirty = true;
+        return new Promise((resolve) => {
+          stitchRebuildWaiters.push(resolve);
+          if (stitchRebuildRunning) return;
+          stitchRebuildRunning = true;
 
-        stitchedParts.forEach((p) => {
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(0, p.yOffset, p.w, p.h);
-          ctx.clip();
-          ctx.translate(p.w / 2, p.yOffset + p.h / 2);
-          ctx.rotate((p.angle * Math.PI) / 180);
-          ctx.drawImage(p.img, -p.w / 2, -p.h / 2);
-          ctx.restore();
+          const runLoop = async () => {
+            while (stitchRebuildDirty && stitchedParts.length) {
+              stitchRebuildDirty = false;
+              const maxW = Math.max(...stitchedParts.map((p) => p.w));
+              const gap = 10;
+              let curY = 0;
+              stitchedParts.forEach((p) => { p.yOffset = curY; curY += p.h + gap; });
+              const totalH = Math.max(1, curY - gap);
+
+              const c = document.createElement('canvas');
+              c.width = maxW; c.height = totalH;
+              const ctx = c.getContext('2d');
+              ctx.fillStyle = '#FFFFFF';
+              ctx.fillRect(0, 0, maxW, totalH);
+
+              stitchedParts.forEach((p) => {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, p.yOffset, p.w, p.h);
+                ctx.clip();
+                ctx.translate(p.w / 2, p.yOffset + p.h / 2);
+                ctx.rotate((p.angle * Math.PI) / 180);
+                ctx.drawImage(p.img, -p.w / 2, -p.h / 2);
+                ctx.restore();
+              });
+              const url = c.toDataURL('image/png');
+              const img = await loadImageEl(url);
+              if (!stitchRebuildDirty) {
+                stitchedDataUrl = url;
+                stitchedImg = img;
+              }
+            }
+            stitchRebuildRunning = false;
+            const done = stitchRebuildWaiters;
+            stitchRebuildWaiters = [];
+            done.forEach((fn) => fn());
+          };
+
+          runLoop().catch(() => {
+            stitchRebuildRunning = false;
+            const done = stitchRebuildWaiters;
+            stitchRebuildWaiters = [];
+            done.forEach((fn) => fn());
+          });
         });
-        stitchedDataUrl = c.toDataURL('image/png');
-        stitchedImg = await loadImageEl(stitchedDataUrl);
       };
 
       const resetAfterStep1 = () => {
@@ -3608,6 +3648,26 @@
         previewTimer = requestAnimationFrame(renderPreviewSvg);
       };
 
+      let cropPreviewCacheImg = null;
+      const cropPreviewCache = new Map();
+      const getCachedCropDataUrl = (img, blot) => {
+        if (cropPreviewCacheImg !== img) {
+          cropPreviewCacheImg = img;
+          cropPreviewCache.clear();
+        }
+        const key = `${Math.round(blot.x)},${Math.round(blot.y)},${Math.round(blot.w)},${Math.round(blot.h)}`;
+        const hit = cropPreviewCache.get(key);
+        if (hit) return hit;
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(blot.w));
+        c.height = Math.max(1, Math.round(blot.h));
+        c.getContext('2d').drawImage(img, blot.x, blot.y, blot.w, blot.h, 0, 0, c.width, c.height);
+        const url = c.toDataURL('image/png');
+        if (cropPreviewCache.size > 64) cropPreviewCache.clear();
+        cropPreviewCache.set(key, url);
+        return url;
+      };
+
       const renderPreviewSvg = () => {
         const svg = $('previewSvg');
         if (!svg) return;
@@ -3652,11 +3712,7 @@
 
         layout.cropBoxes.forEach((cb) => {
           if (model.img) {
-            const c = document.createElement('canvas');
-            c.width = Math.max(1, Math.round(cb.blot.w));
-            c.height = Math.max(1, Math.round(cb.blot.h));
-            c.getContext('2d').drawImage(model.img, cb.blot.x, cb.blot.y, cb.blot.w, cb.blot.h, 0, 0, c.width, c.height);
-            inner += `<image href="${c.toDataURL('image/png')}" x="${cb.x.toFixed(2)}" y="${cb.y.toFixed(2)}" width="${cb.w.toFixed(2)}" height="${cb.h.toFixed(2)}" preserveAspectRatio="none" style="pointer-events:none;"/>`;
+            inner += `<image href="${getCachedCropDataUrl(model.img, cb.blot)}" x="${cb.x.toFixed(2)}" y="${cb.y.toFixed(2)}" width="${cb.w.toFixed(2)}" height="${cb.h.toFixed(2)}" preserveAspectRatio="none" style="pointer-events:none;"/>`;
           }
           if (layout.cfg.borderPt > 0) {
             inner += `<rect x="${cb.x.toFixed(2)}" y="${cb.y.toFixed(2)}" width="${cb.w.toFixed(2)}" height="${cb.h.toFixed(2)}" fill="none" stroke="${esc(layout.cfg.borderColor)}" stroke-width="${layout.cfg.borderPt}" style="pointer-events:none;"/>`;
