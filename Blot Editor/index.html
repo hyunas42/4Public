@@ -6,6 +6,7 @@
   <title>Blot editor</title>
   <!-- External Libraries (jsDelivr ONLY) -->
   <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
   <style>
     :root {
@@ -295,9 +296,9 @@
       outline: 3px dashed var(--primary); outline-offset: -6px; background: var(--primary-soft);
     }
 
-    /* Step 2 Floating Bottom-Right Rotation Control */
+    /* Step 2 Floating Bottom-Right Rotation Control (anchored to clicked crop's bottom-right) */
     .step2-floating-rot {
-      position: absolute; right: 14px; bottom: 14px; z-index: 25;
+      position: absolute; left: 14px; top: 14px; z-index: 25;
       background: rgba(255, 255, 255, 0.96);
       border: 1.5px solid var(--primary);
       border-radius: 9px;
@@ -864,7 +865,8 @@
         SETTINGS: 'blotEditorSettingsV5',
         LADDERS: 'blotEditorLaddersV2',
         DEFAULT_LADDER: 'blotEditorDefaultLadderIdV1',
-        MACROS: 'blotEditorMacrosV1',
+        MACROS: 'blotEditorMacrosV2',
+        OLD_MACROS_V1: 'blotEditorMacrosV1',
         SAVED: 'blotEditorSavedSlidesV2',
         BACKUPS: 'blotEditorBackupsV2'
       };
@@ -900,7 +902,7 @@
 
       const defaultAnnotations = () => ({
         top: [],
-        left: [{ id: uid(), lineType: 'full', splits: 1, rotation: 0, labels: ['WCL'], leftLabel: '', rightLabel: '' }],
+        left: [],
         right: [],
         bottom: []
       });
@@ -1052,18 +1054,23 @@
       // 4. MODAL HELPER (ESC = Cancel, Enter = Confirm)
       // =====================================================================
       let modalConfirmBtn = null;
-      const closeModal = () => {
+      let modalOnCancel = null;
+      const closeModal = (fromCancel = false) => {
+        const cancelCb = fromCancel ? modalOnCancel : null;
         modalConfirmBtn = null;
+        modalOnCancel = null;
         $('modalBackdrop').classList.remove('open');
         $('modalBox').classList.remove('wide');
+        if (cancelCb) cancelCb();
       };
-      const openModal = ({ title, bodyHtml, footerButtons = [], wide = false, onOpen }) => {
+      const openModal = ({ title, bodyHtml, footerButtons = [], wide = false, onOpen, onCancel = null }) => {
         $('modalTitle').textContent = title;
         $('modalBody').innerHTML = bodyHtml;
         $('modalBox').classList.toggle('wide', !!wide);
         const footer = $('modalFooter');
         footer.innerHTML = '';
         modalConfirmBtn = null;
+        modalOnCancel = onCancel;
         const createdBtns = [];
         footerButtons.forEach((b) => {
           const btn = document.createElement('button');
@@ -1088,13 +1095,13 @@
           document.activeElement.blur();
         }
       };
-      on('modalCloseBtn', 'click', closeModal);
-      on('modalBackdrop', 'click', (e) => { if (e.target === $('modalBackdrop')) closeModal(); });
+      on('modalCloseBtn', 'click', () => closeModal(true));
+      on('modalBackdrop', 'click', (e) => { if (e.target === $('modalBackdrop')) closeModal(true); });
       window.addEventListener('keydown', (e) => {
         if (!$('modalBackdrop').classList.contains('open')) return;
         if (e.key === 'Escape') {
           e.preventDefault();
-          closeModal();
+          closeModal(true);
         } else if (e.key === 'Enter') {
           const active = document.activeElement;
           if (active && active.tagName === 'TEXTAREA') return;
@@ -1321,7 +1328,67 @@
       };
 
       document.querySelectorAll('#stepNav .step-btn').forEach((b) => {
-        on(b, 'click', () => setStep(Number(b.dataset.step)));
+        on(b, 'click', () => {
+          const nextStep = Number(b.dataset.step);
+          if (nextStep === 2 && originalImg && !stitchedParts.length) {
+            openModal({
+              title: '수직 병합 확인',
+              bodyHtml: '<p style="font-size:13px;">수직 병합을 하지 않았습니다. 수직 병합을 진행한 후 수평 맞추기로 넘어가시겠습니까?</p>',
+              onCancel: () => setStep(2),
+              footerButtons: [
+                {
+                  label: '확인', cls: 'btn-primary', isConfirm: true, onClick: async () => {
+                    closeModal(false);
+                    await stitchVerticalCrops();
+                  }
+                },
+                {
+                  label: '취소', onClick: () => {
+                    closeModal(false);
+                    setStep(2);
+                  }
+                }
+              ]
+            });
+            return;
+          }
+          setStep(nextStep);
+        });
+      });
+
+      const positionStep2FloatingRot = () => {
+        const box = $('step2FloatingRot');
+        if (!box || box.classList.contains('hidden')) return;
+        const sel = stitchedParts.find((p) => p.id === selectedPartId);
+        const canvas = $('mainCanvas');
+        const body = $('workspaceBody');
+        if (!sel || !canvas || !body) return;
+
+        const scale = getCanvasScale();
+        const pads = getCanvasPads();
+        const cRect = canvas.getBoundingClientRect();
+        const bRect = body.getBoundingClientRect();
+
+        const cropRight = (cRect.left - bRect.left) + pads.left + sel.w * scale;
+        const cropBottom = (cRect.top - bRect.top) + pads.top + (sel.yOffset + sel.h) * scale;
+
+        const boxW = box.offsetWidth || 276;
+        const boxH = box.offsetHeight || 96;
+
+        let left = cropRight - boxW;
+        let top = cropBottom + 6;
+        if (top + boxH > bRect.height - 8) {
+          top = cropBottom - boxH - 4;
+        }
+        left = clamp(left, 8, Math.max(8, bRect.width - boxW - 8));
+        top = clamp(top, 8, Math.max(8, bRect.height - boxH - 8));
+
+        box.style.left = `${Math.round(left)}px`;
+        box.style.top = `${Math.round(top)}px`;
+      };
+
+      on('canvasStage', 'scroll', () => {
+        if (currentStep === 2) positionStep2FloatingRot();
       });
 
       // Step 2 Floating Bottom-Right Rotation Control (0.1° precision)
@@ -1384,6 +1451,8 @@
           if ($('floatRotInput')) $('floatRotInput').value = sel.angle.toFixed(1);
           rebuildStitchedComposite().then(() => { renderMainCanvas(); schedulePreview(); });
         });
+
+        requestAnimationFrame(positionStep2FloatingRot);
       };
 
       const renderWorkspaceToolbar = () => {
@@ -1412,10 +1481,12 @@
           tb.innerHTML = `
             <span class="card-title">2. 수평 맞추기</span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 우측 하단에 수평 맞추기 창이 표시됩니다.</span>
+              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 해당 crop 우측 하단에 수평 맞추기 바가 표시됩니다.</span>
+              <button type="button" class="btn-teal btn-sm" id="btnAutoLevelAll">전체 자동 수평 맞추기</button>
               <button type="button" class="btn-primary btn-sm" id="btnGoStep3">3단계로 →</button>
             </div>
           `;
+          on('btnAutoLevelAll', 'click', () => autoLevelAllParts());
           on('btnGoStep3', 'click', () => setStep(3));
         } else if (currentStep === 3) {
           const lad = getActiveLadder();
@@ -1723,6 +1794,7 @@
           row.querySelector('button').addEventListener('click', () => {
             pushGlobalUndo();
             if (currentStep === 1) {
+              if (stitchedParts.length || crops2.length || markers.length) resetAfterStep1();
               crops1 = crops1.filter((c) => c.id !== b.id);
               if (selectedCrop1Id === b.id) selectedCrop1Id = null;
             } else {
@@ -1742,7 +1814,10 @@
         if (currentStep === 1 && !crops1.length) return;
         if (currentStep === 4 && !crops2.length) return;
         pushGlobalUndo();
-        if (currentStep === 1) { crops1 = []; selectedCrop1Id = null; }
+        if (currentStep === 1) {
+          crops1 = []; selectedCrop1Id = null;
+          resetAfterStep1();
+        }
         else if (currentStep === 4) { crops2 = []; selectedCrop2Id = null; detectedLanes = null; }
         renderSideCropList();
         renderMainCanvas();
@@ -1962,7 +2037,17 @@
             globalUndoStack.pop();
             updateUndoRedoButtons();
           }
-          if (currentStep === 1 || currentStep === 4) {
+          if (currentStep === 1) {
+            const changed = finished.mode === 'new'
+              ? (finished.box.w >= 8 && finished.box.h >= 8)
+              : (finished.mode === 'move' || finished.mode === 'resize');
+            if (changed && (stitchedParts.length || crops2.length || markers.length)) {
+              resetAfterStep1();
+              schedulePreview();
+            }
+            renderSideCropList();
+            renderMainCanvas();
+          } else if (currentStep === 4) {
             renderSideCropList();
             renderMainCanvas();
           }
@@ -2004,9 +2089,149 @@
         stitchedImg = await loadImageEl(stitchedDataUrl);
       };
 
+      const resetAfterStep1 = () => {
+        stitchedParts = [];
+        selectedPartId = null;
+        stitchedImg = null;
+        stitchedDataUrl = '';
+        markers = [];
+        crops2 = [];
+        selectedCrop2Id = null;
+        detectedLanes = null;
+        laneManualOverride = false;
+        annotations = defaultAnnotations();
+        previewOverrides = {};
+        selectedPreviewIds.clear();
+        previewZoom = 1;
+        previewPan = { x: 0, y: 0 };
+      };
+
+      const detectAutoLevelAngle = (img) => {
+        if (!img || img.width < 12 || img.height < 8) return 0;
+        const maxW = 240;
+        const sc = Math.min(1, maxW / img.width);
+        const w = Math.max(16, Math.round(img.width * sc));
+        const h = Math.max(12, Math.round(img.height * sc));
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const d = ctx.getImageData(0, 0, w, h).data;
+
+        const gray = new Float32Array(w * h);
+        const samples = [];
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = (y * w + x) * 4;
+            const lum = 0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+            gray[y * w + x] = lum;
+            if (((x + y) & 3) === 0) samples.push(lum);
+          }
+        }
+        samples.sort((a, b) => a - b);
+        const med = samples[Math.floor(samples.length * 0.5)] || 128;
+        const p05 = samples[Math.floor(samples.length * 0.05)] || 0;
+        const p95 = samples[Math.floor(samples.length * 0.95)] || 255;
+        const darkBands = (med - p05) >= (p95 - med);
+
+        // Foreground band intensity + vertical gradient energy
+        const sig = new Float32Array(w * h);
+        let maxSig = 0;
+        for (let y = 1; y < h - 1; y++) {
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const diff = darkBands ? (med - gray[row + x]) : (gray[row + x] - med);
+            const vg = Math.abs(gray[(y + 1) * w + x] - gray[(y - 1) * w + x]);
+            const v = Math.max(0, diff) * 0.65 + vg * 0.35;
+            sig[row + x] = v;
+            if (v > maxSig) maxSig = v;
+          }
+        }
+        if (maxSig < 2) return 0;
+
+        // Keep only significant band pixels inside an inscribed central ellipse to avoid border rotation bias
+        const thresh = maxSig * 0.18;
+        const cx = (w - 1) / 2;
+        const cy = (h - 1) / 2;
+        const rx = Math.max(4, w * 0.44);
+        const ry = Math.max(4, h * 0.44);
+        const ptsX = [];
+        const ptsY = [];
+        const ptsW = [];
+        for (let y = 1; y < h - 1; y++) {
+          const dy = (y - cy) / ry;
+          const dy2 = dy * dy;
+          if (dy2 > 1) continue;
+          const row = y * w;
+          for (let x = 1; x < w - 1; x++) {
+            const v = sig[row + x];
+            if (v < thresh) continue;
+            const dx = (x - cx) / rx;
+            if (dx * dx + dy2 <= 1) {
+              ptsX.push(x - cx);
+              ptsY.push(y - cy);
+              ptsW.push(v);
+            }
+          }
+        }
+        if (ptsX.length < 12) return 0;
+
+        const bins = Math.ceil(Math.hypot(w, h)) + 4;
+        const halfBins = bins / 2;
+        const hist = new Float32Array(bins);
+
+        const scoreAngle = (deg) => {
+          hist.fill(0);
+          const rad = (deg * Math.PI) / 180;
+          const sinA = Math.sin(rad);
+          const cosA = Math.cos(rad);
+          const n = ptsX.length;
+          for (let i = 0; i < n; i++) {
+            const yr = ptsX[i] * sinA + ptsY[i] * cosA + halfBins;
+            const bi = Math.floor(yr);
+            const frac = yr - bi;
+            if (bi >= 0 && bi < bins - 1) {
+              hist[bi] += ptsW[i] * (1 - frac);
+              hist[bi + 1] += ptsW[i] * frac;
+            }
+          }
+          // Variance / energy of horizontal projection: sharper horizontal bands -> higher sum of squares
+          let energy = 0;
+          for (let i = 0; i < bins; i++) energy += hist[i] * hist[i];
+          return energy;
+        };
+
+        let bestDeg = 0;
+        let bestScore = -1;
+        for (let deg = -12; deg <= 12.01; deg += 0.5) {
+          const scVal = scoreAngle(deg);
+          if (scVal > bestScore) { bestScore = scVal; bestDeg = deg; }
+        }
+        const fineStart = Math.max(-15, bestDeg - 0.6);
+        const fineEnd = Math.min(15, bestDeg + 0.6);
+        for (let deg = fineStart; deg <= fineEnd + 0.001; deg += 0.1) {
+          const scVal = scoreAngle(deg);
+          if (scVal > bestScore) { bestScore = scVal; bestDeg = deg; }
+        }
+        return round01(clamp(bestDeg, -15, 15));
+      };
+
+      const autoLevelAllParts = async () => {
+        if (!stitchedParts.length) return;
+        pushGlobalUndo();
+        stitchedParts.forEach((p) => {
+          p.angle = detectAutoLevelAngle(p.img);
+        });
+        await rebuildStitchedComposite();
+        renderStep2FloatingRot();
+        renderMainCanvas();
+        schedulePreview();
+      };
+
       const stitchVerticalCrops = async () => {
         if (!originalImg) return showToast('먼저 이미지를 불러오세요.', 'error');
         pushGlobalUndo();
+        resetAfterStep1();
         const list = crops1.length ? crops1 : [{ id: uid(), x: 0, y: 0, w: originalImg.width, h: originalImg.height }];
         const parts = [];
         for (const b of list) {
@@ -2023,7 +2248,6 @@
         selectedPartId = null;
         await rebuildStitchedComposite();
         setStep(2);
-        showToast(`${parts.length}개 영역 수직 병합 완료`, 'success');
       };
 
       // =====================================================================
@@ -3736,10 +3960,12 @@
             if (currentStep === 1 && selectedCrop1Id) {
               e.preventDefault();
               pushGlobalUndo();
+              if (stitchedParts.length || crops2.length || markers.length) resetAfterStep1();
               crops1 = crops1.filter((c) => c.id !== selectedCrop1Id);
               selectedCrop1Id = null;
               renderSideCropList();
               renderMainCanvas();
+              schedulePreview();
               return;
             }
             if (currentStep === 4 && selectedCrop2Id) {
@@ -4093,6 +4319,35 @@
         return fb;
       };
 
+      // Inject true native PowerPoint picture borders (<a:ln> inside <p:pic><p:spPr>) so no covering rectangle is needed
+      const injectNativePicBordersInPptx = async (arrayBuf) => {
+        if (typeof window.JSZip === 'undefined') {
+          return new Blob([arrayBuf], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+        }
+        const zip = await window.JSZip.loadAsync(arrayBuf);
+        const slidePaths = Object.keys(zip.files).filter((p) => /^ppt\/slides\/slide\d+\.xml$/.test(p));
+        for (const sp of slidePaths) {
+          let xml = await zip.file(sp).async('string');
+          xml = xml.replace(/<p:pic[\s\S]*?<\/p:pic>/g, (picXml) => {
+            const m = picXml.match(/descr="BLOT_PIC_BORDER:([0-9A-F]{6}):(\d+)"/);
+            if (!m) return picXml;
+            const hex = m[1];
+            const emu = m[2];
+            let updated = picXml.replace(m[0], 'descr="Blot crop"');
+            const lnXml = `<a:ln w="${emu}"><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></a:ln>`;
+            if (updated.includes('</p:spPr>')) {
+              updated = updated.replace('</p:spPr>', `${lnXml}</p:spPr>`);
+            }
+            return updated;
+          });
+          zip.file(sp, xml);
+        }
+        return zip.generateAsync({
+          type: 'blob',
+          mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+        });
+      };
+
       const exportAllSlidesToPPTX = async () => {
         if (!savedSlides.length) return showToast('다운로드할 저장된 슬라이드가 없습니다.', 'error');
         if (typeof window.PptxGenJS === 'undefined') {
@@ -4103,8 +4358,11 @@
           pptx.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5 in
           const SLIDE_W = 13.333;
           const SLIDE_H = 7.5;
-          const MARGIN_X = 0.4;
+          const MARGIN_X = 0.35;
           const MARGIN_Y = 0.35;
+          const CENTER_GAP = 0.43;
+          const HALF_W = (SLIDE_W - MARGIN_X * 2 - CENTER_GAP) / 2; // ~6.1 in per side
+          const MAX_H = SLIDE_H - MARGIN_Y * 2;
 
           for (const item of savedSlides) {
             const slide = pptx.addSlide();
@@ -4112,7 +4370,7 @@
             const layout = computeSlideLayout(model);
             const srcImg = model.img || (model.imgDataUrl ? await loadImageEl(model.imgDataUrl) : null);
 
-            // Compute exact logical bounding box across all elements
+            // Compute exact logical bounding box across all editable elements (Left Half)
             let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
             const expand = (x1, y1, x2, y2) => {
               if (x1 < minX) minX = x1;
@@ -4140,12 +4398,10 @@
             if (!Number.isFinite(minX)) { minX = 0; minY = 0; maxX = layout.canvasW; maxY = layout.canvasH; }
             const contentWIn = Math.max(0.5, (maxX - minX) * PT_TO_IN);
             const contentHIn = Math.max(0.5, (maxY - minY) * PT_TO_IN);
-            const maxW = SLIDE_W - MARGIN_X * 2;
-            const maxH = SLIDE_H - MARGIN_Y * 2;
-            const fit = Math.min(1, maxW / contentWIn, maxH / contentHIn);
+            const fit = Math.min(1, HALF_W / contentWIn, MAX_H / contentHIn);
 
-            const oxIn = (SLIDE_W - contentWIn * fit) / 2;
-            const oyIn = (SLIDE_H - contentHIn * fit) / 2;
+            const oxIn = MARGIN_X + (HALF_W - contentWIn * fit) / 2;
+            const oyIn = MARGIN_Y + (MAX_H - contentHIn * fit) / 2;
             const toX = (pt) => oxIn + (pt - minX) * PT_TO_IN * fit;
             const toY = (pt) => oyIn + (pt - minY) * PT_TO_IN * fit;
             const toS = (pt) => pt * PT_TO_IN * fit;
@@ -4169,33 +4425,26 @@
               });
             }
 
-            // 2. Each Individual Cropped Blot Image + Native Border Shape
+            // 2. Each Individual Cropped Blot Image with TRUE Native Picture Border (no overlay rectangle)
+            const borderHex = hexNoHash(layout.cfg.borderColor, '000000');
+            const borderEmu = layout.cfg.borderPt > 0 ? Math.max(3175, Math.round(layout.cfg.borderPt * fit * 12700)) : 0;
             for (const cb of layout.cropBoxes) {
               if (srcImg) {
                 const bc = document.createElement('canvas');
                 bc.width = Math.max(1, Math.round(cb.blot.w));
                 bc.height = Math.max(1, Math.round(cb.blot.h));
                 bc.getContext('2d').drawImage(srcImg, cb.blot.x, cb.blot.y, cb.blot.w, cb.blot.h, 0, 0, bc.width, bc.height);
-                slide.addImage({
+                const imgOpts = {
                   data: bc.toDataURL('image/png'),
                   x: toX(cb.x),
                   y: toY(cb.y),
                   w: toS(cb.w),
                   h: toS(cb.h)
-                });
-              }
-              if (layout.cfg.borderPt > 0) {
-                slide.addShape(pptx.ShapeType.rect, {
-                  x: toX(cb.x),
-                  y: toY(cb.y),
-                  w: toS(cb.w),
-                  h: toS(cb.h),
-                  fill: { type: 'none' },
-                  line: {
-                    color: hexNoHash(layout.cfg.borderColor, '000000'),
-                    width: Math.max(0.25, Math.round(layout.cfg.borderPt * fit * 100) / 100)
-                  }
-                });
+                };
+                if (borderEmu > 0) {
+                  imgOpts.altText = `BLOT_PIC_BORDER:${borderHex}:${borderEmu}`;
+                }
+                slide.addImage(imgOpts);
               }
             }
 
@@ -4252,9 +4501,29 @@
               }
               slide.addText(t.text, textOpts);
             }
+
+            // 5. Right Side: Trimmed High-Res JPG Figure Image
+            const { canvas: jpgCanvas, bw: jpgBw, bh: jpgBh } = await rasterizeSlideCanvas(model, { includeTitle: false, scale: 3, trimWhitespace: true });
+            const jpgWIn = Math.max(0.2, jpgBw * PT_TO_IN);
+            const jpgHIn = Math.max(0.2, jpgBh * PT_TO_IN);
+            const jpgFit = Math.min(1, HALF_W / jpgWIn, MAX_H / jpgHIn);
+            const finalJpgW = jpgWIn * jpgFit;
+            const finalJpgH = jpgHIn * jpgFit;
+            const rightAreaX = MARGIN_X + HALF_W + CENTER_GAP;
+            const jpgX = rightAreaX + (HALF_W - finalJpgW) / 2;
+            const jpgY = MARGIN_Y + (MAX_H - finalJpgH) / 2;
+
+            slide.addImage({
+              data: jpgCanvas.toDataURL('image/jpeg', 0.95),
+              x: jpgX,
+              y: jpgY,
+              w: finalJpgW,
+              h: finalJpgH
+            });
           }
 
-          const blob = await pptx.write({ outputType: 'blob' });
+          const rawBuf = await pptx.write({ outputType: 'arraybuffer' });
+          const blob = await injectNativePicBordersInPptx(rawBuf);
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
@@ -4435,7 +4704,10 @@
       // 17. STARTUP INITIALIZATION (Preserve & Merge Existing Macros / Ladders)
       // =====================================================================
       window.addEventListener('resize', () => {
-        if (currentStep === 1 || currentStep === 2 || currentStep === 4) renderMainCanvas();
+        if (currentStep === 1 || currentStep === 2 || currentStep === 4) {
+          renderMainCanvas();
+          if (currentStep === 2) positionStep2FloatingRot();
+        }
         else if (currentStep === 3) renderStep3Markers();
         schedulePreview();
       });
@@ -4466,18 +4738,19 @@
         }
         activeLadderId = defaultLadderId;
 
-        // Requirement #11: Always preserve & merge existing macros from IndexedDB + localStorage
+        // Wipe legacy V1 macros so previously saved macros are removed cleanly
+        try { localStorage.removeItem(KEYS.OLD_MACROS_V1); } catch {}
+        await StorageAdapter.set(KEYS.OLD_MACROS_V1, { top: [], left: [], right: [], bottom: [] });
+
         const storedMac = await StorageAdapter.get(KEYS.MACROS);
-        let lsMac = null;
-        try { lsMac = JSON.parse(localStorage.getItem(KEYS.MACROS) || 'null'); } catch { lsMac = null; }
-        ['top', 'left', 'right', 'bottom'].forEach((side) => {
-          const map = new Map();
-          [...(storedMac?.[side] || []), ...(lsMac?.[side] || [])].forEach((m) => {
-            if (m && m.id) map.set(m.id, m);
+        if (storedMac) {
+          ['top', 'left', 'right', 'bottom'].forEach((side) => {
+            macros[side] = Array.isArray(storedMac[side]) ? storedMac[side] : [];
           });
-          macros[side] = Array.from(map.values());
-        });
-        await StorageAdapter.set(KEYS.MACROS, macros);
+        } else {
+          macros = { top: [], left: [], right: [], bottom: [] };
+          await StorageAdapter.set(KEYS.MACROS, macros);
+        }
 
         const savedList = await StorageAdapter.get(KEYS.SAVED);
         if (Array.isArray(savedList)) savedSlides = savedList;
