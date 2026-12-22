@@ -301,13 +301,19 @@
         <div class="glass-panel w-full max-w-sm rounded-2xl p-5 text-center flex flex-col max-h-[90%]">
           <div class="flex items-center justify-between mb-2">
             <h2 class="text-lg font-black text-amber-300">🏆 명예의 전당 TOP 10</h2>
-            <button id="btnCloseBoard" type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700">
-              닫기
-            </button>
+            <div class="flex items-center gap-1.5">
+              <button id="btnRefreshBoard" type="button" title="새로고침"
+                class="px-2 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30">
+                🔄
+              </button>
+              <button id="btnCloseBoard" type="button"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700">
+                닫기
+              </button>
+            </div>
           </div>
-          <p class="text-[11px] text-slate-400 text-left mb-2.5">
-            내 기기 기록과 공유 링크로 받은 친구들의 점수가 함께 저장됩니다.
+          <p id="leaderboardStatus" class="text-[11px] text-sky-300 text-left mb-2.5">
+            로그인 없이 플레이해도 전체 랭킹이 자동 공유됩니다.
           </p>
           <div id="leaderboardList" class="flex-1 overflow-y-auto space-y-1.5 text-left pr-1"></div>
         </div>
@@ -451,6 +457,8 @@
       const overlayGameOver = document.getElementById('overlayGameOver');
       const overlayLeaderboard = document.getElementById('overlayLeaderboard');
       const leaderboardList = document.getElementById('leaderboardList');
+      const leaderboardStatus = document.getElementById('leaderboardStatus');
+      const btnRefreshBoard = document.getElementById('btnRefreshBoard');
       const challengeBanner = document.getElementById('challengeBanner');
       const shareToast = document.getElementById('shareToast');
 
@@ -609,7 +617,87 @@
       const savedRec = loadRecords();
       playerNameInput.value = savedRec.playerName;
 
-      // --- Shared & Local Top-10 Leaderboard ---
+      // --- Global Online + Local Fallback Top-10 Leaderboard (Google Sheets Apps Script) ---
+      const RANKING_API_URL = 'https://script.google.com/macros/s/AKfycbxyKj13Fvq8yt6BZ3kODotSHqUe_o6onedBI18V7US9PKT7mE2aOPG5KLmpOy4cU0w70g/exec';
+      let isSyncingLeaderboard = false;
+
+      function normalizeRankingList(arr) {
+        if (!Array.isArray(arr)) return [];
+        return arr
+          .map(item => ({
+            name: String(item.name || '박박사').trim().slice(0, 12) || '박박사',
+            score: Math.max(0, Math.floor(Number(item.score) || 0)),
+            wave: Math.max(1, Math.floor(Number(item.wave) || 1)),
+            power: Math.max(1, Math.floor(Number(item.power) || 1)),
+            source: item.source || '전체',
+            ts: Number(item.ts) || Date.now()
+          }))
+          .filter(item => item.score > 0)
+          .sort((a, b) => b.score - a.score || b.wave - a.wave)
+          .slice(0, 10);
+      }
+
+      async function fetchRemoteLeaderboard() {
+        if (!RANKING_API_URL || isSyncingLeaderboard) return;
+        isSyncingLeaderboard = true;
+        leaderboardStatus.textContent = '실시간 전체 랭킹 불러오는 중...';
+        leaderboardStatus.className = 'text-[11px] text-sky-300 text-left mb-2.5';
+        try {
+          const res = await fetch(RANKING_API_URL, { method: 'GET', cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.rankings)) {
+            const remoteList = normalizeRankingList(data.rankings);
+            saveLeaderboard(remoteList);
+            renderLeaderboardRows(remoteList);
+            leaderboardStatus.textContent = '실시간 전체 랭킹 (로그인 없이 자동 공유)';
+            leaderboardStatus.className = 'text-[11px] text-emerald-300 text-left mb-2.5';
+          } else {
+            throw new Error('Invalid response');
+          }
+        } catch (err) {
+          leaderboardStatus.textContent = '온라인 연결에 실패해 기기에 저장된 랭킹을 표시합니다.';
+          leaderboardStatus.className = 'text-[11px] text-amber-300 text-left mb-2.5';
+        } finally {
+          isSyncingLeaderboard = false;
+        }
+      }
+
+      async function submitScoreToRemote(entry) {
+        if (!RANKING_API_URL || !entry || entry.score <= 0) return;
+        shareToast.textContent = '전체 랭킹에 기록을 등록하는 중...';
+        shareToast.className = 'mt-2 text-[11px] font-semibold text-sky-300';
+        shareToast.classList.remove('hidden');
+        try {
+          const res = await fetch(RANKING_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              name: entry.name,
+              score: entry.score,
+              wave: entry.wave,
+              power: entry.power
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.rankings)) {
+            const remoteList = normalizeRankingList(data.rankings);
+            saveLeaderboard(remoteList);
+            if (!overlayLeaderboard.classList.contains('hidden')) {
+              renderLeaderboardRows(remoteList);
+            }
+            shareToast.textContent = '전체 랭킹에 기록이 자동 등록되었습니다!';
+            shareToast.className = 'mt-2 text-[11px] font-semibold text-emerald-300';
+          } else {
+            throw new Error('Save rejected');
+          }
+        } catch (err) {
+          shareToast.textContent = '내 기기에는 저장되었으나 온라인 등록에 실패했습니다.';
+          shareToast.className = 'mt-2 text-[11px] font-semibold text-amber-300';
+        }
+      }
+
       function loadLeaderboard() {
         try {
           const raw = localStorage.getItem('phd_crusher_leaderboard');
@@ -668,10 +756,9 @@
         } catch (e) {}
       }
 
-      function renderLeaderboard() {
-        const list = loadLeaderboard();
+      function renderLeaderboardRows(list) {
         leaderboardList.innerHTML = '';
-        if (list.length === 0) {
+        if (!list || list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'py-8 text-center text-xs text-slate-400';
           empty.textContent = '아직 등록된 기록이 없습니다. 첫 번째 박사가 되어보세요!';
@@ -695,6 +782,11 @@
           `;
           leaderboardList.appendChild(row);
         });
+      }
+
+      function renderLeaderboard() {
+        renderLeaderboardRows(loadLeaderboard());
+        fetchRemoteLeaderboard();
       }
 
       function escapeHtml(str) {
@@ -1305,15 +1397,17 @@
         overBestWave.textContent = `${state.bestWave}단계`;
         overBestPower.textContent = `LV.${state.bestPower}`;
         shareToast.classList.add('hidden');
-        addLeaderboardEntry({
+        const runEntry = {
           name: state.playerName,
           score: state.score,
           wave: state.wave,
           power: state.maxPower,
           source: '내 기록',
           ts: Date.now()
-        });
+        };
+        addLeaderboardEntry(runEntry);
         overlayGameOver.classList.remove('hidden');
+        submitScoreToRemote(runEntry);
       }
 
       // --- Update Loop ---
@@ -2376,6 +2470,7 @@
 
         const done = () => {
           shareToast.textContent = '기록 도전장 링크가 복사되었습니다! 친구에게 공유해 보세요.';
+          shareToast.className = 'mt-2 text-[11px] font-semibold text-emerald-300';
           shareToast.classList.remove('hidden');
         };
 
@@ -2608,6 +2703,9 @@
       btnOpenBoardOver.addEventListener('click', () => {
         renderLeaderboard();
         overlayLeaderboard.classList.remove('hidden');
+      });
+      btnRefreshBoard.addEventListener('click', () => {
+        fetchRemoteLeaderboard();
       });
       btnCloseBoard.addEventListener('click', () => {
         overlayLeaderboard.classList.add('hidden');
