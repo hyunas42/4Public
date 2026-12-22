@@ -6,8 +6,8 @@
   <title>Blot editor</title>
   <!-- External Libraries (jsDelivr ONLY) -->
   <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <style>
     :root {
       --bg: #F3F5F8;
@@ -239,7 +239,7 @@
     }
 
     .left-pane {
-      flex: 0 0 54%; min-width: 360px; max-width: 75%;
+      flex: 0 0 54%; min-width: 260px; max-width: 82%;
       display: flex; flex-direction: column; min-height: 0; gap: 8px;
       overflow: hidden;
     }
@@ -253,7 +253,7 @@
     .v-splitter:hover, .v-splitter.dragging { background: #DCE6F5; color: var(--primary); }
 
     .right-pane {
-      flex: 1 1 auto; min-width: 340px;
+      flex: 1 1 auto; min-width: 260px;
       display: flex; flex-direction: column; min-height: 0; gap: 8px;
       overflow: hidden;
     }
@@ -303,9 +303,9 @@
       border: 1.5px solid var(--primary);
       border-radius: 9px;
       box-shadow: var(--shadow-md);
-      padding: 8px 10px;
-      display: flex; flex-direction: column; gap: 6px;
-      min-width: 270px;
+      padding: 7px 9px;
+      display: flex; flex-direction: column; gap: 5px;
+      width: 214px;
     }
     .step2-floating-rot-head {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1082,7 +1082,7 @@
           createdBtns.push({ btn, def: b });
         });
         const preferred = createdBtns.find((x) => x.def.isConfirm)
-          || createdBtns.find((x) => /btn-(primary|danger|success)/.test(x.def.cls || ''))
+          || createdBtns.find((x) => /\bbtn-(primary|danger|success)\b/.test(x.def.cls || ''))
           || createdBtns[0];
         modalConfirmBtn = preferred ? preferred.btn : null;
         $('modalBackdrop').classList.add('open');
@@ -1267,18 +1267,30 @@
           startH = $('workspaceCard').getBoundingClientRect().height;
           e.preventDefault();
         });
+        let splitRaf = null;
+        const syncSplitViews = () => {
+          if (currentStep === 1 || currentStep === 2 || currentStep === 4) {
+            renderMainCanvas();
+            if (currentStep === 2) positionStep2FloatingRot();
+          } else if (currentStep === 3) {
+            renderStep3Markers();
+          }
+          schedulePreview();
+        };
         window.addEventListener('pointermove', (e) => {
           if (!dragMode) return;
           if (dragMode === 'v' || dragMode === 'both') {
             const totalW = $('mainSplit').getBoundingClientRect().width;
-            const nw = clamp(startW + (e.clientX - startX), 360, totalW - 360);
+            const nw = clamp(startW + (e.clientX - startX), 260, Math.max(260, totalW - 260));
             $('leftPane').style.flex = `0 0 ${nw}px`;
           }
           if (dragMode === 'h' || dragMode === 'both') {
             const maxH = $('leftPane').getBoundingClientRect().height;
-            const nh = clamp(startH + (e.clientY - startY), 240, maxH);
+            const nh = clamp(startH + (e.clientY - startY), 220, maxH);
             $('workspaceCard').style.flex = `0 0 ${nh}px`;
           }
+          if (splitRaf) cancelAnimationFrame(splitRaf);
+          splitRaf = requestAnimationFrame(syncSplitViews);
         });
         window.addEventListener('pointerup', () => {
           if (dragMode) {
@@ -1370,18 +1382,17 @@
         const bRect = body.getBoundingClientRect();
 
         const cropRight = (cRect.left - bRect.left) + pads.left + sel.w * scale;
-        const cropTop = (cRect.top - bRect.top) + pads.top + sel.yOffset * scale;
+        const cropCenterY = (cRect.top - bRect.top) + pads.top + (sel.yOffset + sel.h / 2) * scale;
 
         const boxW = box.offsetWidth || 276;
         const boxH = box.offsetHeight || 96;
 
-        let left = cropRight - boxW;
-        let top = cropTop - boxH - 6;
-        if (top < 8) {
-          top = Math.max(8, cropTop + 4);
+        // Place directly to the right of the clicked crop & ↻ handle so it never overlaps the crop
+        let left = cropRight + 44;
+        if (left + boxW > bRect.width - 8) {
+          left = Math.max(cropRight + 8, bRect.width - boxW - 8);
         }
-        left = clamp(left, 8, Math.max(8, bRect.width - boxW - 8));
-        top = clamp(top, 8, Math.max(8, bRect.height - boxH - 8));
+        const top = clamp(cropCenterY - boxH / 2, 8, Math.max(8, bRect.height - boxH - 8));
 
         box.style.left = `${Math.round(left)}px`;
         box.style.top = `${Math.round(top)}px`;
@@ -1481,7 +1492,7 @@
           tb.innerHTML = `
             <span class="card-title">2. 수평 맞추기</span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 해당 crop 우측 상단 위에 수평 맞추기 창이 표시됩니다.</span>
+              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 해당 crop 바로 우측에 수평 맞추기 창이 표시됩니다.</span>
               <button type="button" class="btn-teal btn-sm" id="btnAutoLevelAll">전체 자동 수평 맞추기</button>
               <button type="button" class="btn-primary btn-sm" id="btnGoStep3">3단계로 →</button>
             </div>
@@ -1575,7 +1586,7 @@
 
       const getCanvasPads = () => {
         if (currentStep === 1 || currentStep === 4) return { left: 32, right: 16, top: 12, bottom: 12 };
-        if (currentStep === 2) return { left: 16, right: 56, top: 12, bottom: 12 }; // Extra right space for outside-center ↻ handle
+        if (currentStep === 2) return { left: 36, right: 56, top: 12, bottom: 12 }; // Left space for outside #N badge, right for ↻ handle
         return { left: 12, right: 12, top: 12, bottom: 12 };
       };
 
@@ -1585,8 +1596,10 @@
         if (!img) return 1;
         const st = $('canvasStage');
         const pads = getCanvasPads();
-        const maxW = Math.max(280, st.clientWidth - pads.left - pads.right - 24);
-        return Math.min(1, maxW / img.width);
+        const rightReserve = (currentStep === 2 && selectedPartId) ? 228 : 0;
+        const maxW = Math.max(200, st.clientWidth - pads.left - pads.right - rightReserve - 16);
+        const maxScale = currentStep === 2 ? 2.5 : 1.0;
+        return Math.min(maxScale, maxW / img.width);
       };
 
       const getPartRotHandlePos = (part, scale) => ({
@@ -1623,24 +1636,24 @@
             ctx.drawImage(p.img, -p.w / 2, -p.h / 2);
             ctx.restore();
 
+            // Outside-left numbering badge (never inside crop area)
+            const bw = 24 / scale, bh = 18 / scale;
+            const bx = -bw - 6 / scale;
+            const by = p.yOffset + 2 / scale;
+            ctx.fillStyle = p.id === selectedPartId ? '#1F6FEB' : '#334155';
+            ctx.fillRect(bx, by, bw, bh);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = `700 ${11 / scale}px sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`#${idx + 1}`, bx + bw / 2, by + bh / 2);
+
             if (p.id === selectedPartId) {
               ctx.strokeStyle = '#1F6FEB';
               ctx.lineWidth = 2 / scale;
               ctx.strokeRect(0, p.yOffset, p.w, p.h);
 
-              // Subtle center horizontal line inside selected part
-              const midY = p.yOffset + p.h / 2;
-              ctx.save();
-              ctx.strokeStyle = 'rgba(31, 111, 235, 0.45)';
-              ctx.lineWidth = 1 / scale;
-              ctx.setLineDash([4 / scale, 3 / scale]);
-              ctx.beginPath();
-              ctx.moveTo(0, midY);
-              ctx.lineTo(p.w + 10 / scale, midY);
-              ctx.stroke();
-              ctx.restore();
-
-              // Draggable rotation handle ↻ positioned RIGHT OUTSIDE the vertical centerline
+              // Draggable rotation handle ↻ positioned RIGHT OUTSIDE the vertical centerline (nothing inside crop)
               const hp = getPartRotHandlePos(p, scale);
               ctx.fillStyle = '#1F6FEB';
               ctx.beginPath();
@@ -1655,17 +1668,6 @@
               ctx.textAlign = 'center';
               ctx.textBaseline = 'middle';
               ctx.fillText('↻', hp.x, hp.y + 0.5 / scale);
-
-              // Angle pill near top-left of selected part
-              const badgeTxt = `#${idx + 1} (${p.angle.toFixed(1)}°)`;
-              ctx.font = `700 ${11 / scale}px sans-serif`;
-              const tw = ctx.measureText(badgeTxt).width + 10 / scale;
-              const th = 18 / scale;
-              ctx.fillStyle = 'rgba(31, 111, 235, 0.9)';
-              ctx.fillRect(4 / scale, p.yOffset + 4 / scale, tw, th);
-              ctx.fillStyle = '#FFFFFF';
-              ctx.textAlign = 'left';
-              ctx.fillText(badgeTxt, 9 / scale, p.yOffset + 4 / scale + th / 2);
             }
           });
 
@@ -4016,7 +4018,7 @@
       // =====================================================================
       // 14. RASTERIZATION (3x PNG/JPG)
       // =====================================================================
-      const rasterizeSlideCanvas = async (model, { includeTitle = true, scale = 3, trimWhitespace = true } = {}) => {
+      const rasterizeSlideCanvas = async (model, { includeTitle = true, scale = 3, trimWhitespace = true, transparentBg = false } = {}) => {
         const layout = computeSlideLayout(model);
 
         // Compute generous render bounds so rotated labels, ascenders, and strokes are never clipped
@@ -4057,8 +4059,12 @@
         c.width = Math.max(1, Math.round(bw * scale));
         c.height = Math.max(1, Math.round(bh * scale));
         const ctx = c.getContext('2d', { willReadFrequently: true });
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, c.width, c.height);
+        if (transparentBg) {
+          ctx.clearRect(0, 0, c.width, c.height);
+        } else {
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, c.width, c.height);
+        }
 
         ctx.save();
         ctx.scale(scale, scale);
@@ -4122,7 +4128,10 @@
           const rowOff = y * w * 4;
           for (let x = 0; x < w; x++) {
             const idx = rowOff + x * 4;
-            if (data[idx] < 252 || data[idx + 1] < 252 || data[idx + 2] < 252) {
+            const isContent = transparentBg
+              ? data[idx + 3] > 2
+              : (data[idx] < 252 || data[idx + 1] < 252 || data[idx + 2] < 252);
+            if (isContent) {
               if (x < minX) minX = x;
               if (x > maxX) maxX = x;
               if (y < minY) minY = y;
@@ -4159,8 +4168,10 @@
         trimmed.width = tw;
         trimmed.height = th;
         const tctx = trimmed.getContext('2d');
-        tctx.fillStyle = '#FFFFFF';
-        tctx.fillRect(0, 0, tw, th);
+        if (!transparentBg) {
+          tctx.fillStyle = '#FFFFFF';
+          tctx.fillRect(0, 0, tw, th);
+        }
         tctx.drawImage(c, tx, ty, tw, th, 0, 0, tw, th);
 
         return {
@@ -4183,14 +4194,14 @@
           }
           throw new Error('Clipboard API 미지원');
         } catch {
-          showToast('클립보드 복사가 차단되었습니다. JPG 저장(⬇)을 이용하세요.', 'error');
+          showToast('클립보드 복사가 차단되었습니다. PNG 저장(⬇)을 이용하세요.', 'error');
         }
       };
 
-      const downloadCanvasAsJpg = (canvas, name) => {
+      const downloadCanvasAsPng = (canvas, name) => {
         const a = document.createElement('a');
-        a.href = canvas.toDataURL('image/jpeg', 0.95);
-        a.download = `${(name || 'blot').replace(/[\\/:*?"<>|]/g, '_')}.jpg`;
+        a.href = canvas.toDataURL('image/png');
+        a.download = `${(name || 'blot').replace(/[\\/:*?"<>|]/g, '_')}.png`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -4245,15 +4256,15 @@
           row.innerHTML = `
             <img class="saved-thumb" src="${item.thumbUrl}" alt="${esc(item.name)}" />
             <span class="saved-name" title="${esc(item.name)}">${esc(item.name)}</span>
-            <button type="button" class="btn-xs btn-primary btn-copy-jpg">JPG</button>
+            <button type="button" class="btn-xs btn-primary btn-copy-png" title="배경 투명 PNG 복사">PNG</button>
             <button type="button" class="btn-xs btn-rename">이름</button>
-            <button type="button" class="btn-xs btn-dl-jpg" title="JPG 저장">⬇</button>
+            <button type="button" class="btn-xs btn-dl-png" title="배경 투명 PNG 저장">⬇</button>
             <button type="button" class="btn-xs btn-danger btn-del-saved" title="삭제">×</button>
           `;
 
           row.querySelector('.saved-thumb').addEventListener('click', () => openZoomModal(item));
-          row.querySelector('.btn-copy-jpg').addEventListener('click', async () => {
-            const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: false, scale: 3, trimWhitespace: true });
+          row.querySelector('.btn-copy-png').addEventListener('click', async () => {
+            const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: false, scale: 3, trimWhitespace: true, transparentBg: true });
             await copyCanvasAsPngBlob(canvas);
           });
           row.querySelector('.btn-rename').addEventListener('click', () => {
@@ -4278,9 +4289,9 @@
               ]
             });
           });
-          row.querySelector('.btn-dl-jpg').addEventListener('click', async () => {
-            const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: true, scale: 3 });
-            downloadCanvasAsJpg(canvas, item.name);
+          row.querySelector('.btn-dl-png').addEventListener('click', async () => {
+            const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: true, scale: 3, trimWhitespace: true, transparentBg: true });
+            downloadCanvasAsPng(canvas, item.name);
           });
           row.querySelector('.btn-del-saved').addEventListener('click', async () => {
             savedSlides = savedSlides.filter((s) => s.id !== item.id);
@@ -4292,20 +4303,21 @@
       };
 
       const openZoomModal = async (item) => {
-        const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: true, scale: 3, trimWhitespace: true });
+        const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: true, scale: 3, trimWhitespace: true, transparentBg: true });
         const previewSrc = canvas.toDataURL('image/png');
+        const checkerBg = 'repeating-conic-gradient(#E2E8F0 0% 25%, #FFFFFF 0% 50%) 50% / 16px 16px';
         openModal({
           title: item.name,
           wide: true,
-          bodyHtml: `<div style="text-align:center; background:var(--surface-alt); padding:10px; border-radius:8px;"><img src="${previewSrc}" style="max-width:100%; max-height:66vh; border:1px solid var(--border); background:#FFF;"/></div>`,
+          bodyHtml: `<div style="text-align:center; background:var(--surface-alt); padding:10px; border-radius:8px;"><img src="${previewSrc}" style="max-width:100%; max-height:66vh; border:1px solid var(--border); background:${checkerBg};"/></div>`,
           footerButtons: [
             {
-              label: 'JPG 복사', cls: 'btn-primary', onClick: async () => {
-                const { canvas: noTitleCanvas } = await rasterizeSlideCanvas(item.model, { includeTitle: false, scale: 3, trimWhitespace: true });
+              label: 'PNG 복사', cls: 'btn-primary', onClick: async () => {
+                const { canvas: noTitleCanvas } = await rasterizeSlideCanvas(item.model, { includeTitle: false, scale: 3, trimWhitespace: true, transparentBg: true });
                 await copyCanvasAsPngBlob(noTitleCanvas);
               }
             },
-            { label: 'JPG 저장', cls: 'btn-success', onClick: () => downloadCanvasAsJpg(canvas, item.name) },
+            { label: 'PNG 저장', cls: 'btn-success', onClick: () => downloadCanvasAsPng(canvas, item.name) },
             { label: '닫기', onClick: closeModal }
           ]
         });
@@ -4325,24 +4337,31 @@
           return new Blob([arrayBuf], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
         }
         const zip = await window.JSZip.loadAsync(arrayBuf);
+        const slideFiles = Object.keys(zip.files)
+          .filter((p) => /(?:^|\/)ppt\/slides\/slide\d+\.xml$/i.test(p))
+          .sort((a, b) => {
+            const na = Number((a.match(/slide(\d+)\.xml$/i) || [0, 0])[1]);
+            const nb = Number((b.match(/slide(\d+)\.xml$/i) || [0, 0])[1]);
+            return na - nb;
+          });
+
         for (let i = 0; i < slidePicMeta.length; i++) {
           const meta = slidePicMeta[i];
-          if (!meta || meta.cropCount <= 0 || meta.borderEmu <= 0) continue;
-          const sp = `ppt/slides/slide${i + 1}.xml`;
+          const sp = slideFiles[i] || `ppt/slides/slide${i + 1}.xml`;
           const fileEntry = zip.file(sp);
-          if (!fileEntry) continue;
+          if (!meta || meta.cropCount <= 0 || meta.borderEmu <= 0 || !fileEntry) continue;
 
           let xml = await fileEntry.async('string');
           let picIdx = 0;
-          const lnXml = `<a:ln w="${meta.borderEmu}" cap="flat" cmpd="sng" algn="ctr"><a:solidFill><a:srgbClr val="${meta.borderHex}"/></a:solidFill><a:prstDash val="solid"/></a:ln>`;
+          const lnXml = `<a:ln w="${meta.borderEmu}"><a:solidFill><a:srgbClr val="${meta.borderHex}"/></a:solidFill></a:ln>`;
 
-          xml = xml.replace(/<p:pic[\s\S]*?<\/p:pic>/g, (picXml) => {
+          xml = xml.replace(/<p:pic\b[\s\S]*?<\/p:pic>/g, (picXml) => {
             const cur = picIdx++;
             if (cur >= meta.cropCount) return picXml;
-            return picXml.replace(/<p:spPr[^>]*>[\s\S]*?<\/p:spPr>/, (spPrXml) => {
+            return picXml.replace(/<p:spPr\b[^>]*>[\s\S]*?<\/p:spPr>/, (spPrXml) => {
               let cleaned = spPrXml
-                .replace(/<a:ln[\s\S]*?<\/a:ln>/g, '')
-                .replace(/<a:ln[^>]*\/>/g, '');
+                .replace(/<a:ln\b[\s\S]*?<\/a:ln>/g, '')
+                .replace(/<a:ln\b[^>]*\/>/g, '');
               if (cleaned.includes('</a:prstGeom>')) {
                 return cleaned.replace('</a:prstGeom>', `</a:prstGeom>${lnXml}`);
               }
@@ -4433,16 +4452,24 @@
             const toY = (pt) => oyIn + (pt - minY) * PT_TO_IN * fit;
             const toS = (pt) => pt * PT_TO_IN * fit;
 
-            // 2. Each Individual Cropped Blot Image (borders injected directly onto <p:pic><p:spPr><a:ln>)
+            // 2. Each Individual Cropped Blot Image (native <a:ln> picture border injected on <p:pic><p:spPr>; canvas fallback only if JSZip unavailable)
+            const hasJSZip = typeof window.JSZip !== 'undefined';
             const borderHex = hexNoHash(layout.cfg.borderColor, '000000');
-            const borderEmu = layout.cfg.borderPt > 0 ? Math.max(6350, Math.round(layout.cfg.borderPt * fit * 12700)) : 0;
+            const borderEmu = layout.cfg.borderPt > 0 ? Math.max(6350, Math.round(layout.cfg.borderPt * 12700)) : 0;
             let addedCropCount = 0;
             for (const cb of layout.cropBoxes) {
               if (srcImg) {
                 const bc = document.createElement('canvas');
                 bc.width = Math.max(1, Math.round(cb.blot.w));
                 bc.height = Math.max(1, Math.round(cb.blot.h));
-                bc.getContext('2d').drawImage(srcImg, cb.blot.x, cb.blot.y, cb.blot.w, cb.blot.h, 0, 0, bc.width, bc.height);
+                const bctx = bc.getContext('2d');
+                bctx.drawImage(srcImg, cb.blot.x, cb.blot.y, cb.blot.w, cb.blot.h, 0, 0, bc.width, bc.height);
+                if (!hasJSZip && layout.cfg.borderPt > 0) {
+                  const lw = Math.max(1, Math.round((layout.cfg.borderPt / Math.max(1, cb.w)) * bc.width));
+                  bctx.strokeStyle = layout.cfg.borderColor || '#000000';
+                  bctx.lineWidth = lw;
+                  bctx.strokeRect(lw / 2, lw / 2, bc.width - lw, bc.height - lw);
+                }
                 slide.addImage({
                   data: bc.toDataURL('image/png'),
                   x: toX(cb.x),
@@ -4509,23 +4536,23 @@
               slide.addText(t.text, textOpts);
             }
 
-            // 5. Right Side: Trimmed High-Res JPG Figure Image (added AFTER crop images so border injection skips it)
-            const { canvas: jpgCanvas, bw: jpgBw, bh: jpgBh } = await rasterizeSlideCanvas(model, { includeTitle: false, scale: 3, trimWhitespace: true });
-            const jpgWIn = Math.max(0.2, jpgBw * PT_TO_IN);
-            const jpgHIn = Math.max(0.2, jpgBh * PT_TO_IN);
-            const jpgFit = Math.min(1, HALF_W / jpgWIn, MAX_H / jpgHIn);
-            const finalJpgW = jpgWIn * jpgFit;
-            const finalJpgH = jpgHIn * jpgFit;
+            // 5. Right Side: Trimmed High-Res Transparent PNG Figure Image (added AFTER crop images so border injection skips it)
+            const { canvas: pngCanvas, bw: pngBw, bh: pngBh } = await rasterizeSlideCanvas(model, { includeTitle: false, scale: 3, trimWhitespace: true, transparentBg: true });
+            const pngWIn = Math.max(0.2, pngBw * PT_TO_IN);
+            const pngHIn = Math.max(0.2, pngBh * PT_TO_IN);
+            const pngFit = Math.min(1, HALF_W / pngWIn, MAX_H / pngHIn);
+            const finalPngW = pngWIn * pngFit;
+            const finalPngH = pngHIn * pngFit;
             const rightAreaX = MARGIN_X + HALF_W + CENTER_GAP;
-            const jpgX = rightAreaX + (HALF_W - finalJpgW) / 2;
-            const jpgY = contentTop + (MAX_H - finalJpgH) / 2;
+            const pngX = rightAreaX + (HALF_W - finalPngW) / 2;
+            const pngY = contentTop + (MAX_H - finalPngH) / 2;
 
             slide.addImage({
-              data: jpgCanvas.toDataURL('image/jpeg', 0.95),
-              x: jpgX,
-              y: jpgY,
-              w: finalJpgW,
-              h: finalJpgH
+              data: pngCanvas.toDataURL('image/png'),
+              x: pngX,
+              y: pngY,
+              w: finalPngW,
+              h: finalPngH
             });
           }
 
