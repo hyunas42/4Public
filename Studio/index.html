@@ -91,6 +91,21 @@
           </div>
         </a>
 
+        <!-- Useful files -->
+        <button id="openFilesBtn" type="button"
+                class="studio-card group flex flex-col justify-between text-left rounded-2xl border border-amber-200/90 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 p-5 shadow-sm hover:border-amber-400 dark:hover:border-amber-600 min-h-[148px]">
+          <div class="flex items-start justify-between w-full">
+            <div class="w-11 h-11 rounded-xl bg-amber-100/80 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-center">
+              <i data-lucide="folder" class="w-5 h-5"></i>
+            </div>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-amber-500 dark:text-slate-600 dark:group-hover:text-amber-400 transition"></i>
+          </div>
+          <div class="mt-4">
+            <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Useful files</h2>
+            <p data-i18n="files_sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">유용한 자료들</p>
+          </div>
+        </button>
+
         <!-- Blot editor -->
         <a href="https://hyunas42.github.io/4Public/Blot%20editor/" data-match-key="bloteditor"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-teal-400 dark:hover:border-teal-600 min-h-[148px]">
@@ -120,21 +135,6 @@
             <p data-i18n="labsheet_sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">실험 시트</p>
           </div>
         </a>
-
-        <!-- Useful files -->
-        <button id="openFilesBtn" type="button"
-                class="studio-card group flex flex-col justify-between text-left rounded-2xl border border-amber-200/90 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 p-5 shadow-sm hover:border-amber-400 dark:hover:border-amber-600 min-h-[148px]">
-          <div class="flex items-start justify-between w-full">
-            <div class="w-11 h-11 rounded-xl bg-amber-100/80 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-center">
-              <i data-lucide="folder" class="w-5 h-5"></i>
-            </div>
-            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-amber-500 dark:text-slate-600 dark:group-hover:text-amber-400 transition"></i>
-          </div>
-          <div class="mt-4">
-            <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Useful files</h2>
-            <p data-i18n="files_sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">유용한 자료들</p>
-          </div>
-        </button>
       </div>
     </section>
 
@@ -353,6 +353,16 @@
       return path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
     }
 
+    function withLangParam(rawUrl) {
+      try {
+        const u = new URL(rawUrl, window.location.href);
+        u.searchParams.set('lang', currentLang);
+        return u.toString();
+      } catch (e) {
+        return rawUrl;
+      }
+    }
+
     function refreshIcons(rootEl) {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
         window.lucide.createIcons(rootEl ? { root: rootEl } : undefined);
@@ -377,6 +387,17 @@
         btn.className = active
           ? 'lang-btn px-2.5 py-1 rounded-md transition bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
           : 'lang-btn px-2.5 py-1 rounded-md transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+      });
+
+      // 모든 외부/하위 사이트 카드 링크에 ?lang=ko|en|ja 자동 반영
+      document.querySelectorAll('main a[href]').forEach((a) => {
+        if (!a.dataset.baseHref) {
+          a.dataset.baseHref = a.dataset.liveUrl || a.getAttribute('href');
+        }
+        const target = a.dataset.liveUrl || a.dataset.baseHref;
+        if (target && /^https?:\/\//i.test(target)) {
+          a.setAttribute('href', withLangParam(target));
+        }
       });
 
       safeSet(STORE_LANG, lang);
@@ -724,8 +745,8 @@
       coreCards.forEach((c) => {
         const exact = pages.find((pg) => !usedFolders.has(pg.folder) && pg.leafKey === c.key);
         if (exact) {
-          c.el.setAttribute('href', exact.url);
           c.el.dataset.liveUrl = exact.url;
+          c.el.setAttribute('href', withLangParam(exact.url));
           c.el.removeAttribute('data-pending-link');
           c.el.classList.remove('hidden');
           const heading = c.el.querySelector('h2, h3');
@@ -740,8 +761,8 @@
         if (c.matched) return;
         const partial = pages.find((pg) => !usedFolders.has(pg.folder) && (pg.leafKey.includes(c.key) || c.key.includes(pg.leafKey)));
         if (partial) {
-          c.el.setAttribute('href', partial.url);
           c.el.dataset.liveUrl = partial.url;
+          c.el.setAttribute('href', withLangParam(partial.url));
           c.el.removeAttribute('data-pending-link');
           c.el.classList.remove('hidden');
           const heading = c.el.querySelector('h2, h3');
@@ -774,7 +795,8 @@
 
       extraGames.forEach((item) => {
         const a = document.createElement('a');
-        a.href = item.url;
+        a.dataset.baseHref = item.url;
+        a.href = withLangParam(item.url);
         a.setAttribute('data-auto-card', '1');
         a.className = 'studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]';
         a.innerHTML = `
@@ -796,7 +818,8 @@
         autoSection.classList.remove('hidden');
         extraPages.forEach((item) => {
           const a = document.createElement('a');
-          a.href = item.url;
+          a.dataset.baseHref = item.url;
+          a.href = withLangParam(item.url);
           a.setAttribute('data-auto-card', '1');
           a.className = 'studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-teal-400 dark:hover:border-teal-600 min-h-[140px]';
           a.innerHTML = `
@@ -928,13 +951,15 @@
       applyTheme('dark');
     }
 
-    applyLanguage(safeGet(STORE_LANG, 'ko'));
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    applyLanguage((urlLang && I18N[urlLang]) ? urlLang : safeGet(STORE_LANG, 'ko'));
     refreshIcons();
     document.querySelectorAll('a[data-match-key]').forEach((card) => {
       card.addEventListener('click', (e) => {
-        if (card.dataset.liveUrl) {
+        const base = card.dataset.liveUrl || card.dataset.baseHref || card.getAttribute('href');
+        if (base && /^https?:\/\//i.test(base)) {
           e.preventDefault();
-          window.location.assign(card.dataset.liveUrl);
+          window.location.assign(withLangParam(base));
         }
       });
     });
