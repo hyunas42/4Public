@@ -4836,8 +4836,11 @@
         const GH_REPO = '4Public';
         const API_BASE = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/`;
         const PAGES_BASE = `https://${GH_USER}.github.io/${GH_REPO}/`;
-        const CACHE_KEY = 'blotWorkshopLinksCacheV4';
+        const CACHE_KEY = 'blotWorkshopLinksCacheV5';
         const CACHE_TTL_MS = 10 * 60 * 1000;
+        const EXTRA_LINKS = [
+          { name: 'DBHS (Daily Biology)', url: 'https://dailybiologyandhumansociety.pages.dev/' }
+        ];
         const FALLBACK_LINKS = [
           { name: 'BreakingPhD', url: `${PAGES_BASE}BreakingPhD/` },
           { name: 'Insert tips', url: `${PAGES_BASE}Insert%20tips/` }
@@ -4865,9 +4868,14 @@
 
         const renderWorkshop = (directLinks, groups) => {
           let html = '';
-          const links = (Array.isArray(directLinks) && directLinks.length) ? directLinks : [];
-          if (links.length) {
-            html += links.map((it) => linkHtml(it.name, it.url)).join('');
+          const seenUrls = new Set();
+          const combined = [...EXTRA_LINKS, ...((Array.isArray(directLinks) && directLinks.length) ? directLinks : [])].filter((it) => {
+            if (!it || !it.url || seenUrls.has(it.url)) return false;
+            seenUrls.add(it.url);
+            return true;
+          });
+          if (combined.length) {
+            html += combined.map((it) => linkHtml(it.name, it.url)).join('');
           }
           if (Array.isArray(groups) && groups.length) {
             groups.forEach((g) => {
