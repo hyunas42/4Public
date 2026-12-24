@@ -78,43 +78,57 @@
   <!-- Main Arcade Wrapper -->
   <div id="appShell" class="flex flex-col items-center justify-between w-full min-h-[100dvh] sm:h-[100dvh] max-w-2xl px-1.5 sm:px-2 pt-1.5 sm:pt-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] gap-1.5 sm:gap-2">
 
-    <!-- Top HUD Bar (fits 320px+ phones without clipping Fullscreen or wrapping text) -->
-    <header class="w-full max-w-[520px] flex items-center justify-between gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 shadow-lg shrink-0">
-      <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
-        <div class="w-[58px] sm:w-[86px] shrink-0">
-          <div class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">점수</div>
-          <div id="hudScore" class="font-arcade text-[11px] sm:text-sm text-amber-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
+    <!-- Other Games Bar (visible only when NOT actively playing) -->
+    <div id="otherGamesBar" class="w-full max-w-[520px] flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-900/90 border border-indigo-400/35 shadow-md shrink-0">
+      <span data-i18n="otherGamesLabel" class="text-[11px] font-semibold text-slate-300 truncate">다른 미니게임</span>
+      <button id="btnOtherGames" type="button"
+        data-i18n="otherGamesBtn"
+        class="inline-flex items-center justify-center px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap shrink-0 bg-indigo-500/25 text-indigo-100 border border-indigo-400/50 hover:bg-indigo-500/40 active:scale-[0.98] transition">
+        🕹️ 다른 게임 보러가기
+      </button>
+    </div>
+
+    <!-- Top HUD Bar (fits 320px+ phones with KO/EN/JA switcher and Fullscreen always visible) -->
+    <header class="w-full max-w-[520px] flex items-center justify-between gap-1 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 shadow-lg shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
+        <div class="w-[52px] sm:w-[78px] shrink-0">
+          <div data-i18n="hudScore" class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">점수</div>
+          <div id="hudScore" class="font-arcade text-[10px] sm:text-sm text-amber-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
         </div>
-        <div class="hidden sm:block w-[82px] shrink-0">
-          <div class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">최고</div>
+        <div class="hidden sm:block w-[74px] shrink-0">
+          <div data-i18n="hudBest" class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">최고</div>
           <div id="hudBest" class="font-arcade text-xs sm:text-sm text-sky-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
         </div>
-        <div class="w-[38px] sm:w-[50px] shrink-0">
-          <div class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">챕터</div>
-          <div id="hudWave" class="font-arcade text-[11px] sm:text-sm text-emerald-300 leading-tight whitespace-nowrap mt-0.5">CH.1</div>
+        <div class="w-[34px] sm:w-[46px] shrink-0">
+          <div data-i18n="hudWave" class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">챕터</div>
+          <div id="hudWave" class="font-arcade text-[10px] sm:text-sm text-emerald-300 leading-tight whitespace-nowrap mt-0.5">CH.1</div>
         </div>
-        <div class="w-[38px] sm:w-[50px] shrink-0">
-          <div class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">무기</div>
-          <div id="hudPower" class="font-arcade text-[11px] sm:text-sm text-rose-400 leading-tight whitespace-nowrap mt-0.5">LV.1</div>
+        <div class="w-[34px] sm:w-[46px] shrink-0">
+          <div data-i18n="hudPower" class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">무기</div>
+          <div id="hudPower" class="font-arcade text-[10px] sm:text-sm text-rose-400 leading-tight whitespace-nowrap mt-0.5">LV.1</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <button id="btnAutoFire" type="button" title="자동 사격 켜기/끄기"
-          class="w-[42px] sm:w-[84px] h-7 sm:h-8 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
-          <span class="sm:hidden">자동</span>
-          <span class="hidden sm:inline">자동사격 ON</span>
+      <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+        <button id="btnLang" type="button" data-i18n-title="btnLangTitle" title="언어 변경 (KO/EN/JA)"
+          class="w-[30px] sm:w-[36px] h-[26px] sm:h-8 rounded-lg text-[10px] font-extrabold whitespace-nowrap shrink-0 flex items-center justify-center bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/30 transition">
+          KO
         </button>
-        <button id="btnPause" type="button" title="일시정지 (ESC / P)"
-          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
+        <button id="btnAutoFire" type="button" data-i18n-title="btnAutoTitle" title="자동 사격 켜기/끄기"
+          class="w-[38px] sm:w-[76px] h-[26px] sm:h-8 px-1 rounded-lg text-[9px] sm:text-[10px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
+          <span id="autoFireShort" class="sm:hidden">자동</span>
+          <span id="autoFireLong" class="hidden sm:inline">자동 ON</span>
+        </button>
+        <button id="btnPause" type="button" data-i18n-title="btnPauseTitle" title="일시정지 (ESC / P)"
+          class="w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
           ⏸
         </button>
-        <button id="btnMute" type="button" title="음소거 (M)"
-          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
+        <button id="btnMute" type="button" data-i18n-title="btnMuteTitle" title="음소거 (M)"
+          class="w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
           🔊
         </button>
-        <button id="btnFullscreen" type="button" title="전체화면 (F)"
-          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
+        <button id="btnFullscreen" type="button" data-i18n-title="btnFullTitle" title="전체화면 (F)"
+          class="w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
           ⛶
         </button>
       </div>
@@ -131,80 +145,87 @@
           <span id="hudLives" class="tracking-widest text-rose-400">♥♥♥♡♡</span>
         </div>
         <div class="flex items-center gap-1.5 bg-slate-950/75 px-2.5 py-1 rounded-full border border-slate-700/70">
-          <span class="text-slate-300 text-[11px]">폭탄</span>
+          <span data-i18n="hudBombLabel" class="text-slate-300 text-[11px]">폭탄</span>
           <span id="hudBombs" class="tracking-widest text-amber-400">💣💣</span>
         </div>
       </div>
 
       <!-- Start Screen Overlay -->
       <div id="overlayStart" class="absolute inset-0 flex items-center justify-center p-4 bg-slate-950/80">
-        <div class="glass-panel w-full max-w-sm rounded-2xl p-5 sm:p-6 text-center">
-          <div class="inline-block px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold tracking-wider mb-1.5">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-4 sm:p-6 text-center">
+          <!-- Language Selector (KO / EN / JA) -->
+          <div class="flex items-center justify-center gap-1.5 mb-2">
+            <button type="button" data-lang-pick="ko" class="lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition">한국어</button>
+            <button type="button" data-lang-pick="en" class="lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition">EN</button>
+            <button type="button" data-lang-pick="ja" class="lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition">日本語</button>
+          </div>
+
+          <div data-i18n="startBadge" class="inline-block px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-bold tracking-wider mb-1">
             LAB SURVIVAL SHOOTER
           </div>
-          <h1 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-sky-200 to-emerald-400 tracking-tight">
+          <h1 data-i18n="gameTitle" class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-sky-200 to-emerald-400 tracking-tight">
             박사과정 부수기
           </h1>
-          <p class="text-xs text-slate-300 mt-1.5">
+          <p data-i18n="startSub" class="text-xs text-slate-300 mt-1.5">
             쏟아지는 전공책과 바이오 실험 기기를 뚫고 유명 대학·글로벌 기업·학술 저널까지 격파하세요!
           </p>
 
           <!-- Custom Protagonist Name Input -->
-          <div class="mt-3.5 text-left">
-            <label for="playerNameInput" class="block text-[11px] font-semibold text-sky-300 mb-1">주인공 이름 설정</label>
-            <input id="playerNameInput" type="text" maxlength="10" placeholder="예: 박박사"
+          <div class="mt-3 text-left">
+            <label for="playerNameInput" data-i18n="nameLabel" class="block text-[11px] font-semibold text-sky-300 mb-1">주인공 이름 설정</label>
+            <input id="playerNameInput" type="text" maxlength="10" data-i18n-placeholder="namePlaceholder" placeholder="예: 박박사"
               class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-sky-400/50 text-white text-sm font-bold placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-400" />
           </div>
 
           <!-- Controls Card -->
-          <div class="mt-3 bg-slate-900/80 rounded-xl p-2.5 border border-slate-700/70 text-left space-y-1.5 text-[11px]">
-            <div class="flex items-center justify-between">
-              <span class="text-slate-400">달리기 이동</span>
-              <span class="font-bold text-white">← ↑ ↓ → 화살표 키 (또는 터치 드래그)</span>
+          <div class="mt-2.5 bg-slate-900/80 rounded-xl p-2.5 border border-slate-700/70 text-left space-y-1.5 text-[11px]">
+            <div class="flex items-center justify-between gap-2">
+              <span data-i18n="ctrlMoveLbl" class="text-slate-400 whitespace-nowrap">달리기 이동</span>
+              <span data-i18n="ctrlMoveVal" class="font-bold text-white text-right">← ↑ ↓ → 화살표 키 / 터치</span>
             </div>
-            <div class="flex items-center justify-between">
-              <span class="text-slate-400">기본 사격</span>
-              <span class="font-bold text-sky-300">자동 사격 (수동 시 Space / Z)</span>
+            <div class="flex items-center justify-between gap-2">
+              <span data-i18n="ctrlFireLbl" class="text-slate-400 whitespace-nowrap">기본 사격</span>
+              <span data-i18n="ctrlFireVal" class="font-bold text-sky-300 text-right">자동 사격 (Space / Z)</span>
             </div>
-            <div class="flex items-center justify-between">
-              <span class="text-slate-400">필살 폭탄</span>
-              <span class="font-bold text-amber-300">더블클릭 · X / Shift 키</span>
+            <div class="flex items-center justify-between gap-2">
+              <span data-i18n="ctrlBombLbl" class="text-slate-400 whitespace-nowrap">필살 폭탄</span>
+              <span data-i18n="ctrlBombVal" class="font-bold text-amber-300 text-right">더블클릭 · X / Shift</span>
             </div>
           </div>
 
           <!-- Items Legend -->
-          <div class="mt-3 grid grid-cols-4 gap-1.5 text-[10px]">
+          <div class="mt-2.5 grid grid-cols-4 gap-1.5 text-[10px]">
             <div class="bg-rose-500/15 border border-rose-400/40 rounded-lg p-1.5">
               <div class="font-arcade font-bold text-rose-400 text-sm">P</div>
-              <div class="text-slate-200 font-semibold mt-0.5">공격 강화</div>
-              <div class="text-slate-400 text-[9px]">무한 강화</div>
+              <div data-i18n="itemPLbl" class="text-slate-200 font-semibold mt-0.5">공격 강화</div>
+              <div data-i18n="itemPSub" class="text-slate-400 text-[9px]">무한 강화</div>
             </div>
             <div class="bg-amber-500/15 border border-amber-400/40 rounded-lg p-1.5">
               <div class="font-arcade font-bold text-amber-300 text-sm">B</div>
-              <div class="text-slate-200 font-semibold mt-0.5">폭탄 추가</div>
-              <div class="text-slate-400 text-[9px]">미사일 폭격</div>
+              <div data-i18n="itemBLbl" class="text-slate-200 font-semibold mt-0.5">폭탄 추가</div>
+              <div data-i18n="itemBSub" class="text-slate-400 text-[9px]">즉발 충격파</div>
             </div>
             <div class="bg-emerald-500/15 border border-emerald-400/40 rounded-lg p-1.5">
-              <div class="font-bold text-emerald-300 text-sm">휴</div>
-              <div class="text-slate-200 font-semibold mt-0.5">휴가</div>
-              <div class="text-slate-400 text-[9px]">보스 (최대5)</div>
+              <div id="legendHealIcon" class="font-bold text-emerald-300 text-sm">휴</div>
+              <div data-i18n="itemHLbl" class="text-slate-200 font-semibold mt-0.5">휴가</div>
+              <div data-i18n="itemHSub" class="text-slate-400 text-[9px]">보스 (최대5)</div>
             </div>
             <div class="bg-yellow-500/15 border border-yellow-300/50 rounded-lg p-1.5">
               <div class="font-arcade font-bold text-yellow-300 text-sm">★</div>
-              <div class="text-slate-200 font-semibold mt-0.5">연구비</div>
-              <div class="text-slate-400 text-[9px]">추가 점수</div>
+              <div data-i18n="itemCLbl" class="text-slate-200 font-semibold mt-0.5">연구비</div>
+              <div data-i18n="itemCSub" class="text-slate-400 text-[9px]">추가 점수</div>
             </div>
           </div>
 
           <div id="challengeBanner" class="hidden mt-2.5 px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-bold"></div>
 
-          <div class="mt-4 flex gap-2">
-            <button id="btnStart" type="button"
-              class="flex-1 py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-emerald-500 to-sky-600 hover:from-emerald-400 hover:to-sky-500 text-white shadow-lg shadow-sky-500/30 active:scale-[0.98] transition">
+          <div class="mt-3.5 flex gap-2">
+            <button id="btnStart" type="button" data-i18n="btnStart"
+              class="flex-1 py-2.5 sm:py-3 rounded-xl font-bold text-sm sm:text-base bg-gradient-to-r from-emerald-500 to-sky-600 hover:from-emerald-400 hover:to-sky-500 text-white shadow-lg shadow-sky-500/30 active:scale-[0.98] transition whitespace-nowrap">
               입학하기
             </button>
-            <button id="btnOpenBoardStart" type="button"
-              class="px-3.5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 active:scale-[0.98] transition">
+            <button id="btnOpenBoardStart" type="button" data-i18n="btnRankStart"
+              class="px-3.5 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/40 active:scale-[0.98] transition whitespace-nowrap">
               🏆 랭킹
             </button>
           </div>
@@ -214,18 +235,18 @@
       <!-- Pause Overlay -->
       <div id="overlayPause" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/70">
         <div class="glass-panel w-full max-w-xs rounded-2xl p-6 text-center">
-          <h2 class="text-xl font-bold text-white">잠시 휴식 (일시정지)</h2>
-          <p class="text-xs text-slate-400 mt-1">ESC · P 키 또는 아래 버튼으로 재개합니다.</p>
+          <h2 data-i18n="pauseTitle" class="text-xl font-bold text-white">잠시 휴식 (일시정지)</h2>
+          <p data-i18n="pauseSub" class="text-xs text-slate-400 mt-1">ESC · P 키 또는 아래 버튼으로 재개합니다.</p>
           <div class="mt-5 flex flex-col gap-2">
-            <button id="btnResume" type="button"
+            <button id="btnResume" type="button" data-i18n="btnResume"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-sky-500 hover:bg-sky-400 text-white transition">
               계속하기
             </button>
-            <button id="btnRestartFromPause" type="button"
+            <button id="btnRestartFromPause" type="button" data-i18n="btnRestartFromPause"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
               처음부터 다시
             </button>
-            <button id="btnHomeFromPause" type="button"
+            <button id="btnHomeFromPause" type="button" data-i18n="btnHome"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700 transition">
               🏠 홈으로
             </button>
@@ -241,59 +262,59 @@
 
           <div class="mt-3.5 grid grid-cols-2 gap-2 text-left">
             <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-700/70">
-              <div class="text-[11px] text-slate-400">획득 점수</div>
+              <div data-i18n="overScoreLbl" class="text-[11px] text-slate-400">획득 점수</div>
               <div id="overScore" class="font-arcade text-base sm:text-lg text-amber-300 mt-0.5">0</div>
             </div>
             <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-700/70">
-              <div class="text-[11px] text-slate-400">도달 챕터</div>
+              <div data-i18n="overWaveLbl" class="text-[11px] text-slate-400">도달 챕터</div>
               <div id="overWave" class="font-arcade text-base sm:text-lg text-emerald-300 mt-0.5">1단계</div>
             </div>
             <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-700/70">
-              <div class="text-[11px] text-slate-400">최대 공격 강화</div>
+              <div data-i18n="overPowerLbl" class="text-[11px] text-slate-400">최대 공격 강화</div>
               <div id="overMaxPower" class="font-arcade text-base sm:text-lg text-fuchsia-300 mt-0.5">LV.1</div>
             </div>
             <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-700/70">
-              <div class="text-[11px] text-slate-400">격파 / 연구비</div>
+              <div data-i18n="overKillsLbl" class="text-[11px] text-slate-400">격파 / 연구비</div>
               <div id="overKills" class="font-arcade text-sm sm:text-base text-rose-300 mt-0.5">0 / ★0</div>
             </div>
           </div>
 
           <div class="mt-3 rounded-xl bg-sky-950/60 border border-sky-500/30 p-2.5 text-left">
-            <div class="text-[10px] font-bold tracking-wider text-sky-300 uppercase mb-1.5">역대 최고 기록 (ALL-TIME BEST)</div>
+            <div data-i18n="overBestHeader" class="text-[10px] font-bold tracking-wider text-sky-300 uppercase mb-1.5">역대 최고 기록 (ALL-TIME BEST)</div>
             <div class="grid grid-cols-3 gap-1.5 text-center">
               <div class="bg-slate-900/80 rounded-lg py-1.5 px-1">
-                <div class="text-[10px] text-slate-400">최고 점수</div>
+                <div data-i18n="overBestScoreLbl" class="text-[10px] text-slate-400">최고 점수</div>
                 <div id="overBest" class="font-arcade text-xs text-amber-200 mt-0.5">0</div>
               </div>
               <div class="bg-slate-900/80 rounded-lg py-1.5 px-1">
-                <div class="text-[10px] text-slate-400">최대 단계</div>
+                <div data-i18n="overBestWaveLbl" class="text-[10px] text-slate-400">최대 단계</div>
                 <div id="overBestWave" class="font-arcade text-xs text-emerald-200 mt-0.5">1단계</div>
               </div>
               <div class="bg-slate-900/80 rounded-lg py-1.5 px-1">
-                <div class="text-[10px] text-slate-400">최대 강화</div>
+                <div data-i18n="overBestPowerLbl" class="text-[10px] text-slate-400">최대 강화</div>
                 <div id="overBestPower" class="font-arcade text-xs text-fuchsia-200 mt-0.5">LV.1</div>
               </div>
             </div>
           </div>
 
           <div class="mt-4 grid grid-cols-2 gap-2">
-            <button id="btnRestart" type="button"
-              class="py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition">
+            <button id="btnRestart" type="button" data-i18n="btnRestart"
+              class="py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-orange-500/30 active:scale-[0.98] transition whitespace-nowrap">
               재입학하기
             </button>
-            <button id="btnHomeFromOver" type="button"
-              class="py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 active:scale-[0.98] transition">
+            <button id="btnHomeFromOver" type="button" data-i18n="btnHome"
+              class="py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 active:scale-[0.98] transition whitespace-nowrap">
               🏠 홈으로
             </button>
           </div>
 
           <div class="mt-2 grid grid-cols-2 gap-2">
-            <button id="btnOpenBoardOver" type="button"
-              class="py-2 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/40 transition">
+            <button id="btnOpenBoardOver" type="button" data-i18n="btnHallOfFame"
+              class="py-2 rounded-xl font-bold text-xs bg-slate-900 hover:bg-slate-800 text-amber-300 border border-amber-400/40 transition whitespace-nowrap">
               🏆 명예의 전당
             </button>
-            <button id="btnShareScore" type="button"
-              class="py-2 rounded-xl font-bold text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 transition">
+            <button id="btnShareScore" type="button" data-i18n="btnShareScore"
+              class="py-2 rounded-xl font-bold text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/40 transition whitespace-nowrap">
               🔗 기록 링크 복사
             </button>
           </div>
@@ -304,15 +325,15 @@
       <!-- Leaderboard Modal -->
       <div id="overlayLeaderboard" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/85 z-20">
         <div class="glass-panel w-full max-w-sm rounded-2xl p-5 text-center flex flex-col max-h-[90%]">
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="text-lg font-black text-amber-300">🏆 명예의 전당 TOP 10</h2>
-            <div class="flex items-center gap-1.5">
-              <button id="btnRefreshBoard" type="button" title="새로고침"
-                class="px-2 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30">
+          <div class="flex items-center justify-between mb-2 gap-2">
+            <h2 data-i18n="boardTitle" class="text-base sm:text-lg font-black text-amber-300 truncate">🏆 명예의 전당 TOP 10</h2>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnRefreshBoard" type="button" data-i18n-title="btnRefreshTitle" title="새로고침"
+                class="px-2 py-1 rounded-lg text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 whitespace-nowrap">
                 🔄
               </button>
-              <button id="btnCloseBoard" type="button"
-                class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700">
+              <button id="btnCloseBoard" type="button" data-i18n="btnClose"
+                class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap">
                 닫기
               </button>
             </div>
@@ -321,6 +342,21 @@
             로그인 없이 플레이해도 전체 랭킹이 자동 공유됩니다.
           </p>
           <div id="leaderboardList" class="flex-1 overflow-y-auto space-y-1.5 text-left pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Other Games Selector Modal -->
+      <div id="overlayOtherGames" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/85 z-20">
+        <div class="glass-panel w-full max-w-sm rounded-2xl p-5 text-center flex flex-col max-h-[90%]">
+          <div class="flex items-center justify-between mb-3 gap-2">
+            <h2 data-i18n="otherGamesModalTitle" class="text-base sm:text-lg font-black text-indigo-200 truncate">🕹️ 다른 게임 선택</h2>
+            <button id="btnCloseOtherGames" type="button" data-i18n="btnClose"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0">
+              닫기
+            </button>
+          </div>
+          <p id="otherGamesStatus" class="hidden text-[11px] text-sky-300 text-left mb-2.5"></p>
+          <div id="otherGamesList" class="flex-1 overflow-y-auto space-y-2 text-left pr-1"></div>
         </div>
       </div>
     </main>
@@ -341,13 +377,13 @@
       </div>
 
       <div class="hidden sm:block text-[11px] text-slate-400 text-center leading-snug">
-        <div><strong class="text-slate-200">화살표 키</strong> 달리기 · <strong class="text-amber-300">더블클릭/X</strong> 폭탄 · <strong class="text-emerald-300">F</strong> 전체화면</div>
-        <div><strong class="text-rose-400">P</strong> 공격 강화 · <strong class="text-yellow-300">★</strong> 연구비 점수!</div>
+        <div data-i18n-html="footerLine1"><strong class="text-slate-200">화살표 키</strong> 달리기 · <strong class="text-amber-300">더블클릭/X</strong> 폭탄 · <strong class="text-emerald-300">F</strong> 전체화면</div>
+        <div data-i18n-html="footerLine2"><strong class="text-rose-400">P</strong> 공격 강화 · <strong class="text-yellow-300">★</strong> 연구비 점수!</div>
       </div>
 
-      <div class="flex items-center gap-2">
-        <button id="btnBombAction" type="button"
-          class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 active:scale-95 border border-amber-400/50 text-amber-300 font-bold text-xs sm:text-sm transition">
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnBombAction" type="button" data-i18n="btnBombAction"
+          class="px-3.5 py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 active:scale-95 border border-amber-400/50 text-amber-300 font-bold text-xs sm:text-sm transition whitespace-nowrap">
           💣 폭탄 (X)
         </button>
       </div>
@@ -361,6 +397,319 @@
       const GAME_W = 480;
       const GAME_H = 680;
       const MAX_LIVES = 5;
+
+      // --- Zero-Lag Centralized I18N (KO / EN / JA) ---
+      const LANG_ORDER = ['ko', 'en', 'ja'];
+      const I18N = {
+        ko: {
+          codeLabel: 'KO',
+          docTitle: '박사과정 부수기 — 바이오 연구실 슈팅 게임',
+          defaultName: '박박사',
+          hudScore: '점수',
+          hudBest: '최고',
+          hudWave: '챕터',
+          hudPower: '무기',
+          hudBombLabel: '폭탄',
+          btnLangTitle: '언어 변경 (KO/EN/JA)',
+          btnAutoTitle: '자동 사격 켜기/끄기',
+          btnPauseTitle: '일시정지 (ESC / P)',
+          btnMuteTitle: '음소거 (M)',
+          btnFullTitle: '전체화면 (F)',
+          btnFullExitTitle: '전체화면 나가기 (F)',
+          autoShortOn: '자동',
+          autoShortOff: '수동',
+          autoLongOn: '자동 ON',
+          autoLongOff: '자동 OFF',
+          startBadge: 'LAB SURVIVAL SHOOTER',
+          gameTitle: '박사과정 부수기',
+          startSub: '쏟아지는 전공책과 바이오 실험 기기를 뚫고 유명 대학·글로벌 기업·학술 저널까지 격파하세요!',
+          nameLabel: '주인공 이름 설정',
+          namePlaceholder: '예: 박박사',
+          ctrlMoveLbl: '달리기 이동',
+          ctrlMoveVal: '← ↑ ↓ → 화살표 키 / 터치',
+          ctrlFireLbl: '기본 사격',
+          ctrlFireVal: '자동 사격 (Space / Z)',
+          ctrlBombLbl: '필살 폭탄',
+          ctrlBombVal: '더블클릭 · X / Shift',
+          itemPLbl: '공격 강화',
+          itemPSub: '무한 강화',
+          itemBLbl: '폭탄 추가',
+          itemBSub: '즉발 충격파',
+          itemHLbl: '휴가',
+          itemHSub: '보스 (최대5)',
+          healIcon: '휴',
+          itemCLbl: '연구비',
+          itemCSub: '추가 점수',
+          btnStart: '입학하기',
+          btnRankStart: '🏆 랭킹',
+          pauseTitle: '잠시 휴식 (일시정지)',
+          pauseSub: 'ESC · P 키 또는 아래 버튼으로 재개합니다.',
+          btnResume: '계속하기',
+          btnRestartFromPause: '처음부터 다시',
+          btnHome: '🏠 홈으로',
+          overBadge: '{name} · 박사과정 도전 결과',
+          overScoreLbl: '획득 점수',
+          overWaveLbl: '도달 챕터',
+          overPowerLbl: '최대 공격 강화',
+          overKillsLbl: '격파 / 연구비',
+          overBestHeader: '역대 최고 기록 (ALL-TIME BEST)',
+          overBestScoreLbl: '최고 점수',
+          overBestWaveLbl: '최대 단계',
+          overBestPowerLbl: '최대 강화',
+          stageFmt: '{n}단계',
+          btnRestart: '재입학하기',
+          btnHallOfFame: '🏆 명예의 전당',
+          btnShareScore: '🔗 기록 링크 복사',
+          boardTitle: '🏆 명예의 전당 TOP 10',
+          btnRefreshTitle: '새로고침',
+          btnClose: '닫기',
+          boardDefaultStatus: '로그인 없이 플레이해도 전체 랭킹이 자동 공유됩니다.',
+          boardLoading: '실시간 전체 랭킹 불러오는 중...',
+          boardLive: '실시간 전체 랭킹 (총 {n}건 · 자동 공유)',
+          boardFail: '온라인 연결 실패{r} · 기기 저장 랭킹 표시 중',
+          boardEmpty: '아직 등록된 기록이 없습니다. 첫 번째 박사가 되어보세요!',
+          tagShared: '공유',
+          toastSubmitting: '전체 랭킹에 기록을 등록하는 중...',
+          toastSubmitted: '전체 랭킹에 기록이 자동 등록되었습니다!',
+          toastSubmitFail: '기기 저장 완료 · 온라인 등록 실패{r}',
+          toastCopied: '기록 도전장 링크가 복사되었습니다! 친구에게 공유해 보세요.',
+          shareMsg: '[박사과정 부수기] {name}님의 기록: {score}점 ({wave}단계, 강화 LV.{power})! 도전하기 👉 {url}',
+          chalBanner: '🔥 {name}님의 도전장: {score}점 ({wave}단계 · LV.{power})',
+          footerLine1: '<strong class="text-slate-200">화살표 키</strong> 달리기 · <strong class="text-amber-300">더블클릭/X</strong> 폭탄 · <strong class="text-emerald-300">F</strong> 전체화면',
+          footerLine2: '<strong class="text-rose-400">P</strong> 공격 강화 · <strong class="text-yellow-300">★</strong> 연구비 점수!',
+          btnBombAction: '💣 폭탄 (X)',
+          popPower: '강화! LV.{n}',
+          popBomb: '폭탄 +1',
+          popHeal: '휴가! HP +1 ({l}/{m})',
+          popHealFull: '꿀휴가 +800',
+          popClear: 'CHAPTER {n} 격파!',
+          popSideWarn: '10단계: 측면 기습 시작!',
+          popRearWarn: '20단계: 후방 기습 시작!',
+          bossBarPrefix: 'CH.{n} 보스: {title}',
+          bossPeer: 'PEER REVIEW',
+          bossRev: 'REVISION REQUIRED',
+          otherGamesLabel: '다른 미니게임',
+          otherGamesBtn: '🕹️ 다른 게임 보러가기',
+          otherGamesModalTitle: '🕹️ 다른 게임 선택',
+          otherGamesLoading: '게임 목록을 불러오는 중...',
+          otherGamesEmpty: '현재 폴더에 다른 게임이 없습니다.',
+          otherGamesError: '목록을 불러오지 못했습니다.',
+          otherGamesPlayAction: '플레이 →'
+        },
+        en: {
+          codeLabel: 'EN',
+          docTitle: 'Break the PhD — Bio-Lab Shooter',
+          defaultName: 'Dr. Park',
+          hudScore: 'SCORE',
+          hudBest: 'BEST',
+          hudWave: 'STAGE',
+          hudPower: 'WPN',
+          hudBombLabel: 'BOMB',
+          btnLangTitle: 'Language (KO/EN/JA)',
+          btnAutoTitle: 'Toggle Auto-Fire',
+          btnPauseTitle: 'Pause (ESC / P)',
+          btnMuteTitle: 'Mute (M)',
+          btnFullTitle: 'Fullscreen (F)',
+          btnFullExitTitle: 'Exit Fullscreen (F)',
+          autoShortOn: 'AUTO',
+          autoShortOff: 'MAN',
+          autoLongOn: 'AUTO ON',
+          autoLongOff: 'AUTO OFF',
+          startBadge: 'LAB SURVIVAL SHOOTER',
+          gameTitle: 'Break the PhD',
+          startSub: 'Dodge flying textbooks and bio-lab gear to crush top universities, pharma giants, and journals!',
+          nameLabel: 'Character Name',
+          namePlaceholder: 'e.g. Dr. Park',
+          ctrlMoveLbl: 'Move',
+          ctrlMoveVal: '← ↑ ↓ → Arrows / Touch',
+          ctrlFireLbl: 'Shoot',
+          ctrlFireVal: 'Auto-Fire (Space / Z)',
+          ctrlBombLbl: 'Bomb',
+          ctrlBombVal: 'Double-Click · X / Shift',
+          itemPLbl: 'Power Up',
+          itemPSub: 'Infinite',
+          itemBLbl: 'Bomb +1',
+          itemBSub: 'Shockwave',
+          itemHLbl: 'Vacation',
+          itemHSub: 'Boss (Max 5)',
+          healIcon: 'V',
+          itemCLbl: 'Grant',
+          itemCSub: 'Bonus Pts',
+          btnStart: 'Enroll',
+          btnRankStart: '🏆 Rank',
+          pauseTitle: 'Take a Break (Paused)',
+          pauseSub: 'Press ESC · P or tap below to resume.',
+          btnResume: 'Resume',
+          btnRestartFromPause: 'Restart',
+          btnHome: '🏠 Home',
+          overBadge: '{name} · PhD Run Result',
+          overScoreLbl: 'Score',
+          overWaveLbl: 'Stage Reached',
+          overPowerLbl: 'Max Weapon',
+          overKillsLbl: 'Defeated / Grant',
+          overBestHeader: 'ALL-TIME BEST',
+          overBestScoreLbl: 'Best Score',
+          overBestWaveLbl: 'Best Stage',
+          overBestPowerLbl: 'Best Wpn',
+          stageFmt: 'Stage {n}',
+          btnRestart: 'Re-enroll',
+          btnHallOfFame: '🏆 Hall of Fame',
+          btnShareScore: '🔗 Copy Score Link',
+          boardTitle: '🏆 Hall of Fame TOP 10',
+          btnRefreshTitle: 'Refresh',
+          btnClose: 'Close',
+          boardDefaultStatus: 'Global rankings share automatically with no login.',
+          boardLoading: 'Loading live rankings...',
+          boardLive: 'Live Global Rankings ({n} total)',
+          boardFail: 'Offline{r} · Showing local rankings',
+          boardEmpty: 'No records yet. Be the first PhD!',
+          tagShared: 'Shared',
+          toastSubmitting: 'Submitting score to global ranking...',
+          toastSubmitted: 'Score saved to global ranking!',
+          toastSubmitFail: 'Saved locally · Online failed{r}',
+          toastCopied: 'Challenge link copied! Share it with friends.',
+          shareMsg: '[Break the PhD] {name}: {score} pts (Stage {wave}, Wpn LV.{power})! Challenge 👉 {url}',
+          chalBanner: '🔥 {name}\'s Challenge: {score} pts (Stage {wave} · LV.{power})',
+          footerLine1: '<strong class="text-slate-200">Arrows</strong> Move · <strong class="text-amber-300">2x Click/X</strong> Bomb · <strong class="text-emerald-300">F</strong> Full',
+          footerLine2: '<strong class="text-rose-400">P</strong> Power Up · <strong class="text-yellow-300">★</strong> Grant Bonus!',
+          btnBombAction: '💣 Bomb (X)',
+          popPower: 'POWER UP! LV.{n}',
+          popBomb: 'BOMB +1',
+          popHeal: 'VACATION! HP +1 ({l}/{m})',
+          popHealFull: 'BONUS +800',
+          popClear: 'CHAPTER {n} CLEARED!',
+          popSideWarn: 'Stage 10: Side Ambush!',
+          popRearWarn: 'Stage 20: Rear Ambush!',
+          bossBarPrefix: 'CH.{n} BOSS: {title}',
+          bossPeer: 'PEER REVIEW',
+          bossRev: 'REVISION REQUIRED',
+          otherGamesLabel: 'More Arcade',
+          otherGamesBtn: '🕹️ Other Games',
+          otherGamesModalTitle: '🕹️ Choose Another Game',
+          otherGamesLoading: 'Loading games...',
+          otherGamesEmpty: 'No other games found in this folder.',
+          otherGamesError: 'Could not load the game list.',
+          otherGamesPlayAction: 'Play →'
+        },
+        ja: {
+          codeLabel: 'JA',
+          docTitle: '博士課程クラッシャー — バイオラボシューティング',
+          defaultName: 'パク博士',
+          hudScore: 'スコア',
+          hudBest: '最高',
+          hudWave: '章',
+          hudPower: '武器',
+          hudBombLabel: 'ボム',
+          btnLangTitle: '言語切替 (KO/EN/JA)',
+          btnAutoTitle: '自動射撃 ON/OFF',
+          btnPauseTitle: '一時停止 (ESC / P)',
+          btnMuteTitle: 'ミュート (M)',
+          btnFullTitle: '全画面 (F)',
+          btnFullExitTitle: '全画面解除 (F)',
+          autoShortOn: '自動',
+          autoShortOff: '手動',
+          autoLongOn: '自動 ON',
+          autoLongOff: '自動 OFF',
+          startBadge: 'LAB SURVIVAL SHOOTER',
+          gameTitle: '博士課程クラッシャー',
+          startSub: '専門書と実験機器を避けて、有名大学・グローバル企業・学術誌を撃破しよう！',
+          nameLabel: '主人公の名前',
+          namePlaceholder: '例: パク博士',
+          ctrlMoveLbl: '移動',
+          ctrlMoveVal: '← ↑ ↓ → 矢印キー / タッチ',
+          ctrlFireLbl: '射撃',
+          ctrlFireVal: '自動射撃 (Space / Z)',
+          ctrlBombLbl: '必殺ボム',
+          ctrlBombVal: 'ダブルクリック · X / Shift',
+          itemPLbl: '攻撃強化',
+          itemPSub: '無限強化',
+          itemBLbl: 'ボム追加',
+          itemBSub: '即時衝撃波',
+          itemHLbl: '休暇',
+          itemHSub: 'ボス (最大5)',
+          healIcon: '休',
+          itemCLbl: '研究費',
+          itemCSub: '追加スコア',
+          btnStart: '入学する',
+          btnRankStart: '🏆 ランキング',
+          pauseTitle: '休憩中 (一時停止)',
+          pauseSub: 'ESC · P キーまたは下のボタンで再開します。',
+          btnResume: '続ける',
+          btnRestartFromPause: '最初からやり直す',
+          btnHome: '🏠 ホームへ',
+          overBadge: '{name} · 博士課程挑戦結果',
+          overScoreLbl: '獲得スコア',
+          overWaveLbl: '到達チャプター',
+          overPowerLbl: '最大強化',
+          overKillsLbl: '撃破 / 研究費',
+          overBestHeader: '歴代最高記録 (ALL-TIME BEST)',
+          overBestScoreLbl: '最高スコア',
+          overBestWaveLbl: '最高ステージ',
+          overBestPowerLbl: '最高強化',
+          stageFmt: '{n}段階',
+          btnRestart: '再入学する',
+          btnHallOfFame: '🏆 殿堂入り',
+          btnShareScore: '🔗 記録リンクコピー',
+          boardTitle: '🏆 殿堂入り TOP 10',
+          btnRefreshTitle: '更新',
+          btnClose: '閉じる',
+          boardDefaultStatus: 'ログイン不要で全体ランキングが自動共有されます。',
+          boardLoading: '全体ランキングを取得中...',
+          boardLive: 'リアルタイムランキング (計{n}件)',
+          boardFail: '接続失敗{r} · 端末保存ランキング表示中',
+          boardEmpty: 'まだ記録がありません。最初の博士になろう！',
+          tagShared: '共有',
+          toastSubmitting: '全体ランキングに登録中...',
+          toastSubmitted: '全体ランキングに登録されました！',
+          toastSubmitFail: '端末保存完了 · オンライン登録失敗{r}',
+          toastCopied: '挑戦リンクをコピーしました！友達に共有しましょう。',
+          shareMsg: '[博士課程クラッシャー] {name}: {score}点 ({wave}段階, LV.{power})! 挑戦 👉 {url}',
+          chalBanner: '🔥 {name}さんの挑戦状: {score}点 ({wave}段階 · LV.{power})',
+          footerLine1: '<strong class="text-slate-200">矢印キー</strong> 移動 · <strong class="text-amber-300">2回クリック/X</strong> ボム · <strong class="text-emerald-300">F</strong> 全画面',
+          footerLine2: '<strong class="text-rose-400">P</strong> 攻撃強化 · <strong class="text-yellow-300">★</strong> 研究費スコア！',
+          btnBombAction: '💣 ボム (X)',
+          popPower: '強化! LV.{n}',
+          popBomb: 'ボム +1',
+          popHeal: '休暇! HP +1 ({l}/{m})',
+          popHealFull: '最高休暇 +800',
+          popClear: 'CHAPTER {n} 撃破!',
+          popSideWarn: '10段階: 側面奇襲開始!',
+          popRearWarn: '20段階: 後方奇襲開始!',
+          bossBarPrefix: 'CH.{n} ボス: {title}',
+          bossPeer: 'PEER REVIEW',
+          bossRev: 'REVISION REQUIRED',
+          otherGamesLabel: '他のミニゲーム',
+          otherGamesBtn: '🕹️ 他のゲームを見る',
+          otherGamesModalTitle: '🕹️ 他のゲームを選ぶ',
+          otherGamesLoading: 'ゲーム一覧を読み込み中...',
+          otherGamesEmpty: 'このフォルダに他のゲームはありません。',
+          otherGamesError: '一覧を取得できませんでした。',
+          otherGamesPlayAction: '遊ぶ →'
+        }
+      };
+
+      function loadLang() {
+        try {
+          const v = localStorage.getItem('phd_crusher_lang');
+          if (v && I18N[v]) return v;
+        } catch (e) {}
+        return 'ko';
+      }
+      function saveLang(lang) {
+        try { localStorage.setItem('phd_crusher_lang', lang); } catch (e) {}
+      }
+
+      let currentLang = loadLang();
+      function t(key, vars) {
+        const dict = I18N[currentLang] || I18N.ko;
+        let str = dict[key] !== undefined ? dict[key] : (I18N.ko[key] || key);
+        if (vars) {
+          for (const k in vars) {
+            str = str.replace('{' + k + '}', String(vars[k]));
+          }
+        }
+        return str;
+      }
 
       // Real-world Famous Journals, Bio/Tech Companies, and Universities/Institutes (No real person names)
       const BOSS_POOL = [
@@ -488,9 +837,182 @@
       const btnOpenBoardOver = document.getElementById('btnOpenBoardOver');
       const btnCloseBoard = document.getElementById('btnCloseBoard');
       const btnShareScore = document.getElementById('btnShareScore');
+      const btnLang = document.getElementById('btnLang');
+      const otherGamesBar = document.getElementById('otherGamesBar');
+      function updateOtherGamesBar() {
+        if (!otherGamesBar) return;
+        otherGamesBar.classList.toggle('hidden', state.mode === 'playing');
+      }
+      const btnOtherGames = document.getElementById('btnOtherGames');
+      const overlayOtherGames = document.getElementById('overlayOtherGames');
+      const btnCloseOtherGames = document.getElementById('btnCloseOtherGames');
+      const otherGamesStatus = document.getElementById('otherGamesStatus');
+      const otherGamesList = document.getElementById('otherGamesList');
+      const OTHER_GAMES_BASE_URL = 'https://hyunas42.github.io/4Public/Games/';
+      const OTHER_GAMES_API_URL = 'https://api.github.com/repos/hyunas42/4Public/contents/Games';
+      let otherGamesCache = null;
+
+      function getCurrentGameSlug() {
+        try {
+          const parts = decodeURIComponent(window.location.pathname || '').split('/').filter(Boolean);
+          const gamesIdx = parts.findIndex((p) => p.toLowerCase() === 'games');
+          if (gamesIdx !== -1 && parts[gamesIdx + 1]) {
+            return parts[gamesIdx + 1].toLowerCase();
+          }
+        } catch (e) {}
+        return '';
+      }
+
+      function formatGameName(rawName) {
+        const cleaned = String(rawName || '')
+          .replace(/\.html?$/i, '')
+          .replace(/[_-]+/g, ' ')
+          .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+          .trim();
+        return cleaned || rawName;
+      }
+
+      function normalizeGameKey(rawName) {
+        return String(rawName || '')
+          .toLowerCase()
+          .replace(/\.html?$/i, '')
+          .replace(/[\s_-]+/g, '');
+      }
+
+      function isSelfGame(entryName, currentSlug) {
+        const lower = String(entryName || '').toLowerCase();
+        const key = normalizeGameKey(entryName);
+        if (currentSlug && (lower === currentSlug || key === normalizeGameKey(currentSlug))) return true;
+        if (key === 'breakingbiophd' || key === 'breakingphd' || key.includes('breakingbiophd') || key.includes('breakingphd')) return true;
+        if (lower === 'index.html' || lower === 'readme.md') return true;
+        return false;
+      }
+
+      function renderOtherGamesList(items) {
+        if (!otherGamesList || !otherGamesStatus) return;
+        otherGamesList.innerHTML = '';
+        if (!items || items.length === 0) {
+          otherGamesStatus.textContent = t('otherGamesEmpty');
+          otherGamesStatus.classList.remove('hidden');
+          return;
+        }
+        otherGamesStatus.textContent = '';
+        otherGamesStatus.classList.add('hidden');
+        items.forEach((item) => {
+          const encoded = encodeURIComponent(item.name);
+          const href = item.type === 'dir'
+            ? `${OTHER_GAMES_BASE_URL}${encoded}/`
+            : `${OTHER_GAMES_BASE_URL}${encoded}`;
+          const link = document.createElement('a');
+          link.href = href;
+          link.className = 'w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-indigo-400/35 hover:bg-indigo-500/25 hover:border-indigo-300/70 active:scale-[0.99] transition text-slate-100';
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'font-bold text-sm truncate';
+          nameSpan.textContent = `🎮 ${formatGameName(item.name)}`;
+          const actionSpan = document.createElement('span');
+          actionSpan.className = 'text-[11px] font-bold text-indigo-300 whitespace-nowrap shrink-0';
+          actionSpan.textContent = t('otherGamesPlayAction');
+          link.appendChild(nameSpan);
+          link.appendChild(actionSpan);
+          otherGamesList.appendChild(link);
+        });
+      }
+
+      async function loadOtherGames(forceRefresh = false) {
+        if (!otherGamesList || !otherGamesStatus) return;
+        if (!forceRefresh && otherGamesCache !== null) {
+          renderOtherGamesList(otherGamesCache);
+          return;
+        }
+        otherGamesStatus.textContent = t('otherGamesLoading');
+        otherGamesStatus.classList.remove('hidden');
+        otherGamesList.innerHTML = '';
+        try {
+          const res = await fetch(OTHER_GAMES_API_URL, { headers: { Accept: 'application/vnd.github.v3+json' } });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!Array.isArray(data)) throw new Error('Invalid response');
+          const currentSlug = getCurrentGameSlug();
+          const games = data.filter((item) => {
+            if (!item || !item.name) return false;
+            if (item.name.startsWith('.')) return false;
+            const isDir = item.type === 'dir';
+            const isHtml = item.type === 'file' && /\.html?$/i.test(item.name);
+            if (!isDir && !isHtml) return false;
+            return !isSelfGame(item.name, currentSlug);
+          });
+          games.sort((a, b) => a.name.localeCompare(b.name));
+          otherGamesCache = games;
+          renderOtherGamesList(games);
+        } catch (err) {
+          otherGamesStatus.textContent = t('otherGamesError');
+          otherGamesStatus.classList.remove('hidden');
+        }
+      }
+
+      let modalHistoryDepth = 0;
+
+      function pushModalHistory() {
+        try {
+          if (window.history && window.history.pushState) {
+            window.history.pushState({ phdModal: true }, '');
+            modalHistoryDepth++;
+          }
+        } catch (e) {}
+      }
+
+      function popModalHistoryIfNeeded() {
+        if (modalHistoryDepth > 0) {
+          modalHistoryDepth--;
+          try {
+            if (window.history && window.history.state && window.history.state.phdModal) {
+              window.history.back();
+            }
+          } catch (e) {}
+        }
+      }
+
+      function closeTopPopup(fromPopstate = false) {
+        if (overlayOtherGames && !overlayOtherGames.classList.contains('hidden')) {
+          overlayOtherGames.classList.add('hidden');
+          if (!fromPopstate) popModalHistoryIfNeeded();
+          return true;
+        }
+        if (overlayLeaderboard && !overlayLeaderboard.classList.contains('hidden')) {
+          overlayLeaderboard.classList.add('hidden');
+          if (!fromPopstate) popModalHistoryIfNeeded();
+          return true;
+        }
+        return false;
+      }
+
+      function openOtherGamesModal() {
+        if (!overlayOtherGames) return;
+        const wasHidden = overlayOtherGames.classList.contains('hidden');
+        overlayOtherGames.classList.remove('hidden');
+        if (wasHidden) pushModalHistory();
+        loadOtherGames(false);
+      }
+
+      function closeOtherGamesModal() {
+        if (!overlayOtherGames) return;
+        if (!overlayOtherGames.classList.contains('hidden')) {
+          overlayOtherGames.classList.add('hidden');
+          popModalHistoryIfNeeded();
+        }
+      }
+
+      window.addEventListener('popstate', () => {
+        if (closeTopPopup(true)) {
+          if (modalHistoryDepth > 0) modalHistoryDepth--;
+        }
+      });
       const btnMute = document.getElementById('btnMute');
       const btnFullscreen = document.getElementById('btnFullscreen');
       const btnAutoFire = document.getElementById('btnAutoFire');
+      const autoFireShort = document.getElementById('autoFireShort');
+      const autoFireLong = document.getElementById('autoFireLong');
+      const legendHealIcon = document.getElementById('legendHealIcon');
       const btnBombAction = document.getElementById('btnBombAction');
 
       // --- Web Audio API Retro Synth ---
@@ -682,7 +1204,7 @@
       async function fetchRemoteLeaderboard() {
         if (!RANKING_API_URL || isSyncingLeaderboard) return;
         isSyncingLeaderboard = true;
-        leaderboardStatus.textContent = '실시간 전체 랭킹 불러오는 중...';
+        leaderboardStatus.textContent = t('boardLoading');
         leaderboardStatus.className = 'text-[11px] text-sky-300 text-left mb-2.5';
         try {
           const data = await requestRankingApi({ action: 'list' });
@@ -690,14 +1212,14 @@
             const remoteList = normalizeRankingList(data.rankings);
             saveLeaderboard(remoteList);
             renderLeaderboardRows(remoteList);
-            leaderboardStatus.textContent = `실시간 전체 랭킹 (총 ${data.total || remoteList.length}건 · 자동 공유)`;
+            leaderboardStatus.textContent = t('boardLive', { n: data.total || remoteList.length });
             leaderboardStatus.className = 'text-[11px] text-emerald-300 text-left mb-2.5';
           } else {
             throw new Error((data && data.error) || 'Invalid response');
           }
         } catch (err) {
           const reason = err && err.message ? ` (${err.message})` : '';
-          leaderboardStatus.textContent = `온라인 연결 실패${reason} · 기기 저장 랭킹 표시 중`;
+          leaderboardStatus.textContent = t('boardFail', { r: reason });
           leaderboardStatus.className = 'text-[11px] text-amber-300 text-left mb-2.5';
         } finally {
           isSyncingLeaderboard = false;
@@ -706,7 +1228,7 @@
 
       async function submitScoreToRemote(entry) {
         if (!RANKING_API_URL || !entry || entry.score <= 0) return;
-        shareToast.textContent = '전체 랭킹에 기록을 등록하는 중...';
+        shareToast.textContent = t('toastSubmitting');
         shareToast.className = 'mt-2 text-[11px] font-semibold text-sky-300';
         shareToast.classList.remove('hidden');
         try {
@@ -723,14 +1245,14 @@
             if (!overlayLeaderboard.classList.contains('hidden')) {
               renderLeaderboardRows(remoteList);
             }
-            shareToast.textContent = '전체 랭킹에 기록이 자동 등록되었습니다!';
+            shareToast.textContent = t('toastSubmitted');
             shareToast.className = 'mt-2 text-[11px] font-semibold text-emerald-300';
           } else {
             throw new Error((data && data.error) || 'Save rejected');
           }
         } catch (err) {
           const reason = err && err.message ? ` (${err.message})` : '';
-          shareToast.textContent = `기기 저장 완료 · 온라인 등록 실패${reason}`;
+          shareToast.textContent = t('toastSubmitFail', { r: reason });
           shareToast.className = 'mt-2 text-[11px] font-semibold text-amber-300';
         }
       }
@@ -787,7 +1309,7 @@
               source: '공유',
               ts: Date.now()
             });
-            challengeBanner.textContent = `🔥 ${cName}님의 도전장: ${cScore.toLocaleString()}점 (${cWave}단계 · LV.${cPower})`;
+            challengeBanner.textContent = t('chalBanner', { name: cName, score: cScore.toLocaleString(), wave: cWave, power: cPower });
             challengeBanner.classList.remove('hidden');
           }
         } catch (e) {}
@@ -798,7 +1320,7 @@
         if (!list || list.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'py-8 text-center text-xs text-slate-400';
-          empty.textContent = '아직 등록된 기록이 없습니다. 첫 번째 박사가 되어보세요!';
+          empty.textContent = t('boardEmpty');
           leaderboardList.appendChild(empty);
           return;
         }
@@ -806,7 +1328,7 @@
           const row = document.createElement('div');
           row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 text-xs';
           const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
-          const tag = item.source === '공유' ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px]">공유</span>' : '';
+          const tag = item.source === '공유' ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-[9px]">${t('tagShared')}</span>` : '';
           row.innerHTML = `
             <div class="flex items-center gap-2 min-w-0">
               <span class="font-arcade text-amber-300 w-5 shrink-0">${medal}</span>
@@ -895,7 +1417,7 @@
 
       function resetGame() {
         const entered = playerNameInput.value.trim();
-        state.playerName = entered || '박박사';
+        state.playerName = entered || t('defaultName');
         persistAll();
 
         state.score = 0;
@@ -938,6 +1460,87 @@
         state.bossDeck = buildShuffledBossDeck();
         initEnvironment();
         updateHUD();
+      }
+
+      function applyLanguage(skipResize) {
+        const dict = I18N[currentLang] || I18N.ko;
+        document.documentElement.lang = currentLang;
+        document.title = dict.docTitle;
+        if (btnLang) btnLang.textContent = dict.codeLabel;
+        if (typeof overlayOtherGames !== 'undefined' && overlayOtherGames && !overlayOtherGames.classList.contains('hidden') && otherGamesCache !== null) {
+          renderOtherGamesList(otherGamesCache);
+        }
+        if (legendHealIcon) legendHealIcon.textContent = dict.healIcon;
+
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.getAttribute('data-i18n');
+          if (dict[k] !== undefined) el.textContent = dict[k];
+        });
+        document.querySelectorAll('[data-i18n-html]').forEach(el => {
+          const k = el.getAttribute('data-i18n-html');
+          if (dict[k] !== undefined) el.innerHTML = dict[k];
+        });
+        document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+          const k = el.getAttribute('data-i18n-placeholder');
+          if (dict[k] !== undefined) el.placeholder = dict[k];
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(el => {
+          const k = el.getAttribute('data-i18n-title');
+          if (dict[k] !== undefined) el.title = dict[k];
+        });
+
+        // Update pill highlight on start screen
+        document.querySelectorAll('.lang-pill').forEach(btn => {
+          const active = btn.getAttribute('data-lang-pick') === currentLang;
+          btn.className = active
+            ? 'lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition bg-sky-500/30 text-sky-200 border-sky-400'
+            : 'lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition bg-slate-900/70 text-slate-400 border-slate-700 hover:text-slate-200';
+        });
+
+        // Switch default name only if user hasn't entered a custom name
+        const defaults = [I18N.ko.defaultName, I18N.en.defaultName, I18N.ja.defaultName, '김박사'];
+        if (defaults.includes(playerNameInput.value.trim()) || !playerNameInput.value.trim()) {
+          playerNameInput.value = dict.defaultName;
+          state.playerName = dict.defaultName;
+        }
+
+        // Sync dynamic buttons & status labels
+        syncAutoFireLabel();
+        if (btnFullscreen) {
+          const fsActive = isNativeFullscreen() || document.body.classList.contains('expanded-view');
+          btnFullscreen.title = fsActive ? t('btnFullExitTitle') : t('btnFullTitle');
+        }
+        if (leaderboardStatus) {
+          leaderboardStatus.textContent = t('boardDefaultStatus');
+        }
+        if (state.mode === 'gameover') {
+          overPlayerBadge.textContent = t('overBadge', { name: state.playerName });
+          overWave.textContent = t('stageFmt', { n: state.wave });
+          overBestWave.textContent = t('stageFmt', { n: state.bestWave });
+        }
+        updateHUD();
+        if (!skipResize) render();
+      }
+
+      function setLanguage(lang) {
+        if (!I18N[lang] || lang === currentLang) return;
+        currentLang = lang;
+        saveLang(lang);
+        applyLanguage(false);
+      }
+
+      function cycleLanguage() {
+        const idx = LANG_ORDER.indexOf(currentLang);
+        setLanguage(LANG_ORDER[(idx + 1) % LANG_ORDER.length]);
+      }
+
+      function syncAutoFireLabel() {
+        if (!autoFireShort || !autoFireLong) return;
+        autoFireShort.textContent = state.autoFire ? t('autoShortOn') : t('autoShortOff');
+        autoFireLong.textContent = state.autoFire ? t('autoLongOn') : t('autoLongOff');
+        btnAutoFire.className = state.autoFire
+          ? 'w-[38px] sm:w-[76px] h-[26px] sm:h-8 px-1 rounded-lg text-[9px] sm:text-[10px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition'
+          : 'w-[38px] sm:w-[76px] h-[26px] sm:h-8 px-1 rounded-lg text-[9px] sm:text-[10px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700 transition';
       }
 
       function updateHUD() {
@@ -1348,7 +1951,7 @@
           state.popups.push({
             x: GAME_W / 2,
             y: GAME_H / 2 - 45,
-            text: `CHAPTER ${clearedWave} 격파!`,
+            text: t('popClear', { n: clearedWave }),
             color: '#4ade80',
             life: 1.8,
             maxLife: 1.8
@@ -1357,7 +1960,7 @@
             state.popups.push({
               x: GAME_W / 2,
               y: GAME_H / 2 - 12,
-              text: '10단계: 측면 기습 시작!',
+              text: t('popSideWarn'),
               color: '#fb923c',
               life: 2.5,
               maxLife: 2.5
@@ -1366,7 +1969,7 @@
             state.popups.push({
               x: GAME_W / 2,
               y: GAME_H / 2 - 12,
-              text: '20단계: 후방 기습 시작!',
+              text: t('popRearWarn'),
               color: '#f43f5e',
               life: 2.5,
               maxLife: 2.5
@@ -1425,13 +2028,13 @@
         if (state.maxPower > state.bestPower) state.bestPower = state.maxPower;
         persistAll();
 
-        overPlayerBadge.textContent = `${state.playerName} · 박사과정 도전 결과`;
+        overPlayerBadge.textContent = t('overBadge', { name: state.playerName });
         overScore.textContent = state.score.toLocaleString();
-        overWave.textContent = `${state.wave}단계`;
+        overWave.textContent = t('stageFmt', { n: state.wave });
         overMaxPower.textContent = `LV.${state.maxPower}`;
         overKills.textContent = `${state.kills} / ★${state.coinsCollected}`;
         overBest.textContent = state.bestScore.toLocaleString();
-        overBestWave.textContent = `${state.bestWave}단계`;
+        overBestWave.textContent = t('stageFmt', { n: state.bestWave });
         overBestPower.textContent = `LV.${state.bestPower}`;
         shareToast.classList.add('hidden');
         const runEntry = {
@@ -1444,6 +2047,7 @@
         };
         addLeaderboardEntry(runEntry);
         overlayGameOver.classList.remove('hidden');
+        updateOtherGamesBar();
         submitScoreToRemote(runEntry);
       }
 
@@ -1828,18 +2432,18 @@
             state.bestPower = p.power;
             persistAll();
           }
-          addScore(150 + p.power * 25, it.x, it.y, `POWER UP! LV.${p.power}`);
+          addScore(150 + p.power * 25, it.x, it.y, t('popPower', { n: p.power }));
           spawnParticles(it.x, it.y, '#fb7185', 16, 140);
         } else if (it.type === 'B') {
           p.bombs = Math.min(5, p.bombs + 1);
-          addScore(150, it.x, it.y, 'BOMB +1');
+          addScore(150, it.x, it.y, t('popBomb'));
           spawnParticles(it.x, it.y, '#facc15', 14, 130);
         } else if (it.type === 'H') {
           if (p.lives < MAX_LIVES) {
             p.lives = Math.min(MAX_LIVES, p.lives + 1);
-            addScore(300, it.x, it.y, `휴가! HP +1 (${p.lives}/${MAX_LIVES})`);
+            addScore(300, it.x, it.y, t('popHeal', { l: p.lives, m: MAX_LIVES }));
           } else {
-            addScore(800, it.x, it.y, '꿀휴가 +800');
+            addScore(800, it.x, it.y, t('popHealFull'));
           }
           spawnParticles(it.x, it.y, '#34d399', 18, 150);
         }
@@ -2045,7 +2649,7 @@
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 11px Inter, sans-serif';
           ctx.textAlign = 'center';
-          ctx.fillText(`CH.${state.wave} BOSS: ${boss.bossTitle}`, GAME_W / 2, 25);
+          ctx.fillText(t('bossBarPrefix', { n: state.wave, title: boss.bossTitle }), GAME_W / 2, 25);
         }
 
         if (state.bombFlash > 0) {
@@ -2347,10 +2951,10 @@
           // Journal cover text
           ctx.fillStyle = '#ffffff';
           ctx.font = 'bold 10px Orbitron, sans-serif';
-          ctx.fillText('PEER REVIEW', 0, 8);
+          ctx.fillText(t('bossPeer'), 0, 8);
           ctx.fillStyle = accCol;
           ctx.font = 'bold 10px Inter, sans-serif';
-          ctx.fillText('REVISION REQUIRED', 0, 26);
+          ctx.fillText(t('bossRev'), 0, 26);
         }
 
         // Boss Name Tag underneath
@@ -2421,7 +3025,7 @@
         const colors = {
           P: { bg: '#e11d48', border: '#fda4af', glow: '#f43f5e', label: 'P' },
           B: { bg: '#d97706', border: '#fde047', glow: '#f59e0b', label: 'B' },
-          H: { bg: '#059669', border: '#6ee7b7', glow: '#10b981', label: '휴' },
+          H: { bg: '#059669', border: '#6ee7b7', glow: '#10b981', label: t('healIcon') },
           C: { bg: '#eab308', border: '#fef08a', glow: '#facc15', label: '★' }
         };
         const c = colors[it.type] || colors.P;
@@ -2477,6 +3081,8 @@
         overlayStart.classList.add('hidden');
         overlayPause.classList.add('hidden');
         overlayGameOver.classList.add('hidden');
+        closeOtherGamesModal();
+        updateOtherGamesBar();
       }
 
       function goHome() {
@@ -2485,16 +3091,20 @@
         overlayPause.classList.add('hidden');
         overlayGameOver.classList.add('hidden');
         overlayLeaderboard.classList.add('hidden');
+        closeOtherGamesModal();
         overlayStart.classList.remove('hidden');
+        updateOtherGamesBar();
       }
 
       function togglePause() {
         if (state.mode === 'playing') {
           state.mode = 'paused';
           overlayPause.classList.remove('hidden');
+          updateOtherGamesBar();
         } else if (state.mode === 'paused') {
           state.mode = 'playing';
           overlayPause.classList.add('hidden');
+          updateOtherGamesBar();
           state.lastTs = performance.now();
         }
       }
@@ -2503,10 +3113,10 @@
         const base = window.location.href.split('?')[0];
         const payload = `${encodeURIComponent(state.playerName)}|${state.score}|${state.wave}|${state.maxPower}`;
         const shareUrl = `${base}?chal=${payload}`;
-        const text = `[박사과정 부수기] ${state.playerName}님의 기록: ${state.score.toLocaleString()}점 (${state.wave}단계, 강화 LV.${state.maxPower})! 도전하기 👉 ${shareUrl}`;
+        const text = t('shareMsg', { name: state.playerName, score: state.score.toLocaleString(), wave: state.wave, power: state.maxPower, url: shareUrl });
 
         const done = () => {
-          shareToast.textContent = '기록 도전장 링크가 복사되었습니다! 친구에게 공유해 보세요.';
+          shareToast.textContent = t('toastCopied');
           shareToast.className = 'mt-2 text-[11px] font-semibold text-emerald-300';
           shareToast.classList.remove('hidden');
         };
@@ -2546,7 +3156,7 @@
       function syncFullscreenUI() {
         const active = isNativeFullscreen() || document.body.classList.contains('expanded-view');
         btnFullscreen.textContent = active ? '🗗' : '⛶';
-        btnFullscreen.title = active ? '전체화면 나가기 (F)' : '전체화면 (F)';
+        btnFullscreen.title = active ? t('btnFullExitTitle') : t('btnFullTitle');
         setTimeout(resizeCanvas, 60);
       }
 
@@ -2589,18 +3199,18 @@
 
       function toggleAutoFire() {
         state.autoFire = !state.autoFire;
-        const label = state.autoFire ? 'ON' : 'OFF';
-        const shortLabel = state.autoFire ? '자동' : '수동';
-        btnAutoFire.innerHTML = `<span class="sm:hidden">${shortLabel}</span><span class="hidden sm:inline">자동사격 ${label}</span>`;
-        btnAutoFire.className = state.autoFire
-          ? 'w-[42px] sm:w-[84px] h-7 sm:h-8 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition'
-          : 'w-[42px] sm:w-[84px] h-7 sm:h-8 px-1 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700 transition';
+        syncAutoFireLabel();
       }
 
       // --- Keyboard Listeners (ignore letter shortcuts while typing name) ---
       window.addEventListener('keydown', (e) => {
         const typingName = document.activeElement === playerNameInput;
         if (typingName) {
+          if (e.code === 'Escape' || e.key === 'Escape' || e.key === 'Cancel') {
+            e.preventDefault();
+            if (!closeTopPopup()) playerNameInput.blur();
+            return;
+          }
           if (e.code === 'Enter') {
             e.preventDefault();
             startGame();
@@ -2608,7 +3218,7 @@
           return;
         }
 
-        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace', 'Escape'].includes(e.code)) {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Backspace', 'Escape'].includes(e.code) || ['Escape', 'Cancel', 'BrowserBack'].includes(e.key)) {
           e.preventDefault();
         }
         Sound.init();
@@ -2622,11 +3232,8 @@
         if (e.code === 'KeyX' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
           triggerBomb();
         }
-        if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Backspace' || e.key === 'Escape' || e.key === 'Cancel') {
-          if (!overlayLeaderboard.classList.contains('hidden')) {
-            overlayLeaderboard.classList.add('hidden');
-            return;
-          }
+        if (e.code === 'KeyP' || e.code === 'Escape' || e.code === 'Backspace' || e.key === 'Escape' || e.key === 'Cancel' || e.key === 'Backspace' || e.key === 'BrowserBack') {
+          if (closeTopPopup()) return;
           if (state.mode === 'playing' || state.mode === 'paused') togglePause();
         }
         if (e.code === 'KeyM') {
@@ -2737,10 +3344,12 @@
       btnResume.addEventListener('click', togglePause);
       btnOpenBoardStart.addEventListener('click', () => {
         renderLeaderboard();
+        if (overlayLeaderboard.classList.contains('hidden')) pushModalHistory();
         overlayLeaderboard.classList.remove('hidden');
       });
       btnOpenBoardOver.addEventListener('click', () => {
         renderLeaderboard();
+        if (overlayLeaderboard.classList.contains('hidden')) pushModalHistory();
         overlayLeaderboard.classList.remove('hidden');
       });
       btnRefreshBoard.addEventListener('click', () => {
@@ -2748,9 +3357,27 @@
       });
       btnCloseBoard.addEventListener('click', () => {
         overlayLeaderboard.classList.add('hidden');
+        popModalHistoryIfNeeded();
+      });
+      overlayLeaderboard.addEventListener('click', (e) => {
+        if (e.target === overlayLeaderboard) {
+          overlayLeaderboard.classList.add('hidden');
+          popModalHistoryIfNeeded();
+        }
       });
       btnShareScore.addEventListener('click', copyShareLink);
       btnPause.addEventListener('click', togglePause);
+      btnLang.addEventListener('click', cycleLanguage);
+      if (btnOtherGames) btnOtherGames.addEventListener('click', openOtherGamesModal);
+      if (btnCloseOtherGames) btnCloseOtherGames.addEventListener('click', closeOtherGamesModal);
+      if (overlayOtherGames) {
+        overlayOtherGames.addEventListener('click', (e) => {
+          if (e.target === overlayOtherGames) closeOtherGamesModal();
+        });
+      }
+      document.querySelectorAll('.lang-pill').forEach(btn => {
+        btn.addEventListener('click', () => setLanguage(btn.getAttribute('data-lang-pick')));
+      });
       btnMute.addEventListener('click', toggleMute);
       btnFullscreen.addEventListener('click', toggleFullscreen);
       btnAutoFire.addEventListener('click', toggleAutoFire);
@@ -2761,8 +3388,10 @@
       window.addEventListener('resize', resizeCanvas);
 
       window.onload = function () {
+        applyLanguage(true);
         importChallengeFromUrl();
         resetGame();
+        applyLanguage(true);
         resizeCanvas();
         if (state.rafId) cancelAnimationFrame(state.rafId);
         state.lastTs = performance.now();
