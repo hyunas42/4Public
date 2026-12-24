@@ -114,7 +114,9 @@
 <body class="flex flex-col min-h-[100dvh] w-full overflow-x-hidden">
 
   <!-- Top Toolbar (mobile-first, never overflows on narrow phones) -->
-  <header class="sticky top-0 shrink-0 w-full max-w-full overflow-hidden bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-30 px-2 sm:px-3 py-1.5 sm:py-2">
+  <header class="sticky top-0 shrink-0 w-full max-w-full overflow-visible bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-40">
+
+    <div class="px-2 sm:px-3 py-1.5 sm:py-2">
     <div class="max-w-[1440px] mx-auto w-full min-w-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-2">
 
       <!-- Left/Top Group: Title + Timer/Progress (on mobile) OR Title + Selectors (on desktop) -->
@@ -122,8 +124,20 @@
         <div class="flex items-center gap-1.5 shrink-0">
           <div id="brandDot" class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-white border-2 border-violet-500 ring-2 ring-violet-200 transition-colors shrink-0"></div>
           <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-slate-800 whitespace-nowrap">
-            <span class="hidden sm:inline">한땀 한땀 </span>팁 꼽기
+            <span id="titlePrefix" class="hidden sm:inline">한땀 한땀 </span><span id="titleMain">팁 꼽기</span>
           </h1>
+          <div id="otherGamesWrap" class="relative shrink-0">
+            <button id="otherGamesBtn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap shrink-0">
+              <span id="otherGamesBtnLabel">다른 게임 보러가기</span>
+              <span id="otherGamesCaret" class="text-[9px] leading-none transition-transform duration-150">▾</span>
+            </button>
+            <div id="otherGamesMenu" class="hidden absolute left-0 top-full mt-1.5 w-48 sm:w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+              <div id="otherGamesList" class="flex flex-col max-h-60 overflow-y-auto px-1">
+                <span id="otherGamesStatus" class="text-xs text-slate-500 px-2.5 py-2">불러오는 중...</span>
+              </div>
+
+            </div>
+          </div>
         </div>
 
         <!-- Mobile-only Timer & Progress beside Title -->
@@ -191,7 +205,7 @@
 
         <!-- Progress Counter (Desktop) -->
         <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
-          <span class="text-[11px] font-semibold text-slate-500">진행</span>
+          <span id="progressLabel" class="text-[11px] font-semibold text-slate-500">진행</span>
           <span id="progressText" class="tabular-nums text-xs sm:text-sm font-extrabold text-slate-800">0/96</span>
         </div>
 
@@ -218,6 +232,11 @@
             </svg>
             <span id="fsLabel">전체화면</span>
           </button>
+          <div id="langSwitch" class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" role="group" aria-label="언어 선택">
+            <button type="button" data-lang="ko" class="lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0">한</button>
+            <button type="button" data-lang="en" class="lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0">EN</button>
+            <button type="button" data-lang="ja" class="lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0">日</button>
+          </div>
           <button id="soundBtn" type="button" title="효과음 켜기/끄기" class="p-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 transition shrink-0" aria-label="효과음 토글">
             <svg id="soundIconOn" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -234,6 +253,7 @@
       </div>
 
     </div>
+    </div>
   </header>
 
   <!-- Main Canvas Area -->
@@ -243,7 +263,7 @@
     <!-- Subtle Bottom-Left Hint Strip -->
     <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow">
       <span class="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400"></span>
-      <span>팁을 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요</span>
+      <span id="hintText">팁을 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요</span>
     </div>
 
     <!-- Completion Modal -->
@@ -258,7 +278,7 @@
           <p id="modalRank" class="text-xs font-semibold text-slate-500 mb-5">정성 가득 랩인의 손놀림</p>
 
           <div class="bg-slate-900 text-white rounded-xl py-4 px-5 mb-4 shadow-inner">
-            <div class="text-[11px] font-medium text-slate-400 mb-1">최종 소요 시간</div>
+            <div id="modalTimeLabel" class="text-[11px] font-medium text-slate-400 mb-1">최종 소요 시간</div>
             <div id="modalTime" class="tabular-nums font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-400">00:00.00</div>
             <div id="modalNewBest" class="hidden mt-1.5 inline-block px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold">
               NEW BEST RECORD
@@ -267,15 +287,15 @@
 
           <div class="grid grid-cols-3 gap-2 mb-5">
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div class="text-[10px] font-medium text-slate-500">꼽은 개수</div>
+              <div id="modalCountLabel" class="text-[10px] font-medium text-slate-500">꼽은 개수</div>
               <div id="modalCount" class="tabular-nums text-sm font-extrabold text-slate-800">96개</div>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div class="text-[10px] font-medium text-slate-500">팁당 평균</div>
+              <div id="modalAvgLabel" class="text-[10px] font-medium text-slate-500">팁당 평균</div>
               <div id="modalAvg" class="tabular-nums text-sm font-extrabold text-slate-800">0.00초</div>
             </div>
             <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div class="text-[10px] font-medium text-slate-500">최고 기록</div>
+              <div id="modalBestLabel" class="text-[10px] font-medium text-slate-500">최고 기록</div>
               <div id="modalBest" class="tabular-nums text-sm font-extrabold text-slate-800">-</div>
             </div>
           </div>
@@ -296,6 +316,162 @@
 <script>
 (() => {
   'use strict';
+
+  // ---- Zero-Lag In-Memory i18n Dictionary (KO / EN / JA) ----
+  const I18N = {
+    ko: {
+      docTitle: '한땀 한땀 팁 꼽기 · 10p / 200p / 1000p',
+      titlePrefix: '한땀 한땀 ',
+      titleMain: '팁 꼽기',
+      countUnit: '개',
+      secUnit: '초',
+      timerIdle: '첫 팁 꼽으면 시작',
+      timerRunning: '측정 중',
+      timerDone: '완료!',
+      progressLabel: '진행',
+      shuffle: '섞기',
+      shuffleTitle: '남은 팁 섞기',
+      reset: '초기화',
+      resetTitle: '처음부터 다시',
+      fullscreen: '전체화면',
+      exitFullscreen: '축소',
+      fullscreenTitle: '전체화면 전환',
+      soundTitle: '효과음 켜기/끄기',
+      hint: '팁을 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요',
+      bulkTitle: (label) => `흐트러진 ${label} 벌크 팁`,
+      bulkRemain: (n) => `여유 벌크 ${n}개`,
+      allRacked: '모두 꼽았습니다!',
+      dropped: '떨어뜨림!',
+      slipped: '앗! 미끄러짐',
+      modalBadge: '완료 · 시간 기록됨',
+      modalTitle: (name) => `${name} 채우기 완료!`,
+      modalTimeLabel: '최종 소요 시간',
+      modalNewBest: '최고 기록 경신!',
+      modalCountLabel: '꼽은 개수',
+      modalAvgLabel: '팁당 평균',
+      modalBestLabel: '최고 기록',
+      modalRetry: '다시 도전',
+      modalNext: (next) => `다음 규격 (${next})`,
+      rank0: '랩의 전설 · 신의 손 스피드',
+      rank1: '박사과정 에이스의 손놀림',
+      rank2: '대학원 3년차 숙련 랩인',
+      rank3: '정성 가득 꼼꼼한 연구원',
+      rank4: '한땀 한땀 장인정신 가득',
+      otherGamesLabel: '다른 게임 보러가기',
+      gamesLoading: '게임 목록 불러오는 중...',
+      gamesEmpty: '현재 다른 게임이 없습니다.',
+      gamesFallback: '목록을 불러올 수 없습니다.',
+      closeLabel: '닫기'
+    },
+    en: {
+      docTitle: 'Pipette Tip Racking · 10p / 200p / 1000p',
+      titlePrefix: '',
+      titleMain: 'Tip Racking Lab',
+      countUnit: '',
+      secUnit: 's',
+      timerIdle: 'Starts on 1st tip',
+      timerRunning: 'Running',
+      timerDone: 'Done!',
+      progressLabel: 'Done',
+      shuffle: 'Shuffle',
+      shuffleTitle: 'Shuffle loose tips',
+      reset: 'Reset',
+      resetTitle: 'Restart round',
+      fullscreen: 'Full',
+      exitFullscreen: 'Exit',
+      fullscreenTitle: 'Toggle fullscreen',
+      soundTitle: 'Toggle sound',
+      hint: 'Press & drag each tip straight into an empty well',
+      bulkTitle: (label) => `Loose ${label} Bulk Tips`,
+      bulkRemain: (n) => `Bulk: ${n}`,
+      allRacked: 'All racked!',
+      dropped: 'Dropped!',
+      slipped: 'Slipped!',
+      modalBadge: 'Complete · Time Recorded',
+      modalTitle: (name) => `${name} Rack Complete!`,
+      modalTimeLabel: 'Final Time',
+      modalNewBest: 'NEW BEST RECORD',
+      modalCountLabel: 'Racked',
+      modalAvgLabel: 'Avg / Tip',
+      modalBestLabel: 'Best',
+      modalRetry: 'Retry',
+      modalNext: (next) => `Next (${next})`,
+      rank0: 'Lab Legend · Blazing Hands',
+      rank1: 'PhD Ace Precision',
+      rank2: 'Seasoned Lab Veteran',
+      rank3: 'Careful & Steady Researcher',
+      rank4: 'Handcrafted Patience Master',
+      otherGamesLabel: 'More Games',
+      gamesLoading: 'Loading games...',
+      gamesEmpty: 'No other games yet.',
+      gamesFallback: 'Could not load list.',
+      closeLabel: 'Close'
+    },
+    ja: {
+      docTitle: 'チップ詰めゲーム · 10p / 200p / 1000p',
+      titlePrefix: '',
+      titleMain: 'チップ詰めゲーム',
+      countUnit: '個',
+      secUnit: '秒',
+      timerIdle: '1本目で開始',
+      timerRunning: '計測中',
+      timerDone: '完了!',
+      progressLabel: '進捗',
+      shuffle: '混ぜる',
+      shuffleTitle: 'チップを混ぜる',
+      reset: 'リセット',
+      resetTitle: '最初からやり直す',
+      fullscreen: '全画面',
+      exitFullscreen: '縮小',
+      fullscreenTitle: '全画面切替',
+      soundTitle: '効果音オン/オフ',
+      hint: 'チップを押したままドラッグして空の穴に入れてください',
+      bulkTitle: (label) => `ばらけた ${label} バルクチップ`,
+      bulkRemain: (n) => `残り ${n}本`,
+      allRacked: '全部セット完了!',
+      dropped: '落下!',
+      slipped: '滑った!',
+      modalBadge: '完了 · 記録済み',
+      modalTitle: (name) => `${name} セット完了!`,
+      modalTimeLabel: '最終タイム',
+      modalNewBest: '自己ベスト更新!',
+      modalCountLabel: 'セット数',
+      modalAvgLabel: '1本平均',
+      modalBestLabel: 'ベスト記録',
+      modalRetry: 'もう一度',
+      modalNext: (next) => `次へ (${next})`,
+      rank0: 'ラボの伝説・神速ハンド',
+      rank1: '博士課程エースの手さばき',
+      rank2: '熟練ラボメンバーの技',
+      rank3: '丁寧で正確な研究者',
+      rank4: '一針入魂の職人スタイル',
+      otherGamesLabel: '他のゲームを見る',
+      gamesLoading: '読み込み中...',
+      gamesEmpty: '他のゲームはまだありません。',
+      gamesFallback: '一覧を取得できません。',
+      closeLabel: '閉じる'
+    }
+  };
+
+  function loadLang() {
+    try {
+      const saved = localStorage.getItem('tip_racking_lang');
+      return saved && I18N[saved] ? saved : 'ko';
+    } catch {
+      return 'ko';
+    }
+  }
+
+  function saveLang(lang) {
+    try {
+      localStorage.setItem('tip_racking_lang', lang);
+    } catch {}
+  }
+
+  let currentLang = loadLang();
+  function L() {
+    return I18N[currentLang] || I18N.ko;
+  }
 
   // ---- Realistic Pipette Tip & Rack Configurations ----
   const TIP_CONFIGS = {
@@ -639,6 +815,22 @@
   const fsIconExit = document.getElementById('fsIconExit');
   const fsLabel = document.getElementById('fsLabel');
 
+  const titlePrefix = document.getElementById('titlePrefix');
+  const titleMain = document.getElementById('titleMain');
+  const progressLabel = document.getElementById('progressLabel');
+  const hintText = document.getElementById('hintText');
+  const modalBadge = document.getElementById('modalBadge');
+  const modalTimeLabel = document.getElementById('modalTimeLabel');
+  const modalCountLabel = document.getElementById('modalCountLabel');
+  const modalAvgLabel = document.getElementById('modalAvgLabel');
+  const modalBestLabel = document.getElementById('modalBestLabel');
+  const modalNewBestEl = document.getElementById('modalNewBest');
+  const otherGamesWrap = document.getElementById('otherGamesWrap');
+  const otherGamesBtn = document.getElementById('otherGamesBtn');
+  const otherGamesBtnLabel = document.getElementById('otherGamesBtnLabel');
+  const otherGamesCaret = document.getElementById('otherGamesCaret');
+  const otherGamesMenu = document.getElementById('otherGamesMenu');
+  const otherGamesList = document.getElementById('otherGamesList');
   const soundBtn = document.getElementById('soundBtn');
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
@@ -865,8 +1057,223 @@
     playDropClatterSound();
   }
 
+  function applyLanguage() {
+    const d = L();
+    document.documentElement.lang = currentLang;
+    document.title = d.docTitle;
+    if (titlePrefix) titlePrefix.textContent = d.titlePrefix;
+    if (titleMain) titleMain.textContent = d.titleMain;
+    if (progressLabel) progressLabel.textContent = d.progressLabel;
+    if (hintText) hintText.textContent = d.hint;
+
+    shuffleBtn.textContent = d.shuffle;
+    shuffleBtn.title = d.shuffleTitle;
+    resetBtn.textContent = d.reset;
+    resetBtn.title = d.resetTitle;
+    fullscreenBtn.title = d.fullscreenTitle;
+    fullscreenBtn.setAttribute('aria-label', d.fullscreenTitle);
+    const isFull = document.body.classList.contains('app-fullscreen');
+    fsLabel.textContent = isFull ? d.exitFullscreen : d.fullscreen;
+    soundBtn.title = d.soundTitle;
+    soundBtn.setAttribute('aria-label', d.soundTitle);
+
+    // Desktop quantity buttons show unit; mobile stays ultra-compact
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      const n = btn.dataset.count;
+      const inMobileBar = !!btn.closest('.lg\\:hidden');
+      btn.textContent = inMobileBar ? n : `${n}${d.countUnit}`;
+    });
+
+    // Language switcher active state
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      const active = btn.dataset.lang === currentLang;
+      btn.className = active
+        ? 'lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0 bg-slate-900 text-white shadow-sm'
+        : 'lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 text-slate-500 hover:text-slate-800';
+    });
+
+    renderOtherGamesList();
+
+    // Modal static labels
+    if (modalBadge) modalBadge.textContent = d.modalBadge;
+    if (modalTimeLabel) modalTimeLabel.textContent = d.modalTimeLabel;
+    if (modalNewBestEl) modalNewBestEl.textContent = d.modalNewBest;
+    if (modalCountLabel) modalCountLabel.textContent = d.modalCountLabel;
+    if (modalAvgLabel) modalAvgLabel.textContent = d.modalAvgLabel;
+    if (modalBestLabel) modalBestLabel.textContent = d.modalBestLabel;
+    modalRetryBtn.textContent = d.modalRetry;
+
+    // If modal is currently open, re-translate dynamic completion text immediately
+    if (!completeModal.classList.contains('hidden')) {
+      const cfg = TIP_CONFIGS[state.size];
+      const avgSec = (state.elapsedMs / 1000) / state.targetCount;
+      modalTitle.textContent = d.modalTitle(cfg.name);
+      modalRank.textContent = getRankLabel(state.size, avgSec);
+      modalCount.textContent = `${state.targetCount}${d.countUnit}`;
+      modalAvg.textContent = `${avgSec.toFixed(2)}${d.secUnit}`;
+      modalNextBtn.textContent = d.modalNext(cfg.next);
+    }
+  }
+
+  // ---- Other Games Bar (auto-loads from hyunas42/4Public/Games) ----
+  const GAMES_BASE_URL = 'https://hyunas42.github.io/4Public/Games/';
+  const GAMES_API_URL = 'https://api.github.com/repos/hyunas42/4Public/contents/Games';
+  const KNOWN_GAMES = [
+    {
+      rawName: 'Breaking Bio PhD',
+      label: 'Breaking Bio PhD',
+      url: GAMES_BASE_URL + encodeURIComponent('Breaking Bio PhD') + '/'
+    }
+  ];
+
+  function mergeGamesList(liveItems) {
+    const map = new Map();
+    for (const item of [...KNOWN_GAMES, ...(liveItems || [])]) {
+      const k = normGameKey(item.rawName || item.label);
+      if (!k || isCurrentGameEntry(item.rawName || item.label, item.url)) continue;
+      if (!map.has(k)) map.set(k, item);
+    }
+    return Array.from(map.values());
+  }
+
+  let otherGamesState = { status: 'loaded', items: mergeGamesList([]) }; // Instant render, no waiting
+
+  function normGameKey(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/\.html$/i, '')
+      .replace(/[\s_-]+/g, '');
+  }
+
+  function isCurrentGameEntry(entryName, targetUrl) {
+    const key = normGameKey(entryName);
+    const selfAliases = new Set([
+      'games',
+      'insertingtips',
+      'insertingtip',
+      'inserttips',
+      'inserttip',
+      'tiprackinggame',
+      'tipracking',
+      'pipettetip',
+      'pipettetips',
+      '팁꼽기',
+      '팁꼽기게임',
+      '한땀한땀팁꼽기'
+    ]);
+    if (selfAliases.has(key)) return true;
+    if (/insert(ing)?tips?/i.test(key)) return true;
+
+    try {
+      const here = new URL(window.location.href);
+      const hereSegs = decodeURIComponent(here.pathname).split('/').filter(Boolean).map(normGameKey);
+      if (hereSegs.includes(key)) return true;
+
+      if (targetUrl) {
+        const dest = new URL(targetUrl, window.location.href);
+        const p1 = decodeURIComponent(here.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '').toLowerCase();
+        const p2 = decodeURIComponent(dest.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '').toLowerCase();
+        if (here.origin === dest.origin && p1 === p2) return true;
+        const destSegs = decodeURIComponent(dest.pathname).split('/').filter(Boolean).map(normGameKey);
+        if (destSegs.some(s => selfAliases.has(s) || /insert(ing)?tips?/i.test(s))) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function setGamesMenuOpen(open) {
+    if (!otherGamesMenu || !otherGamesBtn) return;
+    otherGamesMenu.classList.toggle('hidden', !open);
+    otherGamesBtn.setAttribute('aria-expanded', String(open));
+    if (otherGamesCaret) {
+      otherGamesCaret.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+  }
+
+  function renderOtherGamesList() {
+    const d = L();
+    if (otherGamesBtnLabel) otherGamesBtnLabel.textContent = d.otherGamesLabel;
+    if (!otherGamesList) return;
+    otherGamesList.innerHTML = '';
+
+    if (otherGamesState.status === 'loading') {
+      const s = document.createElement('span');
+      s.className = 'text-[11px] text-slate-500 px-2.5 py-2';
+      s.textContent = d.gamesLoading;
+      otherGamesList.appendChild(s);
+      return;
+    }
+
+    const visibleItems = otherGamesState.items.filter(it => !isCurrentGameEntry(it.rawName || it.label, it.url));
+    if (otherGamesState.status === 'loaded' && visibleItems.length > 0) {
+      for (const item of visibleItems) {
+        const a = document.createElement('a');
+        a.href = item.url; // Same-tab navigation
+        a.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 hover:bg-indigo-50 hover:text-indigo-700 transition whitespace-nowrap';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = item.label;
+        const arrow = document.createElement('span');
+        arrow.className = 'text-slate-400 text-[11px]';
+        arrow.textContent = '→';
+        a.appendChild(nameSpan);
+        a.appendChild(arrow);
+        otherGamesList.appendChild(a);
+      }
+      return;
+    }
+
+    const msg = document.createElement('span');
+    msg.className = 'text-[11px] text-slate-500 px-2.5 py-2';
+    msg.textContent = otherGamesState.status === 'error' ? d.gamesFallback : d.gamesEmpty;
+    otherGamesList.appendChild(msg);
+  }
+
+  async function loadOtherGames() {
+    try {
+      const cached = sessionStorage.getItem('tip_racking_other_games_v3');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          otherGamesState = { status: 'loaded', items: mergeGamesList(parsed) };
+          renderOtherGamesList();
+          return;
+        }
+      }
+    } catch {}
+
+    try {
+      const res = await fetch(GAMES_API_URL, { headers: { Accept: 'application/vnd.github.v3+json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Invalid list');
+      const liveItems = data
+        .filter(entry => {
+          if (!entry || !entry.name || entry.name.startsWith('.')) return false;
+          const isDir = entry.type === 'dir';
+          const isHtml = entry.type === 'file' && entry.name.toLowerCase().endsWith('.html') && entry.name.toLowerCase() !== 'index.html';
+          if (!isDir && !isHtml) return false;
+          const url = GAMES_BASE_URL + encodeURIComponent(entry.name) + (isDir ? '/' : '');
+          if (isCurrentGameEntry(entry.name, url)) return false;
+          return true;
+        })
+        .map(entry => {
+          const isDir = entry.type === 'dir';
+          const url = GAMES_BASE_URL + encodeURIComponent(entry.name) + (isDir ? '/' : '');
+          const label = entry.name.replace(/\.html$/i, '').replace(/[-_]+/g, ' ');
+          return { rawName: entry.name, label, url };
+        });
+      const items = mergeGamesList(liveItems);
+      otherGamesState = { status: 'loaded', items };
+      try { sessionStorage.setItem('tip_racking_other_games_v3', JSON.stringify(items)); } catch {}
+    } catch {
+      otherGamesState = { status: 'loaded', items: mergeGamesList([]) };
+    }
+    renderOtherGamesList();
+  }
+
   function updateUI() {
     const cfg = TIP_CONFIGS[state.size];
+    const d = L();
 
     // Brand dot
     brandDot.className = `w-3 h-3 rounded-full ${cfg.dotClass} ring-2 ${cfg.ringClass} transition-colors`;
@@ -901,22 +1308,31 @@
     if (timerTextMobile) timerTextMobile.textContent = formatted;
     if (state.timerState === 'idle') {
       timerDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
-      timerStatus.textContent = '첫 팁 꼽으면 시작';
+      timerStatus.textContent = d.timerIdle;
       timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-slate-200';
       if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0';
       if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-slate-200';
     } else if (state.timerState === 'running') {
       timerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0';
-      timerStatus.textContent = '측정 중';
+      timerStatus.textContent = d.timerRunning;
       timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-emerald-300';
       if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot shrink-0';
       if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-emerald-300';
     } else {
       timerDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
-      timerStatus.textContent = '완료!';
+      timerStatus.textContent = d.timerDone;
       timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-amber-300';
       if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
       if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-amber-300';
+    }
+
+    applyLanguage();
+
+    // Show '다른 게임 보러가기' button next to title only when NOT actively playing
+    if (otherGamesWrap) {
+      const showBtn = state.timerState !== 'running';
+      otherGamesWrap.classList.toggle('hidden', !showBtn);
+      if (!showBtn) setGamesMenuOpen(false);
     }
 
     // Hint badge fades gently once started
@@ -929,11 +1345,12 @@
 
   // ---- Completion Flow ----
   function getRankLabel(size, avgSec) {
-    if (avgSec < 0.85) return '랩의 전설 · 신의 손 스피드';
-    if (avgSec < 1.25) return '박사과정 에이스의 손놀림';
-    if (avgSec < 1.8) return '대학원 3년차 숙련 랩인';
-    if (avgSec < 2.6) return '정성 가득 꼼꼼한 연구원';
-    return '한땀 한땀 장인정신 가득';
+    const d = L();
+    if (avgSec < 0.85) return d.rank0;
+    if (avgSec < 1.25) return d.rank1;
+    if (avgSec < 1.8) return d.rank2;
+    if (avgSec < 2.6) return d.rank3;
+    return d.rank4;
   }
 
   function spawnConfetti() {
@@ -977,14 +1394,15 @@
     const avgSec = (finalMs / 1000) / state.targetCount;
 
     modalAccentBar.style.background = cfg.accentHex;
-    modalTitle.textContent = `${cfg.name} 채우기 완료!`;
+    const d = L();
+    modalTitle.textContent = d.modalTitle(cfg.name);
     modalRank.textContent = getRankLabel(state.size, avgSec);
     modalTime.textContent = formatTime(finalMs);
-    modalCount.textContent = `${state.targetCount}개`;
-    modalAvg.textContent = `${avgSec.toFixed(2)}초`;
+    modalCount.textContent = `${state.targetCount}${d.countUnit}`;
+    modalAvg.textContent = `${avgSec.toFixed(2)}${d.secUnit}`;
     modalBest.textContent = bestToShow !== null ? formatTime(bestToShow) : '-';
     modalNewBest.classList.toggle('hidden', !isNewBest);
-    modalNextBtn.textContent = `다음 규격 (${cfg.next})`;
+    modalNextBtn.textContent = d.modalNext(cfg.next);
 
     // Show immediately after completion
     completeModal.classList.remove('hidden');
@@ -1139,7 +1557,7 @@
         type: 'label',
         x: startX,
         y: startY - 18,
-        text: reason === 'slip' ? '앗! 미끄러짐' : '떨어뜨림!',
+        text: reason === 'slip' ? L().slipped : L().dropped,
         life: 0.72,
         maxLife: 0.72,
         color: '#dc2626'
@@ -1248,6 +1666,39 @@
   });
 
   // ---- Control Buttons ----
+  if (otherGamesBtn && otherGamesMenu) {
+    otherGamesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = otherGamesMenu.classList.contains('hidden');
+      if (willOpen) {
+        renderOtherGamesList();
+        if (otherGamesState.status === 'error') {
+          otherGamesState.status = 'loading';
+          renderOtherGamesList();
+          loadOtherGames();
+        }
+      }
+      setGamesMenuOpen(willOpen);
+    });
+    document.addEventListener('click', (e) => {
+      if (!otherGamesMenu.classList.contains('hidden') && !otherGamesWrap.contains(e.target)) {
+        setGamesMenuOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setGamesMenuOpen(false);
+    });
+  }
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextLang = btn.dataset.lang;
+      if (!I18N[nextLang] || nextLang === currentLang) return;
+      currentLang = nextLang;
+      saveLang(currentLang);
+      // Zero-lag instant UI update + canvas picks up L() on next frame
+      updateUI();
+    });
+  });
   document.querySelectorAll('.size-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       ensureAudio();
@@ -1280,7 +1731,7 @@
     if (isFull) window.scrollTo(0, 0);
     fsIconEnter.classList.toggle('hidden', isFull);
     fsIconExit.classList.toggle('hidden', !isFull);
-    fsLabel.textContent = isFull ? '축소' : '전체화면';
+    fsLabel.textContent = isFull ? L().exitFullscreen : L().fullscreen;
     requestAnimationFrame(resize);
     setTimeout(resize, 140);
   }
@@ -1432,12 +1883,12 @@
     ctx.fillStyle = '#334155';
     ctx.font = '700 12px "Inter", "Pretendard", sans-serif';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`흐트러진 ${cfg.labelText} 벌크 팁`, b.x + 14, b.y + 18);
+    ctx.fillText(L().bulkTitle(cfg.labelText), b.x + 14, b.y + 18);
 
     ctx.textAlign = 'right';
     ctx.font = '700 11px "Inter", "Pretendard", sans-serif';
     ctx.fillStyle = cfg.accentHex;
-    ctx.fillText(`여유 벌크 ${state.looseTips.length}개`, b.x + b.w - 14, b.y + 18);
+    ctx.fillText(L().bulkRemain(state.looseTips.length), b.x + b.w - 14, b.y + 18);
     ctx.restore();
 
     // Soft mound depth shading under the piled heap
@@ -1467,7 +1918,7 @@
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#64748b';
       ctx.font = '700 14px "Inter", "Pretendard", sans-serif';
-      ctx.fillText('모두 꼽았습니다!', b.x + b.w / 2, b.y + b.h / 2 + 12);
+      ctx.fillText(L().allRacked, b.x + b.w / 2, b.y + b.h / 2 + 12);
       ctx.restore();
     }
   }
@@ -1985,6 +2436,7 @@
     createBenchNoise();
     resize();
     initRound();
+    loadOtherGames();
     requestAnimationFrame(frame);
   });
 })();
