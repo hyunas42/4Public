@@ -913,6 +913,7 @@
         titleBold: true,
         markerPt: 15,
         markerBold: true,
+        markerPosition: 'left',
         annotPt: 18,
         annotBold: true,
         borderPt: 1,
@@ -3376,7 +3377,12 @@
         model.blots.forEach((b) => b.markers.forEach((m) => {
           maxMkW = Math.max(maxMkW, measureTextPt(m.label, cfg.markerPt, cfg.markerBold, cfg.fontFamily));
         }));
+        const markerPos = ['left', 'both', 'right'].includes(cfg.markerPosition) ? cfg.markerPosition : 'left';
+        const showLeftMarker = markerPos === 'left' || markerPos === 'both';
+        const showRightMarker = markerPos === 'right' || markerPos === 'both';
         const markerColW = maxMkW > 0 ? Math.ceil(maxMkW + 14) : 4;
+        const leftMarkerColW = showLeftMarker ? markerColW : 0;
+        const rightMarkerColW = showRightMarker ? markerColW : 0;
 
         const leftRows = [...(model.annotations.left || [])].reverse();
         let leftAnnotW = 0;
@@ -3426,7 +3432,7 @@
         const figureTopY = titleStr ? (titleY + Math.ceil(titlePt * 1.2) + titleGap) : 16;
 
         const padX = 16;
-        const totalLeftSpace = Math.max(leftAnnotW + markerColW, maxHorizLeftLabelW);
+        const totalLeftSpace = Math.max(leftAnnotW + leftMarkerColW, maxHorizLeftLabelW);
         const blotStartX = padX + totalLeftSpace;
         const blotStartY = figureTopY + totalTopH;
 
@@ -3488,20 +3494,38 @@
           cropBoxes.push(cb);
 
           b.markers.forEach((m, mi) => {
-            const mkId = `mk_${b.id}_${m.id || mi}`;
             const my = cb.y + m.r * cb.h;
-            const mkOv = ovs[mkId] || {};
-            const tickDx = mkOv.dx || 0;
-            const tickDy = mkOv.dy || 0;
+            if (showLeftMarker) {
+              const mkId = `mk_${b.id}_${m.id || mi}`;
+              const mkOv = ovs[mkId] || {};
+              const tickDx = mkOv.dx || 0;
+              const tickDy = mkOv.dy || 0;
 
-            pushText(mkId, `마커 ${m.label}`, m.label, blotStartX - 8.5, my, 'end', cfg.markerPt, cfg.markerBold, 0);
-            pushLine(
-              `mkTick_${b.id}_${m.id || mi}`,
-              `마커 눈금 ${m.label}`,
-              blotStartX - 5 + tickDx, my + tickDy,
-              blotStartX + tickDx, my + tickDy,
-              1.2, '#000000', true
-            );
+              pushText(mkId, `마커 ${m.label}`, m.label, blotStartX - 8.5, my, 'end', cfg.markerPt, cfg.markerBold, 0);
+              pushLine(
+                `mkTick_${b.id}_${m.id || mi}`,
+                `마커 눈금 ${m.label}`,
+                blotStartX - 5 + tickDx, my + tickDy,
+                blotStartX + tickDx, my + tickDy,
+                1.2, '#000000', true
+              );
+            }
+            if (showRightMarker) {
+              const mkRId = `mkR_${b.id}_${m.id || mi}`;
+              const mkROv = ovs[mkRId] || {};
+              const tickRDx = mkROv.dx || 0;
+              const tickRDy = mkROv.dy || 0;
+              const rightEdgeX = blotStartX + blotW;
+
+              pushText(mkRId, `우측 마커 ${m.label}`, m.label, rightEdgeX + 8.5, my, 'start', cfg.markerPt, cfg.markerBold, 0);
+              pushLine(
+                `mkTickR_${b.id}_${m.id || mi}`,
+                `우측 마커 눈금 ${m.label}`,
+                rightEdgeX + tickRDx, my + tickRDy,
+                rightEdgeX + 5 + tickRDx, my + tickRDy,
+                1.2, '#000000', true
+              );
+            }
           });
 
           cy += bh + blotGap;
@@ -3573,7 +3597,7 @@
         });
 
         // Left Annotations
-        let leftCurX = blotStartX - markerColW;
+        let leftCurX = blotStartX - leftMarkerColW;
         leftRows.forEach((row, rIdx) => {
           const hasLine = row.lineType !== 'none';
           const lineX = leftCurX - 5;
@@ -3602,7 +3626,7 @@
         });
 
         // Right Annotations
-        let rightCurX = blotStartX + blotW;
+        let rightCurX = blotStartX + blotW + rightMarkerColW;
         rightRows.forEach((row, rIdx) => {
           const hasLine = row.lineType !== 'none';
           const lineX = rightCurX + 6;
@@ -3639,7 +3663,7 @@
 
         // Compute tight figureBounds (excluding title)
         let fMinX = blotStartX - 2, fMinY = blotStartY - 2;
-        let fMaxX = blotStartX + blotW + Math.max(rightAnnotW, maxHorizRightLabelW) + 2;
+        let fMaxX = blotStartX + blotW + Math.max(rightAnnotW + rightMarkerColW, maxHorizRightLabelW) + 2;
         let fMaxY = blotStartY + totalBlotH + 2;
         cropBoxes.forEach((cb) => {
           fMinX = Math.min(fMinX, cb.x); fMinY = Math.min(fMinY, cb.y);
@@ -4683,6 +4707,13 @@
               <label class="form-field">레인당 가로 길이 (cm)<input type="number" id="setLaneCm" step="0.1" min="0.4" max="5" value="${settings.laneWidthCm}" /></label>
               <label class="form-field">제목 크기 (pt)<input type="number" id="setTitlePt" min="8" max="80" value="${settings.titlePt}" /></label>
               <label class="form-field">마커 크기 (pt)<input type="number" id="setMarkerPt" min="6" max="40" value="${settings.markerPt}" /></label>
+              <label class="form-field">마커 표시 위치
+                <select id="setMarkerPos">
+                  <option value="left" ${(settings.markerPosition || 'left') === 'left' ? 'selected' : ''}>좌측</option>
+                  <option value="both" ${settings.markerPosition === 'both' ? 'selected' : ''}>좌우측</option>
+                  <option value="right" ${settings.markerPosition === 'right' ? 'selected' : ''}>우측</option>
+                </select>
+              </label>
               <label class="form-field">Annotation 크기 (pt)<input type="number" id="setAnnotPt" min="6" max="48" value="${settings.annotPt}" /></label>
               <label class="form-field">Blot 테두리 두께 (pt)<input type="number" id="setBorderPt" step="0.25" min="0" max="6" value="${settings.borderPt}" /></label>
               <label class="form-field">Annotation 선 두께 (pt)<input type="number" id="setLinePt" step="0.25" min="0.25" max="8" value="${settings.linePt}" /></label>
@@ -4697,6 +4728,7 @@
                 settings.laneWidthCm = safeNum($('setLaneCm').value, 1.5, 0.4, 5);
                 settings.titlePt = safeNum($('setTitlePt').value, 30, 8, 80);
                 settings.markerPt = safeNum($('setMarkerPt').value, 15, 6, 40);
+                settings.markerPosition = ['left', 'both', 'right'].includes($('setMarkerPos').value) ? $('setMarkerPos').value : 'left';
                 settings.annotPt = safeNum($('setAnnotPt').value, 18, 6, 48);
                 settings.borderPt = safeNum($('setBorderPt').value, 1, 0, 6);
                 settings.linePt = safeNum($('setLinePt').value, 2, 0.25, 8);
