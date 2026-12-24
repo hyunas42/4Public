@@ -5573,7 +5573,7 @@
         const GH_REPO = '4Public';
         const API_BASE = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/`;
         const PAGES_BASE = `https://${GH_USER}.github.io/${GH_REPO}/`;
-        const CACHE_KEY = 'blotWorkshopLinksCacheV6';
+        const CACHE_KEY = 'blotWorkshopLinksCacheV8';
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const EXTRA_LINKS = [
           { name: 'DBHS (Daily Biology)', url: 'https://dailybiologyandhumansociety.pages.dev/' }
@@ -5581,6 +5581,14 @@
         const FALLBACK_LINKS = [
           { name: 'BreakingPhD', url: `${PAGES_BASE}BreakingPhD/` },
           { name: 'Insert tips', url: `${PAGES_BASE}Insert%20tips/` }
+        ];
+        const FALLBACK_GROUPS = [
+          {
+            title: 'Architecture',
+            items: [
+              { name: 'LabSheet', url: `${PAGES_BASE}Architecture/LabSheet/` }
+            ]
+          }
         ];
 
         const isExcludedEntry = (name, url = '') => {
@@ -5590,9 +5598,13 @@
           if (norm.includes('studio') || urlNorm.includes('studio')) return true;
           try {
             const segs = decodeURIComponent(window.location.pathname || '').split('/').filter(Boolean);
-            const last = (segs[segs.length - 1] || '').toLowerCase().replace(/\.html?$/, '').replace(/[^a-z0-9]/g, '');
-            const prev = (segs[segs.length - 2] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            if (norm && (norm === last || (prev && prev !== '4public' && norm === prev))) return true;
+            if (!segs.length) return false;
+            const rawLast = segs[segs.length - 1] || '';
+            const selfRaw = /\.html?$/i.test(rawLast) ? (segs[segs.length - 2] || '') : rawLast;
+            const selfSlug = selfRaw.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (norm && selfSlug && selfSlug !== '4public' && selfSlug !== 'architecture' && selfSlug !== 'games' && norm === selfSlug) {
+              return true;
+            }
           } catch {}
           return false;
         };
@@ -5664,7 +5676,7 @@
                 if (!Array.isArray(sub)) return;
 
                 const hasIndex = sub.some((x) => x && x.type === 'file' && /^index\.html?$/i.test(x.name));
-                const forceExpand = /^games$/i.test(d.name);
+                const forceExpand = /^(games|architecture)$/i.test(d.name);
                 if (hasIndex && !forceExpand) {
                   directLinks.push({ name: d.name, url: `${PAGES_BASE}${encodeURIComponent(d.name)}/` });
                 } else {
@@ -5716,7 +5728,7 @@
         };
 
         if (!applyCachedWorkshopSync()) {
-          renderWorkshop(FALLBACK_LINKS, []);
+          renderWorkshop(FALLBACK_LINKS, FALLBACK_GROUPS);
         }
 
         // Preload in background immediately on page load so all items open simultaneously without lag
