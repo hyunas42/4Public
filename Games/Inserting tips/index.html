@@ -1120,9 +1120,9 @@
   const GAMES_API_URL = 'https://api.github.com/repos/hyunas42/4Public/contents/Games';
   const KNOWN_GAMES = [
     {
-      rawName: 'Breaking Bio PhD',
+      rawName: 'BreakingBioPhD',
       label: 'Breaking Bio PhD',
-      url: GAMES_BASE_URL + encodeURIComponent('Breaking Bio PhD') + '/'
+      url: GAMES_BASE_URL + 'BreakingBioPhD/'
     }
   ];
 
@@ -1147,8 +1147,9 @@
 
   function isCurrentGameEntry(entryName, targetUrl) {
     const key = normGameKey(entryName);
+    if (!key || key === 'games') return true;
+
     const selfAliases = new Set([
-      'games',
       'insertingtips',
       'insertingtip',
       'inserttips',
@@ -1166,16 +1167,16 @@
 
     try {
       const here = new URL(window.location.href);
-      const hereSegs = decodeURIComponent(here.pathname).split('/').filter(Boolean).map(normGameKey);
-      if (hereSegs.includes(key)) return true;
+      const herePath = decodeURIComponent(here.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '');
+      const hereLeaf = normGameKey(herePath.split('/').filter(Boolean).pop() || '');
+      if (hereLeaf && hereLeaf !== 'games' && hereLeaf === key) return true;
 
       if (targetUrl) {
         const dest = new URL(targetUrl, window.location.href);
-        const p1 = decodeURIComponent(here.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '').toLowerCase();
-        const p2 = decodeURIComponent(dest.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '').toLowerCase();
-        if (here.origin === dest.origin && p1 === p2) return true;
-        const destSegs = decodeURIComponent(dest.pathname).split('/').filter(Boolean).map(normGameKey);
-        if (destSegs.some(s => selfAliases.has(s) || /insert(ing)?tips?/i.test(s))) return true;
+        const destPath = decodeURIComponent(dest.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '');
+        if (here.origin === dest.origin && herePath.toLowerCase() === destPath.toLowerCase()) return true;
+        const destLeaf = normGameKey(destPath.split('/').filter(Boolean).pop() || '');
+        if (destLeaf === 'games' || selfAliases.has(destLeaf) || /insert(ing)?tips?/i.test(destLeaf)) return true;
       }
     } catch {}
     return false;
@@ -1230,7 +1231,7 @@
 
   async function loadOtherGames() {
     try {
-      const cached = sessionStorage.getItem('tip_racking_other_games_v3');
+      const cached = sessionStorage.getItem('tip_racking_other_games_v5');
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed)) {
@@ -1264,7 +1265,7 @@
         });
       const items = mergeGamesList(liveItems);
       otherGamesState = { status: 'loaded', items };
-      try { sessionStorage.setItem('tip_racking_other_games_v3', JSON.stringify(items)); } catch {}
+      try { sessionStorage.setItem('tip_racking_other_games_v5', JSON.stringify(items)); } catch {}
     } catch {
       otherGamesState = { status: 'loaded', items: mergeGamesList([]) };
     }
