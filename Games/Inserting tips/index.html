@@ -66,14 +66,14 @@
       <!-- Title & Mode Selector -->
       <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
         <div class="flex items-center gap-1.5 pr-1">
-          <div id="brandDot" class="w-3 h-3 rounded-full bg-slate-200 ring-2 ring-slate-300 transition-colors"></div>
+          <div id="brandDot" class="w-3 h-3 rounded-full bg-white border-2 border-violet-500 ring-2 ring-violet-200 transition-colors"></div>
           <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-800 whitespace-nowrap">한땀 한땀 팁 꼽기</h1>
         </div>
 
         <!-- Tip Size Tabs -->
         <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" role="tablist" aria-label="팁 규격 선택">
           <button type="button" data-size="10p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
-            <span class="w-2 h-2 rounded-full bg-white border border-slate-400"></span>10p
+            <span class="w-2 h-2 rounded-full bg-white border-2 border-violet-500"></span>10p
           </button>
           <button type="button" data-size="200p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
             <span class="w-2 h-2 rounded-full bg-red-500"></span>200p
@@ -146,7 +146,7 @@
     <!-- Completion Modal -->
     <div id="completeModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="modal-pop w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        <div id="modalAccentBar" class="h-2 w-full bg-slate-400"></div>
+        <div id="modalAccentBar" class="h-2 w-full bg-violet-600"></div>
         <div class="p-6 text-center">
           <div id="modalBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">
             완료 · 시간 기록됨
@@ -202,33 +202,33 @@
       labelText: '10 µL',
       subText: 'MICRO TIP · 96',
       next: '200p',
-      // 10µL: transparent clear tip (~31mm), frosted clear rack insert
-      dotClass: 'bg-white border border-slate-400',
-      ringClass: 'ring-slate-200',
-      accentHex: '#64748b',
-      rackTrayTop: '#dce4ec',
-      rackTrayShade: '#94a3b8',
-      rackWallOuter: '#f8fafc',
-      rackWallEdge: '#cbd5e1',
-      rackLidTint: 'rgba(241, 245, 249, 0.42)',
-      rackLidBorder: 'rgba(148, 163, 184, 0.55)',
-      wellBore: '#1e293b',
-      wellRim: '#f8fafc',
-      tipBody: 'rgba(255, 255, 255, 0.62)',
-      tipBodyEdge: 'rgba(100, 116, 139, 0.72)',
+      // 10µL: transparent clear tip (~31mm), purple rack insert, smaller micro-tip well
+      dotClass: 'bg-white border-2 border-violet-500',
+      ringClass: 'ring-violet-200',
+      accentHex: '#7c3aed',
+      rackTrayTop: '#8b5cf6',
+      rackTrayShade: '#6d28d9',
+      rackWallOuter: '#f5f3ff',
+      rackWallEdge: '#c4b5fd',
+      rackLidTint: 'rgba(237, 233, 254, 0.44)',
+      rackLidBorder: 'rgba(124, 58, 237, 0.42)',
+      wellBore: '#241046',
+      wellRim: '#ddd6fe',
+      tipBody: 'rgba(255, 255, 255, 0.72)',
+      tipBodyEdge: 'rgba(100, 116, 139, 0.78)',
       tipHighlight: 'rgba(255, 255, 255, 0.98)',
-      tipCollar: 'rgba(241, 245, 249, 0.88)',
+      tipCollar: 'rgba(248, 250, 252, 0.92)',
       tipCollarInner: '#475569',
       tipGradRing: 'rgba(100, 116, 139, 0.42)',
       tipLengthFactor: 0.72,
       tipWidthFactor: 0.62,
-      wellHoleRatio: 0.25,
-      collarScale: 0.78,
-      tapeColor: '#f1f5f9',
-      tapeText: '#334155',
+      wellHoleRatio: 0.185,
+      collarScale: 0.66,
+      tapeColor: '#ede9fe',
+      tapeText: '#5b21b6',
       soundBaseFreq: 1380,
-      bulkTrayBg: '#f1f5f9',
-      bulkTrayRim: '#cbd5e1'
+      bulkTrayBg: '#f5f3ff',
+      bulkTrayRim: '#c4b5fd'
     },
     '200p': {
       id: '200p',
@@ -290,8 +290,8 @@
       tipGradRing: 'rgba(12, 74, 110, 0.42)',
       tipLengthFactor: 1.24,
       tipWidthFactor: 1.15,
-      wellHoleRatio: 0.36,
-      collarScale: 1.00,
+      wellHoleRatio: 0.42,
+      collarScale: 1.08,
       tapeColor: '#bae6fd',
       tapeText: '#0c4a6e',
       soundBaseFreq: 760,
@@ -1571,7 +1571,7 @@
 
       // Subtle tray recess waffle ring
       ctx.beginPath();
-      ctx.arc(c.x, c.y, layout.pitch * 0.43, 0, Math.PI * 2);
+      ctx.arc(c.x, c.y, Math.max(layout.pitch * 0.43, holeR + 2.2), 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(0, 0, 0, 0.07)';
       ctx.fill();
 
