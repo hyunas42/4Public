@@ -140,7 +140,7 @@
     <!-- Subtle Bottom-Left Hint Strip -->
     <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow">
       <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-      <span>마우스를 꾹 누른 채 천천히 드래그해 꼽으세요 · 너무 빠르게 움직이면 떨어집니다</span>
+      <span>마우스를 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요</span>
     </div>
 
     <!-- Completion Modal -->
@@ -1082,13 +1082,9 @@
       state.smoothedSpeed = state.smoothedSpeed * 0.62 + instSpeed * 0.38;
       state.lastMoveTime = now;
       state.lastMovePos = { x: pos.x, y: pos.y };
-      state.slipRisk = Math.min(1, state.smoothedSpeed / SLIP_SPEED_THRESHOLD);
+      state.slipRisk = 0;
 
-      // Too fast / reckless drag -> tip slips and drops mid-way!
-      if (state.smoothedSpeed > SLIP_SPEED_THRESHOLD && dist > 6) {
-        returnHeldTipToBench(pos.x, pos.y, 'slip');
-        return;
-      }
+      // No speed limit: keep gripping the tip even on very fast drags!
 
       state.hoveredWellIdx = hitTestWell(pos.x, pos.y);
       state.hoveredTipId = null;
@@ -1708,15 +1704,14 @@
       }
     }
 
-    // Smoothly follow pointer with held tip & decay grip speed
+    // Snappy follow for fast hand movement
     if (state.heldTipId !== null) {
-      const followRate = Math.min(1, dt * 26);
+      const followRate = Math.min(1, dt * 45);
       state.heldDisplayPos.x += (state.pointerPos.x - state.heldDisplayPos.x) * followRate;
       state.heldDisplayPos.y += (state.pointerPos.y - state.heldDisplayPos.y) * followRate;
       const targetAngle = state.hoveredWellIdx !== -1 ? 0 : -0.18;
-      state.heldAngle += (targetAngle - state.heldAngle) * Math.min(1, dt * 16);
-      state.smoothedSpeed *= Math.max(0, 1 - dt * 5.2);
-      state.slipRisk = Math.min(1, state.smoothedSpeed / SLIP_SPEED_THRESHOLD);
+      state.heldAngle += (targetAngle - state.heldAngle) * Math.min(1, dt * 20);
+      state.slipRisk = 0;
     }
 
     // Update falling tip animations
@@ -1770,21 +1765,10 @@
     // Draw effects
     drawEffects();
 
-    // Draw held tip on top with elevated shadow & slip-warning wobble
+    // Draw held tip on top with elevated shadow
     if (state.heldTipId !== null) {
       const scale = state.hoveredWellIdx !== -1 ? 1.04 : 1.12;
-      const wobble = state.slipRisk > 0.45 ? Math.sin(now * 0.05) * (state.slipRisk - 0.45) * 0.45 : 0;
-      if (state.slipRisk > 0.55) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(state.heldDisplayPos.x, state.heldDisplayPos.y, 26, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(220, 38, 38, ${(state.slipRisk - 0.45) * 1.1})`;
-        ctx.lineWidth = 2.5;
-        ctx.setLineDash([5, 4]);
-        ctx.stroke();
-        ctx.restore();
-      }
-      drawPipetteTip(state.heldDisplayPos.x, state.heldDisplayPos.y, state.heldAngle + wobble, scale, true, false);
+      drawPipetteTip(state.heldDisplayPos.x, state.heldDisplayPos.y, state.heldAngle, scale, true, false);
     }
 
     requestAnimationFrame(frame);
