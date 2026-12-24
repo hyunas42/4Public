@@ -218,12 +218,23 @@
     const GITHUB_OWNER = 'hyunas42';
     const GITHUB_REPO = '4Public';
     const FOLDER_ID = '1U3q6BzzhKPB_KOuAFJuR3BJQZMZfWAqp';
+    const SELF_FOLDER = decodeURIComponent(window.location.pathname)
+      .replace(/^\/4Public\/?/i, '')
+      .replace(/\/index\.html$/i, '')
+      .replace(/\/+$/, '')
+      .toLowerCase();
+
     const KNOWN_PATHS = new Set([
       'blot editor',
       'labsheet',
       'games/breakingbiophd',
       'games/inserting tips',
-      'useful files'
+      'useful files',
+      "현성's studio",
+      "hyunsung's studio",
+      'hyunsung-studio',
+      'main studio',
+      'studio'
     ]);
 
     const I18N = {
@@ -267,7 +278,7 @@
 
     const STORE_LANG = 'hs_studio_lang_v4';
     const STORE_THEME = 'hs_studio_theme_v4';
-    const STORE_CACHE = 'hs_studio_tree_cache_v4';
+    const STORE_CACHE = 'hs_studio_tree_cache_v5';
 
     let currentLang = 'ko';
 
@@ -358,7 +369,7 @@
         if (lower.endsWith('/index.html')) {
           const folder = p.slice(0, -'/index.html'.length);
           const folderLower = folder.toLowerCase();
-          if (KNOWN_PATHS.has(folderLower)) return;
+          if (KNOWN_PATHS.has(folderLower) || (SELF_FOLDER && folderLower === SELF_FOLDER)) return;
 
           const parts = folder.split('/');
           const title = parts[parts.length - 1];
