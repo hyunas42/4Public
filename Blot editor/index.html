@@ -196,6 +196,14 @@
       display: flex; align-items: center; gap: 8px;
     }
     .header-actions { display: flex; align-items: center; gap: 7px; }
+    .lang-select {
+      background: #334155 !important; color: #FFFFFF !important;
+      border: 1px solid #475569 !important; border-radius: 6px;
+      padding: 4px 7px; font-size: 12px; font-weight: 600;
+      cursor: pointer; height: 29px;
+    }
+    .lang-select:hover { background: #475569 !important; border-color: #64748B !important; }
+    .lang-select option { background: #1E293B; color: #FFFFFF; }
     .brand-group { display: flex; align-items: center; gap: 10px; }
     .workshop-menu { position: relative; display: inline-flex; align-items: center; }
     .workshop-dropdown {
@@ -207,7 +215,7 @@
     .workshop-dropdown.open { display: flex; }
     .workshop-dropdown a {
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 7px 10px; border-radius: 6px; text-decoration: none;
+      padding: 6px 10px; border-radius: 6px; text-decoration: none;
       color: var(--text); font-size: 12.5px; font-weight: 600; line-height: 1.3;
       text-shadow: none; white-space: nowrap;
       transition: background 0.12s ease;
@@ -215,8 +223,8 @@
     .workshop-dropdown a:hover { background: var(--primary-soft); color: var(--primary); }
     .workshop-sep { height: 1px; background: var(--border); margin: 3px 4px; }
     .workshop-group-title {
-      padding: 5px 10px 2px; font-size: 11px; font-weight: 700; line-height: 1.2;
-      letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);
+      padding: 5px 10px 3px; font-size: 12.5px; font-weight: 700; line-height: 1.3;
+      color: var(--text-muted);
     }
 
     /* STRICT Black Text Outline ONLY on .top-header & .step-nav buttons */
@@ -626,6 +634,11 @@
         </div>
       </div>
       <div class="header-actions">
+        <select id="langSelect" class="lang-select" aria-label="Language" title="Language / 언어 / 言語">
+          <option value="ko">한국어</option>
+          <option value="en">English</option>
+          <option value="ja">日本語</option>
+        </select>
         <button id="btnSettings" type="button">⚙️ 설정</button>
         <button id="btnResetOriginal" type="button">원본으로 돌아가기</button>
         <button id="btnBackupHistory" type="button">백업 히스토리</button>
@@ -655,8 +668,8 @@
             <!-- Canvas / Step 1-4 Stage -->
             <div class="canvas-stage" id="canvasStage">
               <div class="upload-empty" id="uploadEmpty">
-                <h3>웨스턴 블랏 이미지 열기</h3>
-                <p>RAW TIFF(.tif, .tiff), PNG, JPG 파일을 드래그하거나 클릭해서 불러오세요.<br/>Ctrl+V로 클립보드 이미지 붙여넣기도 지원합니다.</p>
+                <h3 id="uploadEmptyTitle">웨스턴 블랏 이미지 열기</h3>
+                <p id="uploadEmptyDesc">RAW TIFF(.tif, .tiff), PNG, JPG 파일을 드래그하거나 클릭해서 불러오세요.<br/>Ctrl+V로 클립보드 이미지 붙여넣기도 지원합니다.</p>
                 <div style="margin-top:12px;">
                   <button type="button" class="btn-primary" id="btnTriggerFile">파일 선택</button>
                 </div>
@@ -692,7 +705,7 @@
                 <button type="button" class="annot-tab-btn" data-side="right">우단</button>
                 <button type="button" class="annot-tab-btn" data-side="bottom">하단</button>
                 <div style="margin-left:auto; display:flex; align-items:center; gap:6px;">
-                  <span style="font-size:12px; font-weight:700; color:var(--text-muted);">공통 레인 수</span>
+                  <span id="laneCountLabel5" style="font-size:12px; font-weight:700; color:var(--text-muted);">공통 레인 수</span>
                   <input type="number" id="laneCountInput5" min="2" max="24" value="4" style="width:58px; text-align:center;" />
                   <span id="autoLaneBadge5" class="badge hidden"></span>
                   <button type="button" class="btn-xs" id="btnRedetectLanes5">재감지</button>
@@ -816,11 +829,11 @@
       };
 
       window.onerror = (msg) => {
-        showToast(`오류: ${msg}`, 'error');
+        showToast(t('errorPrefix', { msg }), 'error');
         return false;
       };
       window.addEventListener('unhandledrejection', (e) => {
-        showToast(`오류: ${e.reason?.message || e.reason || '알 수 없는 오류'}`, 'error');
+        showToast(t('errorPrefix', { msg: e.reason?.message || e.reason || t('unknownError') }), 'error');
       });
 
       // =====================================================================
@@ -908,11 +921,13 @@
 
       const DEFAULT_SETTINGS = {
         version: 5,
+        lang: 'ko',
         theme: 'light',
         titlePt: 30,
         titleBold: true,
         markerPt: 15,
         markerBold: true,
+        markerPosition: 'left',
         annotPt: 18,
         annotBold: true,
         borderPt: 1,
@@ -925,6 +940,626 @@
       const applyTheme = (theme) => {
         document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
       };
+
+      const I18N = {
+        ko: {
+          workshop: '🛠️ 제작자의 공방 ▾',
+          settings: '⚙️ 설정',
+          resetOriginal: '원본으로 돌아가기',
+          backupHistory: '백업 히스토리',
+          backupNow: '백업하기',
+          step1: '1. 1차 crop',
+          step2: '2. 수평 맞추기',
+          step3: '3. Size marking',
+          step4: '4. 2차 crop',
+          step5: '5. Annotation',
+          uploadTitle: '웨스턴 블랏 이미지 열기',
+          uploadDesc: 'RAW TIFF(.tif, .tiff), PNG, JPG 파일을 드래그하거나 클릭해서 불러오세요.<br/>Ctrl+V로 클립보드 이미지 붙여넣기도 지원합니다.',
+          selectFile: '파일 선택',
+          list: '목록',
+          clear: '비우기',
+          sideTop: '상단',
+          sideLeft: '좌단',
+          sideRight: '우단',
+          sideBottom: '하단',
+          commonLanes: '공통 레인 수',
+          redetect: '재감지',
+          addRow: '+ 줄 추가',
+          saveStackMacro: '{side} 줄 목록 매크로 등록',
+          step1FooterHint: '영역을 드래그해 선택한 뒤 수직 병합을 눌러주세요.',
+          stitchVertical: '수직 병합 →',
+          resizeHeightTitle: '작업 창 높이 조절',
+          resizeCornerTitle: '창 크기 조절',
+          resizeSplitTitle: '좌우 패널 크기 조절',
+          slideTitlePlaceholder: '슬라이드 제목 입력...',
+          reset: '초기화',
+          undoTitle: '되돌리기 (Ctrl+Z)',
+          redoTitle: '다시 실행 (Ctrl+Y)',
+          save: '저장',
+          zoomResetTitle: '클릭하여 100% 맞춤',
+          savedListTitle: '저장된 목록 ({n})',
+          download: '다운로드',
+          noSavedSlides: '저장된 슬라이드가 없습니다.',
+          alertTitle: '알림',
+          errorPrefix: '오류: {msg}',
+          unknownError: '알 수 없는 오류',
+          toastUndo: '실행 취소 (Undo)',
+          toastRedo: '다시 실행 (Redo)',
+          errUtifMissing: 'UTIF.js 라이브러리가 로드되지 않았습니다. 네트워크 연결을 확인하세요.',
+          errInvalidTiff: '유효한 TIFF 헤더(II/MM)가 아닙니다.',
+          errNoIfd: 'TIFF 이미지 데이터(IFD)를 찾을 수 없습니다.',
+          errTiffRes: 'TIFF 해상도 정보를 읽지 못했습니다.',
+          errDecodeImg: '이미지를 디코딩할 수 없습니다.',
+          errFileRead: '파일 읽기 실패',
+          toastImgLoaded: '이미지 로드 완료 ({w} × {h})',
+          errImgLoad: '이미지 로드 중 오류가 발생했습니다.',
+          stitchConfirmTitle: '수직 병합 확인',
+          stitchConfirmBody: '수직 병합을 하지 않았습니다. 수직 병합을 진행한 후 수평 맞추기로 넘어가시겠습니까?',
+          confirm: '확인',
+          cancel: '취소',
+          close: '닫기',
+          apply: '적용',
+          delete: '삭제',
+          edit: '수정',
+          register: '등록',
+          openImage: '이미지 열기',
+          fit: '맞춤',
+          floatRotTitle: '영역 #{n} 수평 맞추기 (0.1° 단위)',
+          step2Hint: '각 crop을 클릭하면 해당 crop 바로 우측에 수평 맞추기 창이 표시됩니다.',
+          autoLevelAll: '전체 자동 수평 맞추기',
+          goStep3: '3단계로 →',
+          step3Hint: '(별표를 드래그해 위치조정)',
+          markerLabel: 'Marker:',
+          selectMarkerTitle: '마커 선택',
+          anchorLabel: '기준점:',
+          selectAnchorTitle: '기본 기준점 선택',
+          manageAdd: '관리/추가',
+          manageAddTitle: '마커 만들기/수정/기본값 설정',
+          goStep4: '4단계로 →',
+          goStep5: '5단계로 →',
+          autoLaneBadge: '자동 감지: {n}레인',
+          step5Hint: '상단·좌단·우단·하단 라벨 및 분할선 구성',
+          cropList1: '1차 crop ({n})',
+          cropList2: '2차 crop ({n})',
+          cropEmptyHint: '드래그하여 영역을 지정하세요',
+          loadImageFirst: '먼저 이미지를 불러오세요.',
+          anchorBtnTitle: '클릭: 기준점 설정 / 드래그: 위치 조정',
+          stepUpTitle: '한 단계 위',
+          stepDownTitle: '한 단계 아래',
+          defaultMarkerBadge: '기본 마커',
+          defaultAnchorBadge: '기본 기준점 {v}',
+          setDefaultBtn: '기본 설정',
+          editMarkerTitle: '"{name}" 마커 수정',
+          newMarkerTitle: '새 커스텀 마커 만들기',
+          markerName: '마커 이름',
+          markerNamePh: '예: #26619',
+          defaultAnchorKda: '기본 기준점 (kDa)',
+          kdaListLabel: 'kDa 숫자 목록 (쉼표 또는 공백으로 구분)',
+          makeDefaultMarker: '이 마커를 기본 마커로 설정',
+          ladderModalTitle: 'Marker & 기본 기준점 관리',
+          saveEdit: '수정 저장',
+          addMarker: '마커 추가',
+          errMarkerInput: '이름과 2개 이상의 kDa 숫자를 입력하세요.',
+          toastMarkerSaved: '마커 "{name}" 저장 완료',
+          toastDefaultMarkerChanged: '기본 마커가 변경되었습니다.',
+          toastLaneDetected: '자동 감지: {n}레인 (검출 밴드 {p}개)',
+          errNoCrop2: '2차 crop 영역이 없습니다.',
+          editMacroTitle: '{side} 매크로 편집',
+          editStackMacroTitle: '{side} 줄 목록 매크로 편집',
+          macroName: '매크로 이름',
+          addMacroBtn: '+ 매크로',
+          addSingleMacroTitle: '{side} 단일 줄 매크로 등록',
+          macroNamePh: '예: Control / Treat',
+          errMacroName: '매크로 이름을 입력하세요.',
+          annotEmptyHint: '"+ 줄 추가" 버튼을 눌러 항목을 추가하세요.',
+          lineNone: '선 없음',
+          lineSplit: 'n분할선',
+          lineFull: '전체 직선',
+          closestBlot: 'Blot 인접',
+          outerRow: '바깥쪽 #{n}',
+          rowNum: '줄 #{n}',
+          splitLabel: '분할',
+          moveOutTitle: '위쪽(Blot에서 멀리)',
+          moveInTitle: '아래쪽(Blot 가까이)',
+          leftLabel: '좌측',
+          rightLabel: '우측',
+          rightLabelPh: 'Drug / 단위...',
+          segPh: '구간 {n}',
+          errNoRowsToSave: '저장할 줄 목록이 없습니다.',
+          stackMacroPh: '예: 기본 세트',
+          errEnterName: '이름을 입력하세요.',
+          toastStackMacroSaved: '"{name}" 줄 목록 매크로 저장 완료',
+          elMarker: '마커 {v}',
+          elMarkerTick: '마커 눈금 {v}',
+          elMarkerR: '우측 마커 {v}',
+          elMarkerTickR: '우측 마커 눈금 {v}',
+          elTopLine: '상단선 {r}-{s}',
+          elTopText: '상단 {v}',
+          elTopLeft: '상단 좌측 {v}',
+          elTopRight: '상단 우측 {v}',
+          elBotLine: '하단선 {r}-{s}',
+          elBotText: '하단 {v}',
+          elBotLeft: '하단 좌측 {v}',
+          elBotRight: '하단 우측 {v}',
+          elLeftLine: '좌단선 {r}',
+          elLeftLineS: '좌단선 {r}-{s}',
+          elLeftText: '좌단 {v}',
+          elRightLine: '우단선 {r}',
+          elRightLineS: '우단선 {r}-{s}',
+          elRightText: '우단 {v}',
+          selectedCount: '{n}개 선택',
+          fontSizeTitle: '글씨 크기(pt)',
+          strokeWidth: '굵기',
+          lenMinus: '길이 -',
+          lenPlus: '길이 +',
+          resetPreviewTitle: '미리보기 초기화 확인',
+          resetPreviewBody: '미리보기에서 수동으로 조정한 위치·글씨 크기·선 굵기 변경 사항만 초기화합니다. 계속하시겠습니까?',
+          toastPreviewReset: '미리보기 조정이 초기화되었습니다.',
+          toastSelectAll: '전체 {n}개 요소 선택됨',
+          toastCopiedPng: '이미지가 클립보드에 복사되었습니다.',
+          errClipboardUnsupported: 'Clipboard API 미지원',
+          errClipboardBlocked: '클립보드 복사가 차단되었습니다. PNG 저장(⬇)을 이용하세요.',
+          errFinishCrop2: '먼저 2차 crop을 완료하세요.',
+          toastSlideSaved: '"{name}" 저장 완료',
+          errSaveFailed: '저장 실패: {msg}',
+          copyPngTitle: '배경 투명 PNG 복사',
+          renameBtn: '이름',
+          savePngTitle: '배경 투명 PNG 저장',
+          renameModalTitle: '슬라이드 이름 수정',
+          newName: '새 이름',
+          copyPng: 'PNG 복사',
+          savePng: 'PNG 저장',
+          errNoSlidesToDownload: '다운로드할 저장된 슬라이드가 없습니다.',
+          errPptxMissing: 'PptxGenJS 라이브러리가 로드되지 않았습니다.',
+          errPptxFailed: 'PPTX 생성 오류: {msg}',
+          settingsTitle: '⚙️ 설정',
+          setLang: '언어 (Language)',
+          setTheme: '화면 테마',
+          themeLight: '라이트 모드',
+          themeDark: '다크 모드',
+          setFont: '글씨체',
+          setLaneCm: '레인당 가로 길이 (cm)',
+          setTitlePt: '제목 크기 (pt)',
+          setMarkerPt: '마커 크기 (pt)',
+          setMarkerPos: '마커 표시 위치',
+          posLeft: '좌측',
+          posBoth: '좌우측',
+          posRight: '우측',
+          setAnnotPt: 'Annotation 크기 (pt)',
+          setBorderPt: 'Blot 테두리 두께 (pt)',
+          setLinePt: 'Annotation 선 두께 (pt)',
+          setBorderCol: 'Blot 테두리 색상',
+          errNoOrigImg: '불러온 원본 이미지가 없습니다.',
+          toastResetOrig: '원본 이미지 상태로 되돌렸습니다.',
+          toastBackupSaved: '로컬 백업이 저장되었습니다.',
+          backupSlideCount: '슬라이드 {n}',
+          restore: '복원',
+          noBackups: '저장된 백업이 없습니다.',
+          exportJson: 'JSON 내보내기',
+          importJson: 'JSON 불러오기',
+          toastRestored: '백업에서 복원되었습니다.',
+          toastJsonImported: 'JSON 백업을 불러왔습니다.',
+          errInvalidJson: '유효한 JSON 백업 파일이 아닙니다.'
+        },
+        en: {
+          workshop: '🛠️ Creator Workshop ▾',
+          settings: '⚙️ Settings',
+          resetOriginal: 'Reset to Original',
+          backupHistory: 'Backup History',
+          backupNow: 'Back Up',
+          step1: '1. 1st Crop',
+          step2: '2. Straighten',
+          step3: '3. Size Marking',
+          step4: '4. 2nd Crop',
+          step5: '5. Annotation',
+          uploadTitle: 'Open Western Blot Image',
+          uploadDesc: 'Drag or click to open a RAW TIFF (.tif, .tiff), PNG, or JPG file.<br/>You can also paste an image from clipboard with Ctrl+V.',
+          selectFile: 'Choose File',
+          list: 'List',
+          clear: 'Clear',
+          sideTop: 'Top',
+          sideLeft: 'Left',
+          sideRight: 'Right',
+          sideBottom: 'Bottom',
+          commonLanes: 'Common Lanes',
+          redetect: 'Re-detect',
+          addRow: '+ Add Row',
+          saveStackMacro: 'Save {side} Row Set Macro',
+          step1FooterHint: 'Drag to select regions, then click Vertical Stitch.',
+          stitchVertical: 'Vertical Stitch →',
+          resizeHeightTitle: 'Resize workspace height',
+          resizeCornerTitle: 'Resize workspace',
+          resizeSplitTitle: 'Resize panels',
+          slideTitlePlaceholder: 'Enter slide title...',
+          reset: 'Reset',
+          undoTitle: 'Undo (Ctrl+Z)',
+          redoTitle: 'Redo (Ctrl+Y)',
+          save: 'Save',
+          zoomResetTitle: 'Click to fit 100%',
+          savedListTitle: 'Saved Slides ({n})',
+          download: 'Download',
+          noSavedSlides: 'No saved slides yet.',
+          alertTitle: 'Notice',
+          errorPrefix: 'Error: {msg}',
+          unknownError: 'Unknown error',
+          toastUndo: 'Undone',
+          toastRedo: 'Redone',
+          errUtifMissing: 'UTIF.js library is not loaded. Check your network connection.',
+          errInvalidTiff: 'Not a valid TIFF header (II/MM).',
+          errNoIfd: 'No TIFF image data (IFD) found.',
+          errTiffRes: 'Could not read TIFF resolution.',
+          errDecodeImg: 'Unable to decode image.',
+          errFileRead: 'Failed to read file.',
+          toastImgLoaded: 'Image loaded ({w} × {h})',
+          errImgLoad: 'An error occurred while loading the image.',
+          stitchConfirmTitle: 'Confirm Vertical Stitch',
+          stitchConfirmBody: 'You have not run Vertical Stitch yet. Run it before moving to Straighten?',
+          confirm: 'OK',
+          cancel: 'Cancel',
+          close: 'Close',
+          apply: 'Apply',
+          delete: 'Delete',
+          edit: 'Edit',
+          register: 'Add',
+          openImage: 'Open Image',
+          fit: 'Fit',
+          floatRotTitle: 'Region #{n} Straighten (0.1° step)',
+          step2Hint: 'Click each crop to open the straighten control right beside it.',
+          autoLevelAll: 'Auto-Level All',
+          goStep3: 'Step 3 →',
+          step3Hint: '(Drag ★ to adjust position)',
+          markerLabel: 'Marker:',
+          selectMarkerTitle: 'Select marker',
+          anchorLabel: 'Anchor:',
+          selectAnchorTitle: 'Select default anchor',
+          manageAdd: 'Manage / Add',
+          manageAddTitle: 'Create, edit, or set default marker',
+          goStep4: 'Step 4 →',
+          goStep5: 'Step 5 →',
+          autoLaneBadge: 'Auto-detected: {n} lanes',
+          step5Hint: 'Configure top, left, right, and bottom labels & dividers',
+          cropList1: '1st Crop ({n})',
+          cropList2: '2nd Crop ({n})',
+          cropEmptyHint: 'Drag on the canvas to select a region',
+          loadImageFirst: 'Please load an image first.',
+          anchorBtnTitle: 'Click: set anchor / Drag: adjust position',
+          stepUpTitle: 'One step up',
+          stepDownTitle: 'One step down',
+          defaultMarkerBadge: 'Default',
+          defaultAnchorBadge: 'Default anchor {v}',
+          setDefaultBtn: 'Set Default',
+          editMarkerTitle: 'Edit "{name}" Marker',
+          newMarkerTitle: 'New Custom Marker',
+          markerName: 'Marker Name',
+          markerNamePh: 'e.g., #26619',
+          defaultAnchorKda: 'Default Anchor (kDa)',
+          kdaListLabel: 'kDa Values (comma or space separated)',
+          makeDefaultMarker: 'Set as default marker',
+          ladderModalTitle: 'Manage Markers & Default Anchor',
+          saveEdit: 'Save Changes',
+          addMarker: 'Add Marker',
+          errMarkerInput: 'Enter a name and at least 2 kDa values.',
+          toastMarkerSaved: 'Marker "{name}" saved',
+          toastDefaultMarkerChanged: 'Default marker updated.',
+          toastLaneDetected: 'Auto-detected: {n} lanes ({p} bands found)',
+          errNoCrop2: 'No 2nd crop regions found.',
+          editMacroTitle: 'Edit {side} Macro',
+          editStackMacroTitle: 'Edit {side} Row Set Macro',
+          macroName: 'Macro Name',
+          addMacroBtn: '+ Macro',
+          addSingleMacroTitle: 'Add {side} Single-Row Macro',
+          macroNamePh: 'e.g., Control / Treat',
+          errMacroName: 'Please enter a macro name.',
+          annotEmptyHint: 'Click "+ Add Row" to add annotation rows.',
+          lineNone: 'No line',
+          lineSplit: 'Split lines',
+          lineFull: 'Full line',
+          closestBlot: 'Near blot',
+          outerRow: 'Outer #{n}',
+          rowNum: 'Row #{n}',
+          splitLabel: 'Splits',
+          moveOutTitle: 'Move up (away from blot)',
+          moveInTitle: 'Move down (closer to blot)',
+          leftLabel: 'Left',
+          rightLabel: 'Right',
+          rightLabelPh: 'Drug / Unit...',
+          segPh: 'Lane {n}',
+          errNoRowsToSave: 'No rows to save.',
+          stackMacroPh: 'e.g., Default Set',
+          errEnterName: 'Please enter a name.',
+          toastStackMacroSaved: '"{name}" row set macro saved',
+          elMarker: 'Marker {v}',
+          elMarkerTick: 'Marker tick {v}',
+          elMarkerR: 'Right marker {v}',
+          elMarkerTickR: 'Right marker tick {v}',
+          elTopLine: 'Top line {r}-{s}',
+          elTopText: 'Top {v}',
+          elTopLeft: 'Top left {v}',
+          elTopRight: 'Top right {v}',
+          elBotLine: 'Bottom line {r}-{s}',
+          elBotText: 'Bottom {v}',
+          elBotLeft: 'Bottom left {v}',
+          elBotRight: 'Bottom right {v}',
+          elLeftLine: 'Left line {r}',
+          elLeftLineS: 'Left line {r}-{s}',
+          elLeftText: 'Left {v}',
+          elRightLine: 'Right line {r}',
+          elRightLineS: 'Right line {r}-{s}',
+          elRightText: 'Right {v}',
+          selectedCount: '{n} selected',
+          fontSizeTitle: 'Font size (pt)',
+          strokeWidth: 'Width',
+          lenMinus: 'Len -',
+          lenPlus: 'Len +',
+          resetPreviewTitle: 'Confirm Preview Reset',
+          resetPreviewBody: 'This resets only manual position, font size, and line width adjustments made in the preview. Continue?',
+          toastPreviewReset: 'Preview adjustments reset.',
+          toastSelectAll: 'Selected all {n} elements',
+          toastCopiedPng: 'Image copied to clipboard.',
+          errClipboardUnsupported: 'Clipboard API not supported',
+          errClipboardBlocked: 'Clipboard copy blocked. Use PNG Download (⬇).',
+          errFinishCrop2: 'Please complete the 2nd crop first.',
+          toastSlideSaved: 'Saved "{name}"',
+          errSaveFailed: 'Save failed: {msg}',
+          copyPngTitle: 'Copy transparent PNG',
+          renameBtn: 'Rename',
+          savePngTitle: 'Save transparent PNG',
+          renameModalTitle: 'Rename Slide',
+          newName: 'New Name',
+          copyPng: 'Copy PNG',
+          savePng: 'Save PNG',
+          errNoSlidesToDownload: 'No saved slides to download.',
+          errPptxMissing: 'PptxGenJS library is not loaded.',
+          errPptxFailed: 'PPTX export error: {msg}',
+          settingsTitle: '⚙️ Settings',
+          setLang: 'Language',
+          setTheme: 'Theme',
+          themeLight: 'Light mode',
+          themeDark: 'Dark mode',
+          setFont: 'Font Family',
+          setLaneCm: 'Lane Width (cm)',
+          setTitlePt: 'Title Size (pt)',
+          setMarkerPt: 'Marker Size (pt)',
+          setMarkerPos: 'Marker Position',
+          posLeft: 'Left',
+          posBoth: 'Both (Left & Right)',
+          posRight: 'Right',
+          setAnnotPt: 'Annotation Size (pt)',
+          setBorderPt: 'Blot Border Width (pt)',
+          setLinePt: 'Annotation Line Width (pt)',
+          setBorderCol: 'Blot Border Color',
+          errNoOrigImg: 'No original image loaded.',
+          toastResetOrig: 'Reset to original image.',
+          toastBackupSaved: 'Local backup saved.',
+          backupSlideCount: '{n} slides',
+          restore: 'Restore',
+          noBackups: 'No backups saved.',
+          exportJson: 'Export JSON',
+          importJson: 'Import JSON',
+          toastRestored: 'Restored from backup.',
+          toastJsonImported: 'JSON backup imported.',
+          errInvalidJson: 'Invalid JSON backup file.'
+        },
+        ja: {
+          workshop: '🛠️ 作者の工房 ▾',
+          settings: '⚙️ 設定',
+          resetOriginal: '元画像に戻す',
+          backupHistory: 'バックアップ履歴',
+          backupNow: 'バックアップ',
+          step1: '1. 1次 crop',
+          step2: '2. 水平調整',
+          step3: '3. Size marking',
+          step4: '4. 2次 crop',
+          step5: '5. Annotation',
+          uploadTitle: 'ウェスタンブロット画像を開く',
+          uploadDesc: 'RAW TIFF(.tif, .tiff)、PNG、JPGファイルをドラッグまたはクリックして読み込んでください。<br/>Ctrl+Vでクリップボードからの貼り付けにも対応しています。',
+          selectFile: 'ファイル選択',
+          list: '一覧',
+          clear: 'クリア',
+          sideTop: '上段',
+          sideLeft: '左段',
+          sideRight: '右段',
+          sideBottom: '下段',
+          commonLanes: '共通レーン数',
+          redetect: '再検出',
+          addRow: '+ 行を追加',
+          saveStackMacro: '{side}の行セットをマクロ登録',
+          step1FooterHint: '範囲をドラッグして選択後、垂直結合を押してください。',
+          stitchVertical: '垂直結合 →',
+          resizeHeightTitle: '作業エリアの高さを調整',
+          resizeCornerTitle: 'ウィンドウサイズを調整',
+          resizeSplitTitle: '左右パネルの幅を調整',
+          slideTitlePlaceholder: 'スライドタイトルを入力...',
+          reset: '初期化',
+          undoTitle: '元に戻す (Ctrl+Z)',
+          redoTitle: 'やり直し (Ctrl+Y)',
+          save: '保存',
+          zoomResetTitle: 'クリックして100%に合わせる',
+          savedListTitle: '保存済み一覧 ({n})',
+          download: 'ダウンロード',
+          noSavedSlides: '保存されたスライドはありません。',
+          alertTitle: '通知',
+          errorPrefix: 'エラー: {msg}',
+          unknownError: '不明なエラー',
+          toastUndo: '元に戻しました',
+          toastRedo: 'やり直しました',
+          errUtifMissing: 'UTIF.jsライブラリが読み込まれていません。ネットワーク接続を確認してください。',
+          errInvalidTiff: '有効なTIFFヘッダー(II/MM)ではありません。',
+          errNoIfd: 'TIFF画像データ(IFD)が見つかりません。',
+          errTiffRes: 'TIFF解像度を読み取れませんでした。',
+          errDecodeImg: '画像をデコードできません。',
+          errFileRead: 'ファイルの読み込みに失敗しました。',
+          toastImgLoaded: '画像を読み込みました ({w} × {h})',
+          errImgLoad: '画像の読み込み中にエラーが発生しました。',
+          stitchConfirmTitle: '垂直結合の確認',
+          stitchConfirmBody: '垂直結合が行われていません。垂直結合を実行してから水平調整に進みますか？',
+          confirm: '確認',
+          cancel: 'キャンセル',
+          close: '閉じる',
+          apply: '適用',
+          delete: '削除',
+          edit: '編集',
+          register: '登録',
+          openImage: '画像を開く',
+          fit: 'フィット',
+          floatRotTitle: '領域 #{n} 水平調整 (0.1°単位)',
+          step2Hint: '各cropをクリックすると、すぐ右側に水平調整パネルが表示されます。',
+          autoLevelAll: 'すべて自動水平調整',
+          goStep3: 'ステップ3へ →',
+          step3Hint: '(★をドラッグして位置調整)',
+          markerLabel: 'Marker:',
+          selectMarkerTitle: 'マーカー選択',
+          anchorLabel: '基準点:',
+          selectAnchorTitle: 'デフォルト基準点を選択',
+          manageAdd: '管理/追加',
+          manageAddTitle: 'マーカーの作成・編集・既定設定',
+          goStep4: 'ステップ4へ →',
+          goStep5: 'ステップ5へ →',
+          autoLaneBadge: '自動検出: {n}レーン',
+          step5Hint: '上段・左段・右段・下段のラベルと区切り線を設定',
+          cropList1: '1次 crop ({n})',
+          cropList2: '2次 crop ({n})',
+          cropEmptyHint: 'ドラッグして範囲を指定してください',
+          loadImageFirst: '先に画像を読み込んでください。',
+          anchorBtnTitle: 'クリック: 基準点設定 / ドラッグ: 位置調整',
+          stepUpTitle: '1段階上',
+          stepDownTitle: '1段階下',
+          defaultMarkerBadge: '既定',
+          defaultAnchorBadge: '既定基準点 {v}',
+          setDefaultBtn: '既定に設定',
+          editMarkerTitle: '"{name}" マーカー編集',
+          newMarkerTitle: '新規カスタムマーカー作成',
+          markerName: 'マーカー名',
+          markerNamePh: '例: #26619',
+          defaultAnchorKda: '既定基準点 (kDa)',
+          kdaListLabel: 'kDa数値リスト (カンマまたは空白区切り)',
+          makeDefaultMarker: 'このマーカーを既定に設定',
+          ladderModalTitle: 'Marker・既定基準点の管理',
+          saveEdit: '変更を保存',
+          addMarker: 'マーカー追加',
+          errMarkerInput: '名前と2つ以上のkDa数値を入力してください。',
+          toastMarkerSaved: 'マーカー "{name}" を保存しました',
+          toastDefaultMarkerChanged: '既定マーカーを変更しました。',
+          toastLaneDetected: '自動検出: {n}レーン (検出バンド {p}個)',
+          errNoCrop2: '2次 crop 範囲がありません。',
+          editMacroTitle: '{side}マクロ編集',
+          editStackMacroTitle: '{side}の行セットマクロ編集',
+          macroName: 'マクロ名',
+          addMacroBtn: '+ マクロ',
+          addSingleMacroTitle: '{side}単一行マクロ登録',
+          macroNamePh: '例: Control / Treat',
+          errMacroName: 'マクロ名を入力してください。',
+          annotEmptyHint: '「+ 行を追加」ボタンを押して項目を追加してください。',
+          lineNone: '線なし',
+          lineSplit: 'n分割線',
+          lineFull: '全体直線',
+          closestBlot: 'Blot隣接',
+          outerRow: '外側 #{n}',
+          rowNum: '行 #{n}',
+          splitLabel: '分割',
+          moveOutTitle: '上へ (Blotから離す)',
+          moveInTitle: '下へ (Blotに近づける)',
+          leftLabel: '左',
+          rightLabel: '右',
+          rightLabelPh: 'Drug / 単位...',
+          segPh: '区間 {n}',
+          errNoRowsToSave: '保存する行がありません。',
+          stackMacroPh: '例: 基本セット',
+          errEnterName: '名前を入力してください。',
+          toastStackMacroSaved: '"{name}" 行セットマクロを保存しました',
+          elMarker: 'マーカー {v}',
+          elMarkerTick: 'マーカー目盛 {v}',
+          elMarkerR: '右マーカー {v}',
+          elMarkerTickR: '右マーカー目盛 {v}',
+          elTopLine: '上段線 {r}-{s}',
+          elTopText: '上段 {v}',
+          elTopLeft: '上段左 {v}',
+          elTopRight: '上段右 {v}',
+          elBotLine: '下段線 {r}-{s}',
+          elBotText: '下段 {v}',
+          elBotLeft: '下段左 {v}',
+          elBotRight: '下段右 {v}',
+          elLeftLine: '左段線 {r}',
+          elLeftLineS: '左段線 {r}-{s}',
+          elLeftText: '左段 {v}',
+          elRightLine: '右段線 {r}',
+          elRightLineS: '右段線 {r}-{s}',
+          elRightText: '右段 {v}',
+          selectedCount: '{n}個選択',
+          fontSizeTitle: '文字サイズ(pt)',
+          strokeWidth: '太さ',
+          lenMinus: '長さ -',
+          lenPlus: '長さ +',
+          resetPreviewTitle: 'プレビュー初期化の確認',
+          resetPreviewBody: 'プレビュー上で手動調整した位置・文字サイズ・線の太さのみを初期化します。続行しますか？',
+          toastPreviewReset: 'プレビュー調整を初期化しました。',
+          toastSelectAll: '全{n}要素を選択しました',
+          toastCopiedPng: '画像をクリップボードにコピーしました。',
+          errClipboardUnsupported: 'Clipboard API 非対応',
+          errClipboardBlocked: 'コピーがブロックされました。PNG保存(⬇)をご利用ください。',
+          errFinishCrop2: '先に2次 crop を完了してください。',
+          toastSlideSaved: '"{name}" を保存しました',
+          errSaveFailed: '保存失敗: {msg}',
+          copyPngTitle: '透過PNGをコピー',
+          renameBtn: '名前',
+          savePngTitle: '透過PNGを保存',
+          renameModalTitle: 'スライド名の変更',
+          newName: '新しい名前',
+          copyPng: 'PNGコピー',
+          savePng: 'PNG保存',
+          errNoSlidesToDownload: 'ダウンロードする保存済みスライドがありません。',
+          errPptxMissing: 'PptxGenJSライブラリが読み込まれていません。',
+          errPptxFailed: 'PPTX生成エラー: {msg}',
+          settingsTitle: '⚙️ 設定',
+          setLang: '言語 (Language)',
+          setTheme: 'テーマ',
+          themeLight: 'ライトモード',
+          themeDark: 'ダークモード',
+          setFont: 'フォント',
+          setLaneCm: '1レーンの横幅 (cm)',
+          setTitlePt: 'タイトルサイズ (pt)',
+          setMarkerPt: 'マーカーサイズ (pt)',
+          setMarkerPos: 'マーカー表示位置',
+          posLeft: '左',
+          posBoth: '左右',
+          posRight: '右',
+          setAnnotPt: 'Annotationサイズ (pt)',
+          setBorderPt: 'Blot枠線の太さ (pt)',
+          setLinePt: 'Annotation線の太さ (pt)',
+          setBorderCol: 'Blot枠線の色',
+          errNoOrigImg: '読み込まれた元画像がありません。',
+          toastResetOrig: '元画像の状態に戻しました。',
+          toastBackupSaved: 'ローカルバックアップを保存しました。',
+          backupSlideCount: 'スライド {n}',
+          restore: '復元',
+          noBackups: '保存されたバックアップはありません。',
+          exportJson: 'JSON出力',
+          importJson: 'JSON読込',
+          toastRestored: 'バックアップから復元しました。',
+          toastJsonImported: 'JSONバックアップを読み込みました。',
+          errInvalidJson: '有効なJSONバックアップファイルではありません。'
+        }
+      };
+
+      const getLang = () => (['ko', 'en', 'ja'].includes(settings.lang) ? settings.lang : 'ko');
+      const t = (key, vars = {}) => {
+        const lang = getLang();
+        let str = (I18N[lang] && I18N[lang][key] !== undefined)
+          ? I18N[lang][key]
+          : (I18N.ko[key] !== undefined ? I18N.ko[key] : key);
+        if (typeof str === 'string') {
+          Object.keys(vars).forEach((k) => {
+            str = str.replaceAll(`{${k}}`, String(vars[k]));
+          });
+        }
+        return str;
+      };
+      const getSideLabel = (side) => ({
+        top: t('sideTop'),
+        left: t('sideLeft'),
+        right: t('sideRight'),
+        bottom: t('sideBottom')
+      }[side] || side);
 
       const DEFAULT_LADDERS = [
         {
@@ -1062,7 +1697,7 @@
         globalRedoStack.push(captureGlobalSnapshot());
         const snap = globalUndoStack.pop();
         await applyGlobalSnapshot(snap);
-        showToast('실행 취소 (Undo)');
+        showToast(t('toastUndo'));
       };
 
       const doGlobalRedo = async () => {
@@ -1070,7 +1705,7 @@
         globalUndoStack.push(captureGlobalSnapshot());
         const snap = globalRedoStack.pop();
         await applyGlobalSnapshot(snap);
-        showToast('다시 실행 (Redo)');
+        showToast(t('toastRedo'));
       };
 
       // Measure text width in pt using offscreen canvas
@@ -1170,14 +1805,14 @@
 
       const decodeTiffFileToDataUrl = async (file) => {
         if (typeof window.UTIF === 'undefined') {
-          throw new Error('UTIF.js 라이브러리가 로드되지 않았습니다. 네트워크 연결을 확인하세요.');
+          throw new Error(t('errUtifMissing'));
         }
         const buffer = await file.arrayBuffer();
         if (!isTiffBuffer(buffer)) {
-          throw new Error('유효한 TIFF 헤더(II/MM)가 아닙니다.');
+          throw new Error(t('errInvalidTiff'));
         }
         const ifds = window.UTIF.decode(buffer);
-        if (!ifds || !ifds.length) throw new Error('TIFF 이미지 데이터(IFD)를 찾을 수 없습니다.');
+        if (!ifds || !ifds.length) throw new Error(t('errNoIfd'));
 
         let target = ifds[0];
         let maxPx = (target.width || 0) * (target.height || 0);
@@ -1188,7 +1823,7 @@
         window.UTIF.decodeImage(buffer, target);
         const w = target.width;
         const h = target.height;
-        if (!w || !h) throw new Error('TIFF 해상도 정보를 읽지 못했습니다.');
+        if (!w || !h) throw new Error(t('errTiffRes'));
 
         const rgba = window.UTIF.toRGBA8(target);
         const c = document.createElement('canvas');
@@ -1202,7 +1837,7 @@
       const loadImageEl = (src) => new Promise((resolve, reject) => {
         const img = new Image();
         img.onload = () => resolve(img);
-        img.onerror = () => reject(new Error('이미지를 디코딩할 수 없습니다.'));
+        img.onerror = () => reject(new Error(t('errDecodeImg')));
         img.src = src;
       });
 
@@ -1218,7 +1853,7 @@
             dataUrl = await new Promise((resolve, reject) => {
               const r = new FileReader();
               r.onload = () => resolve(r.result);
-              r.onerror = () => reject(new Error('파일 읽기 실패'));
+              r.onerror = () => reject(new Error(t('errFileRead')));
               r.readAsDataURL(file);
             });
           }
@@ -1248,9 +1883,9 @@
           pan1 = { x: 0, y: 0 };
 
           setStep(1);
-          showToast(`이미지 로드 완료 (${img.width} × ${img.height})`, 'success');
+          showToast(t('toastImgLoaded', { w: img.width, h: img.height }), 'success');
         } catch (err) {
-          showToast(err.message || '이미지 로드 중 오류가 발생했습니다.', 'error');
+          showToast(err.message || t('errImgLoad'), 'error');
         }
       };
 
@@ -1387,18 +2022,18 @@
           const nextStep = Number(b.dataset.step);
           if (nextStep === 2 && originalImg && !stitchedParts.length) {
             openModal({
-              title: '수직 병합 확인',
-              bodyHtml: '<p style="font-size:13px;">수직 병합을 하지 않았습니다. 수직 병합을 진행한 후 수평 맞추기로 넘어가시겠습니까?</p>',
+              title: t('stitchConfirmTitle'),
+              bodyHtml: `<p style="font-size:13px;">${esc(t('stitchConfirmBody'))}</p>`,
               onCancel: () => setStep(2),
               footerButtons: [
                 {
-                  label: '확인', cls: 'btn-primary', isConfirm: true, onClick: async () => {
+                  label: t('confirm'), cls: 'btn-primary', isConfirm: true, onClick: async () => {
                     closeModal(false);
                     await stitchVerticalCrops();
                   }
                 },
                 {
-                  label: '취소', onClick: () => {
+                  label: t('cancel'), onClick: () => {
                     closeModal(false);
                     setStep(2);
                   }
@@ -1458,10 +2093,10 @@
         box.classList.remove('hidden');
         box.innerHTML = `
           <div class="step2-floating-rot-head">
-            <span>영역 #${idx} 수평 맞추기 (0.1° 단위)</span>
+            <span>${esc(t('floatRotTitle', { n: idx }))}</span>
             <div style="display:flex; gap:4px; align-items:center;">
               <button type="button" class="btn-xs" id="btnFloatRotZero">0.0°</button>
-              <button type="button" class="btn-xs" id="btnFloatRotClose" title="닫기">✕</button>
+              <button type="button" class="btn-xs" id="btnFloatRotClose" title="${esc(t('close'))}">✕</button>
             </div>
           </div>
           <div class="step2-floating-rot-row">
@@ -1514,11 +2149,11 @@
         if (!tb) return;
         if (currentStep === 1) {
           tb.innerHTML = `
-            <span class="card-title">1. 1차 crop</span>
+            <span class="card-title">${esc(t('step1'))}</span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn-sm" id="btnOpenNewImg">이미지 열기</button>
+              <button type="button" class="btn-sm" id="btnOpenNewImg">${esc(t('openImage'))}</button>
               <span style="font-size:12px; font-weight:700; color:var(--text-muted);" id="zoom1Label">${Math.round(zoom1 * 100)}%</span>
-              <button type="button" class="btn-xs" id="btnZoomFit1">맞춤</button>
+              <button type="button" class="btn-xs" id="btnZoomFit1">${esc(t('fit'))}</button>
             </div>
           `;
           on('btnOpenNewImg', 'click', () => $('fileInput').click());
@@ -1533,11 +2168,11 @@
           });
         } else if (currentStep === 2) {
           tb.innerHTML = `
-            <span class="card-title">2. 수평 맞추기</span>
+            <span class="card-title">${esc(t('step2'))}</span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:12px; color:var(--text-muted);">각 crop을 클릭하면 해당 crop 바로 우측에 수평 맞추기 창이 표시됩니다.</span>
-              <button type="button" class="btn-teal btn-sm" id="btnAutoLevelAll">전체 자동 수평 맞추기</button>
-              <button type="button" class="btn-primary btn-sm" id="btnGoStep3">3단계로 →</button>
+              <span style="font-size:12px; color:var(--text-muted);">${esc(t('step2Hint'))}</span>
+              <button type="button" class="btn-teal btn-sm" id="btnAutoLevelAll">${esc(t('autoLevelAll'))}</button>
+              <button type="button" class="btn-primary btn-sm" id="btnGoStep3">${esc(t('goStep3'))}</button>
             </div>
           `;
           on('btnAutoLevelAll', 'click', () => autoLevelAllParts());
@@ -1550,15 +2185,15 @@
           }).join('');
           const anchorOpts = lad.values.map((v) => `<option value="${v}" ${Number(v) === Number(lad.anchor) ? 'selected' : ''}>${v} kDa</option>`).join('');
           tb.innerHTML = `
-            <span class="card-title">3. Size marking <span style="font-size:11.5px; font-weight:500; color:var(--text-muted);">(별표를 드래그해 위치조정)</span></span>
+            <span class="card-title">${esc(t('step3'))} <span style="font-size:11.5px; font-weight:500; color:var(--text-muted);">${esc(t('step3Hint'))}</span></span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">Marker:</span>
-              <select id="ladderSelect" title="마커 선택">${opts}</select>
-              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">기준점:</span>
-              <select id="ladderAnchorSelect" title="기본 기준점 선택">${anchorOpts}</select>
-              <button type="button" class="btn-xs" id="btnManageLadders" title="마커 만들기/수정/기본값 설정">관리/추가</button>
-              <button type="button" class="btn-xs btn-danger" id="btnClearMarkers">초기화</button>
-              <button type="button" class="btn-primary btn-sm" id="btnGoStep4">4단계로 →</button>
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">${esc(t('markerLabel'))}</span>
+              <select id="ladderSelect" title="${esc(t('selectMarkerTitle'))}">${opts}</select>
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">${esc(t('anchorLabel'))}</span>
+              <select id="ladderAnchorSelect" title="${esc(t('selectAnchorTitle'))}">${anchorOpts}</select>
+              <button type="button" class="btn-xs" id="btnManageLadders" title="${esc(t('manageAddTitle'))}">${esc(t('manageAdd'))}</button>
+              <button type="button" class="btn-xs btn-danger" id="btnClearMarkers">${esc(t('reset'))}</button>
+              <button type="button" class="btn-primary btn-sm" id="btnGoStep4">${esc(t('goStep4'))}</button>
             </div>
           `;
           on('ladderSelect', 'change', (e) => {
@@ -1583,13 +2218,13 @@
           on('btnGoStep4', 'click', () => setStep(4));
         } else if (currentStep === 4) {
           tb.innerHTML = `
-            <span class="card-title">4. 2차 crop</span>
+            <span class="card-title">${esc(t('step4'))}</span>
             <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">공통 레인 수:</span>
+              <span style="font-size:12px; font-weight:700; color:var(--text-muted);">${esc(t('commonLanes'))}:</span>
               <input type="number" id="laneCountInput4" min="2" max="24" value="${commonLanes}" style="width:56px; text-align:center;" />
-              <span id="autoLaneBadge4" class="badge ${detectedLanes ? '' : 'hidden'}">${detectedLanes ? `자동 감지: ${detectedLanes}레인` : ''}</span>
-              <button type="button" class="btn-xs" id="btnRedetectLanes4">재감지</button>
-              <button type="button" class="btn-primary btn-sm" id="btnGoStep5">5단계로 →</button>
+              <span id="autoLaneBadge4" class="badge ${detectedLanes ? '' : 'hidden'}">${detectedLanes ? esc(t('autoLaneBadge', { n: detectedLanes })) : ''}</span>
+              <button type="button" class="btn-xs" id="btnRedetectLanes4">${esc(t('redetect'))}</button>
+              <button type="button" class="btn-primary btn-sm" id="btnGoStep5">${esc(t('goStep5'))}</button>
             </div>
           `;
           on('laneCountInput4', 'change', (e) => {
@@ -1606,8 +2241,8 @@
           on('btnGoStep5', 'click', () => setStep(5));
         } else if (currentStep === 5) {
           tb.innerHTML = `
-            <span class="card-title">5. Annotation</span>
-            <span style="font-size:12px; color:var(--text-muted);">상단·좌단·우단·하단 라벨 및 분할선 구성</span>
+            <span class="card-title">${esc(t('step5'))}</span>
+            <span style="font-size:12px; color:var(--text-muted);">${esc(t('step5Hint'))}</span>
           `;
         }
       };
@@ -1815,11 +2450,11 @@
       const renderSideCropList = () => {
         const list = currentStep === 1 ? crops1 : crops2;
         const selId = currentStep === 1 ? selectedCrop1Id : selectedCrop2Id;
-        $('wsSideTitle').textContent = currentStep === 1 ? `1차 crop (${list.length})` : `2차 crop (${list.length})`;
+        $('wsSideTitle').textContent = currentStep === 1 ? t('cropList1', { n: list.length }) : t('cropList2', { n: list.length });
         const wrap = $('wsSideItems');
         wrap.innerHTML = '';
         if (!list.length) {
-          wrap.innerHTML = '<div style="font-size:11.5px; color:var(--text-muted); padding:8px; text-align:center;">드래그하여 영역을 지정하세요</div>';
+          wrap.innerHTML = `<div style="font-size:11.5px; color:var(--text-muted); padding:8px; text-align:center;">${esc(t('cropEmptyHint'))}</div>`;
           return;
         }
         list.forEach((b, i) => {
@@ -2306,7 +2941,7 @@
       };
 
       const stitchVerticalCrops = async () => {
-        if (!originalImg) return showToast('먼저 이미지를 불러오세요.', 'error');
+        if (!originalImg) return showToast(t('loadImageFirst'), 'error');
         pushGlobalUndo();
         resetAfterStep1();
         const list = crops1.length ? crops1 : [{ id: uid(), x: 0, y: 0, w: originalImg.width, h: originalImg.height }];
@@ -2431,11 +3066,11 @@
           row.className = `marker-ctrl-row ${m.isAnchor ? 'anchor' : ''}`;
           row.style.top = `${Math.round(m.y * scale)}px`;
           row.innerHTML = `
-            <button type="button" class="btn-anchor ${m.isAnchor ? 'is-anchor' : ''}" tabindex="-1" title="클릭: 기준점 설정 / 드래그: 위치 조정">★</button>
+            <button type="button" class="btn-anchor ${m.isAnchor ? 'is-anchor' : ''}" tabindex="-1" title="${esc(t('anchorBtnTitle'))}">★</button>
             <input type="number" class="mk-kda-input" value="${m.kda}" />
-            <button type="button" class="btn-up" tabindex="-1" title="한 단계 위">▲</button>
-            <button type="button" class="btn-dn" tabindex="-1" title="한 단계 아래">▼</button>
-            <button type="button" class="btn-del btn-danger" tabindex="-1" title="삭제">×</button>
+            <button type="button" class="btn-up" tabindex="-1" title="${esc(t('stepUpTitle'))}">▲</button>
+            <button type="button" class="btn-dn" tabindex="-1" title="${esc(t('stepDownTitle'))}">▼</button>
+            <button type="button" class="btn-del btn-danger" tabindex="-1" title="${esc(t('delete'))}">×</button>
           `;
 
           const starBtn = row.querySelector('.btn-anchor');
@@ -2549,14 +3184,14 @@
             <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border:1px solid ${isDef ? 'var(--amber)' : 'var(--border)'}; background:${isDef ? '#FFFBEB' : '#FFF'}; border-radius:6px;">
               <div style="min-width:0;">
                 <strong>${esc(l.name)}</strong>
-                ${isDef ? '<span class="badge amber">기본 마커</span>' : ''}
-                <span class="badge">기본 기준점 ${l.anchor}</span>
+                ${isDef ? `<span class="badge amber">${esc(t('defaultMarkerBadge'))}</span>` : ''}
+                <span class="badge">${esc(t('defaultAnchorBadge', { v: l.anchor }))}</span>
                 <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px; word-break:break-word;">${l.values.join(', ')}</div>
               </div>
               <div style="display:flex; gap:4px; flex:0 0 auto;">
-                <button type="button" class="btn-xs btn-set-def" data-id="${esc(l.id)}" ${isDef ? 'disabled' : ''}>기본 설정</button>
-                <button type="button" class="btn-xs btn-edit-lad" data-id="${esc(l.id)}">수정</button>
-                <button type="button" class="btn-xs btn-danger btn-del-lad" data-id="${esc(l.id)}" ${ladders.length <= 1 ? 'disabled' : ''}>삭제</button>
+                <button type="button" class="btn-xs btn-set-def" data-id="${esc(l.id)}" ${isDef ? 'disabled' : ''}>${esc(t('setDefaultBtn'))}</button>
+                <button type="button" class="btn-xs btn-edit-lad" data-id="${esc(l.id)}">${esc(t('edit'))}</button>
+                <button type="button" class="btn-xs btn-danger btn-del-lad" data-id="${esc(l.id)}" ${ladders.length <= 1 ? 'disabled' : ''}>${esc(t('delete'))}</button>
               </div>
             </div>
           `;
@@ -2565,32 +3200,32 @@
         const bodyHtml = `
           <div style="display:flex; flex-direction:column; gap:6px;">${rows}</div>
           <div style="border-top:1px solid var(--border); padding-top:10px; display:flex; flex-direction:column; gap:8px;">
-            <strong style="font-size:12.5px; color:var(--primary);">${editObj ? `"${esc(editObj.name)}" 마커 수정` : '새 커스텀 마커 만들기'}</strong>
+            <strong style="font-size:12.5px; color:var(--primary);">${editObj ? esc(t('editMarkerTitle', { name: editObj.name })) : esc(t('newMarkerTitle'))}</strong>
             <div class="form-grid">
-              <label class="form-field">마커 이름<input type="text" id="newLadName" value="${editObj ? esc(editObj.name) : ''}" placeholder="예: #26619" /></label>
-              <label class="form-field">기본 기준점 (kDa)<input type="number" id="newLadAnchor" value="${editObj ? editObj.anchor : 40}" /></label>
+              <label class="form-field">${esc(t('markerName'))}<input type="text" id="newLadName" value="${editObj ? esc(editObj.name) : ''}" placeholder="${esc(t('markerNamePh'))}" /></label>
+              <label class="form-field">${esc(t('defaultAnchorKda'))}<input type="number" id="newLadAnchor" value="${editObj ? editObj.anchor : 40}" /></label>
             </div>
-            <label class="form-field">kDa 숫자 목록 (쉼표 또는 공백으로 구분)
+            <label class="form-field">${esc(t('kdaListLabel'))}
               <input type="text" id="newLadVals" value="${editObj ? editObj.values.join(', ') : ''}" placeholder="250, 130, 100, 70, 55, 35, 25, 15, 10" />
             </label>
             <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--text);">
               <input type="checkbox" id="newLadMakeDefault" ${(!editObj || editObj.id === defaultLadderId) ? 'checked' : ''} />
-              이 마커를 기본 마커로 설정
+              ${esc(t('makeDefaultMarker'))}
             </label>
           </div>
         `;
 
         openModal({
-          title: 'Marker & 기본 기준점 관리',
+          title: t('ladderModalTitle'),
           bodyHtml,
           footerButtons: [
             {
-              label: editObj ? '수정 저장' : '마커 추가',
+              label: editObj ? t('saveEdit') : t('addMarker'),
               cls: 'btn-primary',
               onClick: async () => {
                 const name = ($('newLadName')?.value || '').trim();
                 const vals = ($('newLadVals')?.value || '').split(/[,\s]+/).map(Number).filter((n) => Number.isFinite(n) && n > 0);
-                if (!name || vals.length < 2) return showToast('이름과 2개 이상의 kDa 숫자를 입력하세요.', 'error');
+                if (!name || vals.length < 2) return showToast(t('errMarkerInput'), 'error');
                 const sortedVals = [...new Set(vals)].sort((a, b) => b - a);
                 const rawAnchor = safeNum($('newLadAnchor')?.value, sortedVals[0], 1, 9999);
                 const anchor = sortedVals.includes(rawAnchor) ? rawAnchor : sortedVals.reduce((best, v) => Math.abs(v - rawAnchor) < Math.abs(best - rawAnchor) ? v : best, sortedVals[0]);
@@ -2613,10 +3248,10 @@
                 renderWorkspaceToolbar();
                 renderStep3Markers();
                 closeModal();
-                showToast(`마커 "${name}" 저장 완료`, 'success');
+                showToast(t('toastMarkerSaved', { name }), 'success');
               }
             },
-            { label: '닫기', onClick: closeModal }
+            { label: t('close'), onClick: closeModal }
           ],
           onOpen: (body) => {
             body.querySelectorAll('.btn-set-def').forEach((btn) => {
@@ -2627,7 +3262,7 @@
                 renderWorkspaceToolbar();
                 renderStep3Markers();
                 openLadderModal(editingId);
-                showToast('기본 마커가 변경되었습니다.', 'success');
+                showToast(t('toastDefaultMarkerChanged'), 'success');
               });
             });
             body.querySelectorAll('.btn-edit-lad').forEach((btn) => {
@@ -2952,12 +3587,12 @@
         }
         [$('autoLaneBadge4'), $('autoLaneBadge5')].forEach((b) => {
           if (!b) return;
-          if (detectedLanes) { b.textContent = `자동 감지: ${detectedLanes}레인`; b.classList.remove('hidden'); }
+          if (detectedLanes) { b.textContent = t('autoLaneBadge', { n: detectedLanes }); b.classList.remove('hidden'); }
           else b.classList.add('hidden');
         });
         if (forceApply) {
-          if (res) showToast(`자동 감지: ${detectedLanes}레인 (검출 밴드 ${res.peaks}개)`, 'success');
-          else showToast('2차 crop 영역이 없습니다.', 'error');
+          if (res) showToast(t('toastLaneDetected', { n: detectedLanes, p: res.peaks }), 'success');
+          else showToast(t('errNoCrop2'), 'error');
         }
         schedulePreview();
       };
@@ -2980,15 +3615,15 @@
 
       const openMacroEditModal = (side, macroObj, isStack = false) => {
         openModal({
-          title: isStack ? `${SIDE_LABELS[side]} 줄 목록 매크로 편집` : `${SIDE_LABELS[side]} 매크로 편집`,
+          title: isStack ? t('editStackMacroTitle', { side: getSideLabel(side) }) : t('editMacroTitle', { side: getSideLabel(side) }),
           bodyHtml: `
-            <label class="form-field">매크로 이름
+            <label class="form-field">${esc(t('macroName'))}
               <input type="text" id="macEditName" value="${esc(macroObj.name)}" />
             </label>
           `,
           footerButtons: [
             {
-              label: '삭제', cls: 'btn-danger', onClick: () => {
+              label: t('delete'), cls: 'btn-danger', onClick: () => {
                 macros[side] = macros[side].filter((m) => m.id !== macroObj.id);
                 saveMacrosToStorage();
                 renderStep5Annotation();
@@ -2996,7 +3631,7 @@
               }
             },
             {
-              label: '저장', cls: 'btn-primary', onClick: () => {
+              label: t('save'), cls: 'btn-primary', onClick: () => {
                 const nm = ($('macEditName')?.value || '').trim();
                 if (nm) macroObj.name = nm;
                 saveMacrosToStorage();
@@ -3004,7 +3639,7 @@
                 closeModal();
               }
             },
-            { label: '취소', onClick: closeModal }
+            { label: t('cancel'), onClick: closeModal }
           ]
         });
       };
@@ -3024,7 +3659,7 @@
           b.classList.toggle('active', b.dataset.side === activeAnnotSide);
         });
         if ($('laneCountInput5')) $('laneCountInput5').value = String(commonLanes);
-        $('btnSaveStackMacro').textContent = `${SIDE_LABELS[activeAnnotSide]} 줄 목록 매크로 등록`;
+        $('btnSaveStackMacro').textContent = t('saveStackMacro', { side: getSideLabel(activeAnnotSide) });
 
         // Macro bar
         const mBar = $('macroBar');
@@ -3032,18 +3667,18 @@
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
         addBtn.className = 'btn-xs btn-teal';
-        addBtn.textContent = '+ 매크로';
+        addBtn.textContent = t('addMacroBtn');
         addBtn.addEventListener('click', () => {
           const rows = annotations[activeAnnotSide];
           const src = rows[rows.length - 1] || { lineType: activeAnnotSide === 'left' ? 'full' : 'none', splits: 1, rotation: 0, labels: [''], leftLabel: '', rightLabel: '' };
           openModal({
-            title: `${SIDE_LABELS[activeAnnotSide]} 단일 줄 매크로 등록`,
-            bodyHtml: `<label class="form-field">매크로 이름<input type="text" id="newMacName" placeholder="예: Control / Treat" /></label>`,
+            title: t('addSingleMacroTitle', { side: getSideLabel(activeAnnotSide) }),
+            bodyHtml: `<label class="form-field">${esc(t('macroName'))}<input type="text" id="newMacName" placeholder="${esc(t('macroNamePh'))}" /></label>`,
             footerButtons: [
               {
-                label: '등록', cls: 'btn-primary', onClick: () => {
+                label: t('register'), cls: 'btn-primary', onClick: () => {
                   const name = ($('newMacName')?.value || '').trim();
-                  if (!name) return showToast('매크로 이름을 입력하세요.', 'error');
+                  if (!name) return showToast(t('errMacroName'), 'error');
                   macros[activeAnnotSide].push({
                     id: uid(),
                     kind: 'row',
@@ -3062,7 +3697,7 @@
                   closeModal();
                 }
               },
-              { label: '취소', onClick: closeModal }
+              { label: t('cancel'), onClick: closeModal }
             ]
           });
         });
@@ -3094,7 +3729,7 @@
         listEl.innerHTML = '';
         const rows = annotations[activeAnnotSide];
         if (!rows.length) {
-          listEl.innerHTML = '<div style="font-size:12px; color:var(--text-muted); padding:10px; text-align:center;">"+ 줄 추가" 버튼을 눌러 항목을 추가하세요.</div>';
+          listEl.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:10px; text-align:center;">${esc(t('annotEmptyHint'))}</div>`;
           return;
         }
 
@@ -3107,11 +3742,11 @@
           card.className = 'annot-row-card';
 
           const lineOpts = isHoriz
-            ? `<option value="none" ${row.lineType === 'none' ? 'selected' : ''}>선 없음</option>
-               <option value="split" ${row.lineType === 'split' ? 'selected' : ''}>n분할선</option>`
-            : `<option value="none" ${row.lineType === 'none' ? 'selected' : ''}>선 없음</option>
-               <option value="full" ${row.lineType === 'full' ? 'selected' : ''}>전체 직선</option>
-               <option value="split" ${row.lineType === 'split' ? 'selected' : ''}>n분할선</option>`;
+            ? `<option value="none" ${row.lineType === 'none' ? 'selected' : ''}>${esc(t('lineNone'))}</option>
+               <option value="split" ${row.lineType === 'split' ? 'selected' : ''}>${esc(t('lineSplit'))}</option>`
+            : `<option value="none" ${row.lineType === 'none' ? 'selected' : ''}>${esc(t('lineNone'))}</option>
+               <option value="full" ${row.lineType === 'full' ? 'selected' : ''}>${esc(t('lineFull'))}</option>
+               <option value="split" ${row.lineType === 'split' ? 'selected' : ''}>${esc(t('lineSplit'))}</option>`;
 
           const rotSelect = activeAnnotSide === 'top'
             ? `<select class="sel-rot">
@@ -3122,30 +3757,30 @@
             : '';
 
           const isClosest = rIdx === rows.length - 1;
-          const distLabel = isClosest ? 'Blot 인접' : `바깥쪽 #${rows.length - rIdx}`;
+          const distLabel = isClosest ? t('closestBlot') : t('outerRow', { n: rows.length - rIdx });
 
           card.innerHTML = `
             <div class="annot-row-head">
-              <strong style="font-size:12px;">줄 #${rIdx + 1}</strong>
-              <span class="badge">${distLabel}</span>
+              <strong style="font-size:12px;">${esc(t('rowNum', { n: rIdx + 1 }))}</strong>
+              <span class="badge">${esc(distLabel)}</span>
               <select class="sel-line">${lineOpts}</select>
-              <label style="font-size:12px; display:inline-flex; align-items:center; gap:4px;">분할
+              <label style="font-size:12px; display:inline-flex; align-items:center; gap:4px;">${esc(t('splitLabel'))}
                 <input type="number" class="inp-splits" min="1" max="${maxSplits}" value="${row.splits}" style="width:52px; text-align:center;" />
               </label>
               ${rotSelect}
               <div style="margin-left:auto; display:flex; gap:3px;">
-                <button type="button" class="btn-xs btn-move-out" title="위쪽(Blot에서 멀리)" ${rIdx === 0 ? 'disabled' : ''}>▲</button>
-                <button type="button" class="btn-xs btn-move-in" title="아래쪽(Blot 가까이)" ${rIdx === rows.length - 1 ? 'disabled' : ''}>▼</button>
-                <button type="button" class="btn-xs btn-danger btn-del-row">삭제</button>
+                <button type="button" class="btn-xs btn-move-out" title="${esc(t('moveOutTitle'))}" ${rIdx === 0 ? 'disabled' : ''}>▲</button>
+                <button type="button" class="btn-xs btn-move-in" title="${esc(t('moveInTitle'))}" ${rIdx === rows.length - 1 ? 'disabled' : ''}>▼</button>
+                <button type="button" class="btn-xs btn-danger btn-del-row">${esc(t('delete'))}</button>
               </div>
             </div>
             ${isHoriz ? `
               <div class="annot-side-labels">
-                <label class="annot-side-field">좌측
+                <label class="annot-side-field">${esc(t('leftLabel'))}
                   <input type="text" class="inp-left-label" placeholder="Cell line / Drug..." value="${esc(row.leftLabel || '')}" />
                 </label>
-                <label class="annot-side-field">우측
-                  <input type="text" class="inp-right-label" placeholder="Drug / 단위..." value="${esc(row.rightLabel || '')}" />
+                <label class="annot-side-field">${esc(t('rightLabel'))}
+                  <input type="text" class="inp-right-label" placeholder="${esc(t('rightLabelPh'))}" value="${esc(row.rightLabel || '')}" />
                 </label>
               </div>
             ` : ''}
@@ -3218,7 +3853,7 @@
           for (let i = 0; i < row.splits; i++) {
             const inp = document.createElement('input');
             inp.type = 'text';
-            inp.placeholder = `구간 ${i + 1}`;
+            inp.placeholder = t('segPh', { n: i + 1 });
             inp.value = row.labels[i] || '';
             let segPushed = false;
             inp.addEventListener('focus', () => { segPushed = false; });
@@ -3307,15 +3942,15 @@
 
       on('btnSaveStackMacro', 'click', () => {
         const rows = annotations[activeAnnotSide];
-        if (!rows.length) return showToast('저장할 줄 목록이 없습니다.', 'error');
+        if (!rows.length) return showToast(t('errNoRowsToSave'), 'error');
         openModal({
-          title: `${SIDE_LABELS[activeAnnotSide]} 줄 목록 매크로 등록`,
-          bodyHtml: `<label class="form-field">매크로 이름<input type="text" id="stackMacName" placeholder="예: 기본 세트" /></label>`,
+          title: t('saveStackMacro', { side: getSideLabel(activeAnnotSide) }),
+          bodyHtml: `<label class="form-field">${esc(t('macroName'))}<input type="text" id="stackMacName" placeholder="${esc(t('stackMacroPh'))}" /></label>`,
           footerButtons: [
             {
-              label: '등록', cls: 'btn-primary', onClick: () => {
+              label: t('register'), cls: 'btn-primary', onClick: () => {
                 const name = ($('stackMacName')?.value || '').trim();
-                if (!name) return showToast('이름을 입력하세요.', 'error');
+                if (!name) return showToast(t('errEnterName'), 'error');
                 macros[activeAnnotSide].push({
                   id: uid(),
                   kind: 'stack',
@@ -3325,10 +3960,10 @@
                 saveMacrosToStorage();
                 renderStep5Annotation();
                 closeModal();
-                showToast(`"${name}" 줄 목록 매크로 저장 완료`, 'success');
+                showToast(t('toastStackMacroSaved', { name }), 'success');
               }
             },
-            { label: '취소', onClick: closeModal }
+            { label: t('cancel'), onClick: closeModal }
           ]
         });
       });
@@ -3376,7 +4011,12 @@
         model.blots.forEach((b) => b.markers.forEach((m) => {
           maxMkW = Math.max(maxMkW, measureTextPt(m.label, cfg.markerPt, cfg.markerBold, cfg.fontFamily));
         }));
+        const markerPos = ['left', 'both', 'right'].includes(cfg.markerPosition) ? cfg.markerPosition : 'left';
+        const showLeftMarker = markerPos === 'left' || markerPos === 'both';
+        const showRightMarker = markerPos === 'right' || markerPos === 'both';
         const markerColW = maxMkW > 0 ? Math.ceil(maxMkW + 14) : 4;
+        const leftMarkerColW = showLeftMarker ? markerColW : 0;
+        const rightMarkerColW = showRightMarker ? markerColW : 0;
 
         const leftRows = [...(model.annotations.left || [])].reverse();
         let leftAnnotW = 0;
@@ -3426,7 +4066,7 @@
         const figureTopY = titleStr ? (titleY + Math.ceil(titlePt * 1.2) + titleGap) : 16;
 
         const padX = 16;
-        const totalLeftSpace = Math.max(leftAnnotW + markerColW, maxHorizLeftLabelW);
+        const totalLeftSpace = Math.max(leftAnnotW + leftMarkerColW, maxHorizLeftLabelW);
         const blotStartX = padX + totalLeftSpace;
         const blotStartY = figureTopY + totalTopH;
 
@@ -3488,20 +4128,38 @@
           cropBoxes.push(cb);
 
           b.markers.forEach((m, mi) => {
-            const mkId = `mk_${b.id}_${m.id || mi}`;
             const my = cb.y + m.r * cb.h;
-            const mkOv = ovs[mkId] || {};
-            const tickDx = mkOv.dx || 0;
-            const tickDy = mkOv.dy || 0;
+            if (showLeftMarker) {
+              const mkId = `mk_${b.id}_${m.id || mi}`;
+              const mkOv = ovs[mkId] || {};
+              const tickDx = mkOv.dx || 0;
+              const tickDy = mkOv.dy || 0;
 
-            pushText(mkId, `마커 ${m.label}`, m.label, blotStartX - 8.5, my, 'end', cfg.markerPt, cfg.markerBold, 0);
-            pushLine(
-              `mkTick_${b.id}_${m.id || mi}`,
-              `마커 눈금 ${m.label}`,
-              blotStartX - 5 + tickDx, my + tickDy,
-              blotStartX + tickDx, my + tickDy,
-              1.2, '#000000', true
-            );
+              pushText(mkId, t('elMarker', { v: m.label }), m.label, blotStartX - 8.5, my, 'end', cfg.markerPt, cfg.markerBold, 0);
+              pushLine(
+                `mkTick_${b.id}_${m.id || mi}`,
+                t('elMarkerTick', { v: m.label }),
+                blotStartX - 5 + tickDx, my + tickDy,
+                blotStartX + tickDx, my + tickDy,
+                1.2, '#000000', true
+              );
+            }
+            if (showRightMarker) {
+              const mkRId = `mkR_${b.id}_${m.id || mi}`;
+              const mkROv = ovs[mkRId] || {};
+              const tickRDx = mkROv.dx || 0;
+              const tickRDy = mkROv.dy || 0;
+              const rightEdgeX = blotStartX + blotW;
+
+              pushText(mkRId, t('elMarkerR', { v: m.label }), m.label, rightEdgeX + 8.5, my, 'start', cfg.markerPt, cfg.markerBold, 0);
+              pushLine(
+                `mkTickR_${b.id}_${m.id || mi}`,
+                t('elMarkerTickR', { v: m.label }),
+                rightEdgeX + tickRDx, my + tickRDy,
+                rightEdgeX + 5 + tickRDx, my + tickRDy,
+                1.2, '#000000', true
+              );
+            }
           });
 
           cy += bh + blotGap;
@@ -3522,7 +4180,7 @@
             const sx2 = blotStartX + (s + 1) * segW - gapPx / 2;
             const segCx = (sx1 + sx2) / 2;
             if (row.lineType !== 'none') {
-              pushLine(`ln_top_${row.id}_${s}`, `상단선 ${rIdx + 1}-${s + 1}`, sx1, lineY, sx2, lineY, cfg.linePt);
+              pushLine(`ln_top_${row.id}_${s}`, t('elTopLine', { r: rIdx + 1, s: s + 1 }), sx1, lineY, sx2, lineY, cfg.linePt);
             }
             const lbl = row.labels[s] || '';
             if (lbl.trim()) {
@@ -3530,15 +4188,15 @@
               let ty = sideTextY;
               if (row.rotation === 45) ty = baseY - (tw * 0.35 + cfg.annotPt * 0.35);
               else if (row.rotation === 90) ty = baseY - tw * 0.5;
-              pushText(`tx_top_${row.id}_${s}`, `상단 ${lbl}`, lbl, segCx, ty, 'middle', cfg.annotPt, cfg.annotBold, row.rotation || 0);
+              pushText(`tx_top_${row.id}_${s}`, t('elTopText', { v: lbl }), lbl, segCx, ty, 'middle', cfg.annotPt, cfg.annotBold, row.rotation || 0);
             }
           }
 
           if (row.leftLabel && row.leftLabel.trim()) {
-            pushText(`tx_top_L_${row.id}`, `상단 좌측 ${row.leftLabel}`, row.leftLabel.trim(), blotStartX - 8, sideTextY, 'end', cfg.annotPt, cfg.annotBold, 0);
+            pushText(`tx_top_L_${row.id}`, t('elTopLeft', { v: row.leftLabel }), row.leftLabel.trim(), blotStartX - 8, sideTextY, 'end', cfg.annotPt, cfg.annotBold, 0);
           }
           if (row.rightLabel && row.rightLabel.trim()) {
-            pushText(`tx_top_R_${row.id}`, `상단 우측 ${row.rightLabel}`, row.rightLabel.trim(), blotStartX + blotW + 8, sideTextY, 'start', cfg.annotPt, cfg.annotBold, 0);
+            pushText(`tx_top_R_${row.id}`, t('elTopRight', { v: row.rightLabel }), row.rightLabel.trim(), blotStartX + blotW + 8, sideTextY, 'start', cfg.annotPt, cfg.annotBold, 0);
           }
           topCurY -= rh;
         });
@@ -3556,24 +4214,24 @@
             const sx2 = blotStartX + (s + 1) * segW - gapPx / 2;
             const segCx = (sx1 + sx2) / 2;
             if (row.lineType !== 'none') {
-              pushLine(`ln_bot_${row.id}_${s}`, `하단선 ${rIdx + 1}-${s + 1}`, sx1, lineY, sx2, lineY, cfg.linePt);
+              pushLine(`ln_bot_${row.id}_${s}`, t('elBotLine', { r: rIdx + 1, s: s + 1 }), sx1, lineY, sx2, lineY, cfg.linePt);
             }
             const lbl = row.labels[s] || '';
             if (lbl.trim()) {
-              pushText(`tx_bot_${row.id}_${s}`, `하단 ${lbl}`, lbl, segCx, rowTextY, 'middle', cfg.annotPt, cfg.annotBold, 0);
+              pushText(`tx_bot_${row.id}_${s}`, t('elBotText', { v: lbl }), lbl, segCx, rowTextY, 'middle', cfg.annotPt, cfg.annotBold, 0);
             }
           }
           if (row.leftLabel && row.leftLabel.trim()) {
-            pushText(`tx_bot_L_${row.id}`, `하단 좌측 ${row.leftLabel}`, row.leftLabel.trim(), blotStartX - 8, rowTextY, 'end', cfg.annotPt, cfg.annotBold, 0);
+            pushText(`tx_bot_L_${row.id}`, t('elBotLeft', { v: row.leftLabel }), row.leftLabel.trim(), blotStartX - 8, rowTextY, 'end', cfg.annotPt, cfg.annotBold, 0);
           }
           if (row.rightLabel && row.rightLabel.trim()) {
-            pushText(`tx_bot_R_${row.id}`, `하단 우측 ${row.rightLabel}`, row.rightLabel.trim(), blotStartX + blotW + 8, rowTextY, 'start', cfg.annotPt, cfg.annotBold, 0);
+            pushText(`tx_bot_R_${row.id}`, t('elBotRight', { v: row.rightLabel }), row.rightLabel.trim(), blotStartX + blotW + 8, rowTextY, 'start', cfg.annotPt, cfg.annotBold, 0);
           }
           botCurY += Math.ceil(cfg.annotPt * 1.35 + 10);
         });
 
         // Left Annotations
-        let leftCurX = blotStartX - markerColW;
+        let leftCurX = blotStartX - leftMarkerColW;
         leftRows.forEach((row, rIdx) => {
           const hasLine = row.lineType !== 'none';
           const lineX = leftCurX - 5;
@@ -3582,27 +4240,27 @@
           let maxW = 0;
 
           if (row.lineType === 'full' && totalBlotH > 0) {
-            pushLine(`ln_left_${row.id}_full`, `좌단선 ${rIdx + 1}`, lineX, blotStartY, lineX, blotStartY + totalBlotH, cfg.linePt);
+            pushLine(`ln_left_${row.id}_full`, t('elLeftLine', { r: rIdx + 1 }), lineX, blotStartY, lineX, blotStartY + totalBlotH, cfg.linePt);
           }
           for (let s = 0; s < row.splits; s++) {
             const sy1 = blotStartY + s * segH + gapPx / 2;
             const sy2 = blotStartY + (s + 1) * segH - gapPx / 2;
             const segCy = (sy1 + sy2) / 2;
             if (row.lineType === 'split') {
-              pushLine(`ln_left_${row.id}_${s}`, `좌단선 ${rIdx + 1}-${s + 1}`, lineX, sy1, lineX, sy2, cfg.linePt);
+              pushLine(`ln_left_${row.id}_${s}`, t('elLeftLineS', { r: rIdx + 1, s: s + 1 }), lineX, sy1, lineX, sy2, cfg.linePt);
             }
             const lbl = row.labels[s] || '';
             if (lbl.trim()) {
               maxW = Math.max(maxW, measureTextPt(lbl, cfg.annotPt, cfg.annotBold, cfg.fontFamily));
               const tx = hasLine ? (lineX - 7) : (leftCurX - 7);
-              pushText(`tx_left_${row.id}_${s}`, `좌단 ${lbl}`, lbl, tx, segCy, 'end', cfg.annotPt, cfg.annotBold, 0);
+              pushText(`tx_left_${row.id}_${s}`, t('elLeftText', { v: lbl }), lbl, tx, segCy, 'end', cfg.annotPt, cfg.annotBold, 0);
             }
           }
           leftCurX -= (maxW + (hasLine ? 18 : 12));
         });
 
         // Right Annotations
-        let rightCurX = blotStartX + blotW;
+        let rightCurX = blotStartX + blotW + rightMarkerColW;
         rightRows.forEach((row, rIdx) => {
           const hasLine = row.lineType !== 'none';
           const lineX = rightCurX + 6;
@@ -3610,7 +4268,7 @@
           let maxW = 0;
 
           if (row.lineType === 'full' && totalBlotH > 0) {
-            pushLine(`ln_right_${row.id}_full`, `우단선 ${rIdx + 1}`, lineX, blotStartY, lineX, blotStartY + totalBlotH, cfg.linePt);
+            pushLine(`ln_right_${row.id}_full`, t('elRightLine', { r: rIdx + 1 }), lineX, blotStartY, lineX, blotStartY + totalBlotH, cfg.linePt);
           }
           for (let s = 0; s < row.splits; s++) {
             let sy1, sy2, segCy;
@@ -3625,13 +4283,13 @@
               segCy = (sy1 + sy2) / 2;
             }
             if (row.lineType === 'split') {
-              pushLine(`ln_right_${row.id}_${s}`, `우단선 ${rIdx + 1}-${s + 1}`, lineX, sy1, lineX, sy2, cfg.linePt);
+              pushLine(`ln_right_${row.id}_${s}`, t('elRightLineS', { r: rIdx + 1, s: s + 1 }), lineX, sy1, lineX, sy2, cfg.linePt);
             }
             const lbl = row.labels[s] || '';
             if (lbl.trim()) {
               maxW = Math.max(maxW, measureTextPt(lbl, cfg.annotPt, cfg.annotBold, cfg.fontFamily));
               const tx = hasLine ? (rightCurX + 12) : (rightCurX + 7);
-              pushText(`tx_right_${row.id}_${s}`, `우단 ${lbl}`, lbl, tx, segCy, 'start', cfg.annotPt, cfg.annotBold, 0);
+              pushText(`tx_right_${row.id}_${s}`, t('elRightText', { v: lbl }), lbl, tx, segCy, 'start', cfg.annotPt, cfg.annotBold, 0);
             }
           }
           rightCurX += (maxW + (hasLine ? 18 : 12));
@@ -3639,7 +4297,7 @@
 
         // Compute tight figureBounds (excluding title)
         let fMinX = blotStartX - 2, fMinY = blotStartY - 2;
-        let fMaxX = blotStartX + blotW + Math.max(rightAnnotW, maxHorizRightLabelW) + 2;
+        let fMaxX = blotStartX + blotW + Math.max(rightAnnotW + rightMarkerColW, maxHorizRightLabelW) + 2;
         let fMaxY = blotStartY + totalBlotH + 2;
         cropBoxes.forEach((cb) => {
           fMinX = Math.min(fMinX, cb.x); fMinY = Math.min(fMinY, cb.y);
@@ -3800,18 +4458,18 @@
         const fontOpts = FONT_OPTIONS.map((f) => `<option value="${f}" ${(firstT?.fontFamily || settings.fontFamily) === f ? 'selected' : ''}>${f}</option>`).join('');
 
         bar.innerHTML = `
-          <span class="badge">${ids.length}개 선택</span>
+          <span class="badge">${esc(t('selectedCount', { n: ids.length }))}</span>
           ${hasText ? `
             <select id="inFont" style="padding:2px 5px; font-size:11.5px;">${fontOpts}</select>
-            <input type="number" id="inPt" min="6" max="80" value="${Math.round(firstT?.fontSize || 18)}" style="width:52px; padding:2px 4px;" title="글씨 크기(pt)" />
+            <input type="number" id="inPt" min="6" max="80" value="${Math.round(firstT?.fontSize || 18)}" style="width:52px; padding:2px 4px;" title="${esc(t('fontSizeTitle'))}" />
             <button type="button" class="btn-xs ${firstT?.bold ? 'btn-primary' : ''}" id="inBold">B</button>
           ` : ''}
           ${hasLine ? `
-            <label style="display:inline-flex; align-items:center; gap:3px;">굵기
+            <label style="display:inline-flex; align-items:center; gap:3px;">${esc(t('strokeWidth'))}
               <input type="number" id="inSW" min="0.25" max="10" step="0.25" value="${firstL?.strokeWidth || 2}" style="width:52px; padding:2px 4px;" />
             </label>
-            <button type="button" class="btn-xs" id="inLenMinus">길이 -</button>
-            <button type="button" class="btn-xs" id="inLenPlus">길이 +</button>
+            <button type="button" class="btn-xs" id="inLenMinus">${esc(t('lenMinus'))}</button>
+            <button type="button" class="btn-xs" id="inLenPlus">${esc(t('lenPlus'))}</button>
           ` : ''}
           <div class="nudge-group" style="margin-left:auto;">
             <button type="button" class="btn-xs" data-nudge="-1,0">←</button>
@@ -4000,11 +4658,11 @@
 
       on('btnResetPreview', 'click', () => {
         openModal({
-          title: '미리보기 초기화 확인',
-          bodyHtml: '<p style="font-size:13px;">미리보기에서 수동으로 조정한 위치·글씨 크기·선 굵기 변경 사항만 초기화합니다. 계속하시겠습니까?</p>',
+          title: t('resetPreviewTitle'),
+          bodyHtml: `<p style="font-size:13px;">${esc(t('resetPreviewBody'))}</p>`,
           footerButtons: [
             {
-              label: '초기화', cls: 'btn-danger', onClick: () => {
+              label: t('reset'), cls: 'btn-danger', onClick: () => {
                 pushGlobalUndo();
                 previewOverrides = {};
                 selectedPreviewIds.clear();
@@ -4012,10 +4670,10 @@
                 previewPan = { x: 0, y: 0 };
                 schedulePreview();
                 closeModal();
-                showToast('미리보기 조정이 초기화되었습니다.', 'success');
+                showToast(t('toastPreviewReset'), 'success');
               }
             },
-            { label: '취소', onClick: closeModal }
+            { label: t('cancel'), onClick: closeModal }
           ]
         });
       });
@@ -4080,7 +4738,7 @@
             lastLayout.texts.forEach((t) => selectedPreviewIds.add(t.id));
             lastLayout.lines.forEach((l) => { if (!l.isMarkerTick) selectedPreviewIds.add(l.id); });
             schedulePreview();
-            showToast(`전체 ${selectedPreviewIds.size}개 요소 선택됨`);
+            showToast(t('toastSelectAll', { n: selectedPreviewIds.size }));
             return;
           }
 
@@ -4280,12 +4938,12 @@
           if (navigator.clipboard && window.ClipboardItem) {
             const blobPromise = new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'));
             await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]);
-            showToast('이미지가 클립보드에 복사되었습니다.', 'success');
+            showToast(t('toastCopiedPng'), 'success');
             return;
           }
-          throw new Error('Clipboard API 미지원');
+          throw new Error(t('errClipboardUnsupported'));
         } catch {
-          showToast('클립보드 복사가 차단되었습니다. PNG 저장(⬇)을 이용하세요.', 'error');
+          showToast(t('errClipboardBlocked'), 'error');
         }
       };
 
@@ -4312,7 +4970,7 @@
 
       on('btnSaveSlide', 'click', async () => {
         const model = buildSlideModel();
-        if (!model.img || !model.blots.length) return showToast('먼저 2차 crop을 완료하세요.', 'error');
+        if (!model.img || !model.blots.length) return showToast(t('errFinishCrop2'), 'error');
         try {
           const name = uniqueSlideName(model.title);
           model.title = name;
@@ -4327,18 +4985,18 @@
           savedSlides.push(item);
           await StorageAdapter.set(KEYS.SAVED, savedSlides);
           renderSavedList();
-          showToast(`"${name}" 저장 완료`, 'success');
+          showToast(t('toastSlideSaved', { name }), 'success');
         } catch (err) {
-          showToast(`저장 실패: ${err.message}`, 'error');
+          showToast(t('errSaveFailed', { msg: err.message }), 'error');
         }
       });
 
       const renderSavedList = () => {
-        $('savedListTitle').textContent = `저장된 목록 (${savedSlides.length})`;
+        $('savedListTitle').textContent = t('savedListTitle', { n: savedSlides.length });
         const wrap = $('savedListContainer');
         wrap.innerHTML = '';
         if (!savedSlides.length) {
-          wrap.innerHTML = '<div style="color:var(--text-muted); font-size:12px; padding:10px; text-align:center;">저장된 슬라이드가 없습니다.</div>';
+          wrap.innerHTML = `<div style="color:var(--text-muted); font-size:12px; padding:10px; text-align:center;">${esc(t('noSavedSlides'))}</div>`;
           return;
         }
         savedSlides.forEach((item) => {
@@ -4347,10 +5005,10 @@
           row.innerHTML = `
             <img class="saved-thumb" src="${item.thumbUrl}" alt="${esc(item.name)}" />
             <span class="saved-name" title="${esc(item.name)}">${esc(item.name)}</span>
-            <button type="button" class="btn-xs btn-primary btn-copy-png" title="배경 투명 PNG 복사">PNG</button>
-            <button type="button" class="btn-xs btn-rename">이름</button>
-            <button type="button" class="btn-xs btn-dl-png" title="배경 투명 PNG 저장">⬇</button>
-            <button type="button" class="btn-xs btn-danger btn-del-saved" title="삭제">×</button>
+            <button type="button" class="btn-xs btn-primary btn-copy-png" title="${esc(t('copyPngTitle'))}">PNG</button>
+            <button type="button" class="btn-xs btn-rename">${esc(t('renameBtn'))}</button>
+            <button type="button" class="btn-xs btn-dl-png" title="${esc(t('savePngTitle'))}">⬇</button>
+            <button type="button" class="btn-xs btn-danger btn-del-saved" title="${esc(t('delete'))}">×</button>
           `;
 
           row.querySelector('.saved-thumb').addEventListener('click', () => openZoomModal(item));
@@ -4360,13 +5018,13 @@
           });
           row.querySelector('.btn-rename').addEventListener('click', () => {
             openModal({
-              title: '슬라이드 이름 수정',
-              bodyHtml: `<label class="form-field">새 이름<input type="text" id="renameInput" value="${esc(item.name)}" /></label>`,
+              title: t('renameModalTitle'),
+              bodyHtml: `<label class="form-field">${esc(t('newName'))}<input type="text" id="renameInput" value="${esc(item.name)}" /></label>`,
               footerButtons: [
                 {
-                  label: '저장', cls: 'btn-primary', onClick: async () => {
+                  label: t('save'), cls: 'btn-primary', onClick: async () => {
                     const nm = ($('renameInput')?.value || '').trim();
-                    if (!nm) return showToast('이름을 입력하세요.', 'error');
+                    if (!nm) return showToast(t('errEnterName'), 'error');
                     item.name = nm;
                     item.model.title = nm;
                     const { canvas } = await rasterizeSlideCanvas(item.model, { includeTitle: true, scale: 2 });
@@ -4376,7 +5034,7 @@
                     closeModal();
                   }
                 },
-                { label: '취소', onClick: closeModal }
+                { label: t('cancel'), onClick: closeModal }
               ]
             });
           });
@@ -4403,13 +5061,13 @@
           bodyHtml: `<div style="text-align:center; background:var(--surface-alt); padding:10px; border-radius:8px;"><img src="${previewSrc}" style="max-width:100%; max-height:66vh; border:1px solid var(--border); background:${checkerBg};"/></div>`,
           footerButtons: [
             {
-              label: 'PNG 복사', cls: 'btn-primary', onClick: async () => {
+              label: t('copyPng'), cls: 'btn-primary', onClick: async () => {
                 const { canvas: noTitleCanvas } = await rasterizeSlideCanvas(item.model, { includeTitle: false, scale: 3, trimWhitespace: true, transparentBg: true });
                 await copyCanvasAsPngBlob(noTitleCanvas);
               }
             },
-            { label: 'PNG 저장', cls: 'btn-success', onClick: () => downloadCanvasAsPng(canvas, item.name) },
-            { label: '닫기', onClick: closeModal }
+            { label: t('savePng'), cls: 'btn-success', onClick: () => downloadCanvasAsPng(canvas, item.name) },
+            { label: t('close'), onClick: closeModal }
           ]
         });
       };
@@ -4468,9 +5126,9 @@
       };
 
       const exportAllSlidesToPPTX = async () => {
-        if (!savedSlides.length) return showToast('다운로드할 저장된 슬라이드가 없습니다.', 'error');
+        if (!savedSlides.length) return showToast(t('errNoSlidesToDownload'), 'error');
         if (typeof window.PptxGenJS === 'undefined') {
-          return showToast('PptxGenJS 라이브러리가 로드되지 않았습니다.', 'error');
+          return showToast(t('errPptxMissing'), 'error');
         }
         try {
           const pptx = new window.PptxGenJS();
@@ -4658,7 +5316,7 @@
           a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 5000);
         } catch (err) {
-          showToast(`PPTX 생성 오류: ${err.message}`, 'error');
+          showToast(t('errPptxFailed', { msg: err.message }), 'error');
         }
       };
 
@@ -4670,90 +5328,105 @@
       on('btnSettings', 'click', () => {
         const fontOpts = FONT_OPTIONS.map((f) => `<option value="${f}" ${settings.fontFamily === f ? 'selected' : ''}>${f}</option>`).join('');
         openModal({
-          title: '⚙️ 설정',
+          title: t('settingsTitle'),
           bodyHtml: `
             <div class="form-grid">
-              <label class="form-field">화면 테마
-                <select id="setTheme">
-                  <option value="light" ${settings.theme !== 'dark' ? 'selected' : ''}>라이트 모드</option>
-                  <option value="dark" ${settings.theme === 'dark' ? 'selected' : ''}>다크 모드</option>
+              <label class="form-field">${esc(t('setLang'))}
+                <select id="setLang">
+                  <option value="ko" ${getLang() === 'ko' ? 'selected' : ''}>한국어</option>
+                  <option value="en" ${getLang() === 'en' ? 'selected' : ''}>English</option>
+                  <option value="ja" ${getLang() === 'ja' ? 'selected' : ''}>日本語</option>
                 </select>
               </label>
-              <label class="form-field">글씨체<select id="setFont">${fontOpts}</select></label>
-              <label class="form-field">레인당 가로 길이 (cm)<input type="number" id="setLaneCm" step="0.1" min="0.4" max="5" value="${settings.laneWidthCm}" /></label>
-              <label class="form-field">제목 크기 (pt)<input type="number" id="setTitlePt" min="8" max="80" value="${settings.titlePt}" /></label>
-              <label class="form-field">마커 크기 (pt)<input type="number" id="setMarkerPt" min="6" max="40" value="${settings.markerPt}" /></label>
-              <label class="form-field">Annotation 크기 (pt)<input type="number" id="setAnnotPt" min="6" max="48" value="${settings.annotPt}" /></label>
-              <label class="form-field">Blot 테두리 두께 (pt)<input type="number" id="setBorderPt" step="0.25" min="0" max="6" value="${settings.borderPt}" /></label>
-              <label class="form-field">Annotation 선 두께 (pt)<input type="number" id="setLinePt" step="0.25" min="0.25" max="8" value="${settings.linePt}" /></label>
-              <label class="form-field">Blot 테두리 색상<input type="color" id="setBorderCol" value="${settings.borderColor}" style="height:32px; padding:2px;" /></label>
+              <label class="form-field">${esc(t('setTheme'))}
+                <select id="setTheme">
+                  <option value="light" ${settings.theme !== 'dark' ? 'selected' : ''}>${esc(t('themeLight'))}</option>
+                  <option value="dark" ${settings.theme === 'dark' ? 'selected' : ''}>${esc(t('themeDark'))}</option>
+                </select>
+              </label>
+              <label class="form-field">${esc(t('setFont'))}<select id="setFont">${fontOpts}</select></label>
+              <label class="form-field">${esc(t('setLaneCm'))}<input type="number" id="setLaneCm" step="0.1" min="0.4" max="5" value="${settings.laneWidthCm}" /></label>
+              <label class="form-field">${esc(t('setTitlePt'))}<input type="number" id="setTitlePt" min="8" max="80" value="${settings.titlePt}" /></label>
+              <label class="form-field">${esc(t('setMarkerPt'))}<input type="number" id="setMarkerPt" min="6" max="40" value="${settings.markerPt}" /></label>
+              <label class="form-field">${esc(t('setMarkerPos'))}
+                <select id="setMarkerPos">
+                  <option value="left" ${(settings.markerPosition || 'left') === 'left' ? 'selected' : ''}>${esc(t('posLeft'))}</option>
+                  <option value="both" ${settings.markerPosition === 'both' ? 'selected' : ''}>${esc(t('posBoth'))}</option>
+                  <option value="right" ${settings.markerPosition === 'right' ? 'selected' : ''}>${esc(t('posRight'))}</option>
+                </select>
+              </label>
+              <label class="form-field">${esc(t('setAnnotPt'))}<input type="number" id="setAnnotPt" min="6" max="48" value="${settings.annotPt}" /></label>
+              <label class="form-field">${esc(t('setBorderPt'))}<input type="number" id="setBorderPt" step="0.25" min="0" max="6" value="${settings.borderPt}" /></label>
+              <label class="form-field">${esc(t('setLinePt'))}<input type="number" id="setLinePt" step="0.25" min="0.25" max="8" value="${settings.linePt}" /></label>
+              <label class="form-field">${esc(t('setBorderCol'))}<input type="color" id="setBorderCol" value="${settings.borderColor}" style="height:32px; padding:2px;" /></label>
             </div>
           `,
           footerButtons: [
             {
-              label: '적용', cls: 'btn-primary', onClick: async () => {
+              label: t('apply'), cls: 'btn-primary', onClick: async () => {
+                const nextLang = $('setLang').value;
                 settings.theme = $('setTheme').value === 'dark' ? 'dark' : 'light';
                 settings.fontFamily = $('setFont').value;
                 settings.laneWidthCm = safeNum($('setLaneCm').value, 1.5, 0.4, 5);
                 settings.titlePt = safeNum($('setTitlePt').value, 30, 8, 80);
                 settings.markerPt = safeNum($('setMarkerPt').value, 15, 6, 40);
+                settings.markerPosition = ['left', 'both', 'right'].includes($('setMarkerPos').value) ? $('setMarkerPos').value : 'left';
                 settings.annotPt = safeNum($('setAnnotPt').value, 18, 6, 48);
                 settings.borderPt = safeNum($('setBorderPt').value, 1, 0, 6);
                 settings.linePt = safeNum($('setLinePt').value, 2, 0.25, 8);
                 settings.borderColor = $('setBorderCol').value || '#000000';
                 applyTheme(settings.theme);
-                await StorageAdapter.set(KEYS.SETTINGS, settings);
-                schedulePreview();
+                await applyLanguage(nextLang, { persist: true });
                 closeModal();
               }
             },
-            { label: '닫기', onClick: closeModal }
+            { label: t('close'), onClick: closeModal }
           ]
         });
       });
 
       on('btnResetOriginal', 'click', () => {
-        if (!originalImg) return showToast('불러온 원본 이미지가 없습니다.', 'error');
+        if (!originalImg) return showToast(t('errNoOrigImg'), 'error');
         pushGlobalUndo();
         crops1 = []; selectedCrop1Id = null;
         stitchedParts = []; stitchedImg = null; stitchedDataUrl = '';
         markers = []; crops2 = []; selectedCrop2Id = null;
         detectedLanes = null; laneManualOverride = false;
         setStep(1);
-        showToast('원본 이미지 상태로 되돌렸습니다.');
+        showToast(t('toastResetOrig'));
       });
 
       on('btnBackupNow', 'click', async () => {
         const snap = {
           id: uid(),
-          ts: new Date().toLocaleString('ko-KR'),
+          ts: new Date().toLocaleString(getLang() === 'en' ? 'en-US' : (getLang() === 'ja' ? 'ja-JP' : 'ko-KR')),
           settings, ladders, defaultLadderId, macros, savedSlides
         };
         backups.unshift(snap);
         if (backups.length > 15) backups = backups.slice(0, 15);
         await StorageAdapter.set(KEYS.BACKUPS, backups);
-        showToast('로컬 백업이 저장되었습니다.', 'success');
+        showToast(t('toastBackupSaved'), 'success');
       });
 
       on('btnBackupHistory', 'click', () => {
         const rows = backups.length
           ? backups.map((b) => `
               <div style="display:flex; align-items:center; justify-content:space-between; padding:7px 9px; border:1px solid var(--border); border-radius:6px;">
-                <div><strong>${esc(b.ts)}</strong> <span class="badge">슬라이드 ${b.savedSlides?.length || 0}</span></div>
+                <div><strong>${esc(b.ts)}</strong> <span class="badge">${esc(t('backupSlideCount', { n: b.savedSlides?.length || 0 }))}</span></div>
                 <div style="display:flex; gap:5px;">
-                  <button type="button" class="btn-xs btn-primary btn-restore-bk" data-id="${esc(b.id)}">복원</button>
-                  <button type="button" class="btn-xs btn-danger btn-del-bk" data-id="${esc(b.id)}">삭제</button>
+                  <button type="button" class="btn-xs btn-primary btn-restore-bk" data-id="${esc(b.id)}">${esc(t('restore'))}</button>
+                  <button type="button" class="btn-xs btn-danger btn-del-bk" data-id="${esc(b.id)}">${esc(t('delete'))}</button>
                 </div>
               </div>
             `).join('')
-          : '<div style="color:var(--text-muted); text-align:center; padding:12px;">저장된 백업이 없습니다.</div>';
+          : `<div style="color:var(--text-muted); text-align:center; padding:12px;">${esc(t('noBackups'))}</div>`;
 
         openModal({
-          title: '백업 히스토리',
+          title: t('backupHistory'),
           bodyHtml: `<div style="display:flex; flex-direction:column; gap:6px;">${rows}</div>`,
           footerButtons: [
             {
-              label: 'JSON 내보내기', cls: 'btn-teal', onClick: () => {
+              label: t('exportJson'), cls: 'btn-teal', onClick: () => {
                 const blob = new Blob([JSON.stringify({ settings, ladders, defaultLadderId, macros, savedSlides }, null, 2)], { type: 'application/json' });
                 const url = URL.createObjectURL(blob);
                 const a = document.createElement('a');
@@ -4762,8 +5435,8 @@
                 setTimeout(() => URL.revokeObjectURL(url), 3000);
               }
             },
-            { label: 'JSON 불러오기', onClick: () => $('backupImportInput').click() },
-            { label: '닫기', onClick: closeModal }
+            { label: t('importJson'), onClick: () => $('backupImportInput').click() },
+            { label: t('close'), onClick: closeModal }
           ],
           onOpen: (body) => {
             body.querySelectorAll('.btn-restore-bk').forEach((btn) => {
@@ -4780,11 +5453,9 @@
                 await StorageAdapter.set(KEYS.DEFAULT_LADDER, defaultLadderId);
                 await StorageAdapter.set(KEYS.MACROS, macros);
                 await StorageAdapter.set(KEYS.SAVED, savedSlides);
-                renderSavedList();
-                renderStep5Annotation();
-                schedulePreview();
+                await applyLanguage(settings.lang, { persist: false });
                 closeModal();
-                showToast('백업에서 복원되었습니다.', 'success');
+                showToast(t('toastRestored'), 'success');
               });
             });
             body.querySelectorAll('.btn-del-bk').forEach((btn) => {
@@ -4814,15 +5485,81 @@
           await StorageAdapter.set(KEYS.DEFAULT_LADDER, defaultLadderId);
           await StorageAdapter.set(KEYS.MACROS, macros);
           await StorageAdapter.set(KEYS.SAVED, savedSlides);
-          renderSavedList();
-          renderStep5Annotation();
-          schedulePreview();
+          await applyLanguage(settings.lang, { persist: false });
           closeModal();
-          showToast('JSON 백업을 불러왔습니다.', 'success');
+          showToast(t('toastJsonImported'), 'success');
         } catch {
-          showToast('유효한 JSON 백업 파일이 아닙니다.', 'error');
+          showToast(t('errInvalidJson'), 'error');
         }
         e.target.value = '';
+      });
+
+      const applyLanguage = async (lang, { persist = false } = {}) => {
+        settings.lang = ['ko', 'en', 'ja'].includes(lang) ? lang : 'ko';
+        document.documentElement.setAttribute('lang', settings.lang);
+        if ($('langSelect')) $('langSelect').value = settings.lang;
+
+        const setText = (id, key) => { const el = $(id); if (el) el.textContent = t(key); };
+        const setTitle = (id, key) => { const el = $(id); if (el) el.title = t(key); };
+
+        setText('btnWorkshop', 'workshop');
+        setText('btnSettings', 'settings');
+        setText('btnResetOriginal', 'resetOriginal');
+        setText('btnBackupHistory', 'backupHistory');
+        setText('btnBackupNow', 'backupNow');
+
+        document.querySelectorAll('#stepNav .step-btn').forEach((b) => {
+          const st = Number(b.dataset.step);
+          if (st >= 1 && st <= 5) b.textContent = t(`step${st}`);
+        });
+
+        setText('uploadEmptyTitle', 'uploadTitle');
+        if ($('uploadEmptyDesc')) $('uploadEmptyDesc').innerHTML = t('uploadDesc');
+        setText('btnTriggerFile', 'selectFile');
+        setText('btnClearCrops', 'clear');
+
+        document.querySelectorAll('#annotTabs .annot-tab-btn').forEach((b) => {
+          b.textContent = getSideLabel(b.dataset.side);
+        });
+        setText('laneCountLabel5', 'commonLanes');
+        setText('btnRedetectLanes5', 'redetect');
+        setText('btnAddAnnotRow', 'addRow');
+        setText('step1FooterHint', 'step1FooterHint');
+        setText('btnStitchVertical', 'stitchVertical');
+
+        setTitle('hResizeBar', 'resizeHeightTitle');
+        setTitle('cornerResizeGrip', 'resizeCornerTitle');
+        setTitle('vSplitter', 'resizeSplitTitle');
+
+        if ($('slideTitleInput')) $('slideTitleInput').placeholder = t('slideTitlePlaceholder');
+        setText('btnResetPreview', 'reset');
+        setTitle('btnGlobalUndo', 'undoTitle');
+        setTitle('btnGlobalRedo', 'redoTitle');
+        setText('btnSaveSlide', 'save');
+        setTitle('btnPreviewZoomReset', 'zoomResetTitle');
+        setText('btnDownloadPptx', 'download');
+        if ($('modalTitle') && !$('modalBackdrop').classList.contains('open')) {
+          $('modalTitle').textContent = t('alertTitle');
+        }
+
+        renderWorkspaceToolbar();
+        if (currentStep === 1 || currentStep === 4) renderSideCropList();
+        if (currentStep === 2) renderStep2FloatingRot();
+        if (currentStep === 3) renderStep3Markers();
+        renderStep5Annotation();
+        renderSavedList();
+        if (detectedLanes) {
+          [$('autoLaneBadge4'), $('autoLaneBadge5')].forEach((b) => {
+            if (b) { b.textContent = t('autoLaneBadge', { n: detectedLanes }); b.classList.remove('hidden'); }
+          });
+        }
+        schedulePreview();
+
+        if (persist) await StorageAdapter.set(KEYS.SETTINGS, settings);
+      };
+
+      on('langSelect', 'change', (e) => {
+        applyLanguage(e.target.value, { persist: true });
       });
 
       // Creator Workshop Dropdown: auto-discovers hyunas42/4Public items, expands Games/category folders, excludes self
@@ -4846,9 +5583,11 @@
           { name: 'Insert tips', url: `${PAGES_BASE}Insert%20tips/` }
         ];
 
-        const isSelfEntry = (name) => {
+        const isExcludedEntry = (name, url = '') => {
           const norm = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (norm.includes('bloteditor') || norm.includes('studio')) return true;
+          const urlNorm = String(url || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (norm.includes('bloteditor')) return true;
+          if (norm.includes('studio') || urlNorm.includes('studio')) return true;
           try {
             const segs = decodeURIComponent(window.location.pathname || '').split('/').filter(Boolean);
             const last = (segs[segs.length - 1] || '').toLowerCase().replace(/\.html?$/, '').replace(/[^a-z0-9]/g, '');
@@ -4870,7 +5609,7 @@
           let html = '';
           const seenUrls = new Set();
           const combined = [...EXTRA_LINKS, ...((Array.isArray(directLinks) && directLinks.length) ? directLinks : [])].filter((it) => {
-            if (!it || !it.url || seenUrls.has(it.url)) return false;
+            if (!it || !it.url || isExcludedEntry(it.name, it.url) || seenUrls.has(it.url)) return false;
             seenUrls.add(it.url);
             return true;
           });
@@ -4879,10 +5618,12 @@
           }
           if (Array.isArray(groups) && groups.length) {
             groups.forEach((g) => {
-              if (!g.items || !g.items.length) return;
+              if (!g.items || !g.items.length || isExcludedEntry(g.title)) return;
+              const visibleItems = g.items.filter((it) => it && it.url && !isExcludedEntry(it.name, it.url));
+              if (!visibleItems.length) return;
               if (html) html += '<div class="workshop-sep"></div>';
               html += `<div class="workshop-group-title">${esc(g.title)}</div>`;
-              html += g.items.map((it) => linkHtml(it.name, it.url)).join('');
+              html += visibleItems.map((it) => linkHtml(it.name, it.url)).join('');
             });
           }
           dd.innerHTML = html;
@@ -4911,7 +5652,7 @@
             const data = await res.json();
             if (!Array.isArray(data)) return;
 
-            const dirs = data.filter((item) => item && item.type === 'dir' && !item.name.startsWith('.') && !isSelfEntry(item.name));
+            const dirs = data.filter((item) => item && item.type === 'dir' && !item.name.startsWith('.') && !isExcludedEntry(item.name, item.html_url || ''));
             const directLinks = [];
             const groups = [];
 
@@ -4928,23 +5669,27 @@
                   directLinks.push({ name: d.name, url: `${PAGES_BASE}${encodeURIComponent(d.name)}/` });
                 } else {
                   const items = sub.filter((x) => {
-                    if (!x || !x.name || x.name.startsWith('.') || isSelfEntry(x.name)) return false;
+                    if (!x || !x.name || x.name.startsWith('.') || isExcludedEntry(x.name, x.html_url || '')) return false;
                     if (x.type === 'dir') return true;
                     return x.type === 'file' && /\.html?$/i.test(x.name) && !/^index\.html?$/i.test(x.name);
                   }).map((ch) => ({
                     name: ch.type === 'file' ? ch.name.replace(/\.html?$/i, '') : ch.name,
                     url: `${PAGES_BASE}${encodeURIComponent(d.name)}/${encodeURIComponent(ch.name)}${ch.type === 'dir' ? '/' : ''}`
-                  })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+                  })).sort((a, b) => a.name.localeCompare(b.name, getLang()));
                   if (items.length) groups.push({ title: d.name, items });
                 }
               } catch {}
             }));
 
-            directLinks.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-            groups.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+            directLinks.sort((a, b) => a.name.localeCompare(b.name, getLang()));
+            groups.sort((a, b) => a.title.localeCompare(b.title, getLang()));
 
             if (directLinks.length || groups.length) {
-              renderWorkshop(directLinks, groups);
+              if (dd.classList.contains('open')) {
+                pendingWorkshopUpdate = { directLinks, groups };
+              } else {
+                renderWorkshop(directLinks, groups);
+              }
               try {
                 localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), directLinks, groups }));
               } catch {}
@@ -4954,24 +5699,42 @@
           }
         };
 
-        renderWorkshop(FALLBACK_LINKS, []);
-        try {
-          const raw = localStorage.getItem(CACHE_KEY);
-          if (raw) {
-            const cached = JSON.parse(raw);
-            if (cached && (Array.isArray(cached.directLinks) || Array.isArray(cached.groups))) {
-              renderWorkshop(cached.directLinks || [], cached.groups || []);
+        let pendingWorkshopUpdate = null;
+
+        const applyCachedWorkshopSync = () => {
+          try {
+            const raw = localStorage.getItem(CACHE_KEY);
+            if (raw) {
+              const cached = JSON.parse(raw);
+              if (cached && (Array.isArray(cached.directLinks) || Array.isArray(cached.groups))) {
+                renderWorkshop(cached.directLinks || [], cached.groups || []);
+                return true;
+              }
             }
-          }
-        } catch {}
-        setTimeout(loadWorkshopLinks, 300);
+          } catch {}
+          return false;
+        };
+
+        if (!applyCachedWorkshopSync()) {
+          renderWorkshop(FALLBACK_LINKS, []);
+        }
+
+        // Preload in background immediately on page load so all items open simultaneously without lag
+        const origRenderWorkshop = renderWorkshop;
+        const preloadWorkshop = () => {
+          loadWorkshopLinks();
+        };
+        preloadWorkshop();
 
         on(btn, 'click', (e) => {
           e.stopPropagation();
           const willOpen = !dd.classList.contains('open');
+          if (willOpen && pendingWorkshopUpdate) {
+            origRenderWorkshop(pendingWorkshopUpdate.directLinks, pendingWorkshopUpdate.groups);
+            pendingWorkshopUpdate = null;
+          }
           dd.classList.toggle('open', willOpen);
           btn.setAttribute('aria-expanded', String(willOpen));
-          if (willOpen && !fetchedOnce) loadWorkshopLinks();
         });
         document.addEventListener('click', (e) => {
           if (!wrap.contains(e.target)) closeDd();
@@ -5040,7 +5803,7 @@
         if (Array.isArray(savedBk)) backups = savedBk;
 
         updateUndoRedoButtons();
-        renderSavedList();
+        await applyLanguage(settings.lang, { persist: false });
         setStep(1);
       });
     });
