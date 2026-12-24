@@ -1,0 +1,2745 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabSheet Studio — 범용 Wet-Lab 스프레드시트 &amp; Excel 생성기</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Excel-like Spreadsheet Grid */
+    .xl-wrap {
+      user-select: none;
+      -webkit-user-select: none;
+      outline: none;
+    }
+    .xl-table {
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 12px;
+      background: #ffffff;
+    }
+    .xl-table th,
+    .xl-table td {
+      border: 1px solid #d1d5db;
+      height: 26px;
+      padding: 0 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-sizing: border-box;
+    }
+    .xl-col-hdr {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+      font-size: 11px;
+      text-align: center;
+      cursor: pointer;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .xl-col-hdr:hover { background: #e2e8f0; }
+    .xl-col-hdr.hdr-active { background: #dbeafe; color: #1d4ed8; }
+    .xl-row-hdr {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 600;
+      font-size: 11px;
+      text-align: center;
+      cursor: pointer;
+      width: 42px;
+      position: sticky;
+      left: 0;
+      z-index: 9;
+    }
+    .xl-row-hdr:hover { background: #e2e8f0; }
+    .xl-row-hdr.hdr-active { background: #dbeafe; color: #1d4ed8; }
+    .xl-corner {
+      background: #e2e8f0;
+      width: 42px;
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 20;
+      cursor: pointer;
+    }
+    .xl-cell {
+      cursor: cell;
+      position: relative;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      background: #fff;
+      text-align: center;
+    }
+    .xl-cell.is-text {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      font-weight: 500;
+      color: #1e293b;
+      background: #f8fafc;
+    }
+    .xl-cell.is-num { text-align: center; color: #0f172a; }
+    .xl-cell.is-formula { text-align: center; color: #0f172a; }
+    .xl-cell.is-err { color: #dc2626; font-weight: 600; text-align: center; background: #fef2f2; }
+    .xl-cell.in-sel { background: rgba(59, 130, 246, 0.13) !important; }
+    .xl-cell.sel-active {
+      background: #ffffff !important;
+      outline: 2px solid #2563eb;
+      outline-offset: -2px;
+      z-index: 5;
+    }
+    .xl-cell.sel-top { border-top: 2px solid #2563eb; }
+    .xl-cell.sel-bottom { border-bottom: 2px solid #2563eb; }
+    .xl-cell.sel-left { border-left: 2px solid #2563eb; }
+    .xl-cell.sel-right { border-right: 2px solid #2563eb; }
+    .xl-cell.in-fill-preview {
+      background: rgba(16, 185, 129, 0.12) !important;
+      outline: 1.5px dashed #059669;
+      outline-offset: -1px;
+    }
+    .xl-fill-handle {
+      position: absolute;
+      right: -4px;
+      bottom: -4px;
+      width: 8px;
+      height: 8px;
+      background: #2563eb;
+      border: 1.5px solid #ffffff;
+      border-radius: 1px;
+      cursor: crosshair;
+      z-index: 25;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+    }
+    .xl-fill-handle:hover {
+      transform: scale(1.25);
+      background: #1d4ed8;
+    }
+    .xl-cell.cell-bg-row { background: #fffbeb; }
+    .xl-cell.cell-section-hdr {
+      background: #eef2ff;
+      color: #3730a3;
+      font-weight: 700;
+      font-family: 'Inter', sans-serif;
+    }
+    .xl-editor {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 2px solid #2563eb;
+      padding: 0 5px;
+      margin: 0;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12px;
+      background: #ffffff;
+      color: #0f172a;
+      outline: none;
+      z-index: 30;
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-toast { animation: fadeInUp 0.18s ease-out; }
+    .sig-star { font-weight: 700; font-size: 11px; }
+    .tab-btn { white-space: nowrap; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="flask-conical" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">LabSheet Studio</h1>
+          <p class="hidden sm:block text-[11px] text-slate-500 leading-none">범용 Wet-Lab 스프레드시트 · Cell Line별 Excel 자동 생성기</p>
+        </div>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+        <button data-tab="setup" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+          <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>실험 설정
+        </button>
+        <button data-tab="data" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+          <i data-lucide="sheet" class="w-3.5 h-3.5"></i>시트 편집 · 분석
+        </button>
+        <button data-tab="library" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+          <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>실험 관리
+          <span id="libCountBadge" class="ml-0.5 px-1.5 rounded-full text-[10px] bg-indigo-100 text-indigo-700 font-semibold">0</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnSaveExp" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
+          <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>저장
+        </button>
+        <button id="btnExportCurrent" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">엑셀 다운로드</span>
+          <span class="sm:hidden">.xlsx</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="md:hidden border-t border-slate-100 px-3 py-1.5 flex items-center gap-1 bg-slate-50/70">
+      <button data-tab="setup" class="tab-btn flex-1 py-1.5 rounded-md text-xs font-medium text-center transition">실험 설정</button>
+      <button data-tab="data" class="tab-btn flex-1 py-1.5 rounded-md text-xs font-medium text-center transition">시트 편집 · 분석</button>
+      <button data-tab="library" class="tab-btn flex-1 py-1.5 rounded-md text-xs font-medium text-center transition">실험 관리</button>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+
+    <!-- Current Experiment Strip -->
+    <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span id="stripTypeBadge" class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">Assay</span>
+        <div class="min-w-0">
+          <div id="stripTitle" class="text-sm font-semibold text-slate-900 truncate">새 실험</div>
+          <div id="stripMeta" class="text-[11px] text-slate-500 truncate"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btnNewBlank" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 text-slate-600 hover:bg-slate-50 transition flex items-center gap-1">
+          <i data-lucide="plus" class="w-3 h-3"></i>새 실험
+        </button>
+        <button id="btnLoadDemo" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1">
+          <i data-lucide="sparkles" class="w-3 h-3"></i>랜덤 예시 채우기
+        </button>
+        <button id="btnClearValues" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 text-slate-600 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition flex items-center gap-1">
+          <i data-lucide="eraser" class="w-3 h-3"></i>값 비우기
+        </button>
+      </div>
+    </div>
+
+    <!-- VIEW 1: SETUP -->
+    <section id="view-setup" class="space-y-5">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] inline-flex items-center justify-center font-bold">1</span>
+            실험 종류
+          </h2>
+          <div class="flex items-center gap-1.5">
+            <button id="btnSaveFavPreset" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1">
+              <i data-lucide="bookmark-plus" class="w-3 h-3"></i>세팅 저장
+            </button>
+            <button id="btnLoadFavPreset" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1 hidden">
+              <i data-lucide="bookmark-check" class="w-3 h-3 text-emerald-600"></i>저장값 불러오기
+            </button>
+          </div>
+        </div>
+        <div id="assayPresetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left -->
+        <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] inline-flex items-center justify-center font-bold">2</span>
+            실험 설정
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpTitle">실험 제목 (파일명 / 시트명)</label>
+              <input id="inpTitle" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpTarget">타겟 / 측정 항목명</label>
+              <input id="inpTarget" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" placeholder="예: Target A, OD 450nm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpDate">실험 날짜</label>
+              <input id="inpDate" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpValLabel">측정값 컬럼 라벨</label>
+              <input id="inpValLabel" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpRefLabel">보정/대조 컬럼 라벨</label>
+              <input id="inpRefLabel" type="text" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="selCalcMode">비표준 모델 계산 방식</label>
+              <select id="selCalcMode" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="ratio_bg">(Value - BG) / (Ref - BG)</option>
+                <option value="subtract_bg">Value - BG (Blank 차감)</option>
+                <option value="direct">Value 그대로 (Count / %)</option>
+                <option value="delta_ct">ΔCq → 2^(-ΔΔCq) (RT-qPCR)</option>
+                <option value="closure_rate">(Before - After) / Before (폐쇄율)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="selNormMode">표준 모델 정규화 기준</label>
+              <select id="selNormMode" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white">
+                <option value="t0_per_group">각 그룹 0h = 1 (Ctrl=1, Drug=1)</option>
+                <option value="t0_ctrl">기준 Ctrl 0h = 1 (모두 Ctrl 0h 대비)</option>
+                <option value="per_time_ctrl">각 시점별 Ctrl = 1 (Exp_t / Ctrl_t)</option>
+                <option value="ctrl_avg">단일 Ctrl 평균 = 1 (Exp / Ctrl_AV)</option>
+                <option value="paired_rep">세트별 짝지음 (Bio_i / Ctrl_i)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-4 grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpCtrlCount">Ctrl 그룹</label>
+              <input id="inpCtrlCount" type="number" min="1" max="5" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpExpCount">Exp 그룹</label>
+              <input id="inpExpCount" type="number" min="1" max="12" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpRepCount">Biological exp.</label>
+              <input id="inpRepCount" type="number" min="1" max="12" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpTechCount">Exp. rep.</label>
+              <input id="inpTechCount" type="number" min="1" max="4" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpBgCount">BG / Blank</label>
+              <input id="inpBgCount" type="number" min="0" max="4" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
+            </div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="chkUseTime" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span class="text-xs font-medium text-slate-800">Day / Timepoint / 농도·조건 축 포함</span>
+              </label>
+              <div id="timeCountWrap" class="flex items-center gap-2">
+                <label class="text-xs text-slate-600" for="inpTimeCount">개수</label>
+                <input id="inpTimeCount" type="number" min="2" max="10" class="w-16 px-2 py-1 text-xs border border-slate-300 rounded-md font-mono-num" />
+              </div>
+            </div>
+            <div id="timeLabelsWrap" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+          </div>
+
+          <div class="border-t border-slate-100 pt-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="w-full sm:w-56">
+              <label class="block text-xs font-medium text-slate-700 mb-1" for="inpPrimaryCtrl">기준 Control 그룹</label>
+              <select id="inpPrimaryCtrl" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white"></select>
+            </div>
+            <div class="text-[11px] text-slate-500 font-mono-num">6종 T-test 자동 병기</div>
+          </div>
+        </div>
+
+        <!-- Right -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] inline-flex items-center justify-center font-bold">3</span>
+                Cell Line 관리 (시트 분리)
+              </h2>
+              <button id="btnAddCellLine" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center gap-1">
+                <i data-lucide="plus" class="w-3 h-3"></i>추가
+              </button>
+            </div>
+            <div id="cellLineChipsWrap" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
+            <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-600 text-white text-[11px] inline-flex items-center justify-center font-bold">4</span>
+              그룹 이름 지정
+            </h2>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600 mb-2">Control Groups</div>
+              <div id="ctrlNamesWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-600 mb-2">Experiment Groups</div>
+              <div id="expNamesWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-indigo-300 flex items-center gap-1.5">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>생성 구조 미리보기
+              </span>
+              <span id="previewDims" class="text-[11px] font-mono-num text-slate-400"></span>
+            </div>
+            <ul id="previewChecklist" class="space-y-1.5 text-xs text-slate-200"></ul>
+            <button id="btnGoToData" class="w-full mt-2 py-2.5 rounded-lg bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
+              <span>시트 생성 · 편집하러 가기</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: EXCEL-LIKE SPREADSHEET & ANALYSIS -->
+    <section id="view-data" class="hidden space-y-4">
+      <!-- Cell Line & Time Switcher -->
+      <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase">Cell Line:</span>
+            <div id="dataCellLineTabs" class="flex items-center gap-1 flex-wrap"></div>
+          </div>
+          <div id="dataTimeWrap" class="hidden flex items-center gap-1.5 flex-wrap pl-3 border-l border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500 uppercase">시점:</span>
+            <div id="dataTimeTabs" class="flex items-center gap-1 flex-wrap"></div>
+          </div>
+          <div class="flex items-center gap-1.5 pl-3 border-l border-slate-200">
+            <span class="text-[11px] font-semibold text-slate-500">정규화 기준:</span>
+            <select id="selDataNormMode" class="px-2 py-1 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-medium">
+              <option value="t0_per_group">각 그룹 0h = 1 (Ctrl=1, Drug=1)</option>
+              <option value="t0_ctrl">기준 Ctrl 0h = 1</option>
+              <option value="per_time_ctrl">각 시점별 Ctrl = 1</option>
+              <option value="ctrl_avg">단일 Ctrl 평균 = 1</option>
+              <option value="paired_rep">세트별 짝지음 (Bio_i / Ctrl_i)</option>
+            </select>
+          </div>
+        </div>
+        <div class="text-[11px] text-slate-500 flex items-center gap-2">
+          <button id="btnRebuildSheet" class="px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-medium transition flex items-center gap-1" title="현재 설정에 맞게 표 레이아웃을 새로 생성 (값은 초기화)">
+            <i data-lucide="refresh-cw" class="w-3 h-3"></i>설정대로 표 재생성
+          </button>
+          <button id="btnCopyPrism" class="px-2.5 py-1 rounded-md border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium transition flex items-center gap-1">
+            <i data-lucide="copy" class="w-3 h-3"></i>선택/표 복사
+          </button>
+        </div>
+      </div>
+
+      <!-- Excel Toolbar + Formula Bar -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+        <div class="px-3 py-1.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-[11px]">
+          <button id="tbUndo" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="실행 취소 (Ctrl+Z)">
+            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="tbRedo" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="다시 실행 (Ctrl+Y)">
+            <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+          </button>
+          <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+          <button id="tbClearSel" class="px-2 py-1 rounded hover:bg-rose-50 border border-transparent hover:border-rose-200 text-slate-700 hover:text-rose-600 flex items-center gap-1" title="선택 영역 지우기 (Delete)">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>선택 삭제</span>
+          </button>
+          <button id="tbFillDown" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="아래로 채우기 (Ctrl+D)">
+            <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i><span>아래 채우기</span>
+          </button>
+          <button id="tbFillRight" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="오른쪽 채우기 (Ctrl+R)">
+            <i data-lucide="arrow-right-to-line" class="w-3.5 h-3.5"></i><span>우측 채우기</span>
+          </button>
+          <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
+          <button id="tbAddRow" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1">
+            <i data-lucide="between-horizontal-start" class="w-3.5 h-3.5"></i><span>+행</span>
+          </button>
+          <button id="tbAddCol" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1">
+            <i data-lucide="between-vertical-start" class="w-3.5 h-3.5"></i><span>+열</span>
+          </button>
+          <span class="ml-auto text-[10px] text-slate-400 hidden sm:inline">Ctrl+Z/Y · Ctrl+C/V · Delete</span>
+        </div>
+
+        <!-- Formula Bar -->
+        <div class="flex items-center border-b border-slate-200 bg-white h-9">
+          <div id="fxAddr" class="w-16 h-full flex items-center justify-center text-xs font-mono-num font-semibold text-slate-700 border-r border-slate-200 bg-slate-50 shrink-0">A1</div>
+          <div class="w-9 h-full flex items-center justify-center text-xs italic font-serif font-bold text-indigo-600 border-r border-slate-200 shrink-0">fx</div>
+          <input id="fxInput" type="text" class="flex-1 h-full px-3 text-xs font-mono-num outline-none focus:bg-indigo-50/30" placeholder="값 또는 수식 입력 (예: =AVERAGE(B2:D2), =B2-C2, =POWER(2,-(B2-C2)))" />
+          <div id="selStatsBar" class="hidden md:flex items-center gap-3 px-3 text-[11px] font-mono-num text-slate-500 border-l border-slate-200 bg-slate-50 h-full shrink-0"></div>
+        </div>
+
+        <!-- Interactive Excel Grid -->
+        <div id="xlScroll" class="overflow-auto table-scroll max-h-[430px] relative bg-slate-100 xl-wrap" tabindex="0">
+          <table id="xlTable" class="xl-table"></table>
+        </div>
+      </div>
+
+      <!-- Analysis Preview: Chart + Calculated Stats -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-3 gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-900">시각화 미리보기</h3>
+              <p id="chartSubtitle" class="text-[11px] text-slate-500"></p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <select id="selChartScope" class="px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50">
+                <option value="single">현재 Cell Line</option>
+                <option value="all_cl">전체 Cell Line</option>
+              </select>
+              <select id="selChartMetric" class="px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50">
+                <option value="std">표준 모델</option>
+                <option value="nonstd">비표준 모델</option>
+              </select>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="analysisChart"></canvas>
+          </div>
+          <div id="chartEmptyNotice" class="hidden text-center text-xs text-slate-400 mt-2">데이터 없음</div>
+        </div>
+
+        <div class="xl:col-span-7 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+            <h3 class="text-sm font-semibold text-slate-900">자동 분석 요약 · 6종 T-test 전체</h3>
+            <span id="ttestConfigNote" class="text-[11px] font-mono-num text-slate-500"></span>
+          </div>
+          <div id="resultTableWrap" class="overflow-x-auto table-scroll p-3 flex-1"></div>
+          <div class="px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-[11px] text-slate-500">
+            유의성: * p&lt;0.05, ** p&lt;0.01, *** p&lt;0.001, **** p&lt;0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: LIBRARY -->
+    <section id="view-library" class="hidden space-y-5">
+      <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">저장된 실험 관리 (Cell Line별 필터)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">브라우저 로컬에 저장되며, 여러 실험을 한 번에 통합 Excel(멀티 시트)로 다운로드할 수 있습니다.</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btnExportAll" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-sm">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>전체 통합 Excel 다운로드
+          </button>
+          <button id="btnExportJson" class="px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
+            <i data-lucide="file-json" class="w-3.5 h-3.5"></i>백업(JSON)
+          </button>
+          <label class="px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5"></i>불러오기
+            <input id="inpImportJson" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div id="libCellFilterBar" class="flex items-center gap-1.5 flex-wrap"></div>
+      <div id="libraryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+  </main>
+
+  <div id="toastWrap" class="fixed bottom-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <h3 id="modalTitle" class="text-sm font-bold text-slate-900">안내</h3>
+        <button id="modalClose" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div id="modalBody" class="text-xs text-slate-600 leading-relaxed space-y-2"></div>
+      <div id="modalActions" class="flex justify-end gap-2 pt-2"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 100% GENERIC WET-LAB PRESETS (Zero personal names/files/values)
+    // =========================================================================
+    const PRESETS = [
+      {
+        id: 'wb_expression', short: 'WB Expr', name: 'Western Blot 발현 비교',
+        desc: '타겟 밴드 / Loading Control / BG 차감',
+        icon: 'align-justify', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        defaults: {
+          title: 'WB_Expression_Assay', cellLines: ['Cell Line A', 'Cell Line B'], target: 'Target Protein',
+          valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 'ctrl_avg',
+          bgCount: 2, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'wb_multi', short: 'WB Multi', name: '다중 그룹 비교',
+        desc: '기준 그룹 대비 다수 실험군 정량화',
+        icon: 'bar-chart-3', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
+        defaults: {
+          title: 'Multi_Group_Comparison', cellLines: ['Panel A', 'Panel B'], target: 'Target Protein',
+          valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 'ctrl_avg',
+          bgCount: 2, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 3
+        }
+      },
+      {
+        id: 'wb_time', short: 'Time-Course', name: 'Time-Course / 안정성',
+        desc: '시간별(0h~) 변화 및 반감기 추적',
+        icon: 'timer', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        defaults: {
+          title: 'Time_Course_Assay', cellLines: ['Cell Line A'], target: 'Target Protein',
+          valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 't0_per_group',
+          bgCount: 2, techCount: 1, useTime: true, timeLabels: ['0h', '2h', '4h', '6h', '8h'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'wb_paired', short: 'Paired', name: '약물 처리 / Paired',
+        desc: '세트별 짝지음 정규화 및 교차 비교',
+        icon: 'pill', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        defaults: {
+          title: 'Paired_Drug_Treatment', cellLines: ['Cell Line A'], target: 'Target Protein',
+          valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 'paired_rep',
+          bgCount: 2, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 1
+        }
+      },
+      {
+        id: 'qpcr', short: 'RT-qPCR', name: 'RT-qPCR (2^-ΔΔCq)',
+        desc: 'Cq → ΔCq, Geomean, 상대 발현량',
+        icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        defaults: {
+          title: 'RT_qPCR_Assay', cellLines: ['Cell Line A', 'Cell Line B'], target: 'Gene A',
+          valLabel: 'Target Cq', refLabel: 'HKG Cq', calcMode: 'delta_ct', normMode: 'ctrl_avg',
+          bgCount: 0, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'colony', short: 'Colony', name: 'Colony / Count',
+        desc: '세포 수 · 콜로니 수 직접 비교',
+        icon: 'circle-dot', badgeClass: 'bg-cyan-50 text-cyan-700 border-cyan-200',
+        defaults: {
+          title: 'Colony_Count_Assay', cellLines: ['Cell Line A', 'Cell Line B'], target: 'Colony Count',
+          valLabel: 'Count', refLabel: '', calcMode: 'direct', normMode: 'ctrl_avg',
+          bgCount: 0, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'proliferation', short: 'Prolif', name: 'Cell Proliferation',
+        desc: 'Day별 OD 측정 + Blank + Well 평균',
+        icon: 'trending-up', badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+        defaults: {
+          title: 'Proliferation_Assay', cellLines: ['Cell Line A'], target: 'OD Value',
+          valLabel: 'OD', refLabel: '', calcMode: 'subtract_bg', normMode: 't0_per_group',
+          bgCount: 2, techCount: 1, useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'scratch', short: 'Scratch', name: 'Scratch / Wound',
+        desc: 'Before/After → (Be-Af)/Be 폐쇄율',
+        icon: 'move-horizontal', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
+        defaults: {
+          title: 'Wound_Healing_Assay', cellLines: ['Cell Line A'], target: 'Closure Rate',
+          valLabel: 'Before', refLabel: 'After', calcMode: 'closure_rate', normMode: 'ctrl_avg',
+          bgCount: 0, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'sensitivity', short: 'Dose/Sens', name: 'Sensitivity / Dose',
+        desc: '농도·시간별 생존율 + Blank 차감',
+        icon: 'activity', badgeClass: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+        defaults: {
+          title: 'Drug_Sensitivity_Assay', cellLines: ['Cell Line A'], target: 'Viability (OD)',
+          valLabel: 'OD', refLabel: '', calcMode: 'subtract_bg', normMode: 't0_per_group',
+          bgCount: 2, techCount: 1, useTime: true, timeLabels: ['0 (Ctrl)', 'Dose 1', 'Dose 2', 'Dose 3'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'rescue', short: 'Rescue', name: 'Rescue Assay',
+        desc: 'Ctrl / +Inducer / +Rescue 조건 비교',
+        icon: 'shield-plus', badgeClass: 'bg-teal-50 text-teal-700 border-teal-200',
+        defaults: {
+          title: 'Rescue_Assay', cellLines: ['Cell Line A'], target: 'Viability (OD)',
+          valLabel: 'OD', refLabel: '', calcMode: 'subtract_bg', normMode: 't0_per_group',
+          bgCount: 2, techCount: 1, useTime: true, timeLabels: ['Ctrl', '+Inducer', '+Rescue'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'custom', short: 'Custom', name: '사용자 지정 실험',
+        desc: 'ELISA, Luciferase, FACS 등 자유 설정',
+        icon: 'sliders', badgeClass: 'bg-slate-100 text-slate-700 border-slate-300',
+        defaults: {
+          title: 'Custom_WetLab_Assay', cellLines: ['Cell Line A'], target: 'Measurement',
+          valLabel: 'Value', refLabel: 'Reference', calcMode: 'ratio_bg', normMode: 'ctrl_avg',
+          bgCount: 2, techCount: 1, useTime: false, timeLabels: ['Base'],
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 1,
+          ttestTails: 2, ttestType: 2
+        }
+      }
+    ];
+
+    const STORAGE_KEY = 'labsheet_studio_v4_generic';
+    const FAV_PRESET_KEY = 'labsheet_fav_presets_v1';
+
+    function loadFavPresets() {
+      try {
+        const raw = localStorage.getItem(FAV_PRESET_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) { return {}; }
+    }
+    function saveFavPreset(type, exp) {
+      const all = loadFavPresets();
+      all[type] = {
+        title: exp.title,
+        target: exp.target,
+        cellLines: [...exp.cellLines],
+        valLabel: exp.valLabel,
+        refLabel: exp.refLabel,
+        calcMode: exp.calcMode,
+        normMode: exp.normMode,
+        ctrlGroups: [...exp.ctrlGroups],
+        expGroups: [...exp.expGroups],
+        primaryCtrlIdx: exp.primaryCtrlIdx,
+        repCount: exp.repCount,
+        techCount: exp.techCount,
+        bgCount: exp.bgCount,
+        useTime: exp.useTime,
+        timeLabels: [...exp.timeLabels]
+      };
+      try { localStorage.setItem(FAV_PRESET_KEY, JSON.stringify(all)); } catch (e) {}
+    }
+    function applyFavPresetToExp(exp, fav) {
+      if (!fav) return;
+      if (fav.title !== undefined) exp.title = fav.title;
+      if (fav.target !== undefined) exp.target = fav.target;
+      if (Array.isArray(fav.cellLines) && fav.cellLines.length) exp.cellLines = [...fav.cellLines];
+      if (fav.valLabel !== undefined) exp.valLabel = fav.valLabel;
+      if (fav.refLabel !== undefined) exp.refLabel = fav.refLabel;
+      if (fav.calcMode) exp.calcMode = fav.calcMode;
+      if (fav.normMode) exp.normMode = fav.normMode;
+      if (Array.isArray(fav.ctrlGroups) && fav.ctrlGroups.length) exp.ctrlGroups = [...fav.ctrlGroups];
+      if (Array.isArray(fav.expGroups) && fav.expGroups.length) exp.expGroups = [...fav.expGroups];
+      if (typeof fav.primaryCtrlIdx === 'number') exp.primaryCtrlIdx = fav.primaryCtrlIdx;
+      if (fav.repCount >= 1) exp.repCount = fav.repCount;
+      if (fav.techCount >= 1) exp.techCount = fav.techCount;
+      if (fav.bgCount >= 0) exp.bgCount = fav.bgCount;
+      if (typeof fav.useTime === 'boolean') exp.useTime = fav.useTime;
+      if (Array.isArray(fav.timeLabels) && fav.timeLabels.length) exp.timeLabels = [...fav.timeLabels];
+    }
+    const COLORS = ['#4f46e5', '#0ea5e9', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
+
+    // =========================================================================
+    // 2. STATE & HELPERS
+    // =========================================================================
+    let state = {
+      activeTab: 'setup',
+      activeCellLine: 'Cell Line A',
+      activeTimeIdx: 0,
+      chartMetric: 'std',
+      chartScope: 'single',
+      libFilterCL: 'ALL',
+      library: [],
+      current: null
+    };
+    let chartInstance = null;
+
+    // Spreadsheet UI state
+    let gridState = {
+      rows: 20,
+      cols: 12,
+      active: { r: 1, c: 1 },
+      anchor: { r: 1, c: 1 },
+      focus: { r: 1, c: 1 },
+      dragging: false,
+      filling: false,
+      fillTarget: null,
+      editing: false,
+      undoStack: [],
+      redoStack: []
+    };
+
+    const uid = () => 'exp_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+    const deepClone = (o) => JSON.parse(JSON.stringify(o));
+    const getPreset = (id) => PRESETS.find(p => p.id === id) || PRESETS[PRESETS.length - 1];
+    const allGroups = (exp) => [...exp.ctrlGroups, ...exp.expGroups];
+    const needsRef = (exp) => ['ratio_bg', 'delta_ct', 'closure_rate'].includes(exp.calcMode);
+    const needsBg = (exp) => exp.bgCount > 0 && ['ratio_bg', 'subtract_bg'].includes(exp.calcMode);
+
+    function colLetter(c0) {
+      let n = c0 + 1, s = '';
+      while (n > 0) { const rem = (n - 1) % 26; s = String.fromCharCode(65 + rem) + s; n = Math.floor((n - 1) / 26); }
+      return s;
+    }
+    function colIndexFromLetter(str) {
+      let res = 0;
+      const up = str.toUpperCase();
+      for (let i = 0; i < up.length; i++) res = res * 26 + (up.charCodeAt(i) - 64);
+      return res - 1;
+    }
+    const cellAddr = (r0, c0) => `${colLetter(c0)}${r0 + 1}`;
+    const escapeHtml = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const escapeAttr = (s) => escapeHtml(s).replace(/"/g, '&quot;');
+    const sanitizeFilename = (n) => String(n || 'LabSheet').replace(/[\\/?*:"<>|]/g, '_').trim() || 'LabSheet';
+
+    // =========================================================================
+    // 3. FORMULA EVALUATOR (Excel-compatible basic & statistical functions)
+    // =========================================================================
+    function toNum(v) {
+      if (v === '' || v === null || v === undefined || typeof v === 'boolean') return NaN;
+      const n = Number(String(v).replace(/,/g, '').trim());
+      return Number.isFinite(n) ? n : NaN;
+    }
+    function mean(nums) {
+      const v = nums.filter(Number.isFinite);
+      return v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN;
+    }
+    function geomean(nums) {
+      const v = nums.filter(x => Number.isFinite(x) && x > 0);
+      return v.length ? Math.exp(v.reduce((a, b) => a + Math.log(b), 0) / v.length) : NaN;
+    }
+    function stdev(nums) {
+      const v = nums.filter(Number.isFinite);
+      if (v.length < 2) return NaN;
+      const m = mean(v);
+      return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1));
+    }
+    function sem(nums) {
+      const v = nums.filter(Number.isFinite);
+      return v.length < 2 ? NaN : stdev(v) / Math.sqrt(v.length);
+    }
+    function median(nums) {
+      const v = nums.filter(Number.isFinite).sort((a, b) => a - b);
+      if (!v.length) return NaN;
+      const mid = Math.floor(v.length / 2);
+      return v.length % 2 ? v[mid] : (v[mid - 1] + v[mid]) / 2;
+    }
+    function gammaln(x) {
+      const cof = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.001208650973866179, -0.000005395239384953];
+      let y = x, tmp = x + 5.5; tmp -= (x + 0.5) * Math.log(tmp);
+      let ser = 1.000000000190015;
+      for (let j = 0; j < 6; j++) ser += cof[j] / ++y;
+      return -tmp + Math.log(2.5066282746310005 * ser / x);
+    }
+    function betacf(a, b, x) {
+      const MAXIT = 100, EPS = 3e-7, FPMIN = 1e-30;
+      let qab = a + b, qap = a + 1, qam = a - 1;
+      let c = 1, d = 1 - qab * x / qap; if (Math.abs(d) < FPMIN) d = FPMIN; d = 1 / d; let h = d;
+      for (let m = 1; m <= MAXIT; m++) {
+        let m2 = 2 * m, aa = m * (b - m) * x / ((qam + m2) * (a + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; h *= d * c;
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2));
+        d = 1 + aa * d; if (Math.abs(d) < FPMIN) d = FPMIN; c = 1 + aa / c; if (Math.abs(c) < FPMIN) c = FPMIN;
+        d = 1 / d; let del = d * c; h *= del; if (Math.abs(del - 1) < EPS) break;
+      }
+      return h;
+    }
+    function betai(a, b, x) {
+      if (x <= 0) return 0; if (x >= 1) return 1;
+      const bt = Math.exp(gammaln(a + b) - gammaln(a) - gammaln(b) + a * Math.log(x) + b * Math.log(1 - x));
+      return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b;
+    }
+    function tTestPValue(aRaw, bRaw, tails = 2, type = 2) {
+      if (type === 1) {
+        const diffs = [];
+        for (let i = 0; i < Math.min(aRaw.length, bRaw.length); i++) if (Number.isFinite(aRaw[i]) && Number.isFinite(bRaw[i])) diffs.push(aRaw[i] - bRaw[i]);
+        if (diffs.length < 2) return NaN;
+        const m = mean(diffs), s = stdev(diffs); if (!Number.isFinite(s) || s === 0) return m === 0 ? 1 : 0;
+        const df = diffs.length - 1, t = Math.abs(m) / (s / Math.sqrt(diffs.length));
+        const p2 = betai(df / 2, 0.5, df / (df + t * t)); return tails === 1 ? p2 / 2 : p2;
+      }
+      const a = aRaw.filter(Number.isFinite), b = bRaw.filter(Number.isFinite);
+      if (a.length < 2 || b.length < 2) return NaN;
+      const n1 = a.length, n2 = b.length, m1 = mean(a), m2 = mean(b), v1 = stdev(a) ** 2, v2 = stdev(b) ** 2;
+      let t, df;
+      if (type === 3) {
+        const se2 = v1 / n1 + v2 / n2; if (se2 === 0) return m1 === m2 ? 1 : 0;
+        t = Math.abs(m1 - m2) / Math.sqrt(se2);
+        const den = ((v1 / n1) ** 2) / (n1 - 1) + ((v2 / n2) ** 2) / (n2 - 1);
+        df = den > 0 ? (se2 * se2) / den : (n1 + n2 - 2);
+      } else {
+        df = n1 + n2 - 2; const sp2 = ((n1 - 1) * v1 + (n2 - 1) * v2) / df;
+        const se = Math.sqrt(sp2 * (1 / n1 + 1 / n2)); if (se === 0) return m1 === m2 ? 1 : 0;
+        t = Math.abs(m1 - m2) / se;
+      }
+      const p2 = betai(df / 2, 0.5, df / (df + t * t));
+      return tails === 1 ? p2 / 2 : p2;
+    }
+    function sigStars(p) {
+      if (!Number.isFinite(p)) return '';
+      if (p < 0.0001) return '****';
+      if (p < 0.001) return '***';
+      if (p < 0.01) return '**';
+      if (p < 0.05) return '*';
+      return 'ns';
+    }
+    const fmtNum = (n, d = 4) => Number.isFinite(n) ? Number(n.toFixed(d)).toString() : '';
+    const fmtP = (p) => !Number.isFinite(p) ? '—' : (p < 0.0001 ? p.toExponential(2) : p.toFixed(4));
+
+    function getSheet(exp, cl) {
+      if (!exp.sheets) exp.sheets = {};
+      if (!exp.sheets[cl] || !exp.sheets[cl].cells) {
+        exp.sheets[cl] = { cells: {}, meta: { timeBlocks: [], sumCol0: 0 }, rows: 20, cols: 14 };
+      }
+      return exp.sheets[cl];
+    }
+
+    function evalRange(sheet, ref1, ref2, visited) {
+      const m1 = ref1.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/i);
+      const m2 = ref2.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/i);
+      if (!m1 || !m2) return [];
+      const c1 = colIndexFromLetter(m1[1]), r1 = parseInt(m1[2], 10) - 1;
+      const c2 = colIndexFromLetter(m2[1]), r2 = parseInt(m2[2], 10) - 1;
+      const vals = [];
+      for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+        for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+          const ev = evalCell(sheet, r, c, visited);
+          const n = toNum(ev);
+          if (Number.isFinite(n)) vals.push(n);
+        }
+      }
+      return vals;
+    }
+
+    function evalFormulaExpr(sheet, expr, visited) {
+      // Replace range functions first: FUNC(A1:B2) or FUNC(A1,B1,...)
+      let s = expr.trim();
+      if (!s) return '';
+
+      // Helper to resolve arguments list (can include ranges)
+      const collectArgs = (argStr) => {
+        const out = [];
+        const parts = splitTopLevelArgs(argStr);
+        parts.forEach(p => {
+          const pt = p.trim();
+          const rm = pt.match(/^(\$?[A-Z]+\$?\d+):(\$?[A-Z]+\$?\d+)$/i);
+          if (rm) out.push(...evalRange(sheet, rm[1], rm[2], visited));
+          else {
+            const v = evalFormulaExpr(sheet, pt, visited);
+            const n = toNum(v);
+            if (Number.isFinite(n)) out.push(n);
+          }
+        });
+        return out;
+      };
+
+      const splitTopLevelArgs = (str) => {
+        const args = []; let cur = '', depth = 0;
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          if (ch === ',' && depth === 0) { args.push(cur); cur = ''; }
+          else cur += ch;
+        }
+        if (cur.length > 0) args.push(cur);
+        return args;
+      };
+
+      // Handle IFERROR(a, b)
+      const ifErrMatch = matchFuncCall(s, 'IFERROR');
+      if (ifErrMatch && ifErrMatch.full === s) {
+        const args = splitTopLevelArgs(ifErrMatch.inner);
+        try {
+          const v = evalFormulaExpr(sheet, args[0] || '', visited);
+          if (v === '#ERR' || v === '#DIV/0!' || v === '#REF!' || (typeof v === 'number' && !Number.isFinite(v))) {
+            return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited) : '';
+          }
+          return v;
+        } catch (e) {
+          return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited) : '';
+        }
+      }
+
+      // Handle string literals like ""
+      if (/^"[^"]*"$/.test(s)) return s.slice(1, -1);
+
+      // Iteratively evaluate known function calls inside expression
+      let guard = 0;
+      const fnNames = ['AVERAGE', 'SUM', 'STDEV\\.S', 'STDEV', 'MIN', 'MAX', 'COUNT', 'MEDIAN', 'GEOMEAN', 'POWER', 'SQRT', 'ABS', 'LN', 'LOG', 'ROUND', 'TTEST'];
+      const fnRegex = new RegExp(`\\b(${fnNames.join('|')})\\(`, 'i');
+      while (fnRegex.test(s) && guard++ < 25) {
+        const m = fnRegex.exec(s);
+        const start = m.index;
+        const name = m[1].toUpperCase();
+        const openIdx = start + m[0].length - 1;
+        let depth = 0, closeIdx = -1;
+        for (let i = openIdx; i < s.length; i++) {
+          if (s[i] === '(') depth++;
+          else if (s[i] === ')') { depth--; if (depth === 0) { closeIdx = i; break; } }
+        }
+        if (closeIdx === -1) return '#ERR';
+        const inner = s.slice(openIdx + 1, closeIdx);
+        let rep = '';
+        if (name === 'POWER') {
+          const a = splitTopLevelArgs(inner);
+          const b = toNum(evalFormulaExpr(sheet, a[0], visited));
+          const e = toNum(evalFormulaExpr(sheet, a[1], visited));
+          rep = Number.isFinite(b) && Number.isFinite(e) ? String(Math.pow(b, e)) : 'NaN';
+        } else if (name === 'ROUND') {
+          const a = splitTopLevelArgs(inner);
+          const v = toNum(evalFormulaExpr(sheet, a[0], visited));
+          const d = toNum(evalFormulaExpr(sheet, a[1] || '0', visited)) || 0;
+          const f = Math.pow(10, d);
+          rep = Number.isFinite(v) ? String(Math.round(v * f) / f) : 'NaN';
+        } else if (name === 'SQRT') {
+          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          rep = Number.isFinite(v) && v >= 0 ? String(Math.sqrt(v)) : 'NaN';
+        } else if (name === 'ABS') {
+          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          rep = Number.isFinite(v) ? String(Math.abs(v)) : 'NaN';
+        } else if (name === 'LN') {
+          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          rep = Number.isFinite(v) && v > 0 ? String(Math.log(v)) : 'NaN';
+        } else if (name === 'LOG') {
+          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          rep = Number.isFinite(v) && v > 0 ? String(Math.log10(v)) : 'NaN';
+        } else if (name === 'TTEST') {
+          const a = splitTopLevelArgs(inner);
+          if (a.length < 4) rep = 'NaN';
+          else {
+            const arr1 = collectArgs(a[0]);
+            const arr2 = collectArgs(a[1]);
+            const tails = toNum(a[2]) || 2;
+            const type = toNum(a[3]) || 2;
+            const p = tTestPValue(arr1, arr2, tails, type);
+            rep = Number.isFinite(p) ? String(p) : 'NaN';
+          }
+        } else {
+          const nums = collectArgs(inner);
+          let v = NaN;
+          if (name === 'SUM') v = nums.length ? nums.reduce((a, b) => a + b, 0) : 0;
+          else if (name === 'AVERAGE') v = mean(nums);
+          else if (name === 'STDEV' || name === 'STDEV.S') v = stdev(nums);
+          else if (name === 'MIN') v = nums.length ? Math.min(...nums) : NaN;
+          else if (name === 'MAX') v = nums.length ? Math.max(...nums) : NaN;
+          else if (name === 'COUNT') v = nums.length;
+          else if (name === 'MEDIAN') v = median(nums);
+          else if (name === 'GEOMEAN') v = geomean(nums);
+          rep = Number.isFinite(v) ? String(v) : 'NaN';
+        }
+        s = s.slice(0, start) + `(${rep})` + s.slice(closeIdx + 1);
+      }
+
+      // Replace single cell references (e.g., A1, $B$3)
+      s = s.replace(/\$?([A-Z]+)\$?(\d+)/gi, (match, colL, rowS) => {
+        const c = colIndexFromLetter(colL);
+        const r = parseInt(rowS, 10) - 1;
+        const val = evalCell(sheet, r, c, visited);
+        const n = toNum(val);
+        if (val === '' || val === null || val === undefined) return 'NaN';
+        return Number.isFinite(n) ? `(${n})` : 'NaN';
+      });
+
+      // Convert Excel ^ operator to JS **
+      s = s.replace(/\^/g, '**');
+
+      // Validate safe arithmetic characters only before Function eval
+      if (!/^[0-9eE+\-*/().\sNaInfinity]+$/.test(s)) return '#ERR';
+      try {
+        const res = Function(`"use strict"; return (${s});`)();
+        if (typeof res === 'number') {
+          if (!Number.isFinite(res)) return '#DIV/0!';
+          return res;
+        }
+        return res;
+      } catch (e) {
+        return '#ERR';
+      }
+    }
+
+    function matchFuncCall(s, fname) {
+      const re = new RegExp(`^${fname}\\(`, 'i');
+      if (!re.test(s)) return null;
+      let depth = 0;
+      for (let i = fname.length; i < s.length; i++) {
+        if (s[i] === '(') depth++;
+        else if (s[i] === ')') {
+          depth--;
+          if (depth === 0) return { full: s.slice(0, i + 1), inner: s.slice(fname.length + 1, i) };
+        }
+      }
+      return null;
+    }
+
+    function evalCell(sheet, r, c, visited = new Set()) {
+      const key = `${r},${c}`;
+      if (visited.has(key)) return '#REF!';
+      const raw = sheet.cells[key];
+      if (raw === undefined || raw === null || raw === '') return '';
+      if (typeof raw === 'string' && raw.startsWith('=')) {
+        const nextVisited = new Set(visited);
+        nextVisited.add(key);
+        return evalFormulaExpr(sheet, raw.slice(1), nextVisited);
+      }
+      const n = toNum(raw);
+      return Number.isFinite(n) && String(raw).trim() !== '' ? n : raw;
+    }
+
+    // =========================================================================
+    // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
+    // =========================================================================
+    function buildSheetFromConfig(exp, cellLine, fillDemo = false) {
+      const groups = allGroups(exp);
+      const ctrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, exp.ctrlGroups.length - 1));
+      const ctrlName = exp.ctrlGroups[ctrlIdx] || exp.ctrlGroups[0];
+      const showRef = needsRef(exp);
+      const showBg = needsBg(exp);
+      const nRep = Math.max(1, Number(exp.repCount) || 1);
+      const techs = Math.max(1, Number(exp.techCount) || 1);
+      const useTime = Boolean(exp.useTime);
+      const tCount = useTime ? Math.max(1, exp.timeLabels.length) : 1;
+      const cells = {};
+      const set = (r, c, v) => { cells[`${r},${c}`] = v; };
+      const TTEST_VARIANTS = [
+        { tails: 1, type: 1, label: 'T(1,1) Paired' },
+        { tails: 1, type: 2, label: 'T(1,2) Equal' },
+        { tails: 1, type: 3, label: 'T(1,3) Welch' },
+        { tails: 2, type: 1, label: 'T(2,1) Paired' },
+        { tails: 2, type: 2, label: 'T(2,2) Equal' },
+        { tails: 2, type: 3, label: 'T(2,3) Welch' }
+      ];
+
+      // Column layout for ONE unbroken raw input block (all timepoints contiguous)
+      let cPtr = 0;
+      const sampleCol = cPtr++;
+      set(0, sampleCol, 'Sample / Group');
+      const timeCol = useTime ? cPtr++ : -1;
+      if (useTime) set(0, timeCol, 'Time');
+
+      const vStartCol = cPtr;
+      for (let w = 0; w < techs; w++) set(0, vStartCol + w, techs > 1 ? `${exp.valLabel}_${w + 1}` : exp.valLabel);
+      cPtr += techs;
+      const vAvCol = techs > 1 ? cPtr++ : vStartCol;
+      if (techs > 1) set(0, vAvCol, `${exp.valLabel}_AV`);
+
+      let rStartCol = -1, rAvCol = -1;
+      if (showRef) {
+        rStartCol = cPtr;
+        for (let w = 0; w < techs; w++) set(0, rStartCol + w, techs > 1 ? `${exp.refLabel}_${w + 1}` : exp.refLabel);
+        cPtr += techs;
+        rAvCol = techs > 1 ? cPtr++ : rStartCol;
+        if (techs > 1) set(0, rAvCol, `${exp.refLabel}_AV`);
+      }
+
+      let vSubCol = -1, rSubCol = -1, rowDerivedCol = -1;
+      if (showBg) {
+        vSubCol = cPtr++;
+        set(0, vSubCol, 'V-BG');
+        if (showRef) { rSubCol = cPtr++; set(0, rSubCol, 'R-BG'); }
+      } else if (exp.calcMode === 'delta_ct') {
+        rowDerivedCol = cPtr++;
+        set(0, rowDerivedCol, 'ΔCq');
+      } else if (exp.calcMode === 'closure_rate') {
+        rowDerivedCol = cPtr++;
+        set(0, rowDerivedCol, '(Be-Af)/Be');
+      }
+
+      // Separate Background (BG) block to the RIGHT of raw data (never below values)
+      let bgCol0 = -1, bgVAddr = '', bgRAddr = '';
+      const bgCount = Math.max(0, Number(exp.bgCount) || 0);
+      if (showBg && bgCount > 0) {
+        bgCol0 = cPtr + 1;
+        set(0, bgCol0, 'BG');
+        set(0, bgCol0 + 1, 'BG_Val');
+        if (showRef) set(0, bgCol0 + 2, 'BG_Ref');
+        for (let bi = 0; bi < bgCount; bi++) {
+          set(1 + bi, bgCol0, `BG_${bi + 1}`);
+          if (fillDemo) {
+            const bv = exp.calcMode === 'subtract_bg' ? Number((0.15 + bi * 0.008).toFixed(3)) : Number((75 + bi * 1.4).toFixed(2));
+            set(1 + bi, bgCol0 + 1, bv);
+            if (showRef) set(1 + bi, bgCol0 + 2, Number((75 + bi * 1.4).toFixed(2)));
+          }
+        }
+        const avgR = 1 + bgCount;
+        set(avgR, bgCol0, 'BG_AV');
+        set(avgR, bgCol0 + 1, `=IFERROR(AVERAGE(${cellAddr(1, bgCol0 + 1)}:${cellAddr(bgCount, bgCol0 + 1)}),0)`);
+        bgVAddr = `$${colLetter(bgCol0 + 1)}$${avgR + 1}`;
+        if (showRef) {
+          set(avgR, bgCol0 + 2, `=IFERROR(AVERAGE(${cellAddr(1, bgCol0 + 2)}:${cellAddr(bgCount, bgCol0 + 2)}),0)`);
+          bgRAddr = `$${colLetter(bgCol0 + 2)}$${avgR + 1}`;
+        }
+        cPtr = bgCol0 + (showRef ? 3 : 2);
+      }
+
+      // Populate ALL raw rows grouped by (Bio exp -> Group -> Timepoint set: 0h, 2h, 4h, 6h, 8h)
+      let r = 1;
+      const rawRowsByTime = Array.from({ length: tCount }, () => {
+        const map = {};
+        groups.forEach(g => { map[g] = []; });
+        return map;
+      });
+
+      for (let rep = 0; rep < nRep; rep++) {
+        groups.forEach((g, gi) => {
+          for (let tIdx = 0; tIdx < tCount; tIdx++) {
+            const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+            rawRowsByTime[tIdx][g].push(r);
+            set(r, sampleCol, `${g}_${rep + 1}`);
+            if (useTime) set(r, timeCol, tLabel);
+            if (fillDemo) {
+              const jit = () => (Math.random() - 0.5) * 0.14;
+              for (let w = 0; w < techs; w++) {
+                if (exp.calcMode === 'direct') set(r, vStartCol + w, Math.max(1, Math.round((70 + gi * 22 + tIdx * 10) * (1 + jit()))));
+                else if (exp.calcMode === 'subtract_bg') set(r, vStartCol + w, Number((0.4 + tIdx * 0.22 + gi * 0.12 + jit() * 0.15).toFixed(3)));
+                else if (exp.calcMode === 'closure_rate') {
+                  set(r, vStartCol + w, Number((1000 + jit() * 60).toFixed(1)));
+                  set(r, rStartCol + w, Number((Math.max(50, 520 + gi * 140 - tIdx * 55) + jit() * 50).toFixed(1)));
+                } else if (exp.calcMode === 'delta_ct') {
+                  set(r, rStartCol + w, Number((20.0 + jit()).toFixed(2)));
+                  set(r, vStartCol + w, Number((23.0 + gi * 0.85 + tIdx * 0.18 + jit()).toFixed(2)));
+                } else {
+                  set(r, rStartCol + w, Number((120 + jit() * 16).toFixed(2)));
+                  set(r, vStartCol + w, Number((80 + (35 + gi * 14) * (1 - tIdx * 0.12) + jit() * 12).toFixed(2)));
+                }
+              }
+            }
+            if (techs > 1) {
+              set(r, vAvCol, `=IFERROR(AVERAGE(${cellAddr(r, vStartCol)}:${cellAddr(r, vStartCol + techs - 1)}),"")`);
+              if (showRef) set(r, rAvCol, `=IFERROR(AVERAGE(${cellAddr(r, rStartCol)}:${cellAddr(r, rStartCol + techs - 1)}),"")`);
+            }
+            const vA = cellAddr(r, vAvCol);
+            const rA = showRef ? cellAddr(r, rAvCol) : '';
+            if (showBg) {
+              set(r, vSubCol, `=IFERROR(${vA}-${bgVAddr},"")`);
+              if (showRef) set(r, rSubCol, `=IFERROR(${rA}-${bgRAddr},"")`);
+            } else if (exp.calcMode === 'delta_ct') {
+              set(r, rowDerivedCol, `=IFERROR(${vA}-${rA},"")`);
+            } else if (exp.calcMode === 'closure_rate') {
+              set(r, rowDerivedCol, `=IFERROR((${vA}-${rA})/${vA},"")`);
+            }
+            r++;
+          }
+        });
+      }
+
+      // Summary & 6 T-test blocks placed to the RIGHT of BG block
+      // Pass 1: build ALL Non-Standard model rows first so every (tIdx, g) address exists for t0_per_group / t0_ctrl
+      const sumCol0 = cPtr + 1;
+      const nsRowByTime = [];
+      const nsHdrByTime = [];
+      let sumRowPtr = 0;
+      const nsAvCol = sumCol0 + 1 + nRep;
+      const nsSdCol = nsAvCol + 1;
+
+      for (let tIdx = 0; tIdx < tCount; tIdx++) {
+        const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+        const rawRows = rawRowsByTime[tIdx];
+        const nonStdHdrR = sumRowPtr;
+        nsHdrByTime.push(nonStdHdrR);
+        set(nonStdHdrR, sumCol0, tLabel ? `비표준 모델 (${tLabel})` : '비표준 모델');
+        for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, sumCol0 + 1 + rep, `Bio_${rep + 1}`);
+        set(nonStdHdrR, nsAvCol, 'AV');
+        set(nonStdHdrR, nsSdCol, 'SD');
+
+        const nsRowByG = {};
+        groups.forEach((g, gi) => {
+          const rr = nonStdHdrR + 1 + gi;
+          nsRowByG[g] = rr;
+          set(rr, sumCol0, g);
+          for (let rep = 0; rep < nRep; rep++) {
+            const sr = rawRows[g][rep];
+            let f = '';
+            if (exp.calcMode === 'direct') f = `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
+            else if (exp.calcMode === 'subtract_bg') f = `=IFERROR(${cellAddr(sr, vSubCol)},"")`;
+            else if (exp.calcMode === 'delta_ct' || exp.calcMode === 'closure_rate') f = `=IFERROR(${cellAddr(sr, rowDerivedCol)},"")`;
+            else f = `=IFERROR(${cellAddr(sr, vSubCol)}/${cellAddr(sr, rSubCol)},"")`;
+            set(rr, sumCol0 + 1 + rep, f);
+          }
+          const rng = `${cellAddr(rr, sumCol0 + 1)}:${cellAddr(rr, sumCol0 + nRep)}`;
+          set(rr, nsAvCol, `=IFERROR(AVERAGE(${rng}),"")`);
+          set(rr, nsSdCol, `=IFERROR(STDEV.S(${rng}),"")`);
+        });
+        nsRowByTime.push(nsRowByG);
+        sumRowPtr = nonStdHdrR + groups.length + 2;
+      }
+
+      // Pass 2: build ALL Standard model blocks referencing the exact selected normMode
+      const timeBlocks = [];
+      let maxCols = 14;
+      const stAvCol = sumCol0 + 1 + nRep;
+      const stSdCol = stAvCol + 1;
+      const stTCol = stSdCol + 1;
+
+      for (let tIdx = 0; tIdx < tCount; tIdx++) {
+        const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+        const rawRows = rawRowsByTime[tIdx];
+        const nonStdHdrR = nsHdrByTime[tIdx];
+        const nsRowByG = nsRowByTime[tIdx];
+        const stdHdrR = sumRowPtr;
+        const stdTitleBase = exp.calcMode === 'delta_ct' ? '표준 모델 (2^-ΔΔCq)' : '표준 모델 (Fold)';
+        set(stdHdrR, sumCol0, tLabel ? `${stdTitleBase} (${tLabel})` : stdTitleBase);
+        for (let rep = 0; rep < nRep; rep++) set(stdHdrR, sumCol0 + 1 + rep, `Bio_${rep + 1}`);
+        set(stdHdrR, stAvCol, 'AV');
+        set(stdHdrR, stSdCol, 'SD');
+        TTEST_VARIANTS.forEach((tv, vi) => set(stdHdrR, stTCol + vi, tv.label));
+
+        const ctrlStdRng = `$${colLetter(sumCol0 + 1)}$${stdHdrR + 2 + ctrlIdx}:$${colLetter(sumCol0 + nRep)}$${stdHdrR + 2 + ctrlIdx}`;
+        groups.forEach((g, gi) => {
+          const rr = stdHdrR + 1 + gi;
+          const nsR = nsRowByG[g];
+          set(rr, sumCol0, g);
+          for (let rep = 0; rep < nRep; rep++) {
+            const va = cellAddr(nsR, sumCol0 + 1 + rep);
+            const refAddr = getStdRefAddr(exp.normMode, tIdx, g, rep, ctrlName, nsRowByTime, sumCol0, nsAvCol);
+            const f = exp.calcMode === 'delta_ct'
+              ? `=IFERROR(POWER(2,-(${va}-${refAddr})),"")`
+              : `=IFERROR(${va}/${refAddr},"")`;
+            set(rr, sumCol0 + 1 + rep, f);
+          }
+          const rng = `${cellAddr(rr, sumCol0 + 1)}:${cellAddr(rr, sumCol0 + nRep)}`;
+          set(rr, stAvCol, `=IFERROR(AVERAGE(${rng}),"")`);
+          set(rr, stSdCol, `=IFERROR(STDEV.S(${rng}),"")`);
+          TTEST_VARIANTS.forEach((tv, vi) => {
+            if (g !== ctrlName) set(rr, stTCol + vi, `=IFERROR(TTEST(${ctrlStdRng},${rng},${tv.tails},${tv.type}),"")`);
+            else set(rr, stTCol + vi, 'Ctrl');
+          });
+        });
+
+        maxCols = Math.max(maxCols, stTCol + TTEST_VARIANTS.length + 1);
+        timeBlocks.push({
+          tIdx, tLabel, hdrR: rawRows[groups[0]][0], sumCol0, nonStdHdrR, stdHdrR, nsAvCol, nsSdCol, stAvCol, stSdCol, stTCol,
+          groups, ctrlName, nRep, ctrlIdx, nsRowByG
+        });
+        sumRowPtr = stdHdrR + groups.length + 2;
+      }
+
+      const first = timeBlocks[0];
+      return {
+        cells,
+        rows: Math.max(r + 2, sumRowPtr + 2, bgCount + 4),
+        cols: maxCols,
+        meta: { ...first, sumCol0, bgCol0, timeBlocks, nsRowByTime }
+      };
+    }
+
+    function getStdRefAddr(normMode, tIdx, g, rep, ctrlName, nsRowByTime, sumCol0, nsAvCol) {
+      const t0Map = nsRowByTime[0] || nsRowByTime[tIdx];
+      const curMap = nsRowByTime[tIdx] || t0Map;
+      if (normMode === 't0_per_group') {
+        const refR = t0Map[g] !== undefined ? t0Map[g] : curMap[g];
+        return `$${colLetter(nsAvCol)}$${refR + 1}`;
+      }
+      if (normMode === 't0_ctrl') {
+        const refR = t0Map[ctrlName] !== undefined ? t0Map[ctrlName] : curMap[ctrlName];
+        return `$${colLetter(nsAvCol)}$${refR + 1}`;
+      }
+      if (normMode === 'paired_rep') {
+        const refR = curMap[ctrlName];
+        return `${colLetter(sumCol0 + 1 + rep)}$${refR + 1}`;
+      }
+      // per_time_ctrl or ctrl_avg: normalize against Control average at the SAME timepoint
+      const refR = curMap[ctrlName];
+      return `$${colLetter(nsAvCol)}$${refR + 1}`;
+    }
+
+    function rewriteNormFormulasInPlace(exp) {
+      ensureSheets(exp, false);
+      exp.cellLines.forEach(cl => {
+        const sheet = getSheet(exp, cl);
+        const m = sheet.meta;
+        if (!m || !Array.isArray(m.timeBlocks) || !m.timeBlocks.length) return;
+        const nsRowByTime = m.nsRowByTime || m.timeBlocks.map(b => {
+          const map = {};
+          b.groups.forEach((g, gi) => { map[g] = b.nonStdHdrR + 1 + gi; });
+          return map;
+        });
+        m.timeBlocks.forEach((b, tIdx) => {
+          b.groups.forEach((g, gi) => {
+            const stR = b.stdHdrR + 1 + gi;
+            const nsR = nsRowByTime[tIdx][g];
+            for (let rep = 0; rep < b.nRep; rep++) {
+              const va = cellAddr(nsR, b.sumCol0 + 1 + rep);
+              const refAddr = getStdRefAddr(exp.normMode, tIdx, g, rep, b.ctrlName, nsRowByTime, b.sumCol0, b.nsAvCol);
+              sheet.cells[`${stR},${b.sumCol0 + 1 + rep}`] = exp.calcMode === 'delta_ct'
+                ? `=IFERROR(POWER(2,-(${va}-${refAddr})),"")`
+                : `=IFERROR(${va}/${refAddr},"")`;
+            }
+          });
+        });
+      });
+    }
+
+    function createExpFromPreset(presetId, fillDemo = false) {
+      const p = getPreset(presetId);
+      const d = p.defaults;
+      const exp = {
+        id: uid(),
+        type: p.id,
+        title: d.title,
+        cellLines: [...d.cellLines],
+        target: d.target,
+        valLabel: d.valLabel,
+        refLabel: d.refLabel,
+        calcMode: d.calcMode,
+        normMode: d.normMode,
+        bgCount: d.bgCount,
+        techCount: d.techCount,
+        useTime: d.useTime,
+        timeLabels: [...d.timeLabels],
+        ctrlGroups: ['Control 1'],
+        expGroups: ['Group 1'],
+        primaryCtrlIdx: 0,
+        repCount: d.repCount,
+        ttestTails: d.ttestTails,
+        ttestType: d.ttestType,
+        date: todayISO(),
+        sheets: {}
+      };
+      ensureSheets(exp, fillDemo);
+      return exp;
+    }
+
+    function migrateLegacyCellSheet(legacyMap, exp, cl) {
+      // Legacy format was exp.sheets[cl][tIdx] = { cells, meta, rows, cols }
+      const keys = Object.keys(legacyMap || {}).filter(k => /^\d+$/.test(k)).sort((a, b) => Number(a) - Number(b));
+      if (!keys.length) return buildSheetFromConfig(exp, cl, false);
+      const cells = {};
+      const timeBlocks = [];
+      let curRow = 0, maxCols = 14, primarySumCol0 = 0;
+      keys.forEach((k, idx) => {
+        const old = legacyMap[k];
+        if (!old || !old.cells) return;
+        const dr = curRow;
+        let localMaxR = 0;
+        Object.keys(old.cells).forEach(ck => {
+          const [r, c] = ck.split(',').map(Number);
+          if (r > localMaxR) localMaxR = r;
+          const v = old.cells[ck];
+          cells[`${r + dr},${c}`] = (typeof v === 'string' && v.startsWith('=')) ? shiftFormula(v, dr, 0) : v;
+        });
+        const tLabel = exp.useTime ? (exp.timeLabels[idx] || (old.meta && old.meta.tLabel) || `T${idx + 1}`) : '';
+        if (tLabel && cells[`${dr},0`] && !String(cells[`${dr},0`]).startsWith('[')) {
+          cells[`${dr},0`] = `[${tLabel}] ${cells[`${dr},0`]}`;
+        }
+        if (old.meta) {
+          primarySumCol0 = old.meta.sumCol0;
+          timeBlocks.push({
+            ...old.meta,
+            tIdx: idx,
+            tLabel,
+            hdrR: dr,
+            nonStdHdrR: old.meta.nonStdHdrR + dr,
+            stdHdrR: old.meta.stdHdrR + dr
+          });
+        }
+        maxCols = Math.max(maxCols, old.cols || 14);
+        curRow = dr + localMaxR + 3;
+      });
+      if (!timeBlocks.length) return buildSheetFromConfig(exp, cl, false);
+      return { cells, rows: curRow + 2, cols: maxCols, meta: { ...timeBlocks[0], sumCol0: primarySumCol0, timeBlocks } };
+    }
+
+    function ensureSheets(exp, fillDemo = false) {
+      if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Cell Line A'];
+      if (!exp.sheets) exp.sheets = {};
+      exp.cellLines.forEach(cl => {
+        const cur = exp.sheets[cl];
+        if (!cur) {
+          exp.sheets[cl] = buildSheetFromConfig(exp, cl, fillDemo);
+        } else if (!cur.cells) {
+          exp.sheets[cl] = migrateLegacyCellSheet(cur, exp, cl);
+        } else if (!cur.meta || !Array.isArray(cur.meta.timeBlocks)) {
+          cur.meta = { ...(cur.meta || {}), timeBlocks: cur.meta ? [{ ...cur.meta, tIdx: 0, hdrR: 0 }] : [] };
+        }
+      });
+      if (exp.primaryCtrlIdx >= exp.ctrlGroups.length) exp.primaryCtrlIdx = 0;
+    }
+
+    function rebuildAllSheets(exp, fillDemo = false) {
+      exp.sheets = {};
+      ensureSheets(exp, fillDemo);
+    }
+
+    function saveLibrary() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          library: state.library,
+          currentId: state.current ? state.current.id : null
+        }));
+      } catch (e) {}
+    }
+
+    function loadInitialState() {
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) loaded = JSON.parse(raw);
+      } catch (e) {}
+
+      if (loaded && Array.isArray(loaded.library) && loaded.library.length > 0) {
+        state.library = loaded.library;
+        state.current = deepClone(state.library.find(x => x.id === loaded.currentId) || state.library[0]);
+      } else {
+        // 100% clean generic starter templates — zero user-specific names or values
+        const t1 = createExpFromPreset('wb_expression', false);
+        const t2 = createExpFromPreset('qpcr', false);
+        const t3 = createExpFromPreset('proliferation', false);
+        state.library = [t1, t2, t3];
+        state.current = deepClone(t1);
+      }
+      ensureSheets(state.current, false);
+      state.activeCellLine = state.current.cellLines[0];
+      renderAll();
+    }
+
+    // =========================================================================
+    // 5. SPREADSHEET ENGINE (Selection, Edit, Copy/Cut/Paste, Delete, Fill, Undo)
+    // =========================================================================
+    function getActiveSheet() {
+      ensureSheets(state.current, false);
+      if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
+      const tCount = state.current.useTime ? state.current.timeLabels.length : 1;
+      if (state.activeTimeIdx >= tCount) state.activeTimeIdx = 0;
+      return getSheet(state.current, state.activeCellLine);
+    }
+
+    function getSelBounds() {
+      return {
+        r1: Math.min(gridState.anchor.r, gridState.focus.r),
+        r2: Math.max(gridState.anchor.r, gridState.focus.r),
+        c1: Math.min(gridState.anchor.c, gridState.focus.c),
+        c2: Math.max(gridState.anchor.c, gridState.focus.c)
+      };
+    }
+
+    function takeSnapshot() {
+      return JSON.stringify({
+        sheets: state.current.sheets,
+        activeCellLine: state.activeCellLine,
+        activeTimeIdx: state.activeTimeIdx
+      });
+    }
+    function restoreSnapshot(snapStr) {
+      const snap = JSON.parse(snapStr);
+      state.current.sheets = snap.sheets;
+      if (snap.activeCellLine) state.activeCellLine = snap.activeCellLine;
+      if (typeof snap.activeTimeIdx === 'number') state.activeTimeIdx = snap.activeTimeIdx;
+      renderDataHeader();
+      renderExcelGrid();
+      renderAnalysisAndChart();
+    }
+    function pushUndo() {
+      gridState.undoStack.push(takeSnapshot());
+      if (gridState.undoStack.length > 50) gridState.undoStack.shift();
+      gridState.redoStack = [];
+    }
+    function doUndo() {
+      if (!gridState.undoStack.length) return toast('되돌릴 작업이 없습니다.');
+      gridState.redoStack.push(takeSnapshot());
+      restoreSnapshot(gridState.undoStack.pop());
+      toast('실행 취소 (Undo)');
+    }
+    function doRedo() {
+      if (!gridState.redoStack.length) return toast('다시 실행할 작업이 없습니다.');
+      gridState.undoStack.push(takeSnapshot());
+      restoreSnapshot(gridState.redoStack.pop());
+      toast('다시 실행 (Redo)');
+    }
+
+    function renderExcelGrid() {
+      const sheet = getActiveSheet();
+      const tbl = document.getElementById('xlTable');
+      const sel = getSelBounds();
+      const rows = sheet.rows, cols = sheet.cols;
+
+      let html = '<thead><tr><th class="xl-corner" id="xlSelectAll" title="전체 선택"></th>';
+      for (let c = 0; c < cols; c++) {
+        const active = c >= sel.c1 && c <= sel.c2;
+        const w = c === 0 ? 128 : (sheet.meta && c === sheet.meta.sumCol0 ? 132 : 84);
+        html += `<th data-colhdr="${c}" style="width:${w}px" class="xl-col-hdr ${active ? 'hdr-active' : ''}">${colLetter(c)}</th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      for (let r = 0; r < rows; r++) {
+        const rActive = r >= sel.r1 && r <= sel.r2;
+        html += `<tr><td data-rowhdr="${r}" class="xl-row-hdr ${rActive ? 'hdr-active' : ''}">${r + 1}</td>`;
+        for (let c = 0; c < cols; c++) {
+          const raw = sheet.cells[`${r},${c}`];
+          const isFormula = typeof raw === 'string' && raw.startsWith('=');
+          const ev = isFormula ? evalCell(sheet, r, c) : raw;
+          let disp = '';
+          let cls = 'xl-cell';
+          if (ev === '#ERR' || ev === '#DIV/0!' || ev === '#REF!') {
+            disp = ev; cls += ' is-err';
+          } else if (typeof ev === 'number' && Number.isFinite(ev)) {
+            disp = isFormula ? fmtNum(ev, 4) : String(ev);
+            cls += isFormula ? ' is-formula' : ' is-num';
+          } else if (ev !== undefined && ev !== null && ev !== '') {
+            disp = String(ev);
+            cls += ' is-text';
+          }
+          const blocks = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
+          const isBlockHdr = blocks.some(b => r === b.hdrR || (c === b.sumCol0 && (r === b.nonStdHdrR || r === b.stdHdrR)));
+          if (r === 0 || isBlockHdr || (sheet.meta && c === sheet.meta.sumCol0 && (r === sheet.meta.nonStdHdrR || r === sheet.meta.stdHdrR))) {
+            cls += ' cell-section-hdr';
+          } else if (sheet.meta && sheet.meta.bgCol0 >= 0 && c === sheet.meta.bgCol0 && typeof raw === 'string' && raw.startsWith('BG')) {
+            cls += ' cell-bg-row';
+          } else if (c === 0 && typeof raw === 'string' && raw.startsWith('BG')) {
+            cls += ' cell-bg-row';
+          }
+          const inSel = r >= sel.r1 && r <= sel.r2 && c >= sel.c1 && c <= sel.c2;
+          const isActive = r === gridState.active.r && c === gridState.active.c;
+          const isFillCorner = r === sel.r2 && c === sel.c2 && !gridState.editing;
+          const inFill = gridState.filling && gridState.fillTarget && !inSel &&
+            r >= gridState.fillTarget.r1 && r <= gridState.fillTarget.r2 &&
+            c >= gridState.fillTarget.c1 && c <= gridState.fillTarget.c2;
+          if (inSel) cls += ' in-sel';
+          if (inFill) cls += ' in-fill-preview';
+          if (inSel && r === sel.r1) cls += ' sel-top';
+          if (inSel && r === sel.r2) cls += ' sel-bottom';
+          if (inSel && c === sel.c1) cls += ' sel-left';
+          if (inSel && c === sel.c2) cls += ' sel-right';
+          if (isActive) cls += ' sel-active';
+
+          const handleHtml = isFillCorner ? '<div class="xl-fill-handle" id="xlFillHandle" title="드래그하여 수식/순서 자동 채우기"></div>' : '';
+          html += `<td data-r="${r}" data-c="${c}" class="${cls}" title="${isFormula ? escapeAttr(raw) : ''}">${escapeHtml(disp)}${handleHtml}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody>';
+      tbl.innerHTML = html;
+
+      // Update formula bar & selection stats
+      const activeRaw = sheet.cells[`${gridState.active.r},${gridState.active.c}`];
+      document.getElementById('fxAddr').textContent = cellAddr(gridState.active.r, gridState.active.c);
+      if (!gridState.editing) {
+        document.getElementById('fxInput').value = activeRaw !== undefined && activeRaw !== null ? String(activeRaw) : '';
+      }
+
+      const selNums = [];
+      for (let r = sel.r1; r <= sel.r2; r++) {
+        for (let c = sel.c1; c <= sel.c2; c++) {
+          const n = toNum(evalCell(sheet, r, c));
+          if (Number.isFinite(n)) selNums.push(n);
+        }
+      }
+      const statsBar = document.getElementById('selStatsBar');
+      if (selNums.length >= 2) {
+        statsBar.innerHTML = `<span>개수:${selNums.length}</span><span>평균:${fmtNum(mean(selNums), 3)}</span><span>합:${fmtNum(selNums.reduce((a, b) => a + b, 0), 3)}</span>`;
+      } else {
+        statsBar.innerHTML = `<span>${cellAddr(sel.r1, sel.c1)}${(sel.r1 !== sel.r2 || sel.c1 !== sel.c2) ? ':' + cellAddr(sel.r2, sel.c2) : ''}</span>`;
+      }
+
+      attachGridListeners(tbl, sheet);
+    }
+
+    function attachGridListeners(tbl, sheet) {
+      const selAll = document.getElementById('xlSelectAll');
+      if (selAll) selAll.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        gridState.anchor = { r: 0, c: 0 };
+        gridState.focus = { r: sheet.rows - 1, c: sheet.cols - 1 };
+        gridState.active = { r: 0, c: 0 };
+        renderExcelGrid();
+        document.getElementById('xlScroll').focus();
+      });
+
+      tbl.querySelectorAll('[data-colhdr]').forEach(th => {
+        th.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const c = Number(th.dataset.colhdr);
+          gridState.anchor = { r: 0, c };
+          gridState.focus = { r: sheet.rows - 1, c };
+          gridState.active = { r: 0, c };
+          renderExcelGrid();
+          document.getElementById('xlScroll').focus();
+        });
+      });
+
+      tbl.querySelectorAll('[data-rowhdr]').forEach(td => {
+        td.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          const r = Number(td.dataset.rowhdr);
+          gridState.anchor = { r, c: 0 };
+          gridState.focus = { r, c: sheet.cols - 1 };
+          gridState.active = { r, c: 0 };
+          renderExcelGrid();
+          document.getElementById('xlScroll').focus();
+        });
+      });
+
+      const fh = document.getElementById('xlFillHandle');
+      if (fh) {
+        fh.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          gridState.filling = true;
+          gridState.fillTarget = null;
+          document.body.style.cursor = 'crosshair';
+        });
+      }
+
+      tbl.querySelectorAll('.xl-cell').forEach(td => {
+        td.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          const r = Number(td.dataset.r), c = Number(td.dataset.c);
+          if (gridState.editing) commitInlineEditor();
+          gridState.active = { r, c };
+          if (e.shiftKey) {
+            gridState.focus = { r, c };
+          } else {
+            gridState.anchor = { r, c };
+            gridState.focus = { r, c };
+            gridState.dragging = true;
+          }
+          renderExcelGrid();
+          document.getElementById('xlScroll').focus();
+        });
+        td.addEventListener('mouseenter', () => {
+          const r = Number(td.dataset.r), c = Number(td.dataset.c);
+          if (gridState.filling) {
+            const sel = getSelBounds();
+            const dRow = Math.max(sel.r1 - r, r - sel.r2, 0);
+            const dCol = Math.max(sel.c1 - c, c - sel.c2, 0);
+            if (dCol >= dRow && dCol > 0) {
+              gridState.fillTarget = {
+                dir: c > sel.c2 ? 'right' : 'left',
+                r1: sel.r1, r2: sel.r2,
+                c1: c > sel.c2 ? sel.c1 : c,
+                c2: c > sel.c2 ? c : sel.c2
+              };
+            } else if (dRow > dCol && dRow > 0) {
+              gridState.fillTarget = {
+                dir: r > sel.r2 ? 'down' : 'up',
+                r1: r > sel.r2 ? sel.r1 : r,
+                r2: r > sel.r2 ? r : sel.r2,
+                c1: sel.c1, c2: sel.c2
+              };
+            } else {
+              gridState.fillTarget = null;
+            }
+            renderExcelGrid();
+            return;
+          }
+          if (!gridState.dragging) return;
+          gridState.focus = { r, c };
+          renderExcelGrid();
+        });
+        td.addEventListener('dblclick', () => {
+          const r = Number(td.dataset.r), c = Number(td.dataset.c);
+          startInlineEdit(r, c);
+        });
+      });
+    }
+
+    function startInlineEdit(r, c, initialChar = null) {
+      const sheet = getActiveSheet();
+      const td = document.querySelector(`.xl-cell[data-r="${r}"][data-c="${c}"]`);
+      if (!td) return;
+      gridState.editing = true;
+      gridState.active = { r, c };
+      const raw = sheet.cells[`${r},${c}`];
+      const inp = document.createElement('input');
+      inp.type = 'text';
+      inp.className = 'xl-editor';
+      inp.value = initialChar !== null ? initialChar : (raw !== undefined && raw !== null ? String(raw) : '');
+      td.innerHTML = '';
+      td.appendChild(inp);
+      inp.focus();
+      if (initialChar === null) inp.select();
+
+      const finish = (save, moveDir = null) => {
+        if (!gridState.editing) return;
+        gridState.editing = false;
+        if (save) {
+          pushUndo(sheet);
+          const v = inp.value;
+          if (v === '') delete sheet.cells[`${r},${c}`];
+          else sheet.cells[`${r},${c}`] = v;
+        }
+        if (moveDir === 'down') moveActive(1, 0, false);
+        else if (moveDir === 'right') moveActive(0, 1, false);
+        else if (moveDir === 'left') moveActive(0, -1, false);
+        renderExcelGrid();
+        renderAnalysisAndChart();
+        document.getElementById('xlScroll').focus();
+      };
+
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); finish(true, 'down'); }
+        else if (e.key === 'Tab') { e.preventDefault(); finish(true, e.shiftKey ? 'left' : 'right'); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+        e.stopPropagation();
+      });
+      inp.addEventListener('input', () => { document.getElementById('fxInput').value = inp.value; });
+      inp.addEventListener('blur', () => finish(true));
+    }
+
+    function commitInlineEditor() {
+      const ed = document.querySelector('.xl-editor');
+      if (ed) ed.blur();
+    }
+
+    function moveActive(dr, dc, extend = false) {
+      const sheet = getActiveSheet();
+      const base = extend ? gridState.focus : gridState.active;
+      const nr = Math.max(0, Math.min(sheet.rows - 1, base.r + dr));
+      const nc = Math.max(0, Math.min(sheet.cols - 1, base.c + dc));
+      if (extend) {
+        gridState.focus = { r: nr, c: nc };
+      } else {
+        gridState.active = { r: nr, c: nc };
+        gridState.anchor = { r: nr, c: nc };
+        gridState.focus = { r: nr, c: nc };
+      }
+      renderExcelGrid();
+    }
+
+    function clearSelectedCells() {
+      const sheet = getActiveSheet();
+      const sel = getSelBounds();
+      pushUndo(sheet);
+      let cnt = 0;
+      for (let r = sel.r1; r <= sel.r2; r++) {
+        for (let c = sel.c1; c <= sel.c2; c++) {
+          if (sheet.cells[`${r},${c}`] !== undefined) { delete sheet.cells[`${r},${c}`]; cnt++; }
+        }
+      }
+      renderExcelGrid();
+      renderAnalysisAndChart();
+      if (cnt > 0) toast(`${cnt}개 셀을 지웠습니다.`);
+    }
+
+    function copySelectedCells(cut = false) {
+      const sheet = getActiveSheet();
+      const sel = getSelBounds();
+      const lines = [];
+      for (let r = sel.r1; r <= sel.r2; r++) {
+        const row = [];
+        for (let c = sel.c1; c <= sel.c2; c++) {
+          const ev = evalCell(sheet, r, c);
+          row.push(ev === undefined || ev === null ? '' : String(ev));
+        }
+        lines.push(row.join('\t'));
+      }
+      const tsv = lines.join('\n');
+      copyText(tsv);
+      if (cut) clearSelectedCells();
+    }
+
+    function pasteTsvAtActive(text) {
+      if (!text) return;
+      const sheet = getActiveSheet();
+      const rows = text.replace(/\r/g, '').split('\n');
+      if (rows.length > 1 && rows[rows.length - 1] === '') rows.pop();
+      const startR = gridState.active.r, startC = gridState.active.c;
+      pushUndo(sheet);
+      let maxR = sheet.rows, maxC = sheet.cols;
+      rows.forEach((line, dr) => {
+        const vals = line.split('\t');
+        vals.forEach((v, dc) => {
+          const rr = startR + dr, cc = startC + dc;
+          if (rr >= maxR) maxR = rr + 1;
+          if (cc >= maxC) maxC = cc + 1;
+          const t = v.trim();
+          if (t === '') delete sheet.cells[`${rr},${cc}`];
+          else sheet.cells[`${rr},${cc}`] = t;
+        });
+      });
+      sheet.rows = maxR;
+      sheet.cols = maxC;
+      gridState.anchor = { r: startR, c: startC };
+      gridState.focus = { r: startR + rows.length - 1, c: startC + (rows[0] ? rows[0].split('\t').length - 1 : 0) };
+      renderExcelGrid();
+      renderAnalysisAndChart();
+      toast(`${rows.length}행 붙여넣기 완료`);
+    }
+
+    function fillDirection(dir) {
+      const sheet = getActiveSheet();
+      const sel = getSelBounds();
+      pushUndo(sheet);
+      if (dir === 'down') {
+        for (let c = sel.c1; c <= sel.c2; c++) {
+          const src = sheet.cells[`${sel.r1},${c}`];
+          for (let r = sel.r1 + 1; r <= sel.r2; r++) {
+            if (src === undefined) delete sheet.cells[`${r},${c}`];
+            else sheet.cells[`${r},${c}`] = shiftFormula(src, r - sel.r1, 0);
+          }
+        }
+      } else {
+        for (let r = sel.r1; r <= sel.r2; r++) {
+          const src = sheet.cells[`${r},${sel.c1}`];
+          for (let c = sel.c1 + 1; c <= sel.c2; c++) {
+            if (src === undefined) delete sheet.cells[`${r},${c}`];
+            else sheet.cells[`${r},${c}`] = shiftFormula(src, 0, c - sel.c1);
+          }
+        }
+      }
+      renderExcelGrid();
+      renderAnalysisAndChart();
+    }
+
+    // Smart Excel-like AutoFill: shifts formulas relative to offset, extends numeric/label patterns
+    function parseLabeledNum(str) {
+      if (typeof str !== 'string') return null;
+      const m = str.match(/^(.*?)(\d+)([^\d]*)$/);
+      if (!m) return null;
+      return { prefix: m[1], num: parseInt(m[2], 10), padLen: m[2].length, suffix: m[3] };
+    }
+
+    function autoFillValueForStep(srcArr, stepIdx, dirSign, shiftFn) {
+      const len = srcArr.length;
+      if (!len) return '';
+      const baseIdx = ((stepIdx % len) + len) % len;
+      const src = srcArr[baseIdx];
+      if (src === undefined || src === null || src === '') return '';
+
+      // 1. Formula -> shift references by exact row/col offset
+      if (typeof src === 'string' && src.startsWith('=')) {
+        return shiftFn(src, stepIdx);
+      }
+
+      // 2. Pure numeric series -> linear trend if len >= 2, else copy
+      const allNums = srcArr.every(v => v !== undefined && v !== '' && !isNaN(Number(v)));
+      if (allNums) {
+        const nums = srcArr.map(Number);
+        if (len >= 2) {
+          const step = nums[len - 1] - nums[len - 2];
+          // Check if arithmetic progression
+          let isLinear = true;
+          for (let i = 1; i < len; i++) {
+            if (Math.abs((nums[i] - nums[i - 1]) - step) > 1e-9) { isLinear = false; break; }
+          }
+          if (isLinear) {
+            const val = dirSign > 0
+              ? nums[len - 1] + step * (stepIdx + 1)
+              : nums[0] - step * (stepIdx + 1);
+            return Number(val.toFixed(6));
+          }
+        }
+        return nums[baseIdx];
+      }
+
+      // 3. Labeled numeric pattern (e.g., Rep_1, Day 1, 0h, Group 1, Sample_01)
+      const parsed = srcArr.map(v => typeof v === 'string' ? parseLabeledNum(v) : null);
+      if (parsed.every(Boolean)) {
+        const sameFrame = parsed.every(p => p.prefix === parsed[0].prefix && p.suffix === parsed[0].suffix);
+        if (sameFrame) {
+          const step = len >= 2 ? (parsed[len - 1].num - parsed[len - 2].num) : 1;
+          const nextNum = dirSign > 0
+            ? parsed[len - 1].num + step * (stepIdx + 1)
+            : parsed[0].num - step * (stepIdx + 1);
+          const p0 = parsed[0];
+          const numStr = p0.padLen > 1 && nextNum >= 0 ? String(nextNum).padStart(p0.padLen, '0') : String(nextNum);
+          return `${p0.prefix}${numStr}${p0.suffix}`;
+        }
+      }
+
+      // 4. Plain text -> repeat cyclically in order
+      return src;
+    }
+
+    function applySmartAutoFill(target) {
+      const sheet = getActiveSheet();
+      const sel = getSelBounds();
+      pushUndo();
+
+      if (target.dir === 'right') {
+        const srcLen = sel.c2 - sel.c1 + 1;
+        for (let r = sel.r1; r <= sel.r2; r++) {
+          const srcArr = [];
+          for (let c = sel.c1; c <= sel.c2; c++) srcArr.push(sheet.cells[`${r},${c}`]);
+          const count = target.c2 - sel.c2;
+          for (let k = 0; k < count; k++) {
+            const dc = target.c2 - count + 1 + k - (sel.c1 + (k % srcLen));
+            const val = autoFillValueForStep(srcArr, k, 1, (f) => shiftFormula(f, 0, dc));
+            const tc = sel.c2 + 1 + k;
+            if (val === '' || val === undefined) delete sheet.cells[`${r},${tc}`];
+            else sheet.cells[`${r},${tc}`] = val;
+          }
+        }
+        gridState.anchor = { r: sel.r1, c: sel.c1 };
+        gridState.focus = { r: sel.r2, c: target.c2 };
+      } else if (target.dir === 'left') {
+        const srcLen = sel.c2 - sel.c1 + 1;
+        for (let r = sel.r1; r <= sel.r2; r++) {
+          const srcArr = [];
+          for (let c = sel.c1; c <= sel.c2; c++) srcArr.push(sheet.cells[`${r},${c}`]);
+          const count = sel.c1 - target.c1;
+          for (let k = 0; k < count; k++) {
+            const tc = sel.c1 - 1 - k;
+            const revIdx = ((srcLen - 1 - (k % srcLen)) + srcLen) % srcLen;
+            const dc = tc - (sel.c1 + revIdx);
+            const val = autoFillValueForStep(srcArr, k, -1, (f) => shiftFormula(f, 0, dc));
+            if (val === '' || val === undefined) delete sheet.cells[`${r},${tc}`];
+            else sheet.cells[`${r},${tc}`] = val;
+          }
+        }
+        gridState.anchor = { r: sel.r1, c: target.c1 };
+        gridState.focus = { r: sel.r2, c: sel.c2 };
+      } else if (target.dir === 'down') {
+        const srcLen = sel.r2 - sel.r1 + 1;
+        for (let c = sel.c1; c <= sel.c2; c++) {
+          const srcArr = [];
+          for (let r = sel.r1; r <= sel.r2; r++) srcArr.push(sheet.cells[`${r},${c}`]);
+          const count = target.r2 - sel.r2;
+          for (let k = 0; k < count; k++) {
+            const tr = sel.r2 + 1 + k;
+            const dr = tr - (sel.r1 + (k % srcLen));
+            const val = autoFillValueForStep(srcArr, k, 1, (f) => shiftFormula(f, dr, 0));
+            if (val === '' || val === undefined) delete sheet.cells[`${tr},${c}`];
+            else sheet.cells[`${tr},${c}`] = val;
+          }
+        }
+        gridState.anchor = { r: sel.r1, c: sel.c1 };
+        gridState.focus = { r: target.r2, c: sel.c2 };
+      } else if (target.dir === 'up') {
+        const srcLen = sel.r2 - sel.r1 + 1;
+        for (let c = sel.c1; c <= sel.c2; c++) {
+          const srcArr = [];
+          for (let r = sel.r1; r <= sel.r2; r++) srcArr.push(sheet.cells[`${r},${c}`]);
+          const count = sel.r1 - target.r1;
+          for (let k = 0; k < count; k++) {
+            const tr = sel.r1 - 1 - k;
+            const revIdx = ((srcLen - 1 - (k % srcLen)) + srcLen) % srcLen;
+            const dr = tr - (sel.r1 + revIdx);
+            const val = autoFillValueForStep(srcArr, k, -1, (f) => shiftFormula(f, dr, 0));
+            if (val === '' || val === undefined) delete sheet.cells[`${tr},${c}`];
+            else sheet.cells[`${tr},${c}`] = val;
+          }
+        }
+        gridState.anchor = { r: target.r1, c: sel.c1 };
+        gridState.focus = { r: sel.r2, c: sel.c2 };
+      }
+
+      renderExcelGrid();
+      renderAnalysisAndChart();
+      toast('자동 채우기 완료 (Ctrl+Z로 되돌리기 가능)');
+    }
+
+    function shiftFormula(val, dr, dc) {
+      if (typeof val !== 'string' || !val.startsWith('=')) return val;
+      return val.replace(/(\$?)([A-Z]+)(\$?)(\d+)/gi, (m, absC, colL, absR, rowS) => {
+        const nc = absC ? colIndexFromLetter(colL) : Math.max(0, colIndexFromLetter(colL) + dc);
+        const nr = absR ? parseInt(rowS, 10) - 1 : Math.max(0, parseInt(rowS, 10) - 1 + dr);
+        return `${absC}${colLetter(nc)}${absR}${nr + 1}`;
+      });
+    }
+
+    // =========================================================================
+    // 6. ANALYSIS SUMMARY & CHART (reads directly from live sheet formulas!)
+    // =========================================================================
+    const T_VARS = [
+      { tails: 1, type: 1, key: 't11', label: '1-tail Paired (1,1)' },
+      { tails: 1, type: 2, key: 't12', label: '1-tail Equal (1,2)' },
+      { tails: 1, type: 3, key: 't13', label: '1-tail Welch (1,3)' },
+      { tails: 2, type: 1, key: 't21', label: '2-tail Paired (2,1)' },
+      { tails: 2, type: 2, key: 't22', label: '2-tail Equal (2,2)' },
+      { tails: 2, type: 3, key: 't23', label: '2-tail Welch (2,3)' }
+    ];
+
+    function extractStatsFromSheet(exp, cl, tIdx) {
+      const sheet = getSheet(exp, cl);
+      const blocks = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
+      const m = blocks[tIdx] || blocks[0] || sheet.meta;
+      if (!m || !Array.isArray(m.groups)) return { groups: allGroups(exp), rows: [] };
+      const groups = m.groups;
+      const ctrlStR = m.stdHdrR + 1 + m.ctrlIdx;
+      const ctrlStVals = [];
+      for (let rep = 0; rep < m.nRep; rep++) {
+        const n = toNum(evalCell(sheet, ctrlStR, m.sumCol0 + 1 + rep));
+        ctrlStVals.push(Number.isFinite(n) ? n : NaN);
+      }
+      const rows = groups.map((g, gi) => {
+        const nsR = m.nonStdHdrR + 1 + gi;
+        const stR = m.stdHdrR + 1 + gi;
+        const nsMean = toNum(evalCell(sheet, nsR, m.nsAvCol));
+        const nsSD = toNum(evalCell(sheet, nsR, m.nsSdCol));
+        const stValsRaw = [];
+        for (let rep = 0; rep < m.nRep; rep++) {
+          const n = toNum(evalCell(sheet, stR, m.sumCol0 + 1 + rep));
+          stValsRaw.push(Number.isFinite(n) ? n : NaN);
+        }
+        const stVals = stValsRaw.filter(Number.isFinite);
+        const stMean = toNum(evalCell(sheet, stR, m.stAvCol));
+        const stSD = toNum(evalCell(sheet, stR, m.stSdCol));
+        const pMap = {};
+        T_VARS.forEach(tv => {
+          pMap[tv.key] = g === m.ctrlName ? NaN : tTestPValue(ctrlStVals, stValsRaw, tv.tails, tv.type);
+        });
+        return {
+          group: g,
+          isCtrl: g === m.ctrlName,
+          n: stVals.length,
+          nsMean, nsSD,
+          stMean, stSD,
+          stSEM: sem(stVals),
+          geomean: exp.calcMode === 'delta_ct' ? geomean(stVals) : NaN,
+          pMap
+        };
+      });
+      return { groups, rows };
+    }
+
+    function renderAnalysisAndChart() {
+      const exp = state.current;
+      const isQpcr = exp.calcMode === 'delta_ct';
+      const { rows } = extractStatsFromSheet(exp, state.activeCellLine, state.activeTimeIdx);
+      const wrap = document.getElementById('resultTableWrap');
+
+      const NORM_LABELS = {
+        t0_per_group: '각 그룹 0h = 1 (Ctrl=1, Drug=1)',
+        t0_ctrl: '기준 Ctrl 0h = 1',
+        per_time_ctrl: '각 시점별 Ctrl = 1',
+        ctrl_avg: '단일 Ctrl 평균 = 1',
+        paired_rep: '세트별 짝지음 (Bio_i / Ctrl_i)'
+      };
+      const isStdMetric = state.chartMetric === 'std';
+      let html = '';
+
+      if (exp.useTime && exp.timeLabels.length > 1) {
+        const allStatsByT = exp.timeLabels.map((_, ti) => extractStatsFromSheet(exp, state.activeCellLine, ti));
+        const groups = allGroups(exp);
+        html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">전체 시점 세트 요약 (${isStdMetric ? '표준' : '비표준'} AV ± SD · ${NORM_LABELS[exp.normMode] || exp.normMode})</div>`;
+        html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
+        html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group</th>';
+        exp.timeLabels.forEach(tl => {
+          html += `<th class="border border-slate-200 px-2 py-1.5 text-center whitespace-nowrap">${escapeHtml(tl)}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+        groups.forEach((g, gi) => {
+          const isCtrl = g === (exp.ctrlGroups[exp.primaryCtrlIdx] || exp.ctrlGroups[0]);
+          html += `<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-2 py-1 text-center font-semibold whitespace-nowrap">${escapeHtml(g)}${isCtrl ? ' <span class="text-[10px] text-indigo-600">(Ctrl)</span>' : ''}</td>`;
+          exp.timeLabels.forEach((_, ti) => {
+            const rw = allStatsByT[ti].rows[gi];
+            const av = rw ? (isStdMetric ? rw.stMean : rw.nsMean) : NaN;
+            const sd = rw ? (isStdMetric ? rw.stSD : rw.nsSD) : NaN;
+            const txt = Number.isFinite(av) ? `${av.toFixed(3)}${Number.isFinite(sd) ? `<br><span class="text-[10px] text-slate-400">±${sd.toFixed(3)}</span>` : ''}` : '—';
+            html += `<td class="border border-slate-200 px-1.5 py-1 text-center font-mono-num">${txt}</td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+
+        html += '<div class="text-[11px] font-semibold text-slate-700 mb-1.5">시점별 6종 T-test (vs 기준 Control)</div>';
+        html += '<table class="w-full text-[11px] border-collapse"><thead><tr class="bg-indigo-50/70 text-indigo-900">';
+        html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group / Time</th>';
+        T_VARS.forEach(tv => {
+          html += `<th class="border border-slate-200 px-1 py-1.5 text-center whitespace-nowrap">${tv.label.replace(' (', '<br>(')}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+        groups.forEach((g, gi) => {
+          const isCtrl = g === (exp.ctrlGroups[exp.primaryCtrlIdx] || exp.ctrlGroups[0]);
+          if (isCtrl) return;
+          exp.timeLabels.forEach((tl, ti) => {
+            const rw = allStatsByT[ti].rows[gi];
+            if (!rw) return;
+            html += `<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-2 py-1 text-center font-semibold whitespace-nowrap">${escapeHtml(g)} · ${escapeHtml(tl)}</td>`;
+            T_VARS.forEach(tv => {
+              const p = rw.pMap[tv.key];
+              const st = sigStars(p);
+              const sCls = st === 'ns' || st === '' ? 'text-slate-400' : 'text-rose-600';
+              html += `<td class="border border-slate-200 px-1 py-1 text-center font-mono-num whitespace-nowrap">${fmtP(p)} <span class="sig-star ${sCls}">${st}</span></td>`;
+            });
+            html += '</tr>';
+          });
+        });
+        html += '</tbody></table>';
+      } else {
+        html += '<table class="w-full text-xs border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
+        html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group</th><th class="border border-slate-200 px-2 py-1.5 text-center">n</th>';
+        html += '<th class="border border-slate-200 px-2 py-1.5 text-center">비표준 AV</th><th class="border border-slate-200 px-2 py-1.5 text-center">표준 AV</th>';
+        if (isQpcr) html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Geomean</th>';
+        html += '<th class="border border-slate-200 px-2 py-1.5 text-center">SD</th><th class="border border-slate-200 px-2 py-1.5 text-center">SEM</th></tr></thead><tbody>';
+
+        rows.forEach(rw => {
+          html += `<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-2 py-1 text-center font-semibold">${escapeHtml(rw.group)}${rw.isCtrl ? ' <span class="text-[10px] text-indigo-600">(Ctrl)</span>' : ''}</td>`;
+          html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num">${rw.n}</td>`;
+          html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num">${Number.isFinite(rw.nsMean) ? rw.nsMean.toFixed(4) : '—'}</td>`;
+          html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num font-semibold text-indigo-700">${Number.isFinite(rw.stMean) ? rw.stMean.toFixed(4) : '—'}</td>`;
+          if (isQpcr) html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num text-emerald-700">${Number.isFinite(rw.geomean) ? rw.geomean.toFixed(4) : '—'}</td>`;
+          html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num text-slate-600">${Number.isFinite(rw.stSD) ? rw.stSD.toFixed(4) : '—'}</td>`;
+          html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num text-slate-500">${Number.isFinite(rw.stSEM) ? rw.stSEM.toFixed(4) : '—'}</td></tr>`;
+        });
+        html += '</tbody></table>';
+
+        html += '<div class="text-[11px] font-semibold text-slate-700 mb-1.5">6종 T-test 전체 결과 (vs 기준 Control)</div>';
+        html += '<table class="w-full text-[11px] border-collapse"><thead><tr class="bg-indigo-50/70 text-indigo-900">';
+        html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group</th>';
+        T_VARS.forEach(tv => {
+          html += `<th class="border border-slate-200 px-1.5 py-1.5 text-center whitespace-nowrap">${tv.label.replace(' (', '<br>(')}</th>`;
+        });
+        html += '</tr></thead><tbody>';
+        rows.forEach(rw => {
+          if (rw.isCtrl) return;
+          html += `<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-2 py-1 text-center font-semibold whitespace-nowrap">${escapeHtml(rw.group)}</td>`;
+          T_VARS.forEach(tv => {
+            const p = rw.pMap[tv.key];
+            const st = sigStars(p);
+            const sCls = st === 'ns' || st === '' ? 'text-slate-400' : 'text-rose-600';
+            html += `<td class="border border-slate-200 px-1.5 py-1 text-center font-mono-num whitespace-nowrap">${fmtP(p)} <span class="sig-star ${sCls}">${st}</span></td>`;
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table>';
+      }
+      wrap.innerHTML = html;
+      document.getElementById('ttestConfigNote').textContent = `${NORM_LABELS[exp.normMode] || exp.normMode}`;
+
+      // Chart
+      const canvas = document.getElementById('analysisChart');
+      const notice = document.getElementById('chartEmptyNotice');
+      const isStd = state.chartMetric === 'std';
+      if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
+
+      if (state.chartScope === 'all_cl' && exp.cellLines.length > 1) {
+        const groups = allGroups(exp);
+        const datasets = exp.cellLines.map((cl, ci) => {
+          const st = extractStatsFromSheet(exp, cl, state.activeTimeIdx);
+          return {
+            label: cl,
+            data: st.rows.map(rw => { const v = isStd ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : 0; }),
+            backgroundColor: COLORS[ci % COLORS.length] + 'cc', borderRadius: 5
+          };
+        });
+        notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== 0)));
+        document.getElementById('chartSubtitle').textContent = `전체 Cell Line 비교 (${isStd ? '표준' : '비표준'})`;
+        chartInstance = new Chart(canvas, { type: 'bar', data: { labels: groups, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
+      } else if (exp.useTime) {
+        const groups = allGroups(exp);
+        const datasets = groups.map((g, gi) => ({
+          label: g,
+          data: exp.timeLabels.map((_, ti) => {
+            const st = extractStatsFromSheet(exp, state.activeCellLine, ti);
+            const rw = st.rows[gi];
+            const v = rw ? (isStd ? rw.stMean : rw.nsMean) : NaN;
+            return Number.isFinite(v) ? Number(v.toFixed(4)) : null;
+          }),
+          borderColor: COLORS[gi % COLORS.length], backgroundColor: COLORS[gi % COLORS.length] + '22',
+          borderWidth: 2.5, pointRadius: 4, tension: 0.25, spanGaps: true
+        }));
+        notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null)));
+        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · 조건/시점별 추이`;
+        chartInstance = new Chart(canvas, { type: 'line', data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
+      } else {
+        const data = rows.map(rw => { const v = isStd ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : 0; });
+        notice.classList.toggle('hidden', rows.some(rw => rw.n > 0));
+        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStd ? '표준 모델' : '비표준 모델'}`;
+        chartInstance = new Chart(canvas, {
+          type: 'bar',
+          data: { labels: rows.map(r => r.group), datasets: [{ label: isStd ? '표준 AV' : '비표준 AV', data, backgroundColor: rows.map((r, i) => r.isCtrl ? '#4f46e5' : COLORS[(i + 1) % COLORS.length] + 'cc'), borderRadius: 6, maxBarThickness: 56 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. VIEW RENDERERS (Setup, Tabs, Library)
+    // =========================================================================
+    function renderAll() {
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = 'tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center justify-center gap-1.5 ' +
+          (active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900');
+      });
+      ['setup', 'data', 'library'].forEach(id => document.getElementById('view-' + id).classList.toggle('hidden', state.activeTab !== id));
+      renderStrip();
+      renderPresetGrid();
+      renderSetupForm();
+      renderDataHeader();
+      if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+      renderLibrary();
+      document.getElementById('libCountBadge').textContent = state.library.length;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderStrip() {
+      const exp = state.current, p = getPreset(exp.type);
+      const badge = document.getElementById('stripTypeBadge');
+      badge.textContent = p.short;
+      badge.className = `px-2 py-0.5 rounded-md text-[11px] font-semibold border shrink-0 ${p.badgeClass}`;
+      document.getElementById('stripTitle').textContent = exp.title || '제목 없음';
+      document.getElementById('stripMeta').textContent =
+        `${exp.cellLines.join(', ')} | ${exp.target} | Ctrl ${exp.ctrlGroups.length} · Exp ${exp.expGroups.length} · Bio ${exp.repCount} · Rep ${exp.techCount}`;
+    }
+
+    function renderPresetGrid() {
+      const grid = document.getElementById('assayPresetGrid');
+      grid.innerHTML = PRESETS.map(p => `
+        <button data-preset="${p.id}" class="preset-card text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
+          p.id === state.current.type ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300 bg-white'
+        }">
+          <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${p.badgeClass}"><i data-lucide="${p.icon}" class="w-4 h-4"></i></div>
+          <div class="min-w-0"><div class="text-xs font-semibold text-slate-900 truncate">${p.name}</div></div>
+        </button>
+      `).join('');
+      grid.querySelectorAll('.preset-card').forEach(btn => btn.addEventListener('click', () => {
+        const nextType = btn.dataset.preset;
+        const p = getPreset(nextType);
+        const cur = state.current;
+        cur.type = nextType;
+        cur.calcMode = p.defaults.calcMode;
+        cur.normMode = p.defaults.normMode;
+        cur.useTime = p.defaults.useTime;
+        if (cur.useTime && (!Array.isArray(cur.timeLabels) || cur.timeLabels.length < 2)) {
+          cur.timeLabels = [...p.defaults.timeLabels];
+        }
+        // Keep existing title, target, date, cellLines, valLabel, refLabel, groups, counts
+        rebuildAllSheets(cur, false);
+        state.activeTimeIdx = 0;
+        renderAll();
+        toast(`${p.name}`);
+      }));
+    }
+
+    function renderSetupForm() {
+      const exp = state.current;
+      document.getElementById('inpTitle').value = exp.title;
+      document.getElementById('inpTarget').value = exp.target;
+      document.getElementById('inpDate').value = exp.date || todayISO();
+      document.getElementById('inpValLabel').value = exp.valLabel;
+      document.getElementById('inpRefLabel').value = exp.refLabel;
+      document.getElementById('selCalcMode').value = exp.calcMode;
+      document.getElementById('selNormMode').value = exp.normMode;
+      document.getElementById('inpCtrlCount').value = exp.ctrlGroups.length;
+      document.getElementById('inpExpCount').value = exp.expGroups.length;
+      document.getElementById('inpRepCount').value = exp.repCount;
+      document.getElementById('inpTechCount').value = exp.techCount;
+      document.getElementById('inpBgCount').value = exp.bgCount;
+      document.getElementById('chkUseTime').checked = exp.useTime;
+      document.getElementById('timeCountWrap').classList.toggle('hidden', !exp.useTime);
+      document.getElementById('inpTimeCount').value = exp.timeLabels.length;
+
+
+      const clWrap = document.getElementById('cellLineChipsWrap');
+      clWrap.innerHTML = exp.cellLines.map((cl, i) => `
+        <div class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+          <input data-clidx="${i}" value="${escapeAttr(cl)}" class="cl-name-inp bg-transparent font-semibold text-slate-800 outline-none w-24" />
+          ${exp.cellLines.length > 1 ? `<button data-cldel="${i}" class="cl-del-btn text-slate-400 hover:text-rose-600"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+        </div>
+      `).join('');
+      clWrap.querySelectorAll('.cl-name-inp').forEach(inp => inp.addEventListener('change', () => {
+        const i = Number(inp.dataset.clidx), oldN = exp.cellLines[i], newN = inp.value.trim() || `Cell_${i + 1}`;
+        if (newN !== oldN && !exp.cellLines.includes(newN)) {
+          exp.cellLines[i] = newN;
+          if (exp.sheets[oldN]) { exp.sheets[newN] = exp.sheets[oldN]; delete exp.sheets[oldN]; }
+          if (state.activeCellLine === oldN) state.activeCellLine = newN;
+          renderStrip(); renderPreviewBox();
+        } else inp.value = oldN;
+      }));
+      clWrap.querySelectorAll('.cl-del-btn').forEach(btn => btn.addEventListener('click', () => {
+        const rem = exp.cellLines.splice(Number(btn.dataset.cldel), 1)[0];
+        if (exp.sheets[rem]) delete exp.sheets[rem];
+        if (state.activeCellLine === rem) state.activeCellLine = exp.cellLines[0];
+        renderSetupForm(); renderStrip(); if (window.lucide) lucide.createIcons();
+      }));
+
+      const tWrap = document.getElementById('timeLabelsWrap');
+      if (exp.useTime) {
+        tWrap.classList.remove('hidden');
+        tWrap.innerHTML = exp.timeLabels.map((lbl, i) => `<div><label class="block text-[10px] text-slate-500 mb-0.5">조건/시점 ${i + 1}</label><input data-tidx="${i}" value="${escapeAttr(lbl)}" class="time-lbl-inp w-full px-2 py-1 text-xs border border-slate-300 rounded-md" /></div>`).join('');
+        tWrap.querySelectorAll('.time-lbl-inp').forEach(inp => inp.addEventListener('input', () => { exp.timeLabels[Number(inp.dataset.tidx)] = inp.value || `T${Number(inp.dataset.tidx) + 1}`; renderStrip(); }));
+      } else { tWrap.classList.add('hidden'); tWrap.innerHTML = ''; }
+
+      document.getElementById('inpPrimaryCtrl').innerHTML = exp.ctrlGroups.map((g, i) => `<option value="${i}" ${i === exp.primaryCtrlIdx ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('');
+      document.getElementById('ctrlNamesWrap').innerHTML = exp.ctrlGroups.map((g, i) => `<div class="flex items-center gap-1.5"><span class="text-[10px] font-mono-num text-indigo-600 bg-indigo-50 px-1.5 py-1 rounded border border-indigo-100">C${i + 1}</span><input data-gtype="ctrl" data-gidx="${i}" value="${escapeAttr(g)}" class="grp-name-inp w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md" /></div>`).join('');
+      document.getElementById('expNamesWrap').innerHTML = exp.expGroups.map((g, i) => `<div class="flex items-center gap-1.5"><span class="text-[10px] font-mono-num text-emerald-700 bg-emerald-50 px-1.5 py-1 rounded border border-emerald-100">E${i + 1}</span><input data-gtype="exp" data-gidx="${i}" value="${escapeAttr(g)}" class="grp-name-inp w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md" /></div>`).join('');
+      document.querySelectorAll('.grp-name-inp').forEach(inp => inp.addEventListener('change', () => {
+        const list = inp.dataset.gtype === 'ctrl' ? exp.ctrlGroups : exp.expGroups;
+        const i = Number(inp.dataset.gidx);
+        list[i] = inp.value.trim() || `Group_${i + 1}`;
+        renderSetupForm(); renderStrip();
+      }));
+
+      const favAll = loadFavPresets();
+      const loadBtn = document.getElementById('btnLoadFavPreset');
+      if (loadBtn) loadBtn.classList.toggle('hidden', !favAll[exp.type]);
+      renderPreviewBox();
+    }
+
+    function renderPreviewBox() {
+      const exp = state.current;
+      document.getElementById('previewDims').textContent = `${exp.cellLines.length} CL × ${allGroups(exp).length}G × Bio ${exp.repCount} × Rep ${exp.techCount}`;
+      document.getElementById('previewChecklist').innerHTML = [
+        `Cell Line: ${exp.cellLines.join(', ')}`,
+        `시점 연속 입력 + BG 별도 분리`,
+        `6종 T-test 자동 산출`
+      ].map(t => `<li class="flex items-start gap-2"><span class="text-emerald-400 mt-0.5">✓</span><span>${t}</span></li>`).join('');
+    }
+
+    function renderDataHeader() {
+      const exp = state.current;
+      document.getElementById('dataCellLineTabs').innerHTML = exp.cellLines.map(cl => `
+        <button data-cl="${escapeAttr(cl)}" class="cl-tab-btn px-3 py-1 rounded-md text-xs font-semibold transition ${cl === state.activeCellLine ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(cl)}</button>
+      `).join('');
+      document.querySelectorAll('.cl-tab-btn').forEach(btn => btn.addEventListener('click', () => { state.activeCellLine = btn.dataset.cl; renderDataHeader(); renderExcelGrid(); renderAnalysisAndChart(); }));
+      const tw = document.getElementById('dataTimeWrap');
+      if (exp.useTime) {
+        tw.classList.remove('hidden');
+        document.getElementById('dataTimeTabs').innerHTML = exp.timeLabels.map((lbl, i) => `
+          <button data-t="${i}" class="t-tab-btn px-2.5 py-1 rounded-md text-xs font-medium transition ${i === state.activeTimeIdx ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(lbl)}</button>
+        `).join('');
+        tw.querySelectorAll('.t-tab-btn').forEach(btn => btn.addEventListener('click', () => {
+          state.activeTimeIdx = Number(btn.dataset.t);
+          renderDataHeader();
+          renderAnalysisAndChart();
+          const sheet = getActiveSheet();
+          const blocks = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
+          const blk = blocks[state.activeTimeIdx];
+          if (blk) {
+            const tr = document.querySelector(`#xlTable td[data-rowhdr="${blk.hdrR}"]`);
+            if (tr) tr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }));
+      } else tw.classList.add('hidden');
+      document.getElementById('selChartMetric').value = state.chartMetric;
+      document.getElementById('selChartScope').value = state.chartScope;
+      const dn = document.getElementById('selDataNormMode');
+      if (dn) dn.value = exp.normMode;
+    }
+
+    function renderLibrary() {
+      const allCLs = new Set();
+      state.library.forEach(item => (item.cellLines || []).forEach(cl => allCLs.add(cl)));
+      const fBar = document.getElementById('libCellFilterBar');
+      fBar.innerHTML = ['ALL', ...allCLs].map(cl => `
+        <button data-fcl="${escapeAttr(cl)}" class="fcl-btn px-3 py-1 rounded-full text-xs font-medium border transition ${state.libFilterCL === cl ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${cl === 'ALL' ? '전체 Cell Line' : escapeHtml(cl)}</button>
+      `).join('');
+      fBar.querySelectorAll('.fcl-btn').forEach(btn => btn.addEventListener('click', () => { state.libFilterCL = btn.dataset.fcl; renderLibrary(); }));
+
+      const list = state.libFilterCL === 'ALL' ? state.library : state.library.filter(x => (x.cellLines || []).includes(state.libFilterCL));
+      const wrap = document.getElementById('libraryList');
+      if (!list.length) {
+        wrap.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center text-xs text-slate-500">저장된 실험이 없습니다.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map(item => {
+        const p = getPreset(item.type);
+        const cur = state.current && state.current.id === item.id;
+        return `
+          <div class="bg-white border rounded-xl p-4 flex flex-col gap-3 ${cur ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200'}">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1"><span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${p.badgeClass}">${p.short}</span><span class="text-[10px] text-slate-400 font-mono-num">${item.date || ''}</span></div>
+              <h4 class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.title)}</h4>
+              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml((item.cellLines || []).join(', '))} · ${escapeHtml(item.target)} · n=${item.repCount}</p>
+            </div>
+            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 mt-auto">
+              <button data-act="open" data-id="${item.id}" class="lib-act flex-1 py-1.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100">열기</button>
+              <button data-act="excel" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100"><i data-lucide="download" class="w-3.5 h-3.5"></i></button>
+              <button data-act="dup" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+              <button data-act="del" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      wrap.querySelectorAll('.lib-act').forEach(btn => btn.addEventListener('click', () => {
+        const found = state.library.find(x => x.id === btn.dataset.id); if (!found) return;
+        const a = btn.dataset.act;
+        if (a === 'open') { state.current = deepClone(found); ensureSheets(state.current, false); state.activeCellLine = state.current.cellLines[0]; state.activeTimeIdx = 0; state.activeTab = 'data'; renderAll(); }
+        else if (a === 'excel') exportExperimentsToXlsx([found], sanitizeFilename(found.title) + '.xlsx');
+        else if (a === 'dup') { const c = deepClone(found); c.id = uid(); c.title += ' (복사본)'; state.library.unshift(c); saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length; }
+        else if (a === 'del') showModal('실험 삭제', `<p><strong>${escapeHtml(found.title)}</strong> 항목을 삭제할까요?</p>`, [
+          { label: '취소', cls: 'border border-slate-200 text-slate-700', onClick: closeModal },
+          { label: '삭제', cls: 'bg-rose-600 text-white', onClick: () => { state.library = state.library.filter(x => x.id !== found.id); saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length; closeModal(); } }
+        ]);
+      }));
+    }
+
+    // =========================================================================
+    // 8. EXCEL (.xlsx) EXPORT (Preserves EVERY live cell formula!)
+    // =========================================================================
+    function safeSheetName(name, used) {
+      let clean = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').trim().slice(0, 28) || 'Sheet';
+      let fin = clean, i = 1;
+      while (used.has(fin.toLowerCase())) fin = clean.slice(0, 24) + '_' + (++i);
+      used.add(fin.toLowerCase());
+      return fin;
+    }
+
+    function exportExperimentsToXlsx(exps, filename) {
+      if (typeof XLSX === 'undefined') return toast('Excel 라이브러리를 불러오지 못했습니다.', 'error');
+      const wb = XLSX.utils.book_new();
+      const used = new Set();
+
+      exps.forEach(exp => {
+        ensureSheets(exp, false);
+        exp.cellLines.forEach(cl => {
+          const sheet = getSheet(exp, cl);
+          const ws = {};
+          let maxR = 0, maxC = 0;
+          Object.keys(sheet.cells).forEach(k => {
+            const [r, c] = k.split(',').map(Number);
+            if (r > maxR) maxR = r;
+            if (c > maxC) maxC = c;
+            const raw = sheet.cells[k];
+            const addr = cellAddr(r, c);
+            if (typeof raw === 'string' && raw.startsWith('=')) {
+              ws[addr] = { t: 'n', f: raw.slice(1) };
+            } else {
+              const n = toNum(raw);
+              if (Number.isFinite(n) && String(raw).trim() !== '') ws[addr] = { t: 'n', v: n };
+              else ws[addr] = { t: 's', v: String(raw ?? '') };
+            }
+          });
+          ws['!ref'] = `A1:${cellAddr(Math.max(maxR, 1), Math.max(maxC, 1))}`;
+          const cols = []; for (let c = 0; c <= maxC; c++) cols.push({ wch: c === 0 ? 22 : 14 });
+          ws['!cols'] = cols;
+          const sn = safeSheetName(`${cl}_${exp.title.slice(0, 14)}`, used);
+          XLSX.utils.book_append_sheet(wb, ws, sn);
+        });
+      });
+
+      XLSX.writeFile(wb, filename);
+      toast(`${filename} 다운로드 시작`);
+    }
+
+    // =========================================================================
+    // 9. TOAST, MODAL, CLIPBOARD, GLOBAL EVENTS
+    // =========================================================================
+    function toast(msg, kind = 'ok') {
+      const wrap = document.getElementById('toastWrap');
+      const el = document.createElement('div');
+      el.className = `animate-toast pointer-events-auto px-3.5 py-2.5 rounded-lg text-xs font-medium text-white shadow-lg ${kind === 'error' ? 'bg-rose-600' : 'bg-slate-900'}`;
+      el.textContent = msg; wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+    function showModal(title, bodyHtml, actions) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      const aw = document.getElementById('modalActions'); aw.innerHTML = '';
+      actions.forEach(a => { const b = document.createElement('button'); b.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold ${a.cls}`; b.textContent = a.label; b.addEventListener('click', a.onClick); aw.appendChild(b); });
+      document.getElementById('modalOverlay').classList.remove('hidden');
+    }
+    const closeModal = () => document.getElementById('modalOverlay').classList.add('hidden');
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(() => toast('복사했습니다.')).catch(() => fallbackCopy(text));
+      else fallbackCopy(text);
+    }
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('복사했습니다.'); } catch (e) {} ta.remove();
+    }
+
+    function bindEvents() {
+      window.addEventListener('mouseup', () => {
+        if (gridState.filling) {
+          gridState.filling = false;
+          document.body.style.cursor = '';
+          if (gridState.fillTarget) {
+            applySmartAutoFill(gridState.fillTarget);
+            gridState.fillTarget = null;
+          } else {
+            renderExcelGrid();
+          }
+        }
+        gridState.dragging = false;
+      });
+
+      // Global spreadsheet keyboard navigation & shortcuts (window-level so Delete always works)
+      const xlScroll = document.getElementById('xlScroll');
+      const isTypingTarget = (el) => {
+        if (!el) return false;
+        const tag = (el.tagName || '').toLowerCase();
+        return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+      };
+      window.addEventListener('keydown', (e) => {
+        if (state.activeTab !== 'data' || gridState.editing || isTypingTarget(e.target)) return;
+        const ctrl = e.ctrlKey || e.metaKey;
+        const key = e.key;
+        if (key === 'Delete' || key === 'Backspace' || e.code === 'Delete') { e.preventDefault(); clearSelectedCells(); }
+        else if (key === 'ArrowUp') { e.preventDefault(); moveActive(-1, 0, e.shiftKey); }
+        else if (key === 'ArrowDown') { e.preventDefault(); moveActive(1, 0, e.shiftKey); }
+        else if (key === 'ArrowLeft') { e.preventDefault(); moveActive(0, -1, e.shiftKey); }
+        else if (key === 'ArrowRight') { e.preventDefault(); moveActive(0, 1, e.shiftKey); }
+        else if (key === 'Tab') { e.preventDefault(); moveActive(0, e.shiftKey ? -1 : 1, false); }
+        else if (key === 'Enter' || key === 'F2') { e.preventDefault(); startInlineEdit(gridState.active.r, gridState.active.c); }
+        else if (ctrl && key.toLowerCase() === 'c') { e.preventDefault(); copySelectedCells(false); }
+        else if (ctrl && key.toLowerCase() === 'x') { e.preventDefault(); copySelectedCells(true); }
+        else if (ctrl && key.toLowerCase() === 'd') { e.preventDefault(); fillDirection('down'); }
+        else if (ctrl && key.toLowerCase() === 'r') { e.preventDefault(); fillDirection('right'); }
+        else if (ctrl && key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
+        else if (ctrl && key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); }
+        else if (!ctrl && !e.altKey && key.length === 1) { e.preventDefault(); startInlineEdit(gridState.active.r, gridState.active.c, key); }
+      });
+
+      window.addEventListener('paste', (e) => {
+        if (state.activeTab !== 'data' || gridState.editing || isTypingTarget(e.target)) return;
+        const text = (e.clipboardData || window.clipboardData).getData('text');
+        if (text) { e.preventDefault(); pasteTsvAtActive(text); }
+      });
+
+      // Formula bar editing
+      const fxInput = document.getElementById('fxInput');
+      fxInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          const sheet = getActiveSheet();
+          pushUndo(sheet);
+          const v = fxInput.value;
+          const k = `${gridState.active.r},${gridState.active.c}`;
+          if (v === '') delete sheet.cells[k]; else sheet.cells[k] = v;
+          moveActive(1, 0, false);
+          renderAnalysisAndChart();
+          xlScroll.focus();
+        }
+      });
+
+      // Toolbar buttons
+      document.getElementById('tbUndo').addEventListener('click', doUndo);
+      document.getElementById('tbRedo').addEventListener('click', doRedo);
+
+      document.getElementById('tbClearSel').addEventListener('click', clearSelectedCells);
+      document.getElementById('tbFillDown').addEventListener('click', () => fillDirection('down'));
+      document.getElementById('tbFillRight').addEventListener('click', () => fillDirection('right'));
+      document.getElementById('tbAddRow').addEventListener('click', () => { getActiveSheet().rows += 1; renderExcelGrid(); });
+      document.getElementById('tbAddCol').addEventListener('click', () => { getActiveSheet().cols += 1; renderExcelGrid(); });
+      document.getElementById('btnCopyPrism').addEventListener('click', () => copySelectedCells(false));
+      document.getElementById('btnRebuildSheet').addEventListener('click', () => {
+        pushUndo();
+        rebuildAllSheets(state.current, false);
+        renderExcelGrid(); renderAnalysisAndChart();
+        toast('현재 설정에 맞게 모든 시트를 재생성했습니다. (Ctrl+Z로 복구 가능)');
+      });
+
+      // Tabs & Setup bindings
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { state.activeTab = btn.dataset.tab; renderAll(); }));
+      document.getElementById('btnGoToData').addEventListener('click', () => {
+        rebuildAllSheets(state.current, false);
+        state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      ['inpTitle:title', 'inpTarget:target', 'inpValLabel:valLabel', 'inpRefLabel:refLabel', 'inpDate:date'].forEach(pair => {
+        const [id, key] = pair.split(':');
+        document.getElementById(id).addEventListener('input', e => { state.current[key] = e.target.value; renderStrip(); });
+      });
+      document.getElementById('selCalcMode').addEventListener('change', e => { state.current.calcMode = e.target.value; renderPreviewBox(); });
+      document.getElementById('selNormMode').addEventListener('change', e => { state.current.normMode = e.target.value; rewriteNormFormulasInPlace(state.current); renderPreviewBox(); });
+      document.getElementById('selDataNormMode').addEventListener('change', e => {
+        pushUndo();
+        state.current.normMode = e.target.value;
+        document.getElementById('selNormMode').value = e.target.value;
+        rewriteNormFormulasInPlace(state.current);
+        renderExcelGrid();
+        renderAnalysisAndChart();
+      });
+
+      document.getElementById('inpPrimaryCtrl').addEventListener('change', e => { state.current.primaryCtrlIdx = Number(e.target.value); });
+
+      document.getElementById('inpCtrlCount').addEventListener('change', e => {
+        const n = Math.max(1, Math.min(5, Number(e.target.value) || 1)); e.target.value = n;
+        while (state.current.ctrlGroups.length < n) state.current.ctrlGroups.push(`Control ${state.current.ctrlGroups.length + 1}`);
+        state.current.ctrlGroups = state.current.ctrlGroups.slice(0, n); renderSetupForm(); renderStrip();
+      });
+      document.getElementById('inpExpCount').addEventListener('change', e => {
+        const n = Math.max(1, Math.min(12, Number(e.target.value) || 1)); e.target.value = n;
+        while (state.current.expGroups.length < n) state.current.expGroups.push(`Group ${state.current.expGroups.length + 1}`);
+        state.current.expGroups = state.current.expGroups.slice(0, n); renderSetupForm(); renderStrip();
+      });
+      document.getElementById('inpRepCount').addEventListener('change', e => { state.current.repCount = Math.max(1, Math.min(12, Number(e.target.value) || 1)); e.target.value = state.current.repCount; renderPreviewBox(); renderStrip(); });
+      document.getElementById('inpTechCount').addEventListener('change', e => { state.current.techCount = Math.max(1, Math.min(4, Number(e.target.value) || 1)); e.target.value = state.current.techCount; renderPreviewBox(); renderStrip(); });
+      document.getElementById('inpBgCount').addEventListener('change', e => { state.current.bgCount = Math.max(0, Math.min(4, Number(e.target.value) || 0)); e.target.value = state.current.bgCount; renderPreviewBox(); });
+
+      document.getElementById('btnAddCellLine').addEventListener('click', () => {
+        const idx = state.current.cellLines.length + 1;
+        let name = `Cell Line ${String.fromCharCode(64 + idx)}`;
+        if (idx > 26 || state.current.cellLines.includes(name)) name = `Cell Line ${idx}`;
+        state.current.cellLines.push(name); ensureSheets(state.current, false); renderSetupForm(); renderStrip();
+        if (window.lucide) lucide.createIcons();
+      });
+
+      document.getElementById('chkUseTime').addEventListener('change', e => {
+        state.current.useTime = e.target.checked;
+        if (e.target.checked && state.current.timeLabels.length < 2) state.current.timeLabels = ['Day 1', 'Day 2', 'Day 3', 'Day 4'];
+        rebuildAllSheets(state.current, false); renderSetupForm(); renderStrip();
+      });
+      document.getElementById('inpTimeCount').addEventListener('change', e => {
+        const n = Math.max(2, Math.min(10, Number(e.target.value) || 2)); e.target.value = n;
+        while (state.current.timeLabels.length < n) state.current.timeLabels.push(`Day ${state.current.timeLabels.length + 1}`);
+        state.current.timeLabels = state.current.timeLabels.slice(0, n); rebuildAllSheets(state.current, false); renderSetupForm(); renderStrip();
+      });
+
+      document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
+      document.getElementById('selChartScope').addEventListener('change', e => { state.chartScope = e.target.value; renderAnalysisAndChart(); });
+
+      document.getElementById('btnNewBlank').addEventListener('click', () => {
+        state.current = createExpFromPreset(state.current.type, false);
+        state.activeCellLine = state.current.cellLines[0]; state.activeTimeIdx = 0; state.activeTab = 'setup'; renderAll();
+      });
+      document.getElementById('btnLoadDemo').addEventListener('click', () => {
+        pushUndo();
+        rebuildAllSheets(state.current, true);
+        state.activeTab = 'data'; renderAll();
+        toast('임의의 테스트 수치를 채웠습니다. (Ctrl+Z로 복구 가능)');
+      });
+      document.getElementById('btnClearValues').addEventListener('click', () => {
+        pushUndo();
+        rebuildAllSheets(state.current, false);
+        if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+        toast('빈 양식으로 초기화했습니다. (Ctrl+Z로 복구 가능)');
+      });
+      document.getElementById('btnSaveFavPreset').addEventListener('click', () => {
+        saveFavPreset(state.current.type, state.current);
+        renderSetupForm();
+        toast('세팅 저장 완료');
+      });
+      document.getElementById('btnLoadFavPreset').addEventListener('click', () => {
+        const fav = loadFavPresets()[state.current.type];
+        if (!fav) return;
+        applyFavPresetToExp(state.current, fav);
+        rebuildAllSheets(state.current, false);
+        state.activeCellLine = state.current.cellLines[0];
+        state.activeTimeIdx = 0;
+        renderAll();
+        toast('저장된 세팅 적용');
+      });
+      document.getElementById('btnSaveExp').addEventListener('click', () => {
+        const copy = deepClone(state.current);
+        const idx = state.library.findIndex(x => x.id === copy.id);
+        if (idx >= 0) state.library[idx] = copy; else state.library.unshift(copy);
+        saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length;
+        toast(`'${copy.title}' 저장 완료`);
+      });
+
+      document.getElementById('btnExportCurrent').addEventListener('click', () => exportExperimentsToXlsx([state.current], sanitizeFilename(state.current.title) + '.xlsx'));
+      document.getElementById('btnExportAll').addEventListener('click', () => {
+        if (!state.library.length) return toast('저장된 실험이 없습니다.', 'error');
+        exportExperimentsToXlsx(state.library, `LabSheet_통합_${todayISO()}.xlsx`);
+      });
+
+      document.getElementById('btnExportJson').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.library, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `LabSheet_backup_${todayISO()}.json`; a.click(); URL.revokeObjectURL(url);
+      });
+      document.getElementById('inpImportJson').addEventListener('change', e => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const p = JSON.parse(reader.result); if (!Array.isArray(p)) throw new Error();
+            state.library = p; saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length; toast(`${p.length}개 불러옴`);
+          } catch (err) { toast('유효하지 않은 JSON 파일입니다.', 'error'); }
+        };
+        reader.readAsText(file); e.target.value = '';
+      });
+      document.getElementById('modalClose').addEventListener('click', closeModal);
+      document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+    }
+
+    bindEvents();
+    loadInitialState();
+  </script>
+</body>
+</html>
