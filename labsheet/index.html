@@ -179,7 +179,7 @@
           <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">LabSheet Studio</h1>
         </div>
         <div class="relative shrink-0" id="workshopMenuWrap">
-          <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
+          <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
             <i data-lucide="compass" class="w-3.5 h-3.5"></i>
             <span>제작자의 공방</span>
             <i data-lucide="chevron-down" class="w-3 h-3"></i>
@@ -215,6 +215,11 @@
       </nav>
 
       <div class="flex items-center gap-2 shrink-0">
+        <div id="langToggle" class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold" role="group" aria-label="Language">
+          <button type="button" data-lang="ko" class="lang-btn px-2 py-1 rounded-md transition">한</button>
+          <button type="button" data-lang="en" class="lang-btn px-2 py-1 rounded-md transition">EN</button>
+          <button type="button" data-lang="ja" class="lang-btn px-2 py-1 rounded-md transition">日</button>
+        </div>
         <button id="btnSaveExp" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
           <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>저장
         </button>
@@ -719,6 +724,234 @@
 
     const STORAGE_KEY = 'labsheet_studio_v4_generic';
     const FAV_PRESET_KEY = 'labsheet_fav_presets_v1';
+    // =========================================================================
+    // I18N ENGINE (Lag-free KO / EN / JP dictionary, WeakMap original backup)
+    // =========================================================================
+    const LANG_KEY = 'labsheet_lang_v1';
+    const I18N_MAP = {
+      // Navigation & Header
+      '실험 설정': { en: 'Setup', ja: '実験設定' },
+      '시트 편집 · 분석': { en: 'Sheet & Analysis', ja: 'シート編集・分析' },
+      '실험 관리': { en: 'Library', ja: '実験管理' },
+      '저장': { en: 'Save', ja: '保存' },
+      '엑셀 다운로드': { en: 'Export Excel', ja: 'Excel出力' },
+      '제작자의 공방': { en: 'Workshop', ja: '制作者の工房' },
+      '새 실험': { en: 'New Assay', ja: '新規実験' },
+      '랜덤 예시 채우기': { en: 'Fill Demo', ja: 'デモ値入力' },
+      '값 비우기': { en: 'Clear Values', ja: '値をクリア' },
+
+      // Setup View
+      '실험 종류': { en: 'Assay Type', ja: '実験タイプ' },
+      '세팅 저장': { en: 'Save Preset', ja: '設定保存' },
+      '저장값 불러오기': { en: 'Load Preset', ja: '設定読込' },
+      'Western Blot 발현 비교': { en: 'Western Blot Expression', ja: 'Western Blot 発現比較' },
+      '다중 그룹 비교': { en: 'Multi-Group Comparison', ja: '複数グループ比較' },
+      'Time-Course / 안정성': { en: 'Time-Course / Stability', ja: 'Time-Course / 安定性' },
+      '약물 처리 / Paired': { en: 'Drug Treatment / Paired', ja: '薬剤処理 / Paired' },
+      '사용자 지정 실험': { en: 'Custom Assay', ja: 'カスタム実験' },
+
+      '실험 제목 (파일명 / 시트명)': { en: 'Title (File / Sheet)', ja: '実験タイトル (ファイル/シート名)' },
+      '타겟 / 측정 항목명': { en: 'Target / Readout', ja: 'ターゲット / 測定項目名' },
+      '예: Target A, OD 450nm': { en: 'e.g. Target A, OD 450nm', ja: '例: Target A, OD 450nm' },
+      '실험 날짜': { en: 'Date', ja: '実験日' },
+      '측정값 컬럼 라벨': { en: 'Value Column Label', ja: '測定値列ラベル' },
+      '보정/대조 컬럼 라벨': { en: 'Reference Column Label', ja: '補正/対照列ラベル' },
+      '비표준 모델 계산 방식': { en: 'Raw Calculation Mode', ja: '非標準モデル計算式' },
+      '(Value - BG) / (Ref - BG)': { en: '(Value - BG) / (Ref - BG)', ja: '(Value - BG) / (Ref - BG)' },
+      'Value - BG (Blank 차감)': { en: 'Value - BG (Blank subtract)', ja: 'Value - BG (Blank差引)' },
+      'Value 그대로 (Count / %)': { en: 'Raw Value (Count / %)', ja: 'Value そのまま (Count / %)' },
+      'ΔCq → 2^(-ΔΔCq) (RT-qPCR)': { en: 'ΔCq → 2^(-ΔΔCq) (RT-qPCR)', ja: 'ΔCq → 2^(-ΔΔCq) (RT-qPCR)' },
+      '(Before - After) / Before (폐쇄율)': { en: '(Before - After) / Before (Closure)', ja: '(Before - After) / Before (閉鎖率)' },
+
+      '표준 모델 정규화 기준': { en: 'Normalization Reference', ja: '標準モデル正規化基準' },
+      '각 그룹 0h = 1 (Ctrl=1, Drug=1)': { en: 'Each Group 0h = 1 (Ctrl=1, Drug=1)', ja: '各グループ 0h = 1 (Ctrl=1, Drug=1)' },
+      '기준 Ctrl 0h = 1 (모두 Ctrl 0h 대비)': { en: 'Ref Ctrl 0h = 1 (All vs Ctrl 0h)', ja: '基準 Ctrl 0h = 1 (全体 vs Ctrl 0h)' },
+      '각 시점별 Ctrl = 1 (Exp_t / Ctrl_t)': { en: 'Ctrl = 1 per Timepoint (Exp_t / Ctrl_t)', ja: '各時点 Ctrl = 1 (Exp_t / Ctrl_t)' },
+      '단일 Ctrl 평균 = 1 (Exp / Ctrl_AV)': { en: 'Ctrl Mean = 1 (Exp / Ctrl_AV)', ja: '単一 Ctrl 平均 = 1 (Exp / Ctrl_AV)' },
+      '세트별 짝지음 (Bio_i / Ctrl_i)': { en: 'Paired by Bio Exp (Bio_i / Ctrl_i)', ja: 'セット別ペア (Bio_i / Ctrl_i)' },
+      '기준 Ctrl 0h = 1': { en: 'Ref Ctrl 0h = 1', ja: '基準 Ctrl 0h = 1' },
+      '각 시점별 Ctrl = 1': { en: 'Ctrl = 1 per Timepoint', ja: '各時点 Ctrl = 1' },
+      '단일 Ctrl 평균 = 1': { en: 'Ctrl Mean = 1', ja: '単一 Ctrl 平均 = 1' },
+
+      'Ctrl 그룹': { en: 'Ctrl Groups', ja: 'Ctrl グループ' },
+      'Exp 그룹': { en: 'Exp Groups', ja: 'Exp グループ' },
+      'Day / Timepoint / 농도·조건 축 포함': { en: 'Include Day / Timepoint / Dose axis', ja: 'Day / Timepoint / 濃度・条件軸を含む' },
+      '개수': { en: 'Count', ja: '個数' },
+      '기준 Control 그룹': { en: 'Reference Control', ja: '基準 Control' },
+      '6종 T-test 자동 병기': { en: 'All 6 T-tests included', ja: '6種 T-test 自動併記' },
+      'Cell Line 관리 (시트 분리)': { en: 'Cell Lines (1 Sheet Each)', ja: 'Cell Line 管理 (シート分離)' },
+      '추가': { en: 'Add', ja: '追加' },
+      '그룹 이름 지정': { en: 'Group Names', ja: 'グループ名' },
+      '생성 구조 미리보기': { en: 'Sheet Preview', ja: '生成構造プレビュー' },
+      '시트 생성 · 편집하러 가기': { en: 'Open Sheet Editor', ja: 'シート作成・編集へ' },
+      '시점 연속 입력 + BG 별도 분리': { en: 'Contiguous timepoints + separate BG', ja: '時点連続入力 + BG分離' },
+      '6종 T-test 자동 산출': { en: 'All 6 T-test variants', ja: '6種 T-test 自動算出' },
+
+      // Data / Sheet View
+      '시점:': { en: 'Time:', ja: '時点:' },
+      '정규화 기준:': { en: 'Normalize:', ja: '正規化:' },
+      '설정대로 표 재생성': { en: 'Rebuild Sheet', ja: '設定で再生成' },
+      '선택/표 복사': { en: 'Copy Selection', ja: '選択/表コピー' },
+      '선택 삭제': { en: 'Clear Sel', ja: '選択削除' },
+      '아래 채우기': { en: 'Fill Down', ja: '下へ埋める' },
+      '우측 채우기': { en: 'Fill Right', ja: '右へ埋める' },
+      '+행': { en: '+Row', ja: '+行' },
+      '+열': { en: '+Col', ja: '+列' },
+      '전체 선택': { en: 'Select All', ja: '全選択' },
+      '실행 취소 (Ctrl+Z)': { en: 'Undo (Ctrl+Z)', ja: '元に戻す (Ctrl+Z)' },
+      '다시 실행 (Ctrl+Y)': { en: 'Redo (Ctrl+Y)', ja: 'やり直す (Ctrl+Y)' },
+      '선택 영역 지우기 (Delete)': { en: 'Clear selection (Delete)', ja: '選択範囲を削除 (Delete)' },
+      '아래로 채우기 (Ctrl+D)': { en: 'Fill down (Ctrl+D)', ja: '下方向にコピー (Ctrl+D)' },
+      '오른쪽 채우기 (Ctrl+R)': { en: 'Fill right (Ctrl+R)', ja: '右方向にコピー (Ctrl+R)' },
+      '현재 설정에 맞게 표 레이아웃을 새로 생성 (값은 초기화)': { en: 'Rebuild layout from settings (clears values)', ja: '現在の設定でレイアウトを再生成 (値初期化)' },
+      '값 또는 수식 입력 (예: =AVERAGE(B2:D2), =B2-C2, =POWER(2,-(B2-C2)))': { en: 'Value or formula (e.g. =AVERAGE(B2:D2), =B2-C2)', ja: '値または数式 (例: =AVERAGE(B2:D2), =B2-C2)' },
+
+      // Analysis & Charts
+      '시각화 미리보기': { en: 'Chart Preview', ja: 'グラフプレビュー' },
+      '현재 Cell Line': { en: 'Current Cell Line', ja: '現在の Cell Line' },
+      '전체 Cell Line': { en: 'All Cell Lines', ja: '全 Cell Line' },
+      '표준 모델': { en: 'Normalized', ja: '標準モデル' },
+      '비표준 모델': { en: 'Raw / Non-std', ja: '非標準モデル' },
+      '데이터 없음': { en: 'No data', ja: 'データなし' },
+      '비표준 AV': { en: 'Raw AV', ja: '非標準 AV' },
+      '표준 AV': { en: 'Norm AV', ja: '標準 AV' },
+      '6종 T-test 전체 결과 (vs 기준 Control)': { en: 'All 6 T-tests (vs Reference Ctrl)', ja: '6種 T-test 全結果 (vs 基準 Ctrl)' },
+      '시점별 6종 T-test (vs 기준 Control)': { en: '6 T-tests by Timepoint (vs Ctrl)', ja: '時点別 6種 T-test (vs 基準 Ctrl)' },
+      '계산된 통계 요약': { en: 'Statistics Summary', ja: '統計サマリー' },
+
+      // Library View
+      '저장된 실험이 없습니다.': { en: 'No saved experiments.', ja: '保存された実験はありません。' },
+      '열기': { en: 'Open', ja: '開く' },
+      '실험 삭제': { en: 'Delete Experiment', ja: '実験削除' },
+      '취소': { en: 'Cancel', ja: 'キャンセル' },
+      '삭제': { en: 'Delete', ja: '削除' },
+      '닫기': { en: 'Close', ja: '閉じる' },
+      '백업 다운로드 (JSON)': { en: 'Backup (JSON)', ja: 'バックアップ (JSON)' },
+      '복원 (JSON)': { en: 'Restore (JSON)', ja: '復元 (JSON)' },
+      '전체 엑셀 다운로드': { en: 'Export All Excel', ja: '全件Excel出力' },
+
+      // Toasts & dynamic messages
+      '세팅 저장 완료': { en: 'Preset saved', ja: '設定を保存しました' },
+      '저장된 세팅 적용': { en: 'Preset loaded', ja: '保存設定を適用しました' },
+      '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
+      '되돌릴 작업이 없습니다.': { en: 'Nothing to undo.', ja: '元に戻す操作がありません。' },
+      '다시 실행할 작업이 없습니다.': { en: 'Nothing to redo.', ja: 'やり直す操作がありません。' },
+      '실행 취소 (Undo)': { en: 'Undone', ja: '元に戻しました' },
+      '다시 실행 (Redo)': { en: 'Redone', ja: 'やり直しました' },
+      '저장된 실험이 없습니다.': { en: 'No saved experiments.', ja: '保存された実験はありません。' },
+      '추가 목록을 불러오지 못했습니다.': { en: 'Could not load extra links.', ja: '追加リンクを読み込めませんでした。' },
+      '임의의 테스트 수치를 채웠습니다. (Ctrl+Z로 복구 가능)': { en: 'Filled demo values. (Ctrl+Z to undo)', ja: 'デモ値を入力しました。(Ctrl+Zで元に戻す)' },
+      '빈 양식으로 초기화했습니다. (Ctrl+Z로 복구 가능)': { en: 'Reset to blank sheet. (Ctrl+Z to undo)', ja: '空シートに初期化しました。(Ctrl+Zで元に戻す)' },
+      '현재 설정에 맞게 모든 시트를 재생성했습니다. (Ctrl+Z로 복구 가능)': { en: 'Rebuilt all sheets. (Ctrl+Z to undo)', ja: '全シートを再生成しました。(Ctrl+Zで元に戻す)' },
+      '유효하지 않은 JSON 파일입니다.': { en: 'Invalid JSON file.', ja: '無効なJSONファイルです。' },
+      'Excel 라이브러리를 불러오지 못했습니다.': { en: 'Excel library failed to load.', ja: 'Excelライブラリを読み込めませんでした。' },
+      '제목 없음': { en: 'Untitled', ja: '無題' }
+    };
+
+    const i18nOrigText = new WeakMap();
+    const i18nOrigAttr = new WeakMap();
+
+    function getLang() {
+      return state.lang || 'ko';
+    }
+
+    function trText(s) {
+      const lang = getLang();
+      if (lang === 'ko' || !s) return s;
+      const trimmed = s.trim();
+      if (!trimmed) return s;
+      const exact = I18N_MAP[trimmed];
+      if (exact && exact[lang]) return s.replace(trimmed, exact[lang]);
+      // Lightweight dynamic patterns (no heavy regex scanning)
+      if (trimmed.startsWith('전체 시점 세트 요약')) {
+        return lang === 'en'
+          ? trimmed.replace('전체 시점 세트 요약', 'All Timepoints Set Summary').replace('표준', 'Norm').replace('비표준', 'Raw')
+          : trimmed.replace('전체 시점 세트 요약', '全時点セット要約').replace('표준', '標準').replace('비표준', '非標準');
+      }
+      if (trimmed.startsWith('조건/시점 ')) {
+        return trimmed.replace('조건/시점 ', lang === 'en' ? 'Time ' : '時点 ');
+      }
+      if (trimmed.endsWith('개 셀을 지웠습니다.')) {
+        const n = trimmed.match(/^\d+/);
+        if (n) return lang === 'en' ? `Cleared ${n[0]} cells.` : `${n[0]}個のセルをクリアしました。`;
+      }
+      if (trimmed.endsWith(' 다운로드 시작')) {
+        const f = trimmed.slice(0, -' 다운로드 시작'.length);
+        return lang === 'en' ? `Downloading ${f}` : `${f} ダウンロード開始`;
+      }
+      if (trimmed.endsWith(' 저장 완료')) {
+        const f = trimmed.slice(0, -' 저장 완료'.length);
+        return lang === 'en' ? `Saved ${f}` : `${f} 保存完了`;
+      }
+      if (trimmed.includes('조건/시점별 추이')) {
+        return trimmed.replace('조건/시점별 추이', lang === 'en' ? 'Time-Course Trend' : '時点別推移');
+      }
+      if (trimmed.includes('전체 Cell Line 비교')) {
+        return trimmed.replace('전체 Cell Line 비교', lang === 'en' ? 'All Cell Lines' : '全 Cell Line 比較').replace('표준', 'Norm').replace('비표준', 'Raw');
+      }
+      return s;
+    }
+
+    function applyI18n(root = document.body) {
+      if (!root) return;
+      const lang = getLang();
+      document.documentElement.lang = lang;
+
+      // Update lang switcher buttons
+      document.querySelectorAll('#langToggle .lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === lang;
+        btn.className = 'lang-btn px-2 py-1 rounded-md transition ' +
+          (active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900');
+      });
+
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentElement;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          const tag = p.tagName;
+          if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE') return NodeFilter.FILTER_REJECT;
+          if (p.closest('#xlTable')) return NodeFilter.FILTER_REJECT; // never alter user spreadsheet cells
+          if (p.closest('#langToggle')) return NodeFilter.FILTER_REJECT;
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      let n;
+      while ((n = walker.nextNode())) {
+        if (!i18nOrigText.has(n)) i18nOrigText.set(n, n.nodeValue);
+        const orig = i18nOrigText.get(n);
+        const next = lang === 'ko' ? orig : trText(orig);
+        if (n.nodeValue !== next) n.nodeValue = next;
+      }
+
+      root.querySelectorAll('[placeholder], [title]').forEach(el => {
+        if (el.closest('#xlTable')) return;
+        let rec = i18nOrigAttr.get(el);
+        if (!rec) {
+          rec = {
+            placeholder: el.getAttribute('placeholder'),
+            title: el.getAttribute('title')
+          };
+          i18nOrigAttr.set(el, rec);
+        }
+        if (rec.placeholder !== null) {
+          const next = lang === 'ko' ? rec.placeholder : trText(rec.placeholder);
+          if (el.getAttribute('placeholder') !== next) el.setAttribute('placeholder', next);
+        }
+        if (rec.title !== null) {
+          const next = lang === 'ko' ? rec.title : trText(rec.title);
+          if (el.getAttribute('title') !== next) el.setAttribute('title', next);
+        }
+      });
+    }
+
+    function setLang(lang) {
+      if (!['ko', 'en', 'ja'].includes(lang)) return;
+      state.lang = lang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      applyI18n(document.body);
+    }
+
 
     function loadFavPresets() {
       try {
@@ -771,6 +1004,7 @@
     // 2. STATE & HELPERS
     // =========================================================================
     let state = {
+      lang: (() => { try { return localStorage.getItem('labsheet_lang_v1') || 'ko'; } catch (e) { return 'ko'; } })(),
       activeTab: 'setup',
       activeCellLine: 'Cell Line A',
       activeTimeIdx: 0,
@@ -2217,7 +2451,8 @@
         html += '</tbody></table>';
       }
       wrap.innerHTML = html;
-      document.getElementById('ttestConfigNote').textContent = `${NORM_LABELS[exp.normMode] || exp.normMode}`;
+      document.getElementById('ttestConfigNote').textContent = trText(`${NORM_LABELS[exp.normMode] || exp.normMode}`);
+      if (getLang() !== 'ko') applyI18n(wrap);
 
       // Chart
       const canvas = document.getElementById('analysisChart');
@@ -2284,6 +2519,7 @@
       renderLibrary();
       document.getElementById('libCountBadge').textContent = state.library.length;
       if (window.lucide) lucide.createIcons();
+      applyI18n(document.body);
     }
 
     function renderStrip() {
@@ -2533,15 +2769,16 @@
       const wrap = document.getElementById('toastWrap');
       const el = document.createElement('div');
       el.className = `animate-toast pointer-events-auto px-3.5 py-2.5 rounded-lg text-xs font-medium text-white shadow-lg ${kind === 'error' ? 'bg-rose-600' : 'bg-slate-900'}`;
-      el.textContent = msg; wrap.appendChild(el);
+      el.textContent = trText(msg); wrap.appendChild(el);
       setTimeout(() => el.remove(), 2600);
     }
     function showModal(title, bodyHtml, actions) {
-      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalTitle').textContent = trText(title);
       document.getElementById('modalBody').innerHTML = bodyHtml;
       const aw = document.getElementById('modalActions'); aw.innerHTML = '';
       actions.forEach(a => { const b = document.createElement('button'); b.className = `px-3.5 py-1.5 rounded-lg text-xs font-semibold ${a.cls}`; b.textContent = a.label; b.addEventListener('click', a.onClick); aw.appendChild(b); });
       document.getElementById('modalOverlay').classList.remove('hidden');
+      applyI18n(document.getElementById('modalOverlay'));
     }
     const closeModal = () => document.getElementById('modalOverlay').classList.add('hidden');
     function copyText(text) {
@@ -2647,6 +2884,7 @@
       });
       document.getElementById('selCalcMode').addEventListener('change', e => { state.current.calcMode = e.target.value; renderPreviewBox(); });
       document.getElementById('selNormMode').addEventListener('change', e => { state.current.normMode = e.target.value; rewriteNormFormulasInPlace(state.current); renderPreviewBox(); });
+      document.querySelectorAll('#langToggle .lang-btn').forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
       document.getElementById('selDataNormMode').addEventListener('change', e => {
         pushUndo();
         state.current.normMode = e.target.value;
@@ -2754,14 +2992,18 @@
         };
         reader.readAsText(file); e.target.value = '';
       });
-      // Creator workshop menu (loads extra tools dynamically from GitHub API when available)
+      // Creator workshop menu (prefetched & cached so all items open simultaneously with zero lag)
       const wsBtn = document.getElementById('btnWorkshopMenu');
       const wsDrop = document.getElementById('workshopDropdown');
       const wsWrap = document.getElementById('workshopMenuWrap');
+      const WS_CACHE_KEY = 'labsheet_workshop_cache_v2';
+      const WS_TTL_MS = 10 * 60 * 1000;
+      let wsFetching = false;
       let wsLoaded = false;
+
       const isSelfEntry = (name) => {
         const norm = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-        if (norm.includes('labsheet') || norm.includes('labexcel')) return true;
+        if (norm.includes('labsheet') || norm.includes('labexcel') || norm.includes('studio')) return true;
         try {
           const segs = decodeURIComponent(window.location.pathname || '').split('/').filter(Boolean);
           const last = (segs[segs.length - 1] || '').toLowerCase().replace(/\.html?$/, '').replace(/[^a-z0-9]/g, '');
@@ -2770,24 +3012,57 @@
         } catch (e) {}
         return false;
       };
+      const ARROW_SVG = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
       const linkHtml = (label, url) =>
-        `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-1.5 text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">${escapeHtml(label)}</span><i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i></a>`;
+        `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">${escapeHtml(label)}</span>${ARROW_SVG}</a>`;
 
-      const loadWorkshopItems = async () => {
-        if (wsLoaded) return;
-        wsLoaded = true;
+      const renderWorkshopCache = (direct, groups) => {
         const listEl = document.getElementById('workshopItemsList');
+        const statusEl = document.getElementById('workshopStatus');
+        if (!listEl) return;
+        let html = (direct || []).map(it => linkHtml(it.name, it.url)).join('');
+        (groups || []).forEach(g => {
+          if (!g.items || !g.items.length) return;
+          html += `<div class="mt-1 pt-1 border-t border-slate-100"><div class="px-3 pt-1.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(g.title)}</div>`;
+          html += g.items.map(it => linkHtml(it.name, it.url)).join('');
+          html += '</div>';
+        });
+        if (html) {
+          listEl.innerHTML = html;
+          if (statusEl) statusEl.classList.add('hidden');
+        }
+      };
+
+      const loadWorkshopItems = async (silent = false) => {
+        if (wsLoaded || wsFetching) return;
+        wsFetching = true;
         const statusEl = document.getElementById('workshopStatus');
         const base = 'https://hyunas42.github.io/4Public/';
         const apiBase = 'https://api.github.com/repos/hyunas42/4Public/contents/';
+
+        try {
+          const raw = localStorage.getItem(WS_CACHE_KEY);
+          if (raw) {
+            const c = JSON.parse(raw);
+            if (c && (Array.isArray(c.direct) || Array.isArray(c.groups))) {
+              renderWorkshopCache(c.direct, c.groups);
+              if (Date.now() - (c.ts || 0) < WS_TTL_MS) {
+                wsLoaded = true;
+                wsFetching = false;
+                return;
+              }
+            }
+          }
+        } catch (e) {}
+
         try {
           const res = await fetch(apiBase);
           if (!res.ok) throw new Error('status ' + res.status);
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error('invalid');
           const dirs = data.filter(item => item && item.type === 'dir' && !item.name.startsWith('.') && !isSelfEntry(item.name));
-          const htmlParts = [];
-          const groupParts = [];
+          const direct = [];
+          const groups = [];
 
           await Promise.all(dirs.map(async (d) => {
             try {
@@ -2798,46 +3073,53 @@
               const hasIndex = sub.some(x => x && x.type === 'file' && /^index\.html?$/i.test(x.name));
               const forceExpand = /^games$/i.test(d.name);
               if (hasIndex && !forceExpand) {
-                htmlParts.push(linkHtml(d.name, base + encodeURIComponent(d.name) + '/'));
+                direct.push({ name: d.name, url: base + encodeURIComponent(d.name) + '/' });
               } else {
-                const children = sub.filter(x => {
-                  if (!x || x.name.startsWith('.')) return false;
-                  if (isSelfEntry(x.name)) return false;
+                const items = sub.filter(x => {
+                  if (!x || x.name.startsWith('.') || isSelfEntry(x.name)) return false;
                   if (x.type === 'dir') return true;
                   return x.type === 'file' && /\.html?$/i.test(x.name) && !/^index\.html?$/i.test(x.name);
-                });
-                if (children.length) {
-                  let gHtml = `<div class="mt-1 pt-1 border-t border-slate-100"><div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">${escapeHtml(d.name)}</div>`;
-                  children.forEach(ch => {
-                    const label = ch.type === 'file' ? ch.name.replace(/\.html?$/i, '') : ch.name;
-                    const suffix = ch.type === 'dir' ? '/' : '';
-                    const url = base + encodeURIComponent(d.name) + '/' + encodeURIComponent(ch.name) + suffix;
-                    gHtml += linkHtml(label, url);
-                  });
-                  gHtml += '</div>';
-                  groupParts.push(gHtml);
-                }
+                }).map(ch => ({
+                  name: ch.type === 'file' ? ch.name.replace(/\.html?$/i, '') : ch.name,
+                  url: base + encodeURIComponent(d.name) + '/' + encodeURIComponent(ch.name) + (ch.type === 'dir' ? '/' : '')
+                })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+                if (items.length) groups.push({ title: d.name, items });
               }
             } catch (e) {}
           }));
 
-          const finalHtml = htmlParts.join('') + groupParts.join('');
-          if (finalHtml) {
-            listEl.innerHTML = finalHtml;
-            if (window.lucide) lucide.createIcons();
-            statusEl.classList.add('hidden');
+          direct.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+          groups.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+          if (direct.length || groups.length) {
+            renderWorkshopCache(direct, groups);
+            try { localStorage.setItem(WS_CACHE_KEY, JSON.stringify({ ts: Date.now(), direct, groups })); } catch (e) {}
           }
+          wsLoaded = true;
         } catch (err) {
-          statusEl.textContent = '추가 목록을 불러오지 못했습니다.';
-          statusEl.classList.remove('hidden');
+          if (!silent && statusEl) {
+            statusEl.textContent = trText('추가 목록을 불러오지 못했습니다.');
+            statusEl.classList.remove('hidden');
+          }
+        } finally {
+          wsFetching = false;
         }
       };
       if (wsBtn && wsDrop) {
+        // Hydrate cache immediately & prefetch quietly so first click opens ALL items instantaneously
+        try {
+          const raw = localStorage.getItem(WS_CACHE_KEY);
+          if (raw) {
+            const c = JSON.parse(raw);
+            if (c && (Array.isArray(c.direct) || Array.isArray(c.groups))) renderWorkshopCache(c.direct, c.groups);
+          }
+        } catch (e) {}
+        setTimeout(() => loadWorkshopItems(true), 300);
+
         wsBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const willOpen = wsDrop.classList.contains('hidden');
           wsDrop.classList.toggle('hidden');
-          if (willOpen) loadWorkshopItems();
+          if (willOpen && !wsLoaded) loadWorkshopItems(false);
         });
         document.addEventListener('click', (e) => {
           if (wsWrap && !wsWrap.contains(e.target)) wsDrop.classList.add('hidden');
