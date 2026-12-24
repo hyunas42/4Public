@@ -230,7 +230,7 @@
     // =========================================================================
     // 1. 설정 (여기에 Apps Script 웹 앱 URL을 넣으면 사이트 안에서 폴더/파일만 열립니다)
     // =========================================================================
-    const APPS_SCRIPT_URL = '';
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzH7xuU2V5oA6rb06HAJxWBNcnwha6ThCrv3jSVjKFHVQEXeumbAo1jHaNzdAX5R73M/exec';
 
     const BASE_URL = 'https://hyunas42.github.io/4Public/';
     const GITHUB_OWNER = 'hyunas42';
@@ -479,7 +479,7 @@
 
       try {
         const sep = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
-        const res = await fetch(`${APPS_SCRIPT_URL}${sep}folderId=${encodeURIComponent(folderId)}`);
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}folderId=${encodeURIComponent(folderId)}`, { redirect: 'follow' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         const items = Array.isArray(data.items) ? data.items : [];
