@@ -88,47 +88,38 @@
       </button>
     </div>
 
-    <!-- Top HUD Bar (fits 320px+ phones with KO/EN/JA switcher and Fullscreen always visible) -->
-    <header class="w-full max-w-[520px] flex items-center justify-between gap-1 px-1.5 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 shadow-lg shrink-0">
-      <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
-        <div class="w-[52px] sm:w-[78px] shrink-0">
+    <!-- Top HUD Bar (spacious layout for 320px+ phones: Stats + Settings, Pause, Fullscreen) -->
+    <header class="w-full max-w-[520px] flex items-center justify-between gap-2 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 shadow-lg shrink-0">
+      <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
+        <div class="w-[60px] sm:w-[78px] shrink-0">
           <div data-i18n="hudScore" class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">점수</div>
-          <div id="hudScore" class="font-arcade text-[10px] sm:text-sm text-amber-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
+          <div id="hudScore" class="font-arcade text-[11px] sm:text-sm text-amber-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
         </div>
         <div class="hidden sm:block w-[74px] shrink-0">
           <div data-i18n="hudBest" class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">최고</div>
           <div id="hudBest" class="font-arcade text-xs sm:text-sm text-sky-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
         </div>
-        <div class="w-[34px] sm:w-[46px] shrink-0">
+        <div class="w-[42px] sm:w-[48px] shrink-0">
           <div data-i18n="hudWave" class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">챕터</div>
-          <div id="hudWave" class="font-arcade text-[10px] sm:text-sm text-emerald-300 leading-tight whitespace-nowrap mt-0.5">CH.1</div>
+          <div id="hudWave" class="font-arcade text-[11px] sm:text-sm text-emerald-300 leading-tight whitespace-nowrap mt-0.5">CH.1</div>
         </div>
-        <div class="w-[34px] sm:w-[46px] shrink-0">
+        <div class="w-[42px] sm:w-[48px] shrink-0">
           <div data-i18n="hudPower" class="text-[9px] sm:text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">무기</div>
-          <div id="hudPower" class="font-arcade text-[10px] sm:text-sm text-rose-400 leading-tight whitespace-nowrap mt-0.5">LV.1</div>
+          <div id="hudPower" class="font-arcade text-[11px] sm:text-sm text-rose-400 leading-tight whitespace-nowrap mt-0.5">LV.1</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
-        <button id="btnLang" type="button" data-i18n-title="btnLangTitle" title="언어 변경 (KO/EN/JA)"
-          class="w-[30px] sm:w-[36px] h-[26px] sm:h-8 rounded-lg text-[10px] font-extrabold whitespace-nowrap shrink-0 flex items-center justify-center bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/30 transition">
-          KO
-        </button>
-        <button id="btnAutoFire" type="button" data-i18n-title="btnAutoTitle" title="자동 사격 켜기/끄기"
-          class="w-[38px] sm:w-[76px] h-[26px] sm:h-8 px-1 rounded-lg text-[9px] sm:text-[10px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
-          <span id="autoFireShort" class="sm:hidden">자동</span>
-          <span id="autoFireLong" class="hidden sm:inline">자동 ON</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btnSettings" type="button" data-i18n-title="btnSettingsTitle" title="설정 (언어 / 자동 공격 / 소리)"
+          class="w-8 h-8 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 hover:bg-indigo-500/30 transition">
+          ⚙️
         </button>
         <button id="btnPause" type="button" data-i18n-title="btnPauseTitle" title="일시정지 (ESC / P)"
-          class="w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
+          class="w-8 h-8 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
           ⏸
         </button>
-        <button id="btnMute" type="button" data-i18n-title="btnMuteTitle" title="음소거 (M)"
-          class="w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
-          🔊
-        </button>
         <button id="btnFullscreen" type="button" data-i18n-title="btnFullTitle" title="전체화면 (F)"
-          class="w-[26px] h-[26px] sm:w-8 sm:h-8 rounded-lg text-[11px] sm:text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
+          class="w-8 h-8 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
           ⛶
         </button>
       </div>
@@ -236,11 +227,15 @@
       <div id="overlayPause" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/70">
         <div class="glass-panel w-full max-w-xs rounded-2xl p-6 text-center">
           <h2 data-i18n="pauseTitle" class="text-xl font-bold text-white">잠시 휴식 (일시정지)</h2>
-          <p data-i18n="pauseSub" class="text-xs text-slate-400 mt-1">ESC · P 키 또는 아래 버튼으로 재개합니다.</p>
+          <p data-i18n="pauseSub" class="text-xs text-slate-400 mt-1">ESC · P 키 또는 계속하기 버튼으로 재개합니다.</p>
           <div class="mt-5 flex flex-col gap-2">
             <button id="btnResume" type="button" data-i18n="btnResume"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-sky-500 hover:bg-sky-400 text-white transition">
               계속하기
+            </button>
+            <button id="btnSettingsFromPause" type="button" data-i18n="btnSettingsLabel"
+              class="w-full py-2.5 rounded-xl font-bold text-sm bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-100 border border-indigo-400/40 transition">
+              ⚙️ 설정
             </button>
             <button id="btnRestartFromPause" type="button" data-i18n="btnRestartFromPause"
               class="w-full py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition">
@@ -345,6 +340,46 @@
         </div>
       </div>
 
+      <!-- Settings Modal (Language, Auto-Fire, Sound) -->
+      <div id="overlaySettings" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/85 z-30">
+        <div class="glass-panel w-full max-w-xs rounded-2xl p-5 text-left">
+          <div class="flex items-center justify-between mb-4 gap-2">
+            <h2 data-i18n="settingsTitle" class="text-base sm:text-lg font-black text-indigo-200 truncate">⚙️ 설정</h2>
+            <button id="btnCloseSettings" type="button" data-i18n="btnClose"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-600 hover:bg-slate-700 whitespace-nowrap shrink-0">
+              닫기
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div data-i18n="settingsLangLbl" class="text-xs font-bold text-slate-300 mb-2">언어</div>
+              <div class="grid grid-cols-3 gap-1.5">
+                <button type="button" data-lang-pick="ko" class="lang-pill py-2 rounded-xl text-xs font-bold border transition">한국어</button>
+                <button type="button" data-lang-pick="en" class="lang-pill py-2 rounded-xl text-xs font-bold border transition">English</button>
+                <button type="button" data-lang-pick="ja" class="lang-pill py-2 rounded-xl text-xs font-bold border transition">日本語</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-1 border-t border-slate-700/70">
+              <span data-i18n="settingsAutoLbl" class="text-sm font-bold text-slate-200">자동 공격</span>
+              <button id="btnSettingsAutoFire" type="button"
+                class="min-w-[78px] px-3 py-1.5 rounded-xl text-xs font-extrabold border transition whitespace-nowrap">
+                ON
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 pt-1 border-t border-slate-700/70">
+              <span data-i18n="settingsSoundLbl" class="text-sm font-bold text-slate-200">소리</span>
+              <button id="btnSettingsMute" type="button"
+                class="min-w-[78px] px-3 py-1.5 rounded-xl text-xs font-extrabold border transition whitespace-nowrap">
+                ON
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Other Games Selector Modal -->
       <div id="overlayOtherGames" class="hidden absolute inset-0 flex items-center justify-center p-4 bg-slate-950/85 z-20">
         <div class="glass-panel w-full max-w-sm rounded-2xl p-5 text-center flex flex-col max-h-[90%]">
@@ -410,7 +445,7 @@
           hudWave: '챕터',
           hudPower: '무기',
           hudBombLabel: '폭탄',
-          btnLangTitle: '언어 변경 (KO/EN/JA)',
+          btnLangTitle: '언어 선택 (한국어 / English / 日本語)',
           btnAutoTitle: '자동 사격 켜기/끄기',
           btnPauseTitle: '일시정지 (ESC / P)',
           btnMuteTitle: '음소거 (M)',
@@ -443,7 +478,15 @@
           btnStart: '입학하기',
           btnRankStart: '🏆 랭킹',
           pauseTitle: '잠시 휴식 (일시정지)',
-          pauseSub: 'ESC · P 키 또는 아래 버튼으로 재개합니다.',
+          pauseSub: 'ESC · P 키 또는 계속하기 버튼으로 재개합니다.',
+          btnSettingsTitle: '설정 (언어 / 자동 공격 / 소리)',
+          btnSettingsLabel: '⚙️ 설정',
+          settingsTitle: '⚙️ 설정',
+          settingsLangLbl: '언어',
+          settingsAutoLbl: '자동 공격',
+          settingsSoundLbl: '소리',
+          settingsOn: 'ON',
+          settingsOff: 'OFF',
           btnResume: '계속하기',
           btnRestartFromPause: '처음부터 다시',
           btnHome: '🏠 홈으로',
@@ -505,7 +548,7 @@
           hudWave: 'STAGE',
           hudPower: 'WPN',
           hudBombLabel: 'BOMB',
-          btnLangTitle: 'Language (KO/EN/JA)',
+          btnLangTitle: 'Select Language (한국어 / English / 日本語)',
           btnAutoTitle: 'Toggle Auto-Fire',
           btnPauseTitle: 'Pause (ESC / P)',
           btnMuteTitle: 'Mute (M)',
@@ -538,7 +581,15 @@
           btnStart: 'Enroll',
           btnRankStart: '🏆 Rank',
           pauseTitle: 'Take a Break (Paused)',
-          pauseSub: 'Press ESC · P or tap below to resume.',
+          pauseSub: 'Press ESC · P or the Resume button to continue.',
+          btnSettingsTitle: 'Settings (Language / Auto-Fire / Sound)',
+          btnSettingsLabel: '⚙️ Settings',
+          settingsTitle: '⚙️ Settings',
+          settingsLangLbl: 'Language',
+          settingsAutoLbl: 'Auto-Fire',
+          settingsSoundLbl: 'Sound',
+          settingsOn: 'ON',
+          settingsOff: 'OFF',
           btnResume: 'Resume',
           btnRestartFromPause: 'Restart',
           btnHome: '🏠 Home',
@@ -600,7 +651,7 @@
           hudWave: '章',
           hudPower: '武器',
           hudBombLabel: 'ボム',
-          btnLangTitle: '言語切替 (KO/EN/JA)',
+          btnLangTitle: '言語を選択 (한국어 / English / 日本語)',
           btnAutoTitle: '自動射撃 ON/OFF',
           btnPauseTitle: '一時停止 (ESC / P)',
           btnMuteTitle: 'ミュート (M)',
@@ -633,7 +684,15 @@
           btnStart: '入学する',
           btnRankStart: '🏆 ランキング',
           pauseTitle: '休憩中 (一時停止)',
-          pauseSub: 'ESC · P キーまたは下のボタンで再開します。',
+          pauseSub: 'ESC · P キーまたは続けるボタンで再開します。',
+          btnSettingsTitle: '設定 (言語 / 自動攻撃 / サウンド)',
+          btnSettingsLabel: '⚙️ 設定',
+          settingsTitle: '⚙️ 設定',
+          settingsLangLbl: '言語',
+          settingsAutoLbl: '自動攻撃',
+          settingsSoundLbl: 'サウンド',
+          settingsOn: 'ON',
+          settingsOff: 'OFF',
           btnResume: '続ける',
           btnRestartFromPause: '最初からやり直す',
           btnHome: '🏠 ホームへ',
@@ -837,7 +896,12 @@
       const btnOpenBoardOver = document.getElementById('btnOpenBoardOver');
       const btnCloseBoard = document.getElementById('btnCloseBoard');
       const btnShareScore = document.getElementById('btnShareScore');
-      const btnLang = document.getElementById('btnLang');
+      const btnSettings = document.getElementById('btnSettings');
+      const btnSettingsFromPause = document.getElementById('btnSettingsFromPause');
+      const overlaySettings = document.getElementById('overlaySettings');
+      const btnCloseSettings = document.getElementById('btnCloseSettings');
+      const btnSettingsAutoFire = document.getElementById('btnSettingsAutoFire');
+      const btnSettingsMute = document.getElementById('btnSettingsMute');
       const otherGamesBar = document.getElementById('otherGamesBar');
       function updateOtherGamesBar() {
         if (!otherGamesBar) return;
@@ -972,7 +1036,35 @@
         }
       }
 
+      function openSettingsModal() {
+        if (!overlaySettings) return;
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          overlayPause.classList.remove('hidden');
+          updateOtherGamesBar();
+        }
+        syncAutoFireLabel();
+        syncMuteLabel();
+        syncMuteLabel();
+        const wasHidden = overlaySettings.classList.contains('hidden');
+        overlaySettings.classList.remove('hidden');
+        if (wasHidden) pushModalHistory();
+      }
+
+      function closeSettingsModal() {
+        if (!overlaySettings) return;
+        if (!overlaySettings.classList.contains('hidden')) {
+          overlaySettings.classList.add('hidden');
+          popModalHistoryIfNeeded();
+        }
+      }
+
       function closeTopPopup(fromPopstate = false) {
+        if (overlaySettings && !overlaySettings.classList.contains('hidden')) {
+          overlaySettings.classList.add('hidden');
+          if (!fromPopstate) popModalHistoryIfNeeded();
+          return true;
+        }
         if (overlayOtherGames && !overlayOtherGames.classList.contains('hidden')) {
           overlayOtherGames.classList.add('hidden');
           if (!fromPopstate) popModalHistoryIfNeeded();
@@ -1007,11 +1099,7 @@
           if (modalHistoryDepth > 0) modalHistoryDepth--;
         }
       });
-      const btnMute = document.getElementById('btnMute');
       const btnFullscreen = document.getElementById('btnFullscreen');
-      const btnAutoFire = document.getElementById('btnAutoFire');
-      const autoFireShort = document.getElementById('autoFireShort');
-      const autoFireLong = document.getElementById('autoFireLong');
       const legendHealIcon = document.getElementById('legendHealIcon');
       const btnBombAction = document.getElementById('btnBombAction');
 
@@ -1466,7 +1554,6 @@
         const dict = I18N[currentLang] || I18N.ko;
         document.documentElement.lang = currentLang;
         document.title = dict.docTitle;
-        if (btnLang) btnLang.textContent = dict.codeLabel;
         if (typeof overlayOtherGames !== 'undefined' && overlayOtherGames && !overlayOtherGames.classList.contains('hidden') && otherGamesCache !== null) {
           renderOtherGamesList(otherGamesCache);
         }
@@ -1492,9 +1579,16 @@
         // Update pill highlight on start screen
         document.querySelectorAll('.lang-pill').forEach(btn => {
           const active = btn.getAttribute('data-lang-pick') === currentLang;
-          btn.className = active
-            ? 'lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition bg-sky-500/30 text-sky-200 border-sky-400'
-            : 'lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition bg-slate-900/70 text-slate-400 border-slate-700 hover:text-slate-200';
+          const inModal = !!btn.closest('#overlaySettings');
+          if (inModal) {
+            btn.className = active
+              ? 'lang-pill py-2 rounded-xl text-xs font-bold border transition bg-sky-500/30 text-sky-100 border-sky-400'
+              : 'lang-pill py-2 rounded-xl text-xs font-bold border transition bg-slate-900/70 text-slate-400 border-slate-700 hover:text-slate-200';
+          } else {
+            btn.className = active
+              ? 'lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition bg-sky-500/30 text-sky-200 border-sky-400'
+              : 'lang-pill px-2.5 py-0.5 rounded-full text-[11px] font-bold border transition bg-slate-900/70 text-slate-400 border-slate-700 hover:text-slate-200';
+          }
         });
 
         // Switch default name only if user hasn't entered a custom name
@@ -1535,12 +1629,20 @@
       }
 
       function syncAutoFireLabel() {
-        if (!autoFireShort || !autoFireLong) return;
-        autoFireShort.textContent = state.autoFire ? t('autoShortOn') : t('autoShortOff');
-        autoFireLong.textContent = state.autoFire ? t('autoLongOn') : t('autoLongOff');
-        btnAutoFire.className = state.autoFire
-          ? 'w-[38px] sm:w-[76px] h-[26px] sm:h-8 px-1 rounded-lg text-[9px] sm:text-[10px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition'
-          : 'w-[38px] sm:w-[76px] h-[26px] sm:h-8 px-1 rounded-lg text-[9px] sm:text-[10px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700 transition';
+        if (!btnSettingsAutoFire) return;
+        btnSettingsAutoFire.textContent = state.autoFire ? t('settingsOn') : t('settingsOff');
+        btnSettingsAutoFire.className = state.autoFire
+          ? 'min-w-[78px] px-3 py-1.5 rounded-xl text-xs font-extrabold border transition whitespace-nowrap bg-sky-500/25 text-sky-200 border-sky-400/60 hover:bg-sky-500/35'
+          : 'min-w-[78px] px-3 py-1.5 rounded-xl text-xs font-extrabold border transition whitespace-nowrap bg-slate-800 text-slate-400 border-slate-600 hover:bg-slate-700';
+      }
+
+      function syncMuteLabel() {
+        if (!btnSettingsMute) return;
+        const on = !Sound.muted;
+        btnSettingsMute.textContent = on ? `🔊 ${t('settingsOn')}` : `🔇 ${t('settingsOff')}`;
+        btnSettingsMute.className = on
+          ? 'min-w-[78px] px-3 py-1.5 rounded-xl text-xs font-extrabold border transition whitespace-nowrap bg-emerald-500/20 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/30'
+          : 'min-w-[78px] px-3 py-1.5 rounded-xl text-xs font-extrabold border transition whitespace-nowrap bg-slate-800 text-slate-400 border-slate-600 hover:bg-slate-700';
       }
 
       function updateHUD() {
@@ -3082,6 +3184,7 @@
         overlayPause.classList.add('hidden');
         overlayGameOver.classList.add('hidden');
         closeOtherGamesModal();
+        closeSettingsModal();
         updateOtherGamesBar();
       }
 
@@ -3092,6 +3195,7 @@
         overlayGameOver.classList.add('hidden');
         overlayLeaderboard.classList.add('hidden');
         closeOtherGamesModal();
+        closeSettingsModal();
         overlayStart.classList.remove('hidden');
         updateOtherGamesBar();
       }
@@ -3146,7 +3250,7 @@
       function toggleMute() {
         Sound.init();
         Sound.muted = !Sound.muted;
-        btnMute.textContent = Sound.muted ? '🔇' : '🔊';
+        syncMuteLabel();
       }
 
       function isNativeFullscreen() {
@@ -3367,7 +3471,16 @@
       });
       btnShareScore.addEventListener('click', copyShareLink);
       btnPause.addEventListener('click', togglePause);
-      btnLang.addEventListener('click', cycleLanguage);
+      if (btnSettings) btnSettings.addEventListener('click', openSettingsModal);
+      if (btnSettingsFromPause) btnSettingsFromPause.addEventListener('click', openSettingsModal);
+      if (btnCloseSettings) btnCloseSettings.addEventListener('click', closeSettingsModal);
+      if (btnSettingsAutoFire) btnSettingsAutoFire.addEventListener('click', toggleAutoFire);
+      if (btnSettingsMute) btnSettingsMute.addEventListener('click', toggleMute);
+      if (overlaySettings) {
+        overlaySettings.addEventListener('click', (e) => {
+          if (e.target === overlaySettings) closeSettingsModal();
+        });
+      }
       if (btnOtherGames) btnOtherGames.addEventListener('click', openOtherGamesModal);
       if (btnCloseOtherGames) btnCloseOtherGames.addEventListener('click', closeOtherGamesModal);
       if (overlayOtherGames) {
@@ -3378,9 +3491,7 @@
       document.querySelectorAll('.lang-pill').forEach(btn => {
         btn.addEventListener('click', () => setLanguage(btn.getAttribute('data-lang-pick')));
       });
-      btnMute.addEventListener('click', toggleMute);
       btnFullscreen.addEventListener('click', toggleFullscreen);
-      btnAutoFire.addEventListener('click', toggleAutoFire);
       document.addEventListener('fullscreenchange', syncFullscreenUI);
       document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
       btnBombAction.addEventListener('click', triggerBomb);
