@@ -16,11 +16,48 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
-      overflow: hidden;
+      min-height: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       font-family: "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       background: #dce4eb;
       color: #1e293b;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #e2e8f0;
+    }
+    body::-webkit-scrollbar {
+      width: 8px;
+    }
+    body::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    body::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    body.app-fullscreen header {
+      padding-top: 4px;
+      padding-bottom: 4px;
+    }
+    body.app-fullscreen #hintBadge {
+      display: none;
+    }
+    #stage {
+      height: calc(100dvh - 58px);
+      min-height: 520px;
+    }
+    @media (max-width: 768px) {
+      #stage {
+        height: auto;
+        min-height: 680px;
+      }
+    }
+    @media (max-width: 640px) {
+      #stage {
+        min-height: 760px;
+      }
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
@@ -29,11 +66,12 @@
       display: block;
       width: 100%;
       height: 100%;
-      touch-action: none;
+      touch-action: pan-y;
       cursor: grab;
     }
     canvas.dragging {
       cursor: grabbing;
+      touch-action: none;
     }
     canvas.hover-tip {
       cursor: grab;
@@ -57,10 +95,10 @@
     }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen overflow-hidden">
+<body class="flex flex-col min-h-[100dvh] w-full overflow-x-hidden">
 
   <!-- Top Toolbar -->
-  <header class="shrink-0 bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-20 px-3 py-2">
+  <header class="sticky top-0 shrink-0 bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-30 px-3 py-2">
     <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
 
       <!-- Title & Mode Selector -->
@@ -115,6 +153,21 @@
           <button id="resetBtn" type="button" title="처음부터 다시" class="px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-xs font-semibold text-slate-700 transition whitespace-nowrap">
             초기화
           </button>
+          <button id="fullscreenBtn" type="button" title="전체화면 전환" class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-semibold transition whitespace-nowrap flex items-center gap-1" aria-label="전체화면 전환">
+            <svg id="fsIconEnter" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <svg id="fsIconExit" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 14 10 14 10 20"></polyline>
+              <polyline points="20 10 14 10 14 4"></polyline>
+              <line x1="14" y1="10" x2="21" y2="3"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span id="fsLabel">전체화면</span>
+          </button>
           <button id="soundBtn" type="button" title="효과음 켜기/끄기" class="p-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 transition" aria-label="효과음 토글">
             <svg id="soundIconOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -134,13 +187,27 @@
   </header>
 
   <!-- Main Canvas Area -->
-  <main id="stage" class="relative flex-1 w-full overflow-hidden">
+  <main id="stage" class="relative flex-1 w-full">
     <canvas id="gameCanvas"></canvas>
 
     <!-- Subtle Bottom-Left Hint Strip -->
-    <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow">
-      <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-      <span>마우스를 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요</span>
+    <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow max-w-[calc(100%-100px)]">
+      <span class="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400"></span>
+      <span class="truncate">팁을 꾹 누른 채 드래그해 꼽으세요 · 우측 버튼으로 위/아래 스크롤 가능</span>
+    </div>
+
+    <!-- Floating Quick Scroll Controls (great for mobile & narrow screens) -->
+    <div id="scrollControls" class="fixed bottom-4 right-3 z-30 flex flex-col gap-1.5">
+      <button id="scrollUpBtn" type="button" title="맨 위로 스크롤" class="w-10 h-10 rounded-full bg-white/95 hover:bg-white active:scale-95 text-slate-800 border border-slate-300 shadow-lg flex items-center justify-center transition" aria-label="위로 스크롤">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+      <button id="scrollDownBtn" type="button" title="아래로 스크롤" class="w-10 h-10 rounded-full bg-white/95 hover:bg-white active:scale-95 text-slate-800 border border-slate-300 shadow-lg flex items-center justify-center transition" aria-label="아래로 스크롤">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
     </div>
 
     <!-- Completion Modal -->
@@ -528,6 +595,12 @@
   const progressText = document.getElementById('progressText');
   const shuffleBtn = document.getElementById('shuffleBtn');
   const resetBtn = document.getElementById('resetBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const fsIconEnter = document.getElementById('fsIconEnter');
+  const fsIconExit = document.getElementById('fsIconExit');
+  const fsLabel = document.getElementById('fsLabel');
+  const scrollUpBtn = document.getElementById('scrollUpBtn');
+  const scrollDownBtn = document.getElementById('scrollDownBtn');
   const soundBtn = document.getElementById('soundBtn');
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
@@ -1148,6 +1221,66 @@
   resetBtn.addEventListener('click', () => {
     ensureAudio();
     initRound();
+  });
+
+  function updateFullscreenUI(isFull) {
+    document.body.classList.toggle('app-fullscreen', isFull);
+    fsIconEnter.classList.toggle('hidden', isFull);
+    fsIconExit.classList.toggle('hidden', !isFull);
+    fsLabel.textContent = isFull ? '축소' : '전체화면';
+    setTimeout(resize, 120);
+  }
+
+  let pseudoFullscreen = false;
+  function toggleFullscreen() {
+    const doc = document;
+    const el = doc.documentElement;
+    const fsElement = doc.fullscreenElement || doc.webkitFullscreenElement;
+    if (!fsElement && !pseudoFullscreen) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) {
+        Promise.resolve(req.call(el)).then(() => {
+          updateFullscreenUI(true);
+        }).catch(() => {
+          pseudoFullscreen = true;
+          updateFullscreenUI(true);
+        });
+      } else {
+        // iOS Safari fallback: compact maximized view
+        pseudoFullscreen = true;
+        updateFullscreenUI(true);
+      }
+    } else {
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+      if (fsElement && exit) {
+        Promise.resolve(exit.call(doc)).catch(() => {}).finally(() => {
+          pseudoFullscreen = false;
+          updateFullscreenUI(false);
+        });
+      } else {
+        pseudoFullscreen = false;
+        updateFullscreenUI(false);
+      }
+    }
+  }
+
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFull) pseudoFullscreen = false;
+    updateFullscreenUI(isFull);
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFull) pseudoFullscreen = false;
+    updateFullscreenUI(isFull);
+  });
+
+  scrollUpBtn.addEventListener('click', () => {
+    window.scrollBy({ top: -Math.max(220, window.innerHeight * 0.45), behavior: 'smooth' });
+  });
+  scrollDownBtn.addEventListener('click', () => {
+    window.scrollBy({ top: Math.max(220, window.innerHeight * 0.45), behavior: 'smooth' });
   });
 
   soundBtn.addEventListener('click', () => {
@@ -1778,7 +1911,10 @@
   function resize() {
     const rect = stageEl.getBoundingClientRect();
     W = Math.max(300, rect.width);
-    H = Math.max(240, rect.height);
+    const isMobileLike = window.innerWidth <= 768;
+    const minH = isMobileLike ? 720 : 520;
+    H = Math.max(minH, rect.height);
+    canvas.style.height = `${H}px`;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
