@@ -213,6 +213,11 @@
       transition: background 0.12s ease;
     }
     .workshop-dropdown a:hover { background: var(--primary-soft); color: var(--primary); }
+    .workshop-sep { height: 1px; background: var(--border); margin: 3px 4px; }
+    .workshop-group-title {
+      padding: 4px 10px 2px; font-size: 10.5px; font-weight: 700;
+      letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-muted);
+    }
 
     /* STRICT Black Text Outline ONLY on .top-header & .step-nav buttons */
     .top-header button,
@@ -4820,7 +4825,7 @@
         e.target.value = '';
       });
 
-      // Creator Workshop Dropdown: auto-discovers items from hyunas42/4Public/Games
+      // Creator Workshop Dropdown: auto-discovers hyunas42/4Public items, expands Games/category folders, excludes self
       (() => {
         const btn = $('btnWorkshop');
         const dd = $('workshopDropdown');
@@ -4829,27 +4834,50 @@
 
         const GH_USER = 'hyunas42';
         const GH_REPO = '4Public';
-        const GH_DIR = 'Games';
-        const GH_API = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/${encodeURIComponent(GH_DIR)}`;
-        const ROOT_PAGES = `https://${GH_USER}.github.io/${GH_REPO}/`;
-        const GAMES_PAGES = `${ROOT_PAGES}${encodeURIComponent(GH_DIR)}/`;
-        const CACHE_KEY = 'blotWorkshopLinksCacheV3';
+        const API_BASE = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/`;
+        const PAGES_BASE = `https://${GH_USER}.github.io/${GH_REPO}/`;
+        const CACHE_KEY = 'blotWorkshopLinksCacheV4';
         const CACHE_TTL_MS = 10 * 60 * 1000;
         const FALLBACK_LINKS = [
-          { name: 'BreakingPhD', url: `${ROOT_PAGES}BreakingPhD/` },
-          { name: 'Insert tips', url: `${ROOT_PAGES}Insert%20tips/` }
+          { name: 'BreakingPhD', url: `${PAGES_BASE}BreakingPhD/` },
+          { name: 'Insert tips', url: `${PAGES_BASE}Insert%20tips/` }
         ];
+
+        const isSelfEntry = (name) => {
+          const norm = String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          if (norm.includes('bloteditor')) return true;
+          try {
+            const segs = decodeURIComponent(window.location.pathname || '').split('/').filter(Boolean);
+            const last = (segs[segs.length - 1] || '').toLowerCase().replace(/\.html?$/, '').replace(/[^a-z0-9]/g, '');
+            const prev = (segs[segs.length - 2] || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (norm && (norm === last || (prev && prev !== '4public' && norm === prev))) return true;
+          } catch {}
+          return false;
+        };
 
         const closeDd = () => {
           dd.classList.remove('open');
           btn.setAttribute('aria-expanded', 'false');
         };
 
-        const renderLinks = (entries) => {
-          const list = Array.isArray(entries) && entries.length ? entries : FALLBACK_LINKS;
-          dd.innerHTML = list.map((it) => {
-            return `<a href="${esc(it.url)}" target="_blank" rel="noopener noreferrer"><span>${esc(it.name)}</span><span>↗</span></a>`;
-          }).join('');
+        const linkHtml = (name, url) =>
+          `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span><span>↗</span></a>`;
+
+        const renderWorkshop = (directLinks, groups) => {
+          let html = '';
+          const links = (Array.isArray(directLinks) && directLinks.length) ? directLinks : [];
+          if (links.length) {
+            html += links.map((it) => linkHtml(it.name, it.url)).join('');
+          }
+          if (Array.isArray(groups) && groups.length) {
+            groups.forEach((g) => {
+              if (!g.items || !g.items.length) return;
+              if (html) html += '<div class="workshop-sep"></div>';
+              html += `<div class="workshop-group-title">${esc(g.title)}</div>`;
+              html += g.items.map((it) => linkHtml(it.name, it.url)).join('');
+            });
+          }
+          dd.innerHTML = html;
           dd.querySelectorAll('a').forEach((a) => on(a, 'click', closeDd));
         };
 
@@ -4862,40 +4890,55 @@
             const raw = localStorage.getItem(CACHE_KEY);
             if (raw) {
               const cached = JSON.parse(raw);
-              if (Array.isArray(cached?.entries) && cached.entries.length) {
-                renderLinks(cached.entries);
+              if (cached && (Array.isArray(cached.directLinks) || Array.isArray(cached.groups))) {
+                renderWorkshop(cached.directLinks || [], cached.groups || []);
                 if (Date.now() - (cached.ts || 0) < CACHE_TTL_MS) return;
               }
             }
           } catch {}
 
           try {
-            const res = await fetch(GH_API, { headers: { Accept: 'application/vnd.github+json' } });
+            const res = await fetch(API_BASE, { headers: { Accept: 'application/vnd.github+json' } });
             if (!res.ok) return;
-            const items = await res.json();
-            if (!Array.isArray(items)) return;
+            const data = await res.json();
+            if (!Array.isArray(data)) return;
 
-            const entries = [];
-            items.forEach((it) => {
-              if (!it || !it.name || it.name.startsWith('.')) return;
-              if (it.type === 'dir') {
-                entries.push({
-                  name: it.name,
-                  url: `${GAMES_PAGES}${encodeURIComponent(it.name)}/`
-                });
-              } else if (it.type === 'file' && /\.html?$/i.test(it.name) && it.name.toLowerCase() !== 'index.html') {
-                entries.push({
-                  name: it.name.replace(/\.html?$/i, ''),
-                  url: `${GAMES_PAGES}${encodeURIComponent(it.name)}`
-                });
-              }
-            });
+            const dirs = data.filter((item) => item && item.type === 'dir' && !item.name.startsWith('.') && !isSelfEntry(item.name));
+            const directLinks = [];
+            const groups = [];
 
-            entries.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
-            if (entries.length) {
-              renderLinks(entries);
+            await Promise.all(dirs.map(async (d) => {
               try {
-                localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), entries }));
+                const subRes = await fetch(API_BASE + encodeURIComponent(d.name), { headers: { Accept: 'application/vnd.github+json' } });
+                if (!subRes.ok) return;
+                const sub = await subRes.json();
+                if (!Array.isArray(sub)) return;
+
+                const hasIndex = sub.some((x) => x && x.type === 'file' && /^index\.html?$/i.test(x.name));
+                const forceExpand = /^games$/i.test(d.name);
+                if (hasIndex && !forceExpand) {
+                  directLinks.push({ name: d.name, url: `${PAGES_BASE}${encodeURIComponent(d.name)}/` });
+                } else {
+                  const items = sub.filter((x) => {
+                    if (!x || !x.name || x.name.startsWith('.') || isSelfEntry(x.name)) return false;
+                    if (x.type === 'dir') return true;
+                    return x.type === 'file' && /\.html?$/i.test(x.name) && !/^index\.html?$/i.test(x.name);
+                  }).map((ch) => ({
+                    name: ch.type === 'file' ? ch.name.replace(/\.html?$/i, '') : ch.name,
+                    url: `${PAGES_BASE}${encodeURIComponent(d.name)}/${encodeURIComponent(ch.name)}${ch.type === 'dir' ? '/' : ''}`
+                  })).sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+                  if (items.length) groups.push({ title: d.name, items });
+                }
+              } catch {}
+            }));
+
+            directLinks.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+            groups.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
+
+            if (directLinks.length || groups.length) {
+              renderWorkshop(directLinks, groups);
+              try {
+                localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), directLinks, groups }));
               } catch {}
             }
           } catch {
@@ -4903,7 +4946,7 @@
           }
         };
 
-        renderLinks(FALLBACK_LINKS);
+        renderWorkshop(FALLBACK_LINKS, []);
 
         on(btn, 'click', (e) => {
           e.stopPropagation();
