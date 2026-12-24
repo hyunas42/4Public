@@ -37,6 +37,8 @@
     .studio-card:active {
       transform: translateY(0px);
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-150">
@@ -44,7 +46,7 @@
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-950/90 backdrop-blur-md">
     <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <a href="https://hyunas42.github.io/4Public/" class="flex items-center gap-2.5 shrink-0 focus:outline-none">
+      <a href="https://hyunas42.github.io/4Public/Studio/" class="flex items-center gap-2.5 shrink-0 focus:outline-none">
         <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-500 to-cyan-600 text-white flex items-center justify-center shadow-sm">
           <i data-lucide="flask-conical" class="w-5 h-5"></i>
         </span>
@@ -185,39 +187,56 @@
     </section>
   </main>
 
-  <!-- Useful Files Modal -->
+  <!-- Useful Files Modal (In-Site Folder Browser & File Viewer) -->
   <div id="filesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm">
     <div class="w-full max-w-4xl h-[85vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
+      <!-- Modal Header -->
       <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
-        <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <button id="filesBackBtn" type="button" aria-label="Back" class="hidden p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition shrink-0">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
           <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-            <i data-lucide="folder-open" class="w-4 h-4"></i>
+            <i id="filesHeaderIcon" data-lucide="folder-open" class="w-4 h-4"></i>
           </div>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">Useful files</h3>
+          <h3 id="filesHeaderTitle" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">Useful files</h3>
         </div>
-        <button id="closeFilesBtn" type="button" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
+        <div class="flex items-center gap-2 shrink-0">
+          <a id="previewDownloadBtn" href="#" download
+             class="hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span data-i18n="download">다운로드</span>
+          </a>
+          <button id="closeFilesBtn" type="button" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
       </div>
 
-      <div class="flex-1 bg-white relative overflow-hidden">
-        <iframe
-          id="filesFrame"
-          title="Useful files"
-          src="about:blank"
-          class="w-full h-full border-0"
-          loading="lazy"
-          referrerpolicy="no-referrer-when-downgrade"
-        ></iframe>
+      <!-- Breadcrumb Bar (Folder view only) -->
+      <div id="filesBreadcrumb" class="px-4 sm:px-5 py-2 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-950/40 flex items-center gap-1.5 text-xs overflow-x-auto no-scrollbar shrink-0"></div>
+
+      <!-- Folder Grid View -->
+      <div id="filesListView" class="flex-1 overflow-y-auto p-4 sm:p-5"></div>
+
+      <!-- File Preview View (In-Site Reader) -->
+      <div id="filesPreviewView" class="hidden flex-1 bg-slate-100 dark:bg-slate-950 relative overflow-hidden">
+        <iframe id="previewFrame" title="File Preview" src="about:blank" class="w-full h-full border-0 bg-white"></iframe>
       </div>
     </div>
   </div>
 
   <script>
+    // =========================================================================
+    // 1. 설정 (여기에 Apps Script 웹 앱 URL을 넣으면 사이트 안에서 폴더/파일만 열립니다)
+    // =========================================================================
+    const APPS_SCRIPT_URL = '';
+
     const BASE_URL = 'https://hyunas42.github.io/4Public/';
     const GITHUB_OWNER = 'hyunas42';
     const GITHUB_REPO = '4Public';
-    const FOLDER_ID = '1U3q6BzzhKPB_KOuAFJuR3BJQZMZfWAqp';
+    const ROOT_FOLDER_ID = '1U3q6BzzhKPB_KOuAFJuR3BJQZMZfWAqp';
+
     const SELF_FOLDER = decodeURIComponent(window.location.pathname)
       .replace(/^\/4Public\/?/i, '')
       .replace(/\/index\.html$/i, '')
@@ -248,7 +267,14 @@
         bbp_sub: '게임',
         tips_sub: '게임',
         auto_heading: '추가된 페이지',
-        auto_sub: '4Public 자동 감지'
+        auto_sub: '4Public 자동 감지',
+        download: '다운로드',
+        loading: '불러오는 중…',
+        empty_folder: '폴더가 비어 있습니다.',
+        load_error: '목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.',
+        setup_needed: 'APPS_SCRIPT_URL을 설정하면 외부 페이지 이동 없이 사이트 안에서 폴더와 파일을 바로 읽고 다운로드할 수 있습니다.',
+        folder_label: '폴더',
+        retry: '다시 시도'
       },
       en: {
         title: "Hyunsung's Studio",
@@ -260,7 +286,14 @@
         bbp_sub: 'Game',
         tips_sub: 'Game',
         auto_heading: 'Added Pages',
-        auto_sub: 'Auto-detected from 4Public'
+        auto_sub: 'Auto-detected from 4Public',
+        download: 'Download',
+        loading: 'Loading…',
+        empty_folder: 'This folder is empty.',
+        load_error: 'Could not load contents. Please try again.',
+        setup_needed: 'Set APPS_SCRIPT_URL to browse folders, preview files, and download directly inside this site.',
+        folder_label: 'Folder',
+        retry: 'Retry'
       },
       ja: {
         title: 'ヒョンソンの Studio',
@@ -272,15 +305,24 @@
         bbp_sub: 'ゲーム',
         tips_sub: 'ゲーム',
         auto_heading: '追加されたページ',
-        auto_sub: '4Public 自動検出'
+        auto_sub: '4Public 自動検出',
+        download: 'ダウンロード',
+        loading: '読み込み中…',
+        empty_folder: 'フォルダーは空です。',
+        load_error: '一覧を読み込めませんでした。しばらくしてからもう一度お試しください。',
+        setup_needed: 'APPS_SCRIPT_URL を設定すると、外部ページへ移動せずサイト内でフォルダー閲覧・ファイル表示・ダウンロードができます。',
+        folder_label: 'フォルダー',
+        retry: '再試行'
       }
     };
 
-    const STORE_LANG = 'hs_studio_lang_v4';
-    const STORE_THEME = 'hs_studio_theme_v4';
+    const STORE_LANG = 'hs_studio_lang_v5';
+    const STORE_THEME = 'hs_studio_theme_v5';
     const STORE_CACHE = 'hs_studio_tree_cache_v5';
 
     let currentLang = 'ko';
+    let folderStack = [{ id: ROOT_FOLDER_ID, name: 'Useful files' }];
+    let inPreview = false;
 
     function safeGet(key, fallback) {
       try {
@@ -341,14 +383,189 @@
       safeSet(STORE_THEME, theme);
     }
 
-    function loadFilesFolder() {
-      const frame = document.getElementById('filesFrame');
-      const targetUrl = `https://drive.google.com/embeddedfolderview?id=${FOLDER_ID}#grid`;
-      if (frame.src !== targetUrl) {
-        frame.src = targetUrl;
+    // =========================================================================
+    // 2. Useful files 인사이트 폴더 탐색기 & 파일 뷰어
+    // =========================================================================
+    function getFileIconMeta(mime) {
+      const m = (mime || '').toLowerCase();
+      if (m.includes('pdf')) return { icon: 'file-text', cls: 'bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400 border-rose-200/70 dark:border-rose-800/60' };
+      if (m.startsWith('image/')) return { icon: 'image', cls: 'bg-sky-50 text-sky-600 dark:bg-sky-950/60 dark:text-sky-400 border-sky-200/70 dark:border-sky-800/60' };
+      if (m.includes('text/') || m.includes('document')) return { icon: 'file-text', cls: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/60' };
+      if (m.includes('spreadsheet') || m.includes('excel') || m.includes('csv')) return { icon: 'table', cls: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/60' };
+      if (m.includes('presentation') || m.includes('powerpoint')) return { icon: 'presentation', cls: 'bg-orange-50 text-orange-600 dark:bg-orange-950/60 dark:text-orange-400 border-orange-200/70 dark:border-orange-800/60' };
+      if (m.includes('zip') || m.includes('archive')) return { icon: 'file-archive', cls: 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400 border-violet-200/70 dark:border-violet-800/60' };
+      return { icon: 'file', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700' };
+    }
+
+    function renderBreadcrumbs() {
+      const bc = document.getElementById('filesBreadcrumb');
+      bc.innerHTML = folderStack.map((item, idx) => {
+        const isLast = idx === folderStack.length - 1;
+        return `
+          ${idx > 0 ? '<span class="text-slate-400">/</span>' : ''}
+          <button type="button" data-stack-idx="${idx}" class="whitespace-nowrap transition ${isLast ? 'font-semibold text-slate-800 dark:text-slate-100' : 'text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400'}">
+            ${escapeHtml(item.name)}
+          </button>
+        `;
+      }).join('');
+
+      bc.querySelectorAll('button[data-stack-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.stackIdx);
+          folderStack = folderStack.slice(0, idx + 1);
+          showFolderMode();
+          loadFolder(folderStack[folderStack.length - 1].id);
+        });
+      });
+    }
+
+    function showFolderMode() {
+      inPreview = false;
+      const current = folderStack[folderStack.length - 1];
+      document.getElementById('filesHeaderTitle').textContent = current.name;
+      document.getElementById('filesHeaderIcon').setAttribute('data-lucide', 'folder-open');
+      document.getElementById('filesBackBtn').classList.toggle('hidden', folderStack.length <= 1);
+      document.getElementById('previewDownloadBtn').classList.add('hidden');
+      document.getElementById('filesBreadcrumb').classList.remove('hidden');
+      document.getElementById('filesListView').classList.remove('hidden');
+      document.getElementById('filesPreviewView').classList.add('hidden');
+      document.getElementById('previewFrame').src = 'about:blank';
+      renderBreadcrumbs();
+      refreshIcons();
+    }
+
+    function openFilePreview(file) {
+      inPreview = true;
+      document.getElementById('filesHeaderTitle').textContent = file.name;
+      document.getElementById('filesHeaderIcon').setAttribute('data-lucide', 'file-text');
+      document.getElementById('filesBackBtn').classList.remove('hidden');
+      document.getElementById('filesBreadcrumb').classList.add('hidden');
+      document.getElementById('filesListView').classList.add('hidden');
+      document.getElementById('filesPreviewView').classList.remove('hidden');
+
+      const dlBtn = document.getElementById('previewDownloadBtn');
+      dlBtn.href = file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
+      dlBtn.classList.remove('hidden');
+
+      const previewUrl = file.previewUrl || `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview`;
+      document.getElementById('previewFrame').src = previewUrl;
+      refreshIcons();
+    }
+
+    async function loadFolder(folderId) {
+      const listView = document.getElementById('filesListView');
+      const dict = I18N[currentLang];
+
+      if (!APPS_SCRIPT_URL) {
+        listView.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center px-6 py-12">
+            <div class="w-12 h-12 rounded-2xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 border border-amber-200/70 dark:border-amber-800/60 flex items-center justify-center mb-3">
+              <i data-lucide="plug-zap" class="w-5 h-5"></i>
+            </div>
+            <p class="text-sm text-slate-600 dark:text-slate-300 max-w-md leading-relaxed">${escapeHtml(dict.setup_needed)}</p>
+          </div>
+        `;
+        refreshIcons();
+        return;
+      }
+
+      listView.innerHTML = `
+        <div class="h-full flex items-center justify-center gap-2 text-sm text-slate-500 dark:text-slate-400 py-14">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+          <span>${escapeHtml(dict.loading)}</span>
+        </div>
+      `;
+      refreshIcons();
+
+      try {
+        const sep = APPS_SCRIPT_URL.includes('?') ? '&' : '?';
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}folderId=${encodeURIComponent(folderId)}`);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const items = Array.isArray(data.items) ? data.items : [];
+
+        if (items.length === 0) {
+          listView.innerHTML = `
+            <div class="h-full flex flex-col items-center justify-center text-center py-14 text-slate-400">
+              <i data-lucide="folder-open" class="w-8 h-8 mb-2 opacity-60"></i>
+              <p class="text-sm">${escapeHtml(dict.empty_folder)}</p>
+            </div>
+          `;
+          refreshIcons();
+          return;
+        }
+
+        const folders = items.filter((i) => i.isFolder);
+        const files = items.filter((i) => !i.isFolder);
+
+        listView.innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${folders.map((f) => `
+              <button type="button" data-open-folder="${escapeHtml(f.id)}" data-folder-name="${escapeHtml(f.name)}"
+                      class="flex items-center gap-3 p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-400 dark:hover:border-amber-600 text-left transition min-w-0">
+                <div class="w-10 h-10 rounded-lg bg-amber-100/90 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                  <i data-lucide="folder" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-slate-900 dark:text-white truncate">${escapeHtml(f.name)}</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(dict.folder_label)}</p>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+              </button>
+            `).join('')}
+
+            ${files.map((f, idx) => {
+              const meta = getFileIconMeta(f.mimeType);
+              return `
+                <div class="flex items-center gap-2.5 p-3 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-teal-400 dark:hover:border-teal-600 transition min-w-0">
+                  <button type="button" data-preview-idx="${idx}" class="flex items-center gap-3 min-w-0 flex-1 text-left">
+                    <div class="w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${meta.cls}">
+                      <i data-lucide="${meta.icon}" class="w-4 h-4"></i>
+                    </div>
+                    <p class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(f.name)}</p>
+                  </button>
+                  <a href="${escapeHtml(f.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(f.id)}`)}"
+                     download title="${escapeHtml(dict.download)}"
+                     class="p-2 rounded-lg text-slate-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40 shrink-0 transition">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                  </a>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+        listView.querySelectorAll('button[data-open-folder]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            folderStack.push({ id: btn.dataset.openFolder, name: btn.dataset.folderName });
+            showFolderMode();
+            loadFolder(btn.dataset.openFolder);
+          });
+        });
+
+        listView.querySelectorAll('button[data-preview-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const file = files[Number(btn.dataset.previewIdx)];
+            if (file) openFilePreview(file);
+          });
+        });
+
+        refreshIcons();
+      } catch (e) {
+        listView.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center text-center py-14 gap-3">
+            <p class="text-sm text-slate-600 dark:text-slate-300">${escapeHtml(dict.load_error)}</p>
+            <button id="retryFolderBtn" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition">${escapeHtml(dict.retry)}</button>
+          </div>
+        `;
+        const retry = document.getElementById('retryFolderBtn');
+        if (retry) retry.addEventListener('click', () => loadFolder(folderId));
       }
     }
 
+    // =========================================================================
+    // 3. GitHub 4Public 자동 index.html 감지
+    // =========================================================================
     function renderAutoDiscovered(tree) {
       if (!Array.isArray(tree)) return;
 
@@ -453,6 +670,9 @@
       } catch (e) {}
     }
 
+    // =========================================================================
+    // 4. 이벤트 바인딩 & 초기화
+    // =========================================================================
     document.querySelectorAll('.lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
     });
@@ -465,15 +685,39 @@
     const filesModal = document.getElementById('filesModal');
     document.getElementById('openFilesBtn').addEventListener('click', () => {
       filesModal.classList.remove('hidden');
-      loadFilesFolder();
-      refreshIcons();
+      folderStack = [{ id: ROOT_FOLDER_ID, name: 'Useful files' }];
+      showFolderMode();
+      loadFolder(ROOT_FOLDER_ID);
     });
-    document.getElementById('closeFilesBtn').addEventListener('click', () => filesModal.classList.add('hidden'));
+
+    document.getElementById('filesBackBtn').addEventListener('click', () => {
+      if (inPreview) {
+        showFolderMode();
+        loadFolder(folderStack[folderStack.length - 1].id);
+      } else if (folderStack.length > 1) {
+        folderStack.pop();
+        showFolderMode();
+        loadFolder(folderStack[folderStack.length - 1].id);
+      }
+    });
+
+    document.getElementById('closeFilesBtn').addEventListener('click', () => {
+      document.getElementById('previewFrame').src = 'about:blank';
+      filesModal.classList.add('hidden');
+    });
+
     filesModal.addEventListener('click', (e) => {
-      if (e.target === filesModal) filesModal.classList.add('hidden');
+      if (e.target === filesModal) {
+        document.getElementById('previewFrame').src = 'about:blank';
+        filesModal.classList.add('hidden');
+      }
     });
+
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') filesModal.classList.add('hidden');
+      if (e.key === 'Escape') {
+        document.getElementById('previewFrame').src = 'about:blank';
+        filesModal.classList.add('hidden');
+      }
     });
 
     const savedTheme = safeGet(STORE_THEME, null);
