@@ -698,12 +698,13 @@
         const parts = folder.split('/');
         const leafName = parts[parts.length - 1];
         const leafKey = normalizeFolderKey(leafName);
-        const liveUrl = BASE_URL + encodePath(folder) + '/';
+        const liveUrl = BASE_URL + encodePath(p);
 
         // 기존 기본 카드(Blot editor, LabSheet, BreakingBioPhD, Inserting tips)가 이름만 바뀐 경우 URL과 제목 자동 갱신
         if (coreCards.has(leafKey) && !matchedCoreFolders.has(leafKey)) {
           const card = coreCards.get(leafKey);
-          card.href = liveUrl;
+          card.setAttribute('href', liveUrl);
+          card.dataset.liveUrl = liveUrl;
           const heading = card.querySelector('h2, h3');
           if (heading) heading.textContent = leafName;
           matchedCoreFolders.add(leafKey);
@@ -849,6 +850,15 @@
 
     applyLanguage(safeGet(STORE_LANG, 'ko'));
     refreshIcons();
+    document.querySelectorAll('a[data-match-key]').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (card.dataset.liveUrl) {
+          e.preventDefault();
+          window.location.assign(card.dataset.liveUrl);
+        }
+      });
+    });
+
     syncRepoSilently();
     prefetchUsefulFiles();
   </script>
