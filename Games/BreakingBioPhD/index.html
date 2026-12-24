@@ -914,6 +914,9 @@
       const otherGamesList = document.getElementById('otherGamesList');
       const OTHER_GAMES_BASE_URL = 'https://hyunas42.github.io/4Public/Games/';
       const OTHER_GAMES_API_URL = 'https://api.github.com/repos/hyunas42/4Public/contents/Games';
+      const FALLBACK_OTHER_GAMES = [
+        { name: 'Inserting tips', type: 'dir' }
+      ];
       let otherGamesCache = null;
 
       function getCurrentGameSlug() {
@@ -982,22 +985,45 @@
         });
       }
 
+      function mergeWithFallbackGames(liveGames, currentSlug) {
+        const merged = [];
+        const seen = new Set();
+        (liveGames || []).forEach((item) => {
+          if (!item || !item.name || isSelfGame(item.name, currentSlug)) return;
+          const key = normalizeGameKey(item.name);
+          if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(item);
+          }
+        });
+        FALLBACK_OTHER_GAMES.forEach((item) => {
+          if (isSelfGame(item.name, currentSlug)) return;
+          const key = normalizeGameKey(item.name);
+          if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(item);
+          }
+        });
+        merged.sort((a, b) => a.name.localeCompare(b.name));
+        return merged;
+      }
+
       async function loadOtherGames(forceRefresh = false) {
         if (!otherGamesList || !otherGamesStatus) return;
         if (!forceRefresh && otherGamesCache !== null) {
           renderOtherGamesList(otherGamesCache);
           return;
         }
-        otherGamesStatus.textContent = t('otherGamesLoading');
-        otherGamesStatus.classList.remove('hidden');
-        otherGamesList.innerHTML = '';
+        const currentSlug = getCurrentGameSlug();
+        // Render fallback immediately so known games (e.g. Inserting tips) always appear without waiting or failing
+        const initialGames = mergeWithFallbackGames([], currentSlug);
+        renderOtherGamesList(initialGames);
         try {
           const res = await fetch(OTHER_GAMES_API_URL, { headers: { Accept: 'application/vnd.github.v3+json' } });
           if (!res.ok) throw new Error('HTTP ' + res.status);
           const data = await res.json();
           if (!Array.isArray(data)) throw new Error('Invalid response');
-          const currentSlug = getCurrentGameSlug();
-          const games = data.filter((item) => {
+          const liveGames = data.filter((item) => {
             if (!item || !item.name) return false;
             if (item.name.startsWith('.')) return false;
             const isDir = item.type === 'dir';
@@ -1005,12 +1031,12 @@
             if (!isDir && !isHtml) return false;
             return !isSelfGame(item.name, currentSlug);
           });
-          games.sort((a, b) => a.name.localeCompare(b.name));
-          otherGamesCache = games;
-          renderOtherGamesList(games);
+          const merged = mergeWithFallbackGames(liveGames, currentSlug);
+          otherGamesCache = merged;
+          renderOtherGamesList(merged);
         } catch (err) {
-          otherGamesStatus.textContent = t('otherGamesError');
-          otherGamesStatus.classList.remove('hidden');
+          otherGamesCache = initialGames;
+          renderOtherGamesList(initialGames);
         }
       }
 
