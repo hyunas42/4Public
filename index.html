@@ -119,18 +119,18 @@
           </div>
         </a>
 
-        <!-- Useful files (Google Drive Folder) -->
+        <!-- Useful files -->
         <button id="openFilesBtn" type="button"
                 class="studio-card group flex flex-col justify-between text-left rounded-2xl border border-amber-200/90 dark:border-amber-800/60 bg-amber-50/40 dark:bg-amber-950/20 p-5 shadow-sm hover:border-amber-400 dark:hover:border-amber-600 min-h-[148px]">
           <div class="flex items-start justify-between w-full">
             <div class="w-11 h-11 rounded-xl bg-amber-100/80 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 border border-amber-200/80 dark:border-amber-800/60 flex items-center justify-center">
               <i data-lucide="folder" class="w-5 h-5"></i>
             </div>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 dark:bg-amber-900/60 text-amber-700 dark:text-amber-300">Drive</span>
+            <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-amber-500 dark:text-slate-600 dark:group-hover:text-amber-400 transition"></i>
           </div>
           <div class="mt-4">
             <h2 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">Useful files</h2>
-            <p data-i18n="files_sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Google Drive 공유 자료</p>
+            <p data-i18n="files_sub" class="text-xs text-slate-500 dark:text-slate-400 mt-1">유용한 자료들</p>
           </div>
         </button>
       </div>
@@ -185,10 +185,9 @@
     </section>
   </main>
 
-  <!-- Useful Files (Google Drive Embedded Folder) Modal -->
+  <!-- Useful Files Modal -->
   <div id="filesModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/60 backdrop-blur-sm">
     <div class="w-full max-w-4xl h-[85vh] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden flex flex-col">
-      <!-- Modal Header -->
       <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-8 h-8 rounded-lg bg-amber-100 dark:bg-amber-950/70 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
@@ -196,59 +195,29 @@
           </div>
           <h3 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white truncate">Useful files</h3>
         </div>
-
-        <div class="flex items-center gap-2 shrink-0">
-          <!-- List / Grid Toggle -->
-          <div role="group" aria-label="View mode" class="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs">
-            <button type="button" data-drive-view="list" class="drive-view-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition">
-              <i data-lucide="list" class="w-3.5 h-3.5"></i>
-              <span data-i18n="view_list" class="hidden sm:inline">목록</span>
-            </button>
-            <button type="button" data-drive-view="grid" class="drive-view-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition">
-              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-              <span data-i18n="view_grid" class="hidden sm:inline">격자</span>
-            </button>
-          </div>
-
-          <a href="https://drive.google.com/drive/folders/1U3q6BzzhKPB_KOuAFJuR3BJQZMZfWAqp"
-             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">
-            <span data-i18n="open_drive">Drive 열기</span>
-            <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-          </a>
-
-          <button id="closeFilesBtn" type="button" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-            <i data-lucide="x" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <button id="closeFilesBtn" type="button" aria-label="Close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
       </div>
 
-      <!-- Embedded Google Drive Folder -->
       <div class="flex-1 bg-white relative overflow-hidden">
         <iframe
-          id="driveFrame"
-          title="Useful files — Google Drive"
+          id="filesFrame"
+          title="Useful files"
           src="about:blank"
           class="w-full h-full border-0"
           loading="lazy"
           referrerpolicy="no-referrer-when-downgrade"
         ></iframe>
       </div>
-
-      <!-- Footer note -->
-      <div class="px-4 sm:px-5 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 shrink-0">
-        <span data-i18n="drive_note">Google Drive에서 파일을 수정·추가하면 자동으로 반영됩니다. (폴더 공유: 링크가 있는 모든 사용자 · 뷰어)</span>
-      </div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. 설정 및 다국어 사전 (즉시 전환 · 렉 없음)
-    // =========================================================================
     const BASE_URL = 'https://hyunas42.github.io/4Public/';
     const GITHUB_OWNER = 'hyunas42';
     const GITHUB_REPO = '4Public';
-    const DRIVE_FOLDER_ID = '1U3q6BzzhKPB_KOuAFJuR3BJQZMZfWAqp';
+    const FOLDER_ID = '1U3q6BzzhKPB_KOuAFJuR3BJQZMZfWAqp';
     const KNOWN_PATHS = new Set([
       'blot editor',
       'labsheet',
@@ -263,62 +232,45 @@
         dbhs_sub: 'Daily Biology & Human Society',
         blot_sub: 'Blot 이미지 편집',
         labsheet_sub: '실험 시트',
-        files_sub: 'Google Drive 공유 자료',
+        files_sub: '유용한 자료들',
         games_heading: 'Games',
         bbp_sub: '게임',
         tips_sub: '게임',
         auto_heading: '추가된 페이지',
-        auto_sub: '4Public 자동 감지',
-        view_list: '목록',
-        view_grid: '격자',
-        open_drive: 'Drive 열기',
-        drive_note: 'Google Drive에서 파일을 수정·추가하면 자동으로 반영됩니다. (폴더 공유: 링크가 있는 모든 사용자 · 뷰어)'
+        auto_sub: '4Public 자동 감지'
       },
       en: {
         title: "Hyunsung's Studio",
         dbhs_sub: 'Daily Biology & Human Society',
         blot_sub: 'Blot Image Editor',
         labsheet_sub: 'Lab Sheet',
-        files_sub: 'Shared via Google Drive',
+        files_sub: 'Useful resources',
         games_heading: 'Games',
         bbp_sub: 'Game',
         tips_sub: 'Game',
         auto_heading: 'Added Pages',
-        auto_sub: 'Auto-detected from 4Public',
-        view_list: 'List',
-        view_grid: 'Grid',
-        open_drive: 'Open Drive',
-        drive_note: 'Edits and uploads in Google Drive appear here automatically. (Share setting: Anyone with the link · Viewer)'
+        auto_sub: 'Auto-detected from 4Public'
       },
       ja: {
         title: 'ヒョンソンの Studio',
         dbhs_sub: 'Daily Biology & Human Society',
         blot_sub: 'Blot 画像エディター',
         labsheet_sub: '実験シート',
-        files_sub: 'Google Drive 共有資料',
+        files_sub: '便利な資料',
         games_heading: 'Games',
         bbp_sub: 'ゲーム',
         tips_sub: 'ゲーム',
         auto_heading: '追加されたページ',
-        auto_sub: '4Public 自動検出',
-        view_list: 'リスト',
-        view_grid: 'グリッド',
-        open_drive: 'Driveを開く',
-        drive_note: 'Google Driveでファイルを編集・追加すると自動反映されます。（共有設定：リンクを知っている全員・閲覧者）'
+        auto_sub: '4Public 自動検出'
       }
     };
 
-    const STORE_LANG = 'hs_studio_lang_v3';
-    const STORE_THEME = 'hs_studio_theme_v3';
-    const STORE_CACHE = 'hs_studio_tree_cache_v3';
-    const STORE_DRIVE_VIEW = 'hs_studio_drive_view_v3';
+    const STORE_LANG = 'hs_studio_lang_v4';
+    const STORE_THEME = 'hs_studio_theme_v4';
+    const STORE_CACHE = 'hs_studio_tree_cache_v4';
 
     let currentLang = 'ko';
-    let currentDriveView = 'list';
 
-    // =========================================================================
-    // 2. 안전한 저장소 / 유틸리티
-    // =========================================================================
     function safeGet(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -331,9 +283,7 @@
     function safeSet(key, val) {
       try {
         localStorage.setItem(key, JSON.stringify(val));
-      } catch (e) {
-        // ignore storage errors
-      }
+      } catch (e) {}
     }
 
     function escapeHtml(str) {
@@ -352,9 +302,6 @@
       }
     }
 
-    // =========================================================================
-    // 3. 언어 / 테마 / Google Drive 보기 전환
-    // =========================================================================
     function applyLanguage(lang) {
       if (!I18N[lang]) lang = 'ko';
       currentLang = lang;
@@ -383,26 +330,14 @@
       safeSet(STORE_THEME, theme);
     }
 
-    function setDriveView(view, loadIframe) {
-      currentDriveView = view === 'grid' ? 'grid' : 'list';
-      safeSet(STORE_DRIVE_VIEW, currentDriveView);
-
-      document.querySelectorAll('.drive-view-btn').forEach((btn) => {
-        const active = btn.dataset.driveView === currentDriveView;
-        btn.className = active
-          ? 'drive-view-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
-          : 'drive-view-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-md font-medium transition text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
-      });
-
-      if (loadIframe) {
-        const url = `https://drive.google.com/embeddedfolderview?id=${DRIVE_FOLDER_ID}#${currentDriveView}`;
-        document.getElementById('driveFrame').src = url;
+    function loadFilesFolder() {
+      const frame = document.getElementById('filesFrame');
+      const targetUrl = `https://drive.google.com/embeddedfolderview?id=${FOLDER_ID}#grid`;
+      if (frame.src !== targetUrl) {
+        frame.src = targetUrl;
       }
     }
 
-    // =========================================================================
-    // 4. GitHub 4Public 자동 index.html 감지
-    // =========================================================================
     function renderAutoDiscovered(tree) {
       if (!Array.isArray(tree)) return;
 
@@ -464,7 +399,7 @@
         extraPages.forEach((item) => {
           const a = document.createElement('a');
           a.href = item.url;
-              a.setAttribute('data-auto-card', '1');
+          a.setAttribute('data-auto-card', '1');
           a.className = 'studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-teal-400 dark:hover:border-teal-600 min-h-[140px]';
           a.innerHTML = `
             <div class="flex items-start justify-between">
@@ -504,14 +439,9 @@
           safeSet(STORE_CACHE, { ts: Date.now(), tree: data.tree });
           renderAutoDiscovered(data.tree);
         }
-      } catch (e) {
-        // 오프라인/API 제한 시 기본 카드만 조용히 유지
-      }
+      } catch (e) {}
     }
 
-    // =========================================================================
-    // 5. 이벤트 바인딩 & 초기화
-    // =========================================================================
     document.querySelectorAll('.lang-btn').forEach((btn) => {
       btn.addEventListener('click', () => applyLanguage(btn.dataset.lang));
     });
@@ -524,7 +454,7 @@
     const filesModal = document.getElementById('filesModal');
     document.getElementById('openFilesBtn').addEventListener('click', () => {
       filesModal.classList.remove('hidden');
-      setDriveView(currentDriveView, true);
+      loadFilesFolder();
       refreshIcons();
     });
     document.getElementById('closeFilesBtn').addEventListener('click', () => filesModal.classList.add('hidden'));
@@ -535,11 +465,6 @@
       if (e.key === 'Escape') filesModal.classList.add('hidden');
     });
 
-    document.querySelectorAll('.drive-view-btn').forEach((btn) => {
-      btn.addEventListener('click', () => setDriveView(btn.dataset.driveView, true));
-    });
-
-    // Init
     const savedTheme = safeGet(STORE_THEME, null);
     if (savedTheme === 'dark' || savedTheme === 'light') {
       applyTheme(savedTheme);
@@ -548,7 +473,6 @@
     }
 
     applyLanguage(safeGet(STORE_LANG, 'ko'));
-    setDriveView(safeGet(STORE_DRIVE_VIEW, 'list'), false);
     refreshIcons();
     syncRepoSilently();
   </script>
