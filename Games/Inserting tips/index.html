@@ -113,70 +113,104 @@
 </head>
 <body class="flex flex-col min-h-[100dvh] w-full overflow-x-hidden">
 
-  <!-- Top Toolbar -->
-  <header class="sticky top-0 shrink-0 bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-30 px-3 py-2">
-    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-2">
+  <!-- Top Toolbar (mobile-first, never overflows on narrow phones) -->
+  <header class="sticky top-0 shrink-0 w-full max-w-full overflow-hidden bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-30 px-2 sm:px-3 py-1.5 sm:py-2">
+    <div class="max-w-[1440px] mx-auto w-full min-w-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-2">
 
-      <!-- Title & Mode Selector -->
-      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
-        <div class="flex items-center gap-1.5 pr-1">
-          <div id="brandDot" class="w-3 h-3 rounded-full bg-white border-2 border-violet-500 ring-2 ring-violet-200 transition-colors"></div>
-          <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-slate-800 whitespace-nowrap">한땀 한땀 팁 꼽기</h1>
+      <!-- Left/Top Group: Title + Timer/Progress (on mobile) OR Title + Selectors (on desktop) -->
+      <div class="w-full lg:w-auto min-w-0 flex flex-wrap items-center justify-between lg:justify-start gap-1.5 sm:gap-2.5">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="brandDot" class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-white border-2 border-violet-500 ring-2 ring-violet-200 transition-colors shrink-0"></div>
+          <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-slate-800 whitespace-nowrap">
+            <span class="hidden sm:inline">한땀 한땀 </span>팁 꼽기
+          </h1>
+        </div>
+
+        <!-- Mobile-only Timer & Progress beside Title -->
+        <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+          <div id="timerBoxMobile" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-900 text-white border border-slate-700 shadow-inner">
+            <span id="timerDotMobile" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
+            <span id="timerTextMobile" class="tabular-nums font-mono text-xs font-bold tracking-wide">00:00.00</span>
+          </div>
+          <div class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+            <span id="progressTextMobile" class="tabular-nums text-[11px] font-extrabold text-slate-800">0/96</span>
+          </div>
         </div>
 
         <!-- Tip Size Tabs -->
-        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" role="tablist" aria-label="팁 규격 선택">
-          <button type="button" data-size="10p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
+        <div class="hidden lg:inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" role="tablist" aria-label="팁 규격 선택">
+          <button type="button" data-size="10p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
             <span class="w-2 h-2 rounded-full bg-white border-2 border-violet-500"></span>10p
           </button>
-          <button type="button" data-size="200p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
+          <button type="button" data-size="200p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
             <span class="w-2 h-2 rounded-full bg-red-500"></span>200p
           </button>
-          <button type="button" data-size="1000p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1">
+          <button type="button" data-size="1000p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
             <span class="w-2 h-2 rounded-full bg-sky-500"></span>1000p
           </button>
         </div>
 
-        <!-- Quantity Selector -->
-        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200" aria-label="꼽을 팁 개수">
-          <button type="button" data-count="12" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap">12개</button>
-          <button type="button" data-count="24" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap">24개</button>
-          <button type="button" data-count="48" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap">48개</button>
-          <button type="button" data-count="96" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap">96개</button>
+        <!-- Quantity Selector (Desktop) -->
+        <div class="hidden lg:inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" aria-label="꼽을 팁 개수">
+          <button type="button" data-count="12" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">12개</button>
+          <button type="button" data-count="24" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">24개</button>
+          <button type="button" data-count="48" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">48개</button>
+          <button type="button" data-count="96" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">96개</button>
         </div>
       </div>
 
-      <!-- Timer, Progress & Controls -->
-      <div class="flex items-center gap-2 sm:gap-3">
-        <!-- Timer Pill -->
-        <div id="timerBox" class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-700 shadow-inner">
-          <span id="timerDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+      <!-- Mobile/Tablet Selectors Row -->
+      <div class="flex lg:hidden w-full min-w-0 flex-wrap items-center justify-between gap-1.5">
+        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" role="tablist" aria-label="팁 규격 선택">
+          <button type="button" data-size="10p" class="size-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-white border-2 border-violet-500"></span>10p
+          </button>
+          <button type="button" data-size="200p" class="size-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>200p
+          </button>
+          <button type="button" data-size="1000p" class="size-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>1000p
+          </button>
+        </div>
+        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" aria-label="꼽을 팁 개수">
+          <button type="button" data-count="12" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">12</button>
+          <button type="button" data-count="24" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">24</button>
+          <button type="button" data-count="48" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">48</button>
+          <button type="button" data-count="96" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">96</button>
+        </div>
+      </div>
+
+      <!-- Right/Bottom Group: Timer/Progress (Desktop) & Action Buttons -->
+      <div class="w-full lg:w-auto min-w-0 flex flex-wrap items-center justify-between lg:justify-end gap-1.5 sm:gap-2">
+        <!-- Timer Pill (Desktop) -->
+        <div id="timerBox" class="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-700 shadow-inner shrink-0">
+          <span id="timerDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
           <span id="timerText" class="tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide">00:00.00</span>
-          <span id="timerStatus" class="hidden md:inline text-[10px] font-medium text-slate-300 border-l border-slate-700 pl-2">첫 팁 꼽으면 시작</span>
+          <span id="timerStatus" class="hidden xl:inline text-[10px] font-medium text-slate-300 border-l border-slate-700 pl-2">첫 팁 꼽으면 시작</span>
         </div>
 
-        <!-- Progress Counter -->
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200">
+        <!-- Progress Counter (Desktop) -->
+        <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
           <span class="text-[11px] font-semibold text-slate-500">진행</span>
           <span id="progressText" class="tabular-nums text-xs sm:text-sm font-extrabold text-slate-800">0/96</span>
         </div>
 
-        <!-- Action Buttons -->
-        <div class="flex items-center gap-1">
-          <button id="shuffleBtn" type="button" title="남은 팁 섞기" class="px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-xs font-semibold text-slate-700 transition whitespace-nowrap">
+        <!-- Action Buttons (always fit cleanly on 1 line even on narrow phones) -->
+        <div class="w-full lg:w-auto flex items-center justify-end gap-1">
+          <button id="shuffleBtn" type="button" title="남은 팁 섞기" class="flex-1 lg:flex-none px-2 py-1 lg:py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-[11px] sm:text-xs font-semibold text-slate-700 transition whitespace-nowrap shrink-0">
             섞기
           </button>
-          <button id="resetBtn" type="button" title="처음부터 다시" class="px-2 py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-xs font-semibold text-slate-700 transition whitespace-nowrap">
+          <button id="resetBtn" type="button" title="처음부터 다시" class="flex-1 lg:flex-none px-2 py-1 lg:py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-[11px] sm:text-xs font-semibold text-slate-700 transition whitespace-nowrap shrink-0">
             초기화
           </button>
-          <button id="fullscreenBtn" type="button" title="전체화면 전환" class="px-2 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-semibold transition whitespace-nowrap flex items-center gap-1" aria-label="전체화면 전환">
-            <svg id="fsIconEnter" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button id="fullscreenBtn" type="button" title="전체화면 전환" class="flex-1 lg:flex-none px-2 py-1 lg:py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-[11px] sm:text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1 shrink-0" aria-label="전체화면 전환">
+            <svg id="fsIconEnter" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="15 3 21 3 21 9"></polyline>
               <polyline points="9 21 3 21 3 15"></polyline>
               <line x1="21" y1="3" x2="14" y2="10"></line>
               <line x1="3" y1="21" x2="10" y2="14"></line>
             </svg>
-            <svg id="fsIconExit" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="fsIconExit" class="w-3.5 h-3.5 hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="4 14 10 14 10 20"></polyline>
               <polyline points="20 10 14 10 14 4"></polyline>
               <line x1="14" y1="10" x2="21" y2="3"></line>
@@ -184,13 +218,13 @@
             </svg>
             <span id="fsLabel">전체화면</span>
           </button>
-          <button id="soundBtn" type="button" title="효과음 켜기/끄기" class="p-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 transition" aria-label="효과음 토글">
-            <svg id="soundIconOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button id="soundBtn" type="button" title="효과음 켜기/끄기" class="p-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 transition shrink-0" aria-label="효과음 토글">
+            <svg id="soundIconOn" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
               <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
             </svg>
-            <svg id="soundIconOff" class="w-4 h-4 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="soundIconOff" class="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
               <line x1="23" y1="9" x2="17" y2="15"></line>
               <line x1="17" y1="9" x2="23" y2="15"></line>
@@ -595,6 +629,9 @@
   const timerText = document.getElementById('timerText');
   const timerStatus = document.getElementById('timerStatus');
   const progressText = document.getElementById('progressText');
+  const timerDotMobile = document.getElementById('timerDotMobile');
+  const timerTextMobile = document.getElementById('timerTextMobile');
+  const progressTextMobile = document.getElementById('progressTextMobile');
   const shuffleBtn = document.getElementById('shuffleBtn');
   const resetBtn = document.getElementById('resetBtn');
   const fullscreenBtn = document.getElementById('fullscreenBtn');
@@ -838,9 +875,9 @@
     document.querySelectorAll('.size-btn').forEach(btn => {
       const active = btn.dataset.size === state.size;
       if (active) {
-        btn.className = 'size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 bg-white text-slate-900 shadow-sm ring-1 ring-slate-200';
+        btn.className = 'size-btn px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0 bg-white text-slate-900 shadow-sm ring-1 ring-slate-200';
       } else {
-        btn.className = 'size-btn px-2.5 py-1 rounded-md text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1 text-slate-500 hover:text-slate-800';
+        btn.className = 'size-btn px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1 shrink-0 text-slate-500 hover:text-slate-800';
       }
     });
 
@@ -854,23 +891,32 @@
       }
     });
 
-    // Progress
+    // Progress (desktop + mobile)
     progressText.textContent = `${state.placedCount}/${state.targetCount}`;
+    if (progressTextMobile) progressTextMobile.textContent = `${state.placedCount}/${state.targetCount}`;
 
-    // Timer visuals
-    timerText.textContent = formatTime(state.elapsedMs);
+    // Timer visuals (desktop + mobile)
+    const formatted = formatTime(state.elapsedMs);
+    timerText.textContent = formatted;
+    if (timerTextMobile) timerTextMobile.textContent = formatted;
     if (state.timerState === 'idle') {
-      timerDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      timerDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
       timerStatus.textContent = '첫 팁 꼽으면 시작';
       timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-slate-200';
+      if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0';
+      if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-slate-200';
     } else if (state.timerState === 'running') {
-      timerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-dot';
+      timerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0';
       timerStatus.textContent = '측정 중';
       timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-emerald-300';
+      if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot shrink-0';
+      if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-emerald-300';
     } else {
-      timerDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      timerDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
       timerStatus.textContent = '완료!';
       timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-amber-300';
+      if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+      if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-amber-300';
     }
 
     // Hint badge fades gently once started
@@ -1830,7 +1876,9 @@
     // Live timer update
     if (state.timerState === 'running') {
       state.elapsedMs = now - state.startTime;
-      timerText.textContent = formatTime(state.elapsedMs);
+      const ft = formatTime(state.elapsedMs);
+      timerText.textContent = ft;
+      if (timerTextMobile) timerTextMobile.textContent = ft;
     }
 
     // Animate well seating bounce
