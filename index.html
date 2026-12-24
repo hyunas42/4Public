@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>현성's Studio — Main Hub</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Pretendard', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0fdfa',
+              100: '#ccfbf1',
+              200: '#99f6e4',
+              400: '#2dd4bf',
+              500: '#14b8a6',
+              600: '#0d9488',
+              700: '#0f766e',
+              900: '#134e4a'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @layer base {
+      html { scroll-behavior: smooth; }
+      body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; word-break: keep-all; overflow-wrap: break-word; }
+    }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .dark .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(51, 65, 85, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.35) 1px, transparent 1px);
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/85 dark:bg-slate-950/85 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandBtn" type="button" class="flex items-center gap-2.5 text-left shrink-0 focus:outline-none">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-cyan-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="flask-conical" class="w-5 h-5"></i>
+        </span>
+        <span class="leading-tight">
+          <span class="block font-bold tracking-tight text-base sm:text-lg text-slate-900 dark:text-white">현성's Studio</span>
+          <span class="hidden sm:block text-[11px] font-medium text-slate-500 dark:text-slate-400">4Public &amp; DBHS Central Hub</span>
+        </span>
+      </button>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="openSnippetBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition">
+          <i data-lucide="link-2" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">연결 코드</span>
+        </button>
+        <button id="openAddBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>항목 추가</span>
+        </button>
+        <button id="themeToggle" type="button" aria-label="테마 전환" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1">
+    <!-- Hero -->
+    <section class="relative overflow-hidden border-b border-slate-200/70 dark:border-slate-800/70 grid-bg">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div class="max-w-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-50 dark:bg-brand-900/40 border border-brand-200/80 dark:border-brand-700/50 text-brand-700 dark:text-brand-200 text-xs font-medium mb-4">
+            <span class="w-2 h-2 rounded-full bg-brand-500"></span>
+            GitHub Pages (4Public) &amp; Cloudflare Pages 통합 허브
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+            모든 연구 도구, 기록, 실험실 게임을 한 곳에서.
+          </h1>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
+            <code class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-800 font-mono text-xs sm:text-sm">hyunas42.github.io/4Public/</code>에 올라가는 프로젝트들과 외부 사이트 <span class="font-medium text-slate-800 dark:text-slate-100">DBHS</span>를 연결하는 메인 스튜디오입니다.
+          </p>
+        </div>
+
+        <!-- Stats + Search -->
+        <div class="mt-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input
+              id="searchInput"
+              type="search"
+              placeholder="프로젝트, 태그, 경로 검색 ( / )"
+              class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500/40 focus:border-brand-500 transition shadow-sm"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs sm:text-sm">
+            <div class="px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 flex items-center gap-2">
+              <span class="text-slate-500 dark:text-slate-400">등록</span>
+              <span id="statTotal" class="font-semibold text-slate-900 dark:text-white">0</span>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 flex items-center gap-2">
+              <span class="text-slate-500 dark:text-slate-400">4Public</span>
+              <span id="statInternal" class="font-semibold text-brand-600 dark:text-brand-400">0</span>
+            </div>
+            <div class="px-3 py-2 rounded-xl bg-white/90 dark:bg-slate-900/90 border border-slate-200/80 dark:border-slate-800 flex items-center gap-2">
+              <span class="text-slate-500 dark:text-slate-400">외부 연결</span>
+              <span id="statExternal" class="font-semibold text-indigo-600 dark:text-indigo-400">0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studio Projects Section -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div id="filterBar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Rendered by JS -->
+        </div>
+        <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
+          <button id="exportBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+            <span>PROJECTS 코드 복사</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Featured Banner (DBHS) -->
+      <div id="featuredContainer" class="mb-6"></div>
+
+      <!-- Cards Grid -->
+      <div id="projectsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden text-center py-14 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/60 dark:bg-slate-900/40">
+        <i data-lucide="folder-search" class="w-8 h-8 text-slate-400 mx-auto mb-2.5"></i>
+        <p class="text-sm font-medium text-slate-700 dark:text-slate-200">조건에 맞는 항목이 없습니다.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">검색어를 지우거나 필터를 ‘전체’로 바꿔보세요.</p>
+        <button id="resetFilterBtn" type="button" class="mt-4 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition">
+          필터 초기화
+        </button>
+      </div>
+    </section>
+
+    <!-- 4Public Auto-Sync Explorer -->
+    <section class="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+      <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-sm">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="folder-git-2" class="w-4 h-4 text-brand-600 dark:text-brand-400"></i>
+              4Public 폴더 실시간 탐색기
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              GitHub 저장소(<code class="font-mono">hyunas42/4Public</code>)의 공개 폴더와 파일을 자동으로 불러와 연결합니다.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <a href="https://github.com/hyunas42/4Public" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition">
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              GitHub 보기
+            </a>
+            <button id="refreshRepoBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:opacity-90 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              새로고침
+            </button>
+          </div>
+        </div>
+
+        <!-- Breadcrumb -->
+        <div id="repoBreadcrumb" class="px-5 py-2.5 bg-slate-50/80 dark:bg-slate-950/60 border-b border-slate-200/70 dark:border-slate-800/70 flex items-center gap-1.5 text-xs font-mono overflow-x-auto no-scrollbar"></div>
+
+        <!-- Content -->
+        <div id="repoBody" class="p-4 sm:p-5">
+          <div class="flex items-center justify-center py-8 text-sm text-slate-500 dark:text-slate-400 gap-2">
+            <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+            저장소 목록을 불러오는 중…
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-slate-950/60">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+      <p><span class="font-medium text-slate-700 dark:text-slate-200">현성's Studio</span> · GitHub Pages <code class="font-mono">/4Public/</code> 메인 허브</p>
+      <p>문의 · <a href="mailto:hyunas42@yonsei.ac.kr" class="hover:text-brand-600 dark:hover:text-brand-400 underline underline-offset-2">hyunas42@yonsei.ac.kr</a></p>
+    </div>
+  </footer>
+
+  <!-- Modal: Add Project -->
+  <div id="addModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-semibold text-slate-900 dark:text-white">새 사이트 / 파일 연결 추가</h3>
+        <button data-close="addModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="addForm" class="p-5 space-y-4">
+        <div>
+          <label for="fTitle" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">이름 *</label>
+          <input id="fTitle" required type="text" placeholder="예: Primer Calculator" class="w-full px-3 py-2 rounded-lg text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div>
+          <label for="fUrl" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">URL 또는 4Public 경로 *</label>
+          <input id="fUrl" required type="text" placeholder="https://hyunas42.github.io/4Public/..." class="w-full px-3 py-2 rounded-lg text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+          <p class="text-[11px] text-slate-500 mt-1">상대 경로(예: <code class="font-mono">my-tool/</code>)를 입력하면 자동으로 4Public 주소가 붙습니다.</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="fCategory" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">카테고리</label>
+            <select id="fCategory" class="w-full px-3 py-2 rounded-lg text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              <option value="tool">실험 도구 (Lab Tools)</option>
+              <option value="game">게임 (Games)</option>
+              <option value="publication">학술·콘텐츠</option>
+              <option value="archive">자료·기타</option>
+            </select>
+          </div>
+          <div>
+            <label for="fSource" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">위치 구분</label>
+            <select id="fSource" class="w-full px-3 py-2 rounded-lg text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40">
+              <option value="4public">4Public 내부</option>
+              <option value="external">외부 사이트</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="fDesc" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">한 줄 설명</label>
+          <input id="fDesc" type="text" placeholder="어떤 도구/페이지인지 간단히 적어주세요." class="w-full px-3 py-2 rounded-lg text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div>
+          <label for="fTags" class="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1">태그 (쉼표로 구분)</label>
+          <input id="fTags" type="text" placeholder="Bio, Web Tool, Prototype" class="w-full px-3 py-2 rounded-lg text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-brand-500/40" />
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button data-close="addModal" type="button" class="px-4 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200">취소</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white shadow-sm">스튜디오에 추가</button>
+        </div>
+      </form>
+      <div class="px-5 py-3 bg-slate-50 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
+        추가한 항목은 현재 브라우저에 저장됩니다. 영구 반영하려면 상단의 <strong>PROJECTS 코드 복사</strong>를 눌러 <code class="font-mono">index.html</code>에 붙여넣으세요.
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cross-Site Linking Snippet -->
+  <div id="snippetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+    <div class="w-full max-w-2xl rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="text-base font-semibold text-slate-900 dark:text-white">하위 사이트 → 메인 스튜디오 연결 코드</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">각 하위 프로젝트 HTML의 <code class="font-mono">&lt;/body&gt;</code> 직전에 붙여넣으면 우측 하단에 홈 버튼이 생깁니다.</p>
+        </div>
+        <button data-close="snippetModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div class="rounded-xl bg-slate-950 text-slate-100 p-4 border border-slate-800 overflow-x-auto">
+          <pre id="backLinkCode" class="text-xs font-mono leading-relaxed whitespace-pre"></pre>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            미리보기:
+            <span class="inline-flex items-center gap-1.5 ml-2 px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium shadow">
+              ← 현성's Studio
+            </span>
+          </div>
+          <button id="copySnippetBtn" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium bg-brand-600 hover:bg-brand-700 text-white transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            코드 복사하기
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div class="px-4 py-2 rounded-full bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-medium shadow-lg flex items-center gap-2">
+      <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-brand-400 dark:text-brand-600"></i>
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. 기본 설정 및 프로젝트 목록 (새 사이트 추가 시 이 배열을 수정하세요)
+    // =========================================================================
+    const BASE_URL = 'https://hyunas42.github.io/4Public/';
+    const GITHUB_OWNER = 'hyunas42';
+    const GITHUB_REPO = '4Public';
+
+    const DEFAULT_PROJECTS = [
+      {
+        id: 'dbhs',
+        title: 'DBHS',
+        subtitle: 'Daily Biology & Human Society',
+        url: 'https://dailybiologyandhumansociety.pages.dev/',
+        category: 'publication',
+        source: 'external',
+        sourceLabel: 'Cloudflare Pages',
+        featured: true,
+        icon: 'book-open',
+        accent: 'indigo',
+        description: '생명과학과 인간 사회를 다루는 공개 웹 플랫폼입니다. KOR / ENG / JP 다국어를 지원하며 Google 로그인 또는 게스트 모드로 이용할 수 있습니다.',
+        tags: ['Biology', 'Society', 'KOR·ENG·JP', '외부 연결']
+      },
+      {
+        id: 'blot-editor',
+        title: 'Blot editor',
+        subtitle: '4Public / Blot editor',
+        url: 'https://hyunas42.github.io/4Public/Blot%20editor/',
+        category: 'tool',
+        source: '4public',
+        sourceLabel: '4Public',
+        featured: false,
+        icon: 'sliders-horizontal',
+        accent: 'teal',
+        description: '4Public에 호스팅된 Blot 이미지 편집 도구 폴더입니다.',
+        tags: ['Lab Tool', 'Blot', 'Image']
+      },
+      {
+        id: 'labsheet',
+        title: 'labsheet',
+        subtitle: '4Public / labsheet',
+        url: 'https://hyunas42.github.io/4Public/labsheet/',
+        category: 'tool',
+        source: '4public',
+        sourceLabel: '4Public',
+        featured: false,
+        icon: 'table-2',
+        accent: 'cyan',
+        description: '4Public에 호스팅된 실험 시트(Labsheet) 도구 폴더입니다.',
+        tags: ['Lab Tool', 'Sheet', 'Workflow']
+      },
+      {
+        id: 'breaking-bio-phd',
+        title: 'BreakingBioPhD',
+        subtitle: '4Public / Games / BreakingBioPhD',
+        url: 'https://hyunas42.github.io/4Public/Games/BreakingBioPhD/',
+        category: 'game',
+        source: '4public',
+        sourceLabel: '4Public · Games',
+        featured: false,
+        icon: 'gamepad-2',
+        accent: 'amber',
+        description: '4Public Games 폴더에 들어 있는 웹 게임입니다.',
+        tags: ['Game', 'Bio', 'PhD']
+      },
+      {
+        id: 'inserting-tips',
+        title: 'Inserting tips',
+        subtitle: '4Public / Games / Inserting tips',
+        url: 'https://hyunas42.github.io/4Public/Games/Inserting%20tips/',
+        category: 'game',
+        source: '4public',
+        sourceLabel: '4Public · Games',
+        featured: false,
+        icon: 'flask-round',
+        accent: 'emerald',
+        description: '4Public Games 폴더에 들어 있는 파이펫 팁 끼우기 테마 웹 게임입니다.',
+        tags: ['Game', 'Pipette', 'Lab']
+      }
+    ];
+
+    const CATEGORIES = [
+      { id: 'all', label: '전체' },
+      { id: 'favorite', label: '즐겨찾기' },
+      { id: 'publication', label: '학술·콘텐츠' },
+      { id: 'tool', label: '실험 도구' },
+      { id: 'game', label: '게임' },
+      { id: 'external', label: '외부 연결' },
+      { id: 'archive', label: '자료·기타' }
+    ];
+
+    const ACCENT_MAP = {
+      indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400 border-indigo-200/70 dark:border-indigo-800/60',
+      teal: 'bg-teal-50 text-teal-600 dark:bg-teal-950/60 dark:text-teal-400 border-teal-200/70 dark:border-teal-800/60',
+      cyan: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-950/60 dark:text-cyan-400 border-cyan-200/70 dark:border-cyan-800/60',
+      amber: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400 border-amber-200/70 dark:border-amber-800/60',
+      emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400 border-emerald-200/70 dark:border-emerald-800/60',
+      slate: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300 border-slate-200 dark:border-slate-700'
+    };
+
+    const BACK_LINK_SNIPPET = `<!-- 현성's Studio 돌아가기 버튼 -->
+<a href="https://hyunas42.github.io/4Public/"
+   style="position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:6px;padding:9px 14px;border-radius:9999px;background:#0f172a;color:#f8fafc;font:600 12px/1 system-ui,sans-serif;text-decoration:none;box-shadow:0 6px 20px rgba(15,23,42,.28);border:1px solid rgba(255,255,255,.12);"
+   aria-label="현성's Studio로 이동">
+  &#8592; 현성's Studio
+</a>`;
+
+    // =========================================================================
+    // 2. 안전한 LocalStorage 헬퍼 & 상태
+    // =========================================================================
+    const STORAGE_KEY_CUSTOM = 'hs_studio_custom_projects_v1';
+    const STORAGE_KEY_FAVS = 'hs_studio_favs_v1';
+    const STORAGE_KEY_THEME = 'hs_studio_theme_v1';
+
+    function safeGet(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeSet(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {
+        // ignore storage errors
+      }
+    }
+
+    let state = {
+      activeCategory: 'all',
+      query: '',
+      customProjects: safeGet(STORAGE_KEY_CUSTOM, []),
+      favorites: safeGet(STORAGE_KEY_FAVS, ['dbhs']),
+      repoPath: ''
+    };
+
+    function getAllProjects() {
+      return [...DEFAULT_PROJECTS, ...state.customProjects];
+    }
+
+    // =========================================================================
+    // 3. 유틸리티
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, function (m) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m];
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toastText');
+      text.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function copyText(text, successMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg);
+        }).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('복사에 실패했습니다. 직접 선택해 복사해주세요.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function normalizeUrl(input) {
+      const trimmed = input.trim();
+      if (/^https?:\/\//i.test(trimmed)) return trimmed;
+      return BASE_URL + trimmed.replace(/^\/+/, '');
+    }
+
+    // =========================================================================
+    // 4. 테마 관리
+    // =========================================================================
+    function applyTheme(theme) {
+      const root = document.documentElement;
+      if (theme === 'dark') {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+      safeSet(STORAGE_KEY_THEME, theme);
+    }
+
+    function initTheme() {
+      const saved = safeGet(STORAGE_KEY_THEME, null);
+      if (saved === 'dark' || saved === 'light') {
+        applyTheme(saved);
+      } else {
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+    }
+
+    // =========================================================================
+    // 5. 렌더링: 필터, 추천 카드, 그리드
+    // =========================================================================
+    function renderFilters() {
+      const bar = document.getElementById('filterBar');
+      const projects = getAllProjects();
+
+      bar.innerHTML = CATEGORIES.map((cat) => {
+        let count = 0;
+        if (cat.id === 'all') count = projects.length;
+        else if (cat.id === 'favorite') count = projects.filter((p) => state.favorites.includes(p.id)).length;
+        else if (cat.id === 'external') count = projects.filter((p) => p.source === 'external').length;
+        else count = projects.filter((p) => p.category === cat.id).length;
+
+        const isActive = state.activeCategory === cat.id;
+        const activeCls = isActive
+          ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 border-slate-900 dark:border-white shadow-sm'
+          : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800';
+
+        return `
+          <button
+            type="button"
+            data-cat="${cat.id}"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border whitespace-nowrap transition ${activeCls}"
+          >
+            <span>${cat.label}</span>
+            <span class="text-[11px] opacity-70">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('button[data-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.dataset.cat;
+          renderAll();
+        });
+      });
+    }
+
+    function matchesFilter(p) {
+      const q = state.query.trim().toLowerCase();
+      const cat = state.activeCategory;
+      let catOk = true;
+      if (cat === 'favorite') catOk = state.favorites.includes(p.id);
+      else if (cat === 'external') catOk = p.source === 'external';
+      else if (cat !== 'all') catOk = p.category === cat;
+
+      if (!catOk) return false;
+      if (!q) return true;
+
+      const haystack = [p.title, p.subtitle, p.description, p.sourceLabel, p.url, ...(p.tags || [])].join(' ').toLowerCase();
+      return haystack.includes(q);
+    }
+
+    function renderStats() {
+      const all = getAllProjects();
+      document.getElementById('statTotal').textContent = all.length;
+      document.getElementById('statInternal').textContent = all.filter((p) => p.source !== 'external').length;
+      document.getElementById('statExternal').textContent = all.filter((p) => p.source === 'external').length;
+    }
+
+    function renderProjects() {
+      const all = getAllProjects();
+      const filtered = all.filter(matchesFilter);
+      const featuredEl = document.getElementById('featuredContainer');
+      const gridEl = document.getElementById('projectsGrid');
+      const emptyEl = document.getElementById('emptyState');
+
+      const showFeaturedSeparately = state.activeCategory === 'all' && !state.query.trim();
+      const featured = showFeaturedSeparately ? filtered.find((p) => p.featured) : null;
+      const cards = featured ? filtered.filter((p) => p.id !== featured.id) : filtered;
+
+      if (featured) {
+        const isFav = state.favorites.includes(featured.id);
+        featuredEl.innerHTML = `
+          <div class="relative rounded-2xl border border-indigo-200/80 dark:border-indigo-800/60 bg-gradient-to-br from-indigo-50 via-white to-cyan-50/70 dark:from-indigo-950/50 dark:via-slate-900 dark:to-slate-900 p-5 sm:p-7 shadow-sm card-hover">
+            <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+              <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                  <i data-lucide="${escapeHtml(featured.icon || 'book-open')}" class="w-6 h-6"></i>
+                </div>
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-600 text-white">Featured</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-white/80 dark:bg-slate-800 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-700/60">외부 연결 · ${escapeHtml(featured.sourceLabel)}</span>
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">${escapeHtml(featured.title)} <span class="font-normal text-slate-500 dark:text-slate-400 text-sm sm:text-base">— ${escapeHtml(featured.subtitle || '')}</span></h2>
+                  <p class="mt-2 text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">${escapeHtml(featured.description)}</p>
+                  <div class="mt-3 flex flex-wrap gap-1.5">
+                    ${(featured.tags || []).map((t) => `<span class="px-2 py-0.5 rounded-md bg-white/80 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300">#${escapeHtml(t)}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 self-start">
+                <button type="button" data-fav="${escapeHtml(featured.id)}" aria-label="즐겨찾기 토글" class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-800/90 hover:bg-amber-50 dark:hover:bg-amber-950/40 transition">
+                  <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}"></i>
+                </button>
+                <a href="${escapeHtml(featured.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                  열기
+                  <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        featuredEl.innerHTML = '';
+      }
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = '';
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+        gridEl.innerHTML = cards.map((p) => {
+          const isFav = state.favorites.includes(p.id);
+          const isCustom = state.customProjects.some((c) => c.id === p.id);
+          const accentCls = ACCENT_MAP[p.accent] || ACCENT_MAP.slate;
+          const badgeCls = p.source === 'external'
+            ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 border-indigo-200/70 dark:border-indigo-800/60'
+            : 'bg-brand-50 text-brand-700 dark:bg-brand-950/60 dark:text-brand-300 border-brand-200/70 dark:border-brand-800/60';
+
+          return `
+            <article class="flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm card-hover hover:border-brand-300 dark:hover:border-brand-700">
+              <div>
+                <div class="flex items-start justify-between gap-2 mb-3.5">
+                  <div class="w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${accentCls}">
+                    <i data-lucide="${escapeHtml(p.icon || 'globe')}" class="w-5 h-5"></i>
+                  </div>
+                  <div class="flex items-center gap-1">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-medium border ${badgeCls}">${escapeHtml(p.sourceLabel || (p.source === 'external' ? '외부' : '4Public'))}</span>
+                    <button type="button" data-fav="${escapeHtml(p.id)}" aria-label="즐겨찾기 토글" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                      <i data-lucide="star" class="w-4 h-4 ${isFav ? 'fill-amber-400 text-amber-400' : 'text-slate-400'}"></i>
+                    </button>
+                    ${isCustom ? `
+                      <button type="button" data-del="${escapeHtml(p.id)}" aria-label="삭제" class="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-400 hover:text-rose-600 transition">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+                <h3 class="text-base font-bold text-slate-900 dark:text-white tracking-tight">${escapeHtml(p.title)}</h3>
+                <p class="text-[11px] font-mono text-slate-400 dark:text-slate-500 mt-0.5 truncate">${escapeHtml(p.subtitle || p.url)}</p>
+                <p class="mt-2.5 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">${escapeHtml(p.description || '')}</p>
+              </div>
+              <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div class="flex flex-wrap gap-1 overflow-hidden">
+                  ${(p.tags || []).slice(0, 3).map((t) => `<span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[11px] text-slate-600 dark:text-slate-300">${escapeHtml(t)}</span>`).join('')}
+                </div>
+                <a href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-semibold text-brand-600 dark:text-brand-400 hover:underline shrink-0">
+                  열기
+                  <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-fav]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.fav;
+          if (state.favorites.includes(id)) {
+            state.favorites = state.favorites.filter((x) => x !== id);
+          } else {
+            state.favorites.push(id);
+          }
+          safeSet(STORAGE_KEY_FAVS, state.favorites);
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.del;
+          state.customProjects = state.customProjects.filter((p) => p.id !== id);
+          state.favorites = state.favorites.filter((x) => x !== id);
+          safeSet(STORAGE_KEY_CUSTOM, state.customProjects);
+          safeSet(STORAGE_KEY_FAVS, state.favorites);
+          showToast('항목이 삭제되었습니다.');
+          renderAll();
+        });
+      });
+
+      refreshIcons();
+    }
+
+    function renderAll() {
+      renderStats();
+      renderFilters();
+      renderProjects();
+    }
+
+    // =========================================================================
+    // 6. GitHub 4Public 실시간 폴더 탐색기 (공개 CORS API)
+    // =========================================================================
+    function renderBreadcrumb(path) {
+      const bc = document.getElementById('repoBreadcrumb');
+      const parts = path ? path.split('/').filter(Boolean) : [];
+      let html = `<button type="button" data-path="" class="hover:text-brand-600 dark:hover:text-brand-400 font-semibold text-slate-700 dark:text-slate-200">4Public/</button>`;
+      let acc = '';
+      parts.forEach((part) => {
+        acc += (acc ? '/' : '') + part;
+        html += `<span class="text-slate-400">/</span><button type="button" data-path="${escapeHtml(acc)}" class="hover:text-brand-600 dark:hover:text-brand-400 text-slate-600 dark:text-slate-300">${escapeHtml(part)}</button>`;
+      });
+      bc.innerHTML = html;
+      bc.querySelectorAll('button[data-path]').forEach((btn) => {
+        btn.addEventListener('click', () => loadRepoContents(btn.dataset.path));
+      });
+    }
+
+    function encodePathSegments(path) {
+      return path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    }
+
+    async function loadRepoContents(path = '') {
+      state.repoPath = path;
+      renderBreadcrumb(path);
+      const body = document.getElementById('repoBody');
+      body.innerHTML = `
+        <div class="flex items-center justify-center py-8 text-sm text-slate-500 dark:text-slate-400 gap-2">
+          <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+          불러오는 중…
+        </div>
+      `;
+      refreshIcons();
+
+      const encodedPath = encodePathSegments(path);
+      const apiUrl = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents${encodedPath ? '/' + encodedPath : ''}`;
+
+      try {
+        const res = await fetch(apiUrl, { headers: { Accept: 'application/vnd.github.v3+json' } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const items = await res.json();
+        if (!Array.isArray(items)) throw new Error('Unexpected response');
+
+        const sorted = items
+          .filter((item) => !item.name.startsWith('.'))
+          .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name) : a.type === 'dir' ? -1 : 1));
+
+        if (sorted.length === 0) {
+          body.innerHTML = `<p class="text-center py-8 text-sm text-slate-500">이 폴더는 비어 있습니다.</p>`;
+          return;
+        }
+
+        const backRow = path ? `
+          <button type="button" data-nav="${escapeHtml(path.split('/').slice(0, -1).join('/'))}" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800/70 text-left transition border border-transparent">
+            <i data-lucide="corner-left-up" class="w-4 h-4 text-slate-400 shrink-0"></i>
+            <span class="text-sm font-medium text-slate-600 dark:text-slate-300">상위 폴더로 이동</span>
+          </button>
+        ` : '';
+
+        body.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">${backRow}` + sorted.map((item) => {
+          const isDir = item.type === 'dir';
+          const pagesUrl = BASE_URL + encodePathSegments(item.path) + (isDir ? '/' : '');
+          if (isDir) {
+            return `
+              <div class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 hover:border-brand-300 dark:hover:border-brand-700 transition">
+                <button type="button" data-nav="${escapeHtml(item.path)}" class="flex items-center gap-2.5 min-w-0 flex-1 text-left">
+                  <i data-lucide="folder" class="w-4 h-4 text-amber-500 shrink-0"></i>
+                  <span class="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(item.name)}</span>
+                </button>
+                <a href="${escapeHtml(pagesUrl)}" target="_blank" rel="noopener noreferrer" title="웹페이지로 열기" class="p-1.5 rounded-lg text-slate-400 hover:text-brand-600 dark:hover:text-brand-400 hover:bg-white dark:hover:bg-slate-800 shrink-0">
+                  <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                </a>
+              </div>
+            `;
+          }
+          return `
+            <a href="${escapeHtml(pagesUrl)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-brand-300 dark:hover:border-brand-700 transition min-w-0">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="file-text" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                <span class="text-sm text-slate-700 dark:text-slate-200 truncate">${escapeHtml(item.name)}</span>
+              </span>
+              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+            </a>
+          `;
+        }).join('') + `</div>`;
+
+        body.querySelectorAll('button[data-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => loadRepoContents(btn.dataset.nav));
+        });
+      } catch (e) {
+        body.innerHTML = `
+          <div class="rounded-xl border border-amber-200/80 dark:border-amber-800/50 bg-amber-50/70 dark:bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <i data-lucide="wifi-off" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+              <div>
+                <p class="text-sm font-medium text-amber-900 dark:text-amber-200">실시간 GitHub 목록을 불러오지 못했습니다.</p>
+                <p class="text-xs text-amber-700 dark:text-amber-300/80 mt-0.5">API 호출 제한이거나 오프라인 상태일 수 있습니다. GitHub 저장소에서 직접 확인하거나 잠시 후 다시 시도해주세요.</p>
+              </div>
+            </div>
+            <button id="retryRepoBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-600 hover:bg-amber-700 text-white shrink-0 self-start sm:self-center">다시 시도</button>
+          </div>
+        `;
+        const retry = document.getElementById('retryRepoBtn');
+        if (retry) retry.addEventListener('click', () => loadRepoContents(state.repoPath));
+      }
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 7. 모달 & 이벤트 바인딩
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+      refreshIcons();
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    document.querySelectorAll('[data-close]').forEach((btn) => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    ['addModal', 'snippetModal'].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener('click', (e) => {
+        if (e.target === el) closeModal(id);
+      });
+    });
+
+    document.getElementById('openAddBtn').addEventListener('click', () => openModal('addModal'));
+    document.getElementById('openSnippetBtn').addEventListener('click', () => openModal('snippetModal'));
+    document.getElementById('copySnippetBtn').addEventListener('click', () => copyText(BACK_LINK_SNIPPET, '연결 코드가 복사되었습니다.'));
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const code = 'const DEFAULT_PROJECTS = ' + JSON.stringify(getAllProjects(), null, 2) + ';';
+      copyText(code, 'PROJECTS 코드가 복사되었습니다.');
+    });
+
+    document.getElementById('brandBtn').addEventListener('click', () => {
+      state.activeCategory = 'all';
+      state.query = '';
+      document.getElementById('searchInput').value = '';
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.contains('dark');
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      state.query = e.target.value;
+      renderProjects();
+    });
+
+    document.getElementById('resetFilterBtn').addEventListener('click', () => {
+      state.activeCategory = 'all';
+      state.query = '';
+      document.getElementById('searchInput').value = '';
+      renderAll();
+    });
+
+    document.getElementById('refreshRepoBtn').addEventListener('click', () => loadRepoContents(state.repoPath));
+
+    document.getElementById('addForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('fTitle').value.trim();
+      const rawUrl = document.getElementById('fUrl').value.trim();
+      const category = document.getElementById('fCategory').value;
+      const source = document.getElementById('fSource').value;
+      const description = document.getElementById('fDesc').value.trim();
+      const tagsRaw = document.getElementById('fTags').value.trim();
+      if (!title || !rawUrl) return;
+
+      const url = normalizeUrl(rawUrl);
+      const iconByCat = { tool: 'wrench', game: 'gamepad-2', publication: 'book-open', archive: 'folder-open' };
+      const accentByCat = { tool: 'teal', game: 'amber', publication: 'indigo', archive: 'slate' };
+
+      const newItem = {
+        id: 'custom-' + Date.now(),
+        title,
+        subtitle: source === '4public' ? rawUrl.replace(/^https?:\/\/hyunas42\.github\.io\/?/i, '') : url.replace(/^https?:\/\//i, ''),
+        url,
+        category,
+        source,
+        sourceLabel: source === '4public' ? '4Public' : '외부 연결',
+        featured: false,
+        icon: iconByCat[category] || 'globe',
+        accent: accentByCat[category] || 'slate',
+        description: description || '사용자 추가 항목입니다.',
+        tags: tagsRaw ? tagsRaw.split(',').map((t) => t.trim()).filter(Boolean) : [category === 'game' ? 'Game' : 'Link']
+      };
+
+      state.customProjects.push(newItem);
+      safeSet(STORAGE_KEY_CUSTOM, state.customProjects);
+      e.target.reset();
+      closeModal('addModal');
+      showToast(`‘${title}’ 항목이 추가되었습니다.`);
+      renderAll();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        document.getElementById('searchInput').focus();
+      } else if (e.key === 'Escape') {
+        closeModal('addModal');
+        closeModal('snippetModal');
+      }
+    });
+
+    // 초기화
+    document.getElementById('backLinkCode').textContent = BACK_LINK_SNIPPET;
+    initTheme();
+    renderAll();
+    loadRepoContents('');
+  </script>
+</body>
+</html>
