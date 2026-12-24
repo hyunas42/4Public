@@ -29,6 +29,7 @@
     }
     .font-arcade {
       font-family: 'Orbitron', 'Inter', sans-serif;
+      font-variant-numeric: tabular-nums;
     }
     #gameCanvas {
       display: block;
@@ -74,42 +75,43 @@
   <!-- Main Arcade Wrapper -->
   <div id="appShell" class="flex flex-col items-center justify-between w-full h-screen max-w-2xl px-2 py-2 sm:py-3 gap-2">
 
-    <!-- Top HUD Bar -->
-    <header class="w-full max-w-[520px] flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 shadow-lg shrink-0">
-      <div class="flex items-center gap-3 sm:gap-4">
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">점수</div>
-          <div id="hudScore" class="font-arcade text-sm sm:text-base text-amber-300 leading-tight">000000</div>
+    <!-- Top HUD Bar (fixed column widths & nowrap buttons so layout never shifts or wraps) -->
+    <header class="w-full max-w-[520px] flex items-center justify-between gap-2 px-2.5 sm:px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700/70 shadow-lg shrink-0 overflow-hidden">
+      <div class="grid grid-cols-[76px_46px_46px] sm:grid-cols-[88px_84px_50px_50px] gap-x-2 sm:gap-x-3 items-center min-w-0 shrink-0">
+        <div class="min-w-0">
+          <div class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">점수</div>
+          <div id="hudScore" class="font-arcade text-xs sm:text-sm text-amber-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
         </div>
-        <div class="hidden sm:block">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">최고</div>
-          <div id="hudBest" class="font-arcade text-xs sm:text-sm text-sky-300 leading-tight">000000</div>
+        <div class="hidden sm:block min-w-0">
+          <div class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">최고</div>
+          <div id="hudBest" class="font-arcade text-xs sm:text-sm text-sky-300 leading-tight whitespace-nowrap truncate mt-0.5">000000</div>
         </div>
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">챕터</div>
-          <div id="hudWave" class="font-arcade text-xs sm:text-sm text-emerald-300 leading-tight">CH.1</div>
+        <div class="min-w-0">
+          <div class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">챕터</div>
+          <div id="hudWave" class="font-arcade text-xs sm:text-sm text-emerald-300 leading-tight whitespace-nowrap mt-0.5">CH.1</div>
         </div>
-        <div>
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">무기</div>
-          <div id="hudPower" class="font-arcade text-xs sm:text-sm text-rose-400 leading-tight">LV.1</div>
+        <div class="min-w-0">
+          <div class="text-[10px] leading-none text-slate-400 font-semibold whitespace-nowrap">무기</div>
+          <div id="hudPower" class="font-arcade text-xs sm:text-sm text-rose-400 leading-tight whitespace-nowrap mt-0.5">LV.1</div>
         </div>
       </div>
 
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button id="btnAutoFire" type="button" title="자동 사격 켜기/끄기"
-          class="px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
-          자동사격 ON
+          class="w-[62px] sm:w-[82px] h-7 sm:h-8 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition">
+          <span class="sm:hidden">자동 ON</span>
+          <span class="hidden sm:inline">자동사격 ON</span>
         </button>
         <button id="btnPause" type="button" title="일시정지 (ESC / P)"
-          class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
+          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
           ⏸
         </button>
         <button id="btnMute" type="button" title="음소거 (M)"
-          class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
+          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-200 border border-slate-600 hover:bg-slate-700 transition">
           🔊
         </button>
         <button id="btnFullscreen" type="button" title="전체화면 (F)"
-          class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
+          class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
           ⛶
         </button>
       </div>
@@ -691,7 +693,8 @@
             throw new Error((data && data.error) || 'Invalid response');
           }
         } catch (err) {
-          leaderboardStatus.textContent = '온라인 연결에 실패해 기기에 저장된 랭킹을 표시합니다.';
+          const reason = err && err.message ? ` (${err.message})` : '';
+          leaderboardStatus.textContent = `온라인 연결 실패${reason} · 기기 저장 랭킹 표시 중`;
           leaderboardStatus.className = 'text-[11px] text-amber-300 text-left mb-2.5';
         } finally {
           isSyncingLeaderboard = false;
@@ -723,7 +726,8 @@
             throw new Error((data && data.error) || 'Save rejected');
           }
         } catch (err) {
-          shareToast.textContent = '내 기기에는 저장되었으나 온라인 등록에 실패했습니다.';
+          const reason = err && err.message ? ` (${err.message})` : '';
+          shareToast.textContent = `기기 저장 완료 · 온라인 등록 실패${reason}`;
           shareToast.className = 'mt-2 text-[11px] font-semibold text-amber-300';
         }
       }
@@ -942,13 +946,13 @@
         const p = state.player ? state.player.power : 1;
         hudPower.textContent = `LV.${p}`;
         if (p >= 10) {
-          hudPower.className = 'font-arcade text-xs sm:text-sm text-fuchsia-300 leading-tight';
+          hudPower.className = 'font-arcade text-xs sm:text-sm text-fuchsia-300 leading-tight whitespace-nowrap mt-0.5';
         } else if (p >= 7) {
-          hudPower.className = 'font-arcade text-xs sm:text-sm text-cyan-300 leading-tight';
+          hudPower.className = 'font-arcade text-xs sm:text-sm text-cyan-300 leading-tight whitespace-nowrap mt-0.5';
         } else if (p >= 4) {
-          hudPower.className = 'font-arcade text-xs sm:text-sm text-amber-300 leading-tight';
+          hudPower.className = 'font-arcade text-xs sm:text-sm text-amber-300 leading-tight whitespace-nowrap mt-0.5';
         } else {
-          hudPower.className = 'font-arcade text-xs sm:text-sm text-rose-400 leading-tight';
+          hudPower.className = 'font-arcade text-xs sm:text-sm text-rose-400 leading-tight whitespace-nowrap mt-0.5';
         }
 
         const lives = state.player ? Math.max(0, Math.min(MAX_LIVES, state.player.lives)) : 0;
@@ -2582,10 +2586,11 @@
 
       function toggleAutoFire() {
         state.autoFire = !state.autoFire;
-        btnAutoFire.textContent = state.autoFire ? '자동사격 ON' : '자동사격 OFF';
+        const label = state.autoFire ? 'ON' : 'OFF';
+        btnAutoFire.innerHTML = `<span class="sm:hidden">자동 ${label}</span><span class="hidden sm:inline">자동사격 ${label}</span>`;
         btnAutoFire.className = state.autoFire
-          ? 'px-2 py-1 rounded-lg text-[11px] font-bold bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition'
-          : 'px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700 transition';
+          ? 'w-[62px] sm:w-[82px] h-7 sm:h-8 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-sky-500/20 text-sky-300 border border-sky-400/40 hover:bg-sky-500/30 transition'
+          : 'w-[62px] sm:w-[82px] h-7 sm:h-8 px-1.5 rounded-lg text-[10px] sm:text-[11px] font-bold whitespace-nowrap shrink-0 flex items-center justify-center bg-slate-800 text-slate-400 border border-slate-600 hover:bg-slate-700 transition';
       }
 
       // --- Keyboard Listeners (ignore letter shortcuts while typing name) ---
