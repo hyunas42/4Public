@@ -825,8 +825,23 @@
       const cached = safeGet(STORE_CACHE, null);
       if (cached && Array.isArray(cached.tree)) {
         renderAutoDiscovered(cached.tree);
-        if (Date.now() - cached.ts < 5 * 60 * 1000) return;
       }
+
+      // 1순위: 같은 도메인의 ./folders.json (GitHub Actions 자동 생성 · 호출 제한 없음 · 초고속)
+      try {
+        const res = await fetch(`./folders.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && Array.isArray(data.tree)) {
+            safeSet(STORE_CACHE, { ts: Date.now(), tree: data.tree });
+            renderAutoDiscovered(data.tree);
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // 2순위: ./folders.json이 아직 없을 때만 GitHub API 폴백 (5분 캐시 유지)
+      if (cached && Date.now() - cached.ts < 5 * 60 * 1000) return;
 
       const endpoints = [
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/main?recursive=1`,
@@ -847,27 +862,13 @@
           if (data && Array.isArray(data.tree)) {
             safeSet(STORE_CACHE, { ts: Date.now(), tree: data.tree });
             renderAutoDiscovered(data.tree);
-            const existingNote = document.getElementById('ghSyncNote');
-            if (existingNote) existingNote.remove();
             return;
           }
         } catch (e) {
           lastStatus = 'network';
         }
       }
-      if (lastStatus && !document.getElementById('ghSyncNote')) {
-        console.warn('[Studio] GitHub tree sync failed:', lastStatus);
-        const mainEl = document.querySelector('main');
-        if (mainEl) {
-          const note = document.createElement('p');
-          note.id = 'ghSyncNote';
-          note.className = 'text-[11px] text-slate-400 dark:text-slate-500 text-center pt-2';
-          note.textContent = lastStatus === '403'
-            ? 'GitHub API 호출 제한(403)으로 잠시 기본 링크로 표시 중입니다.'
-            : `저장소 동기화 실패(${lastStatus}) · 기본 링크로 표시 중입니다.`;
-          mainEl.appendChild(note);
-        }
-      }
+      if (lastStatus) console.warn('[Studio] GitHub tree sync failed:', lastStatus);
     }
 
     // =========================================================================
