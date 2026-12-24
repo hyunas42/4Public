@@ -92,7 +92,7 @@
         </a>
 
         <!-- Blot editor -->
-        <a href="https://hyunas42.github.io/4Public/Blot%20editor/"
+        <a href="https://hyunas42.github.io/4Public/Blot%20editor/" data-match-key="bloteditor"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-teal-400 dark:hover:border-teal-600 min-h-[148px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center">
@@ -107,7 +107,7 @@
         </a>
 
         <!-- LabSheet -->
-        <a href="https://hyunas42.github.io/4Public/labsheet/"
+        <a href="https://hyunas42.github.io/4Public/labsheet/" data-match-key="labsheet"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-cyan-400 dark:hover:border-cyan-600 min-h-[148px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-cyan-50 dark:bg-cyan-950/70 text-cyan-600 dark:text-cyan-400 border border-cyan-200/70 dark:border-cyan-800/60 flex items-center justify-center">
@@ -146,7 +146,7 @@
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- BreakingBioPhD -->
-        <a href="https://hyunas42.github.io/4Public/Games/BreakingBioPhD/"
+        <a href="https://hyunas42.github.io/4Public/Games/BreakingBioPhD/" data-match-key="breakingbiophd"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
@@ -161,7 +161,7 @@
         </a>
 
         <!-- Inserting tips -->
-        <a href="https://hyunas42.github.io/4Public/Games/Inserting%20tips/"
+        <a href="https://hyunas42.github.io/4Public/Games/Inserting%20tips/" data-match-key="insertingtips"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
@@ -318,9 +318,9 @@
 
     const STORE_LANG = 'hs_studio_lang_v5';
     const STORE_THEME = 'hs_studio_theme_v5';
-    const STORE_CACHE = 'hs_studio_tree_cache_v5';
+    const STORE_CACHE = 'hs_studio_tree_cache_v6';
     const STORE_FOLDER_CACHE = 'hs_studio_folders_cache_v1';
-    const FOLDER_FRESH_MS = 60 * 1000; // 1분 이내 캐시는 재요청 생략
+    const FOLDER_FRESH_MS = 5 * 60 * 1000; // 5분 이내 캐시는 재요청 생략
 
     let currentLang = 'ko';
     let folderStack = [{ id: ROOT_FOLDER_ID, name: 'Useful files' }];
@@ -353,9 +353,9 @@
       return path.split('/').filter(Boolean).map(encodeURIComponent).join('/');
     }
 
-    function refreshIcons() {
+    function refreshIcons(rootEl) {
       if (window.lucide && typeof window.lucide.createIcons === 'function') {
-        window.lucide.createIcons();
+        window.lucide.createIcons(rootEl ? { root: rootEl } : undefined);
       }
     }
 
@@ -512,10 +512,17 @@
       `;
 
       listView.querySelectorAll('button[data-open-folder]').forEach((btn) => {
+        const fid = btn.dataset.openFolder;
+        btn.addEventListener('pointerenter', () => {
+          const entry = folderCache[fid];
+          if (!entry || Date.now() - entry.ts > FOLDER_FRESH_MS) {
+            fetchFolderData(fid).catch(() => {});
+          }
+        }, { once: true });
         btn.addEventListener('click', () => {
-          folderStack.push({ id: btn.dataset.openFolder, name: btn.dataset.folderName });
+          folderStack.push({ id: fid, name: btn.dataset.folderName });
           showFolderMode();
-          loadFolder(btn.dataset.openFolder);
+          loadFolder(fid);
         });
       });
 
@@ -526,7 +533,18 @@
         });
       });
 
-      refreshIcons();
+      refreshIcons(listView);
+    }
+
+    function prefetchSubfolders(items) {
+      if (!APPS_SCRIPT_URL || !Array.isArray(items)) return;
+      const subFolders = items.filter((i) => i.isFolder).slice(0, 6);
+      for (const f of subFolders) {
+        const subEntry = folderCache[f.id];
+        if (!subEntry || Date.now() - subEntry.ts > FOLDER_FRESH_MS) {
+          fetchFolderData(f.id).catch(() => {});
+        }
+      }
     }
 
     async function fetchFolderData(folderId) {
@@ -597,9 +615,10 @@
       let prevSig = '';
 
       if (hasCache) {
-        // 캐시가 있으면 0ms 즉시 표시
+        // 캐시가 있으면 0ms 즉시 표시 + 하위 폴더 미리 불러오기
         prevSig = JSON.stringify(cached.items);
         renderFolderItems(folderId, cached.items);
+        prefetchSubfolders(cached.items);
         if (Date.now() - cached.ts <= FOLDER_FRESH_MS) return;
       } else {
         listView.innerHTML = `
@@ -615,6 +634,7 @@
         const items = await fetchFolderData(folderId);
         // 현재 보고 있는 폴더가 바뀌었거나 모달이 미리보기 중이면 덮어쓰지 않음
         const current = folderStack[folderStack.length - 1];
+        prefetchSubfolders(items);
         if (!inPreview && current && current.id === folderId) {
           if (!hasCache || JSON.stringify(items) !== prevSig) {
             renderFolderItems(folderId, items);
@@ -635,8 +655,12 @@
     }
 
     // =========================================================================
-    // 3. GitHub 4Public 자동 index.html 감지
+    // 3. GitHub 4Public 실시간 폴더명 동기화 & 자동 index.html 감지
     // =========================================================================
+    function normalizeFolderKey(name) {
+      return String(name || '').toLowerCase().replace(/[\s_\-]+/g, '');
+    }
+
     function renderAutoDiscovered(tree) {
       if (!Array.isArray(tree)) return;
 
@@ -646,6 +670,13 @@
 
       document.querySelectorAll('[data-auto-card]').forEach((el) => el.remove());
 
+      // 기본 카드의 data-match-key 매핑 (폴더 대소문자·띄어쓰기 변경 자동 추적)
+      const coreCards = new Map();
+      document.querySelectorAll('a[data-match-key]').forEach((el) => {
+        coreCards.set(el.dataset.matchKey, el);
+      });
+
+      const matchedCoreFolders = new Set();
       const extraGames = [];
       const extraPages = [];
 
@@ -654,20 +685,35 @@
         const p = node.path;
         const lower = p.toLowerCase();
 
-        if (lower.endsWith('/index.html')) {
-          const folder = p.slice(0, -'/index.html'.length);
-          const folderLower = folder.toLowerCase();
-          if (KNOWN_PATHS.has(folderLower) || (SELF_FOLDER && folderLower === SELF_FOLDER)) return;
+        if (!lower.endsWith('/index.html')) return;
+        const folder = p.slice(0, -'/index.html'.length);
+        const folderLower = folder.toLowerCase();
 
-          const parts = folder.split('/');
-          const title = parts[parts.length - 1];
-          const url = BASE_URL + encodePath(folder) + '/';
+        // 자기 자신(Studio 등) 및 명시적 제외 폴더 스킵
+        const selfMatch = SELF_FOLDER && folderLower === SELF_FOLDER;
+        if (selfMatch || folderLower === 'studio' || folderLower === 'useful files' || KNOWN_PATHS.has(folderLower) && !coreCards.has(normalizeFolderKey(folder.split('/').pop()))) {
+          return;
+        }
 
-          if (folderLower.startsWith('games/')) {
-            extraGames.push({ title, url });
-          } else {
-            extraPages.push({ title, url });
-          }
+        const parts = folder.split('/');
+        const leafName = parts[parts.length - 1];
+        const leafKey = normalizeFolderKey(leafName);
+        const liveUrl = BASE_URL + encodePath(folder) + '/';
+
+        // 기존 기본 카드(Blot editor, LabSheet, BreakingBioPhD, Inserting tips)가 이름만 바뀐 경우 URL과 제목 자동 갱신
+        if (coreCards.has(leafKey) && !matchedCoreFolders.has(leafKey)) {
+          const card = coreCards.get(leafKey);
+          card.href = liveUrl;
+          const heading = card.querySelector('h2, h3');
+          if (heading) heading.textContent = leafName;
+          matchedCoreFolders.add(leafKey);
+          return;
+        }
+
+        if (folderLower.startsWith('games/')) {
+          extraGames.push({ title: leafName, url: liveUrl });
+        } else {
+          extraPages.push({ title: leafName, url: liveUrl });
         }
       });
 
@@ -718,7 +764,8 @@
         autoSection.classList.add('hidden');
       }
 
-      refreshIcons();
+      refreshIcons(autoGameGrid);
+      refreshIcons(autoGrid);
     }
 
     async function syncRepoSilently() {
@@ -726,11 +773,13 @@
       if (cached && Array.isArray(cached.tree)) {
         renderAutoDiscovered(cached.tree);
       }
-      if (cached && Date.now() - cached.ts < 180000) return;
+      // 30초 캐시 이후에는 항상 백그라운드에서 최신 폴더명 확인
+      if (cached && Date.now() - cached.ts < 30000) return;
 
       try {
         const res = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/HEAD?recursive=1`, {
-          headers: { Accept: 'application/vnd.github.v3+json' }
+          headers: { Accept: 'application/vnd.github.v3+json' },
+          cache: 'no-store'
         });
         if (!res.ok) return;
         const data = await res.json();
@@ -763,8 +812,8 @@
 
     document.getElementById('filesBackBtn').addEventListener('click', () => {
       if (inPreview) {
+        // 미리보기에서 뒤로갈 때는 이미 그려진 목록을 0ms 즉시 복원 (재요청 없음)
         showFolderMode();
-        loadFolder(folderStack[folderStack.length - 1].id);
       } else if (folderStack.length > 1) {
         folderStack.pop();
         showFolderMode();
