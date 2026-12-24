@@ -37,9 +37,25 @@
       background: #94a3b8;
       border-radius: 9999px;
     }
+    html.app-fullscreen,
+    body.app-fullscreen {
+      overflow: hidden !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overscroll-behavior: none;
+    }
     body.app-fullscreen header {
-      padding-top: 4px;
-      padding-bottom: 4px;
+      position: relative;
+      padding: 4px 8px;
+    }
+    body.app-fullscreen #stage {
+      flex: 1 1 0% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+    }
+    body.app-fullscreen canvas {
+      touch-action: none !important;
     }
     body.app-fullscreen #hintBadge {
       display: none;
@@ -191,23 +207,9 @@
     <canvas id="gameCanvas"></canvas>
 
     <!-- Subtle Bottom-Left Hint Strip -->
-    <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow max-w-[calc(100%-100px)]">
+    <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow">
       <span class="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400"></span>
-      <span class="truncate">팁을 꾹 누른 채 드래그해 꼽으세요 · 우측 버튼으로 위/아래 스크롤 가능</span>
-    </div>
-
-    <!-- Floating Quick Scroll Controls (great for mobile & narrow screens) -->
-    <div id="scrollControls" class="fixed bottom-4 right-3 z-30 flex flex-col gap-1.5">
-      <button id="scrollUpBtn" type="button" title="맨 위로 스크롤" class="w-10 h-10 rounded-full bg-white/95 hover:bg-white active:scale-95 text-slate-800 border border-slate-300 shadow-lg flex items-center justify-center transition" aria-label="위로 스크롤">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="18 15 12 9 6 15"></polyline>
-        </svg>
-      </button>
-      <button id="scrollDownBtn" type="button" title="아래로 스크롤" class="w-10 h-10 rounded-full bg-white/95 hover:bg-white active:scale-95 text-slate-800 border border-slate-300 shadow-lg flex items-center justify-center transition" aria-label="아래로 스크롤">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="6 9 12 15 18 9"></polyline>
-        </svg>
-      </button>
+      <span>팁을 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요</span>
     </div>
 
     <!-- Completion Modal -->
@@ -599,8 +601,7 @@
   const fsIconEnter = document.getElementById('fsIconEnter');
   const fsIconExit = document.getElementById('fsIconExit');
   const fsLabel = document.getElementById('fsLabel');
-  const scrollUpBtn = document.getElementById('scrollUpBtn');
-  const scrollDownBtn = document.getElementById('scrollDownBtn');
+
   const soundBtn = document.getElementById('soundBtn');
   const soundIconOn = document.getElementById('soundIconOn');
   const soundIconOff = document.getElementById('soundIconOff');
@@ -660,19 +661,23 @@
         gridH: 0
       };
     } else {
-      // Portrait / Narrow: 96-well rack on top, Bulk tray below
-      const rackAvailW = W - pad * 2;
-      const rackAvailH = H * 0.56;
-      const rackW = Math.max(240, Math.min(rackAvailW * 0.96, (rackAvailH / 1.02) * 1.38));
+      // Portrait / Narrow: 96-well rack on top, Bulk tray below — fit everything cleanly on one screen
+      const pPad = Math.max(8, Math.min(16, Math.min(W, H) * 0.02));
+      const rackAvailW = W - pPad * 2;
+      const rackAvailH = H * 0.52;
+      const lidRatio = 0.22;
+      const rackWByWidth = rackAvailW * 0.98;
+      const rackWByHeight = (rackAvailH / (0.68 * (1 + lidRatio)));
+      const rackW = Math.max(210, Math.min(rackWByWidth, rackWByHeight));
       const rackH = rackW * 0.68;
-      const lidH = rackH * 0.26;
+      const lidH = rackH * lidRatio;
       const rackX = (W - rackW) / 2;
-      const rackY = pad + lidH + 10;
+      const rackY = pPad + lidH + 6;
 
-      const bulkY = rackY + rackH + 18;
-      const bulkH = Math.max(130, H - bulkY - pad - 24);
-      const bulkX = pad;
-      const bulkW = W - pad * 2;
+      const bulkY = rackY + rackH + Math.max(10, H * 0.018);
+      const bulkH = Math.max(110, H - bulkY - pPad);
+      const bulkX = pPad;
+      const bulkW = W - pPad * 2;
 
       layout = {
         isPortrait: true,
@@ -1224,11 +1229,14 @@
   });
 
   function updateFullscreenUI(isFull) {
+    document.documentElement.classList.toggle('app-fullscreen', isFull);
     document.body.classList.toggle('app-fullscreen', isFull);
+    if (isFull) window.scrollTo(0, 0);
     fsIconEnter.classList.toggle('hidden', isFull);
     fsIconExit.classList.toggle('hidden', !isFull);
     fsLabel.textContent = isFull ? '축소' : '전체화면';
-    setTimeout(resize, 120);
+    requestAnimationFrame(resize);
+    setTimeout(resize, 140);
   }
 
   let pseudoFullscreen = false;
@@ -1276,12 +1284,7 @@
     updateFullscreenUI(isFull);
   });
 
-  scrollUpBtn.addEventListener('click', () => {
-    window.scrollBy({ top: -Math.max(220, window.innerHeight * 0.45), behavior: 'smooth' });
-  });
-  scrollDownBtn.addEventListener('click', () => {
-    window.scrollBy({ top: Math.max(220, window.innerHeight * 0.45), behavior: 'smooth' });
-  });
+
 
   soundBtn.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
@@ -1911,10 +1914,16 @@
   function resize() {
     const rect = stageEl.getBoundingClientRect();
     W = Math.max(300, rect.width);
+    const isFull = document.body.classList.contains('app-fullscreen');
     const isMobileLike = window.innerWidth <= 768;
-    const minH = isMobileLike ? 720 : 520;
-    H = Math.max(minH, rect.height);
-    canvas.style.height = `${H}px`;
+    if (isFull) {
+      H = Math.max(240, rect.height);
+      canvas.style.height = '100%';
+    } else {
+      const minH = isMobileLike ? 720 : 520;
+      H = Math.max(minH, rect.height);
+      canvas.style.height = `${H}px`;
+    }
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
