@@ -613,6 +613,262 @@
     }
     .badge.amber { background: var(--amber-soft); color: #92400E; }
     .hidden { display: none !important; }
+
+    /* Mobile-Responsive Layout (Desktop > 900px remains completely unchanged) */
+    @media (max-width: 900px) {
+      html, body {
+        height: auto;
+        min-height: 100dvh;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .app-shell {
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+      }
+      .top-header {
+        flex: 0 0 auto;
+        height: auto;
+        min-height: 46px;
+        flex-wrap: wrap;
+        padding: 8px 10px;
+        gap: 7px;
+      }
+      .brand-group {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .brand-title { font-size: 16px; }
+      .workshop-dropdown {
+        left: auto;
+        right: 0;
+        max-width: calc(100vw - 20px);
+        max-height: 65dvh;
+        overflow-y: auto;
+      }
+      .header-actions {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        gap: 5px;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .header-actions > button,
+      .header-actions > select {
+        flex: 0 0 auto;
+        font-size: 12px;
+        padding: 6px 9px;
+      }
+      .step-nav {
+        flex: 0 0 auto;
+        height: auto;
+        padding: 6px 10px;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .step-nav button.step-btn {
+        flex: 0 0 auto;
+        padding: 7px 12px;
+        font-size: 12.5px;
+      }
+      .main-split {
+        flex: none;
+        flex-direction: column;
+        overflow: visible;
+        padding: 8px;
+        gap: 10px;
+      }
+      .v-splitter,
+      .h-resize-bar,
+      .corner-resize-grip {
+        display: none !important;
+      }
+      .left-pane,
+      .right-pane {
+        flex: none !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0;
+        overflow: visible;
+      }
+      .workspace-card {
+        flex: none !important;
+        min-height: 320px;
+        overflow: visible;
+      }
+      .workspace-body {
+        flex-direction: column;
+        overflow: visible;
+      }
+      .canvas-stage {
+        min-height: 260px;
+        max-height: 60dvh;
+        width: 100%;
+        overflow: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .upload-empty {
+        margin: 18px auto;
+        padding: 24px 18px;
+        max-width: calc(100% - 20px);
+      }
+      .step2-floating-rot {
+        position: static !important;
+        left: auto !important;
+        top: auto !important;
+        width: 100% !important;
+        border-radius: 0;
+        border-left: none;
+        border-right: none;
+        border-bottom: none;
+        box-shadow: none;
+        padding: 9px 12px;
+      }
+      .ws-side-list {
+        flex: 0 0 auto;
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        max-height: 180px;
+      }
+      .ws-side-items {
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 6px;
+        padding: 8px;
+      }
+      .crop-list-item {
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .workspace-footer-bar {
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .workspace-footer-bar span {
+        width: 100%;
+        margin-right: 0 !important;
+      }
+      .marker-stage-wrap {
+        margin: 8px;
+      }
+      .marker-gutter {
+        width: 168px;
+        flex: 0 0 168px;
+      }
+      .marker-ctrl-row {
+        left: 32px;
+        padding: 0 2px;
+      }
+      .marker-ctrl-row input.mk-kda-input {
+        width: 40px;
+      }
+      .annot-panel {
+        overflow-y: visible;
+        padding: 10px;
+      }
+      .annot-tabs {
+        gap: 5px;
+      }
+      .annot-tabs > div {
+        width: 100%;
+        margin-left: 0 !important;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        margin-top: 4px;
+      }
+      .macro-bar {
+        max-height: 130px;
+      }
+      .preview-card {
+        flex: none !important;
+        min-height: 360px;
+      }
+      .preview-card .card-header {
+        gap: 6px;
+      }
+      .title-inline-input {
+        max-width: 100%;
+        width: 100%;
+        font-size: 15px !important;
+      }
+      .preview-stage {
+        min-height: 290px;
+        height: 48dvh;
+        max-height: 460px;
+      }
+      .inspector-bar {
+        padding: 8px;
+        gap: 6px;
+      }
+      .inspector-bar .nudge-group {
+        margin-left: 0 !important;
+      }
+      .saved-card {
+        flex: none !important;
+        max-height: none;
+      }
+      .saved-list-scroll {
+        max-height: 280px;
+      }
+      .saved-row {
+        flex-wrap: wrap;
+        padding: 6px 8px;
+        gap: 6px;
+      }
+      .saved-name {
+        flex: 1 1 120px;
+      }
+      .modal-backdrop {
+        padding: 10px;
+      }
+      .modal-box {
+        max-height: 92dvh;
+      }
+      .modal-body {
+        padding: 12px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .form-grid,
+      .annot-side-labels {
+        grid-template-columns: 1fr;
+      }
+      .annot-seg-grid {
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      }
+      input[type="text"],
+      input[type="number"],
+      select,
+      textarea {
+        font-size: 14px;
+      }
+      button {
+        padding: 7px 10px;
+      }
+      button.btn-sm {
+        padding: 6px 9px;
+      }
+      button.btn-xs {
+        padding: 4px 7px;
+      }
+      .marker-gutter {
+        width: 152px;
+        flex: 0 0 152px;
+      }
+      .marker-ctrl-row input.mk-kda-input {
+        width: 34px;
+        font-size: 11px;
+      }
+      .marker-ctrl-row button {
+        min-width: 17px;
+        padding: 1px 2px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -2049,6 +2305,11 @@
       const positionStep2FloatingRot = () => {
         const box = $('step2FloatingRot');
         if (!box || box.classList.contains('hidden')) return;
+        if (window.innerWidth <= 900) {
+          box.style.left = '';
+          box.style.top = '';
+          return;
+        }
         const sel = stitchedParts.find((p) => p.id === selectedPartId);
         const canvas = $('mainCanvas');
         const body = $('workspaceBody');
