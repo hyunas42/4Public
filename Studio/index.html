@@ -92,7 +92,7 @@
         </a>
 
         <!-- Blot editor -->
-        <a href="https://hyunas42.github.io/4Public/Blot%20editor/" data-match-key="bloteditor"
+        <a href="#" data-pending-link="1" data-match-key="bloteditor"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-teal-400 dark:hover:border-teal-600 min-h-[148px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center">
@@ -107,7 +107,7 @@
         </a>
 
         <!-- LabSheet -->
-        <a href="https://hyunas42.github.io/4Public/labsheet/" data-match-key="labsheet"
+        <a href="#" data-pending-link="1" data-match-key="labsheet"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-cyan-400 dark:hover:border-cyan-600 min-h-[148px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-cyan-50 dark:bg-cyan-950/70 text-cyan-600 dark:text-cyan-400 border border-cyan-200/70 dark:border-cyan-800/60 flex items-center justify-center">
@@ -146,7 +146,7 @@
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- BreakingBioPhD -->
-        <a href="https://hyunas42.github.io/4Public/Games/BreakingBioPhD/" data-match-key="breakingbiophd"
+        <a href="#" data-pending-link="1" data-match-key="breakingbiophd"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
@@ -161,7 +161,7 @@
         </a>
 
         <!-- Inserting tips -->
-        <a href="https://hyunas42.github.io/4Public/Games/Inserting%20tips/" data-match-key="insertingtips"
+        <a href="#" data-pending-link="1" data-match-key="insertingtips"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
@@ -318,7 +318,7 @@
 
     const STORE_LANG = 'hs_studio_lang_v5';
     const STORE_THEME = 'hs_studio_theme_v5';
-    const STORE_CACHE = 'hs_studio_tree_cache_v7';
+    const STORE_CACHE = 'hs_studio_tree_cache_v8';
     const STORE_FOLDER_CACHE = 'hs_studio_folders_cache_v1';
     const FOLDER_FRESH_MS = 5 * 60 * 1000; // 5분 이내 캐시는 재요청 생략
 
@@ -726,6 +726,7 @@
         if (exact) {
           c.el.setAttribute('href', exact.url);
           c.el.dataset.liveUrl = exact.url;
+          c.el.removeAttribute('data-pending-link');
           c.el.classList.remove('hidden');
           const heading = c.el.querySelector('h2, h3');
           if (heading) heading.textContent = exact.leafName;
@@ -741,6 +742,7 @@
         if (partial) {
           c.el.setAttribute('href', partial.url);
           c.el.dataset.liveUrl = partial.url;
+          c.el.removeAttribute('data-pending-link');
           c.el.classList.remove('hidden');
           const heading = c.el.querySelector('h2, h3');
           if (heading) heading.textContent = partial.leafName;
@@ -825,18 +827,26 @@
         renderAutoDiscovered(cached.tree);
       }
 
-      try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/HEAD?recursive=1`, {
-          headers: { Accept: 'application/vnd.github.v3+json' },
-          cache: 'no-store'
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && Array.isArray(data.tree)) {
-          safeSet(STORE_CACHE, { ts: Date.now(), tree: data.tree });
-          renderAutoDiscovered(data.tree);
-        }
-      } catch (e) {}
+      const endpoints = [
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/main?recursive=1`,
+        `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/HEAD?recursive=1`
+      ];
+
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep, {
+            headers: { Accept: 'application/vnd.github.v3+json' },
+            cache: 'no-store'
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data && Array.isArray(data.tree)) {
+            safeSet(STORE_CACHE, { ts: Date.now(), tree: data.tree });
+            renderAutoDiscovered(data.tree);
+            return;
+          }
+        } catch (e) {}
+      }
     }
 
     // =========================================================================
@@ -900,9 +910,11 @@
     refreshIcons();
     document.querySelectorAll('a[data-match-key]').forEach((card) => {
       card.addEventListener('click', (e) => {
+        e.preventDefault();
         if (card.dataset.liveUrl) {
-          e.preventDefault();
           window.location.assign(card.dataset.liveUrl);
+        } else {
+          syncRepoSilently();
         }
       });
     });
