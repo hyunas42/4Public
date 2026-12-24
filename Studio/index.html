@@ -92,7 +92,7 @@
         </a>
 
         <!-- Blot editor -->
-        <a href="#" data-pending-link="1" data-match-key="bloteditor"
+        <a href="https://hyunas42.github.io/4Public/Blot%20editor/" data-match-key="bloteditor"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-teal-400 dark:hover:border-teal-600 min-h-[148px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-950/70 text-teal-600 dark:text-teal-400 border border-teal-200/70 dark:border-teal-800/60 flex items-center justify-center">
@@ -107,7 +107,7 @@
         </a>
 
         <!-- LabSheet -->
-        <a href="#" data-pending-link="1" data-match-key="labsheet"
+        <a href="https://hyunas42.github.io/4Public/labsheet/" data-match-key="labsheet"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-cyan-400 dark:hover:border-cyan-600 min-h-[148px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-cyan-50 dark:bg-cyan-950/70 text-cyan-600 dark:text-cyan-400 border border-cyan-200/70 dark:border-cyan-800/60 flex items-center justify-center">
@@ -146,7 +146,7 @@
       </div>
       <div id="gamesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- BreakingBioPhD -->
-        <a href="#" data-pending-link="1" data-match-key="breakingbiophd"
+        <a href="https://hyunas42.github.io/4Public/Games/BreakingBioPhD/" data-match-key="breakingbiophd"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
@@ -161,7 +161,7 @@
         </a>
 
         <!-- Inserting tips -->
-        <a href="#" data-pending-link="1" data-match-key="insertingtips"
+        <a href="https://hyunas42.github.io/4Public/Games/Inserting%20tips/" data-match-key="insertingtips"
            class="studio-card group flex flex-col justify-between rounded-2xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm hover:border-emerald-400 dark:hover:border-emerald-600 min-h-[140px]">
           <div class="flex items-start justify-between">
             <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-center">
@@ -825,6 +825,7 @@
       const cached = safeGet(STORE_CACHE, null);
       if (cached && Array.isArray(cached.tree)) {
         renderAutoDiscovered(cached.tree);
+        if (Date.now() - cached.ts < 5 * 60 * 1000) return;
       }
 
       const endpoints = [
@@ -832,20 +833,40 @@
         `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/git/trees/HEAD?recursive=1`
       ];
 
+      let lastStatus = '';
       for (const ep of endpoints) {
         try {
           const res = await fetch(ep, {
-            headers: { Accept: 'application/vnd.github.v3+json' },
-            cache: 'no-store'
+            headers: { Accept: 'application/vnd.github.v3+json' }
           });
-          if (!res.ok) continue;
+          if (!res.ok) {
+            lastStatus = String(res.status);
+            continue;
+          }
           const data = await res.json();
           if (data && Array.isArray(data.tree)) {
             safeSet(STORE_CACHE, { ts: Date.now(), tree: data.tree });
             renderAutoDiscovered(data.tree);
+            const existingNote = document.getElementById('ghSyncNote');
+            if (existingNote) existingNote.remove();
             return;
           }
-        } catch (e) {}
+        } catch (e) {
+          lastStatus = 'network';
+        }
+      }
+      if (lastStatus && !document.getElementById('ghSyncNote')) {
+        console.warn('[Studio] GitHub tree sync failed:', lastStatus);
+        const mainEl = document.querySelector('main');
+        if (mainEl) {
+          const note = document.createElement('p');
+          note.id = 'ghSyncNote';
+          note.className = 'text-[11px] text-slate-400 dark:text-slate-500 text-center pt-2';
+          note.textContent = lastStatus === '403'
+            ? 'GitHub API 호출 제한(403)으로 잠시 기본 링크로 표시 중입니다.'
+            : `저장소 동기화 실패(${lastStatus}) · 기본 링크로 표시 중입니다.`;
+          mainEl.appendChild(note);
+        }
       }
     }
 
@@ -910,11 +931,9 @@
     refreshIcons();
     document.querySelectorAll('a[data-match-key]').forEach((card) => {
       card.addEventListener('click', (e) => {
-        e.preventDefault();
         if (card.dataset.liveUrl) {
+          e.preventDefault();
           window.location.assign(card.dataset.liveUrl);
-        } else {
-          syncRepoSilently();
         }
       });
     });
