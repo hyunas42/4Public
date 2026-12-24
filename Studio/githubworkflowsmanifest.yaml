@@ -1,0 +1,34 @@
+name: Update Studio Manifest
+on:
+  push:
+    branches: [ main ]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate folders.json
+        run: |
+          python3 - << 'PY'
+          import json, os
+          items = []
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if not d.startswith('.')]
+              for f in files:
+                  if f.lower().endswith('.html'):
+                      rel = os.path.relpath(os.path.join(root, f), '.').replace('\\', '/')
+                      if '/' in rel:
+                          items.append({"path": rel, "type": "blob"})
+          os.makedirs('Studio', exist_ok=True)
+          with open('Studio/folders.json', 'w', encoding='utf-8') as fp:
+              json.dump({"tree": items}, fp, ensure_ascii=False)
+          PY
+      - name: Commit manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Studio/folders.json
+          git diff --cached --quiet || git commit -m "chore: update Studio/folders.json"
+          git push
