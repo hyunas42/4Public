@@ -136,6 +136,16 @@
     .xl-cell.tint-bg { background: #fef3c7; }
     .xl-cell.tint-input { background: #fef9c3; }
     .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; }
+    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 18; }
+    .xl-col-hdr.xl-freeze-c1 { position: sticky; left: 88px; z-index: 18; box-shadow: 2px 0 0 #cbd5e1; }
+    .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; box-shadow: 0 2px 0 #cbd5e1; }
+    .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; }
+    .xl-cell.xl-freeze-c1 { position: sticky; left: 88px; z-index: 11; box-shadow: 2px 0 0 #cbd5e1; }
+    .xl-cell.xl-freeze-r0.xl-freeze-c0, .xl-cell.xl-freeze-r0.xl-freeze-c1 { z-index: 16; }
+    .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
+    .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
+    .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
+    .xl-cell.xl-box-r { border-right: 2px solid #0f172a !important; }
     .xl-cell.cell-section-hdr {
       background: #eef2ff;
       color: #3730a3;
@@ -1869,6 +1879,7 @@
       const sideBgTimeRows = [];
       const sideBgInputCells = {};
       const sideMerges = [];
+      const repBoxes = [];
       if (useSideBgByDay) {
         // Day-first order: section header row (Day1, Day2, ...) + all reps underneath, no Time column!
         for (let tIdx = 0; tIdx < tCount; tIdx++) {
@@ -1887,6 +1898,7 @@
               set(repStartR, repCol, rep + 1);
               if (_blkH > 1) sideMerges.push({ r1: repStartR, c1: repCol, r2: repStartR + _blkH - 1, c2: repCol });
             }
+            repBoxes.push({ r1: repStartR, c1: repCol >= 0 ? repCol : sampleCol, r2: repStartR + _blkH - 1, c2: bgSideRCol >= 0 ? bgSideRCol : bgSideVCol });
             const blockItems = [];
             groups.forEach((g, gi) => {
               const it = writeRawRow(rep, g, gi, tIdx);
@@ -2144,7 +2156,7 @@
         cells,
         rows: Math.max(r + 2, sumRowPtr + 2, bgCount + 4),
         cols: maxCols,
-        meta: { ...first, sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks, nsRowByTime, timeLayout: getTimeLayout(exp) }
+        meta: { ...first, sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks, nsRowByTime, timeLayout: getTimeLayout(exp) }
       };
     }
 
@@ -2528,7 +2540,9 @@
       for (let c = 0; c < cols; c++) {
         const active = c >= sel.c1 && c <= sel.c2;
         const w = (sheet.meta && sheet.meta.repCol === 0 && c === 0) ? 46 : ((sheet.meta && c === sheet.meta.sampleCol) ? 106 : (c === 0 ? 106 : (sheet.meta && c === sheet.meta.sumCol0 ? 108 : 68)));
-        html += `<th data-colhdr="${c}" style="width:${w}px" class="xl-col-hdr ${active ? 'hdr-active' : ''}">${colLetter(c)}</th>`;
+        const _hasRepCol = !!(sheet.meta && sheet.meta.repCol === 0);
+        const _fc = c === 0 ? ' xl-freeze-c0' : (_hasRepCol && c === 1 ? ' xl-freeze-c1' : '');
+        html += `<th data-colhdr="${c}" style="width:${w}px" class="xl-col-hdr ${active ? 'hdr-active' : ''}${_fc}">${colLetter(c)}</th>`;
       }
       html += '</tr></thead><tbody>';
 
@@ -2641,6 +2655,24 @@
           const handleHtml = isFillCorner ? '<div class="xl-fill-handle" id="xlFillHandle" title="드래그하여 수식/순서 자동 채우기"></div>' : '';
           const _mg = _mOrigin.get(`${r},${c}`);
           const _spAttr = _mg ? `${_mg.rs > 1 ? ` rowspan="${_mg.rs}"` : ''}${_mg.cs > 1 ? ` colspan="${_mg.cs}"` : ''}` : '';
+          const _isMultiCol = _mg && _mg.cs > 1;
+          if (r === 0) cls += ' xl-freeze-r0';
+          if (!_isMultiCol && c === 0) cls += ' xl-freeze-c0';
+          if (!_isMultiCol && sheet.meta && sheet.meta.repCol === 0 && c === 1) cls += ' xl-freeze-c1';
+          if (sheet.meta && Array.isArray(sheet.meta.repBoxes)) {
+            const rEnd = _mg ? r + _mg.rs - 1 : r;
+            const cEnd = _mg ? c + _mg.cs - 1 : c;
+            for (let bi = 0; bi < sheet.meta.repBoxes.length; bi++) {
+              const bx = sheet.meta.repBoxes[bi];
+              if (r >= bx.r1 && r <= bx.r2 && c >= bx.c1 && c <= bx.c2) {
+                if (r === bx.r1) cls += ' xl-box-t';
+                if (rEnd === bx.r2) cls += ' xl-box-b';
+                if (c === bx.c1) cls += ' xl-box-l';
+                if (cEnd === bx.c2) cls += ' xl-box-r';
+                break;
+              }
+            }
+          }
           html += `<td data-r="${r}" data-c="${c}"${_spAttr} class="${cls}" title="${isFormula ? escapeAttr(raw) : ''}">${escapeHtml(disp)}${handleHtml}</td>`;
         }
         html += '</tr>';
@@ -4957,9 +4989,27 @@
               (sws['!cols'] || []).forEach((cw, ci) => {
                 ews.getColumn(ci + 1).width = Math.max(2.5, cw.wch);
               });
+              const _freezeCols = (srcSheet && srcSheet.meta && srcSheet.meta.repCol === 0) ? 2 : 1;
+              ews.views = [{ state: 'frozen', xSplit: _freezeCols, ySplit: 1 }];
               if (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.sideMerges)) {
                 srcSheet.meta.sideMerges.forEach(mg => {
                   try { ews.mergeCells(mg.r1 + 1, mg.c1 + 1, mg.r2 + 1, mg.c2 + 1); } catch (_) {}
+                });
+              }
+              if (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.repBoxes)) {
+                const medBlk = { style: 'medium', color: { argb: 'FF0F172A' } };
+                srcSheet.meta.repBoxes.forEach(bx => {
+                  for (let br = bx.r1; br <= bx.r2; br++) {
+                    for (let bc = bx.c1; bc <= bx.c2; bc++) {
+                      const ec = ews.getCell(br + 1, bc + 1);
+                      const curB = ec.border ? { ...ec.border } : {};
+                      if (br === bx.r1) curB.top = medBlk;
+                      if (br === bx.r2) curB.bottom = medBlk;
+                      if (bc === bx.c1) curB.left = medBlk;
+                      if (bc === bx.c2) curB.right = medBlk;
+                      ec.border = curB;
+                    }
+                  }
                 });
               }
               if (sws.__meta && sws.__meta.chartRange && sws.__meta.chartRange.nCats > 0) {
