@@ -1803,6 +1803,38 @@
         }
       };
 
+      const normalizeLang = (raw) => {
+        const s = String(raw || '').trim().toLowerCase();
+        if (!s) return null;
+        if (s === 'ko' || s === 'kr' || s.startsWith('ko-')) return 'ko';
+        if (s === 'en' || s === 'eng' || s.startsWith('en-')) return 'en';
+        if (s === 'ja' || s === 'jp' || s.startsWith('ja-')) return 'ja';
+        return null;
+      };
+      const getUrlLangParam = () => {
+        try {
+          const sp = new URLSearchParams(window.location.search || '');
+          const fromSearch = normalizeLang(sp.get('lang'));
+          if (fromSearch) return fromSearch;
+          const h = window.location.hash || '';
+          const qi = h.indexOf('?');
+          if (qi >= 0) {
+            const hp = new URLSearchParams(h.slice(qi + 1));
+            const fromHash = normalizeLang(hp.get('lang'));
+            if (fromHash) return fromHash;
+          }
+        } catch {}
+        return null;
+      };
+      const withLangParam = (url, lang = getLang()) => {
+        try {
+          const u = new URL(url, window.location.href);
+          u.searchParams.set('lang', lang);
+          return u.toString();
+        } catch {
+          return url;
+        }
+      };
       const getLang = () => (['ko', 'en', 'ja'].includes(settings.lang) ? settings.lang : 'ko');
       const t = (key, vars = {}) => {
         const lang = getLang();
@@ -5841,6 +5873,10 @@
         }
         schedulePreview();
 
+        document.querySelectorAll('#workshopDropdown a[data-base-url]').forEach((a) => {
+          a.href = withLangParam(a.dataset.baseUrl, settings.lang);
+        });
+
         if (persist) await StorageAdapter.set(KEYS.SETTINGS, settings);
       };
 
@@ -5901,7 +5937,7 @@
         };
 
         const linkHtml = (name, url) =>
-          `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span><span>↗</span></a>`;
+          `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span><span>↗</span></a>`;
 
         const renderWorkshop = (directLinks, groups) => {
           let html = '';
@@ -6101,7 +6137,12 @@
         if (Array.isArray(savedBk)) backups = savedBk;
 
         updateUndoRedoButtons();
-        await applyLanguage(settings.lang, { persist: false });
+        const urlLang = getUrlLangParam();
+        if (urlLang) {
+          await applyLanguage(urlLang, { persist: true });
+        } else {
+          await applyLanguage(settings.lang, { persist: false });
+        }
         setStep(1);
       });
     });
