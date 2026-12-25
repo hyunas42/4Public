@@ -747,15 +747,59 @@
         }
       };
 
-      function loadLang() {
+      function normalizeLangCode(raw) {
+        if (!raw) return null;
+        const s = String(raw).trim().toLowerCase();
+        if (s === 'ko' || s === 'kr' || s === 'kor' || s === 'korean' || s.startsWith('ko-') || s.startsWith('ko_')) return 'ko';
+        if (s === 'en' || s === 'eng' || s === 'english' || s.startsWith('en-') || s.startsWith('en_')) return 'en';
+        if (s === 'ja' || s === 'jp' || s === 'jpn' || s === 'japanese' || s.startsWith('ja-') || s.startsWith('ja_') || s.startsWith('jp-') || s.startsWith('jp_')) return 'ja';
+        return null;
+      }
+
+      function readLangFromUrl() {
         try {
-          const v = localStorage.getItem('phd_crusher_lang');
-          if (v && I18N[v]) return v;
+          const params = new URLSearchParams(window.location.search || '');
+          for (const key of ['lang', 'language', 'locale']) {
+            const matched = normalizeLangCode(params.get(key));
+            if (matched) return matched;
+          }
+          if (window.location.hash && window.location.hash.includes('?')) {
+            const hashParams = new URLSearchParams(window.location.hash.split('?')[1]);
+            for (const key of ['lang', 'language', 'locale']) {
+              const matched = normalizeLangCode(hashParams.get(key));
+              if (matched) return matched;
+            }
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function loadLang() {
+        const fromUrl = readLangFromUrl();
+        if (fromUrl && I18N[fromUrl]) {
+          try {
+            localStorage.setItem('phd_crusher_lang', fromUrl);
+          } catch (e) {}
+          return fromUrl;
+        }
+        try {
+          const saved = normalizeLangCode(localStorage.getItem('phd_crusher_lang'));
+          if (saved && I18N[saved]) return saved;
+          // Same-origin fallback if another game on the same site stores 'lang'
+          const shared = normalizeLangCode(localStorage.getItem('lang'));
+          if (shared && I18N[shared]) return shared;
         } catch (e) {}
         return 'ko';
       }
       function saveLang(lang) {
         try { localStorage.setItem('phd_crusher_lang', lang); } catch (e) {}
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('lang')) {
+            url.searchParams.set('lang', lang);
+            window.history.replaceState(window.history.state, '', url.toString());
+          }
+        } catch (e) {}
       }
 
       let currentLang = loadLang();
@@ -967,11 +1011,12 @@
         otherGamesStatus.classList.add('hidden');
         items.forEach((item) => {
           const encoded = encodeURIComponent(item.name);
-          const href = item.type === 'dir'
+          const baseHref = item.type === 'dir'
             ? `${OTHER_GAMES_BASE_URL}${encoded}/`
             : `${OTHER_GAMES_BASE_URL}${encoded}`;
           const link = document.createElement('a');
-          link.href = href;
+          link.dataset.baseHref = baseHref;
+          link.href = `${baseHref}?lang=${encodeURIComponent(currentLang)}`;
           link.className = 'w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-indigo-400/35 hover:bg-indigo-500/25 hover:border-indigo-300/70 active:scale-[0.99] transition text-slate-100';
           const nameSpan = document.createElement('span');
           nameSpan.className = 'font-bold text-sm truncate';
@@ -1580,6 +1625,9 @@
         const dict = I18N[currentLang] || I18N.ko;
         document.documentElement.lang = currentLang;
         document.title = dict.docTitle;
+        document.querySelectorAll('#otherGamesList a[data-base-href]').forEach((a) => {
+          a.href = `${a.dataset.baseHref}?lang=${encodeURIComponent(currentLang)}`;
+        });
         if (typeof overlayOtherGames !== 'undefined' && overlayOtherGames && !overlayOtherGames.classList.contains('hidden') && otherGamesCache !== null) {
           renderOtherGamesList(otherGamesCache);
         }
@@ -3242,7 +3290,7 @@
       function copyShareLink() {
         const base = window.location.href.split('?')[0];
         const payload = `${encodeURIComponent(state.playerName)}|${state.score}|${state.wave}|${state.maxPower}`;
-        const shareUrl = `${base}?chal=${payload}`;
+        const shareUrl = `${base}?chal=${payload}&lang=${encodeURIComponent(currentLang)}`;
         const text = t('shareMsg', { name: state.playerName, score: state.score.toLocaleString(), wave: state.wave, power: state.maxPower, url: shareUrl });
 
         const done = () => {
