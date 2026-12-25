@@ -907,11 +907,30 @@
     });
 
     const filesModal = document.getElementById('filesModal');
+    let modalHistoryPushed = false;
+
+    function closeFilesModalOnly(fromPopstate) {
+      if (filesModal.classList.contains('hidden')) return;
+      document.getElementById('previewFrame').src = 'about:blank';
+      filesModal.classList.add('hidden');
+      inPreview = false;
+      if (!fromPopstate && modalHistoryPushed) {
+        modalHistoryPushed = false;
+        try { history.back(); } catch (e) {}
+      } else {
+        modalHistoryPushed = false;
+      }
+    }
+
     document.getElementById('openFilesBtn').addEventListener('click', () => {
       filesModal.classList.remove('hidden');
       folderStack = [{ id: ROOT_FOLDER_ID, name: 'Useful files' }];
       showFolderMode();
       loadFolder(ROOT_FOLDER_ID);
+      try {
+        history.pushState({ filesModalOpen: true }, '');
+        modalHistoryPushed = true;
+      } catch (e) {}
     });
 
     document.getElementById('filesBackBtn').addEventListener('click', () => {
@@ -925,22 +944,24 @@
       }
     });
 
-    document.getElementById('closeFilesBtn').addEventListener('click', () => {
-      document.getElementById('previewFrame').src = 'about:blank';
-      filesModal.classList.add('hidden');
-    });
+    document.getElementById('closeFilesBtn').addEventListener('click', () => closeFilesModalOnly(false));
 
     filesModal.addEventListener('click', (e) => {
-      if (e.target === filesModal) {
-        document.getElementById('previewFrame').src = 'about:blank';
-        filesModal.classList.add('hidden');
-      }
+      if (e.target === filesModal) closeFilesModalOnly(false);
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        document.getElementById('previewFrame').src = 'about:blank';
-        filesModal.classList.add('hidden');
+      if (e.key === 'Escape' && !filesModal.classList.contains('hidden')) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeFilesModalOnly(false);
+      }
+    });
+
+    // 브라우저 뒤로가기 / 모바일 취소 제스처 시 페이지 이탈 없이 팝업만 닫기
+    window.addEventListener('popstate', () => {
+      if (!filesModal.classList.contains('hidden')) {
+        closeFilesModalOnly(true);
       }
     });
 
