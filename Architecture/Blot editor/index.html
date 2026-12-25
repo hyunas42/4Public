@@ -325,6 +325,12 @@
     .canvas-stage.drag-over {
       outline: 3px dashed var(--primary); outline-offset: -6px; background: var(--primary-soft);
     }
+    #mainCanvas {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
 
     /* Step 2 Floating Bottom-Right Rotation Control (anchored to clicked crop's bottom-right) */
     .step2-floating-rot {
@@ -2695,7 +2701,7 @@
           ctx.fillText(String(idx + 1), bx + bw / 2, by + bh / 2);
 
           if (isSel) {
-            const hs = HANDLE_SIZE / scale;
+            const hs = (window.innerWidth <= 900 ? 14 : HANDLE_SIZE) / scale;
             getBoxHandles(b).forEach((h) => {
               ctx.fillStyle = '#FFFFFF';
               ctx.strokeStyle = '#1F6FEB';
@@ -2831,24 +2837,37 @@
           };
         };
 
+        const captureMain = (pid) => {
+          try { $('mainCanvas').setPointerCapture(pid); } catch {}
+        };
+        const releaseMain = (pid) => {
+          try { if (pid !== undefined) $('mainCanvas').releasePointerCapture(pid); } catch {}
+        };
+
         on('mainCanvas', 'pointerdown', (e) => {
-          if (e.button !== 0) return;
+          if (e.pointerType !== 'touch' && e.button !== 0) return;
+          if (drag && e.pointerId !== drag.pid) return;
           const img = currentStep === 1 ? originalImg : getActiveBlotImg();
           if (!img) return;
+          if (currentStep === 1 || currentStep === 2 || currentStep === 4) {
+            e.preventDefault();
+          }
           const pt = getImgPt(e);
+          const isTouch = e.pointerType === 'touch' || window.innerWidth <= 900;
 
           if (currentStep === 2 && stitchedParts.length) {
             // Check selected part's outside-right-center rotation handle FIRST
             const curSel = stitchedParts.find((p) => p.id === selectedPartId);
             if (curSel) {
               const hp = getPartRotHandlePos(curSel, pt.scale);
-              if (Math.hypot(pt.x - hp.x, pt.y - hp.y) <= 18 / pt.scale) {
+              const rotTol = (isTouch ? 28 : 18) / pt.scale;
+              if (Math.hypot(pt.x - hp.x, pt.y - hp.y) <= rotTol) {
                 pushGlobalUndo();
                 const cx = curSel.w / 2;
                 const cy = curSel.yOffset + curSel.h / 2;
                 const startPointerRad = Math.atan2(pt.y - cy, pt.x - cx);
-                drag = { mode: 'rot', part: curSel, cx, cy, startPointerRad, startAngle: curSel.angle };
-                $('mainCanvas').setPointerCapture(e.pointerId);
+                drag = { mode: 'rot', part: curSel, cx, cy, startPointerRad, startAngle: curSel.angle, pid: e.pointerId };
+                captureMain(e.pointerId);
                 return;
               }
             }
@@ -2866,12 +2885,12 @@
           const selBox = list.find((b) => b.id === selId);
 
           if (selBox) {
-            const tol = 10 / pt.scale;
+            const tol = (isTouch ? 24 : 10) / pt.scale;
             const hitH = getBoxHandles(selBox).find((h) => Math.abs(pt.x - h.x) <= tol && Math.abs(pt.y - h.y) <= tol);
             if (hitH) {
               pushGlobalUndo();
-              drag = { mode: 'resize', handle: hitH.k, box: selBox, orig: { ...selBox }, sx: pt.x, sy: pt.y };
-              $('mainCanvas').setPointerCapture(e.pointerId);
+              drag = { mode: 'resize', handle: hitH.k, box: selBox, orig: { ...selBox }, sx: pt.x, sy: pt.y, pid: e.pointerId };
+              captureMain(e.pointerId);
               return;
             }
           }
@@ -2882,8 +2901,8 @@
               pushGlobalUndo();
               if (currentStep === 1) selectedCrop1Id = b.id;
               else selectedCrop2Id = b.id;
-              drag = { mode: 'move', box: b, orig: { ...b }, sx: pt.x, sy: pt.y };
-              $('mainCanvas').setPointerCapture(e.pointerId);
+              drag = { mode: 'move', box: b, orig: { ...b }, sx: pt.x, sy: pt.y, pid: e.pointerId };
+              captureMain(e.pointerId);
               renderSideCropList();
               renderMainCanvas();
               return;
@@ -2895,8 +2914,8 @@
           list.push(nb);
           if (currentStep === 1) selectedCrop1Id = nb.id;
           else selectedCrop2Id = nb.id;
-          drag = { mode: 'new', box: nb, sx: nb.x, sy: nb.y };
-          $('mainCanvas').setPointerCapture(e.pointerId);
+          drag = { mode: 'new', box: nb, sx: nb.x, sy: nb.y, pid: e.pointerId };
+          captureMain(e.pointerId);
           renderSideCropList();
           renderMainCanvas();
         });
@@ -2904,6 +2923,8 @@
         on('mainCanvas', 'pointermove', (e) => {
           const img = currentStep === 1 ? originalImg : getActiveBlotImg();
           if (!img) return;
+          if (drag && e.pointerId !== drag.pid) return;
+          if (drag) e.preventDefault();
           const pt = getImgPt(e);
 
           // Cursor hint on Step 2 rotation handle
@@ -2965,10 +2986,12 @@
           }
         });
 
-        on('mainCanvas', 'pointerup', () => {
+        const finishMainDrag = (e) => {
           if (!drag) return;
+          if (e && e.pointerId !== undefined && drag.pid !== undefined && e.pointerId !== drag.pid) return;
           const finished = drag;
           drag = null;
+          releaseMain(finished.pid);
           $('mainCanvas').style.cursor = 'default';
 
           if (finished.mode === 'new' && (finished.box.w < 8 || finished.box.h < 8)) {
@@ -2998,7 +3021,9 @@
             runAutoLaneDetection(false);
             schedulePreview();
           }
-        });
+        };
+        on('mainCanvas', 'pointerup', finishMainDrag);
+        on('mainCanvas', 'pointercancel', finishMainDrag);
       })();
 
       // Step 1 -> Step 2 Vertical Stitching (0.0° original orientation, 10px gap)
