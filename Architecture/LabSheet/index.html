@@ -25,9 +25,11 @@
     }
     /* Excel-like Spreadsheet Grid */
     .xl-wrap {
+      outline: none;
+    }
+    body.xl-dragging .xl-wrap {
       user-select: none;
       -webkit-user-select: none;
-      outline: none;
     }
     .xl-table {
       border-collapse: collapse;
@@ -469,7 +471,7 @@
               <span class="text-[11px] font-semibold text-slate-500">측정 항목:</span>
               <div id="dataTargetTabs" class="flex items-center gap-1 flex-wrap"></div>
             </div>
-            <div class="flex items-center gap-1.5 pl-3 border-l border-slate-200 flex-wrap">
+            <div id="dataNormWrap" class="flex items-center gap-1.5 pl-3 border-l border-slate-200 flex-wrap">
               <span class="text-[11px] font-semibold text-slate-500">정규화 기준:</span>
               <select id="selDataNormMode" class="px-2 py-1 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-medium">
                 <option value="ctrl_avg">(기본값 1) Control 평균 = 1 (모든 값 ÷ Ctrl 평균)</option>
@@ -510,11 +512,10 @@
           <button id="tbAddCol" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1">
             <i data-lucide="between-vertical-start" class="w-3.5 h-3.5"></i><span>+열</span>
           </button>
-          <span class="ml-auto text-[10px] text-slate-400 hidden sm:inline">Ctrl+Z/Y · Ctrl+C/V · Delete</span>
         </div>
         <div class="px-3 py-1 bg-rose-50/70 border-b border-rose-100 text-[11px] text-rose-700 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
-          <span>붉은 글씨 셀을 수정하면 관련 항목과 실험 설정이 함께 바뀝니다.</span>
+          <span>붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.</span>
         </div>
 
         <!-- Formula Bar -->
@@ -627,7 +628,10 @@
 
   <!-- Cell Context Menu (Decimal / Significant Digits) -->
   <div id="xlContextMenu" class="hidden fixed z-[90] bg-white border border-slate-200 rounded-lg shadow-xl py-1 min-w-[190px] text-xs text-slate-700 select-none">
-    <button type="button" data-cm-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100 mb-0.5">복사 (Ctrl+C)</button>
+    <button type="button" data-cm-action="paste" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">붙여넣기 (Ctrl+V)</button>
+    <button type="button" data-cm-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">복사 (Ctrl+C)</button>
+    <button type="button" data-cm-action="cut" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">잘라내기 (Ctrl+X)</button>
+    <button type="button" data-cm-action="copy-img" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100 mb-0.5">이미지로 복사</button>
     <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">소수점 자리수</div>
     <div class="px-2 pb-1 flex flex-wrap gap-1">
       <button type="button" data-fmt="dec:0" class="xl-fmt-btn px-2 py-0.5 rounded border border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 font-mono-num">0</button>
@@ -714,10 +718,10 @@
         icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         defaults: {
           title: '', cellLines: ['Cell Line A'], target: 'Gene A',
-          valLabel: 'Target', refLabel: 'HKG', calcMode: 'delta_ct', normMode: 'ctrl_avg',
+          valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'], refLabel: 'HKG', calcMode: 'delta_ct', normMode: 'ctrl_avg',
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h', '6h', '12h', '24h'],
-          ctrlGroups: ['Control 1'], expGroups: ['Group 1'],
-          groupOrder: ['Control 1', 'Group 1'], primaryCtrlIdx: 0,
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
+          groupOrder: ['Control 1', 'Group 1', 'Group 2'], primaryCtrlIdx: 0,
           repCount: 3,
           ttestTails: 2, ttestType: 2
         }
@@ -772,6 +776,9 @@
       });
     }
     const I18N_MAP = {
+      '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
+      '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
+      '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
       'Background (Blank) 구분 기준': { en: 'Background (Blank) Scope', ja: 'Background (Blank) 区分基準' },
       '시행·날짜별 개별 BG (시행·날짜마다 별도 Blank)': { en: 'Per-trial & timepoint BG (separate Blank each day/rep)', ja: '試行・日付別個別 BG (日付・試行ごと別Blank)' },
@@ -782,7 +789,7 @@
       '그룹 표시 순서 (← / →)': { en: 'Group Display Order (← / →)', ja: 'グループ表示順 (← / →)' },
       '(기본값 1) Control 평균 = 1 (모든 값 ÷ Ctrl 평균)': { en: '(Default 1) Control Mean = 1 (All ÷ Ctrl Mean)', ja: '(既定1) Control平均 = 1 (全値 ÷ Ctrl平均)' },
       '(기본값 2) 각 그룹 처음(0h) = 1 (그룹별 값 ÷ 자기 0h)': { en: '(Default 2) Each Group 0h = 1 (Group ÷ Own 0h)', ja: '(既定2) 各群初期(0h) = 1 (群別値 ÷ 自群0h)' },
-      '붉은 글씨 셀을 수정하면 관련 항목과 실험 설정이 함께 바뀝니다.': { en: 'Editing red cells updates linked entries and experiment settings.', ja: '赤い文字のセルを編集すると関連項目と実験設定が連動して更新されます。' },
+      '붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.': { en: 'Edit the red cells first to update linked entries and experiment settings, then fill in the yellow cells.', ja: 'まず赤い文字のセルを編集して関連項目と実験設定を合わせてから、黄色のセルに値を入力してください。' },
       // Navigation & Header
       '실험 설정': { en: 'Setup', ja: '実験設定' },
       '시트 편집 · 분석': { en: 'Sheet & Analysis', ja: 'シート編集・分析' },
@@ -1294,7 +1301,7 @@
       const raw = sheet.cells ? sheet.cells[`${r},${c}`] : undefined;
       if (typeof raw === 'string' && raw.startsWith('=')) return false;
       if (m.sideBgInputCells && m.sideBgInputCells[`${r},${c}`]) return true;
-      if (m.qpcrPivot && m.qInputCells && m.qInputCells[`${r},${c}`]) return true;
+      if (m.qpcrPivot) return !!(m.qInputCells && m.qInputCells[`${r},${c}`]);
       const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
       const sVal = String((sheet.cells && sheet.cells[`${r},${sCol}`]) || '').trim();
       if (!sVal || /^BG_AV/i.test(sVal)) return false;
@@ -1757,6 +1764,7 @@
     // =========================================================================
     // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
     // =========================================================================
+    const QPCR_SCHEMA_V = 5;
     function buildSheetFromConfig(exp, cellLine, fillDemo = false) {
       const groups = allGroups(exp);
       const pCtrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, exp.ctrlGroups.length - 1));
@@ -1784,138 +1792,202 @@
 
       // Column layout for ONE unbroken raw input block (all timepoints contiguous)
       let cPtr = 0;
-      // qPCR Direct Mode: Left = raw (Target | Sample | Cq), Right = final 2^-ΔΔCq & Compensation (intermediate math hidden inside formulas!)
+      // qPCR Direct Mode (horizontal biological reps, matches Result form / EGR1&TRAF4 layout):
+      // Left (A..): Target (merged) | Sample | Cq_1..Cq_N
+      // Right: ΔCq_1..N | Avg_ΔCq(Ctrl) | ΔΔCq_1..N | -ΔΔCq_1..N | 2^(-ΔΔCq) (Rel Exp_1..N, Geomean, Average, T-test) | Compensation (Rel Exp_1..N, Average)
+      // Bottom: Prism-ready transposed table per Target
       if (exp.calcMode === 'delta_ct' && !useTime && showRef) {
         const qCells = {};
         const qSet = (rr, cc, vv) => { qCells[`${rr},${cc}`] = vv; };
         const G = groups.length;
         const hkgName = (exp.refLabel || 'HKG').trim();
-        const tgtName = (exp.valLabel || 'Target').trim();
+        const valLbls = (typeof getValLabels === 'function' ? getValLabels(exp) : [exp.valLabel || 'Target']).map((s, idx) => (String(s || '').trim() || `Target ${idx + 1}`));
+        const T = Math.max(1, valLbls.length);
         const qInputCells = {};
+        const qpcrLinkedCells = {};
+        const sideMerges = [];
+        const repBoxes = [];
 
-        // Left (A..C): Raw paste table (Target | Sample | Cq) — matches qPCR machine export!
+        // Left input table header row (row 0): Target | Sample | Cq_1..Cq_N
         const rawHdrR = 0;
         const rawStartR = 1;
         qSet(rawHdrR, 0, 'Target');
         qSet(rawHdrR, 1, 'Sample');
-        qSet(rawHdrR, 2, 'Cq');
+        for (let rep = 0; rep < nRep; rep++) qSet(rawHdrR, 2 + rep, `Cq_${rep + 1}`);
 
-        const hkgRawAddr = {};
-        const tgtRawAddr = {};
-        let rr = rawStartR;
-        for (let rep = 0; rep < nRep; rep++) {
-          groups.forEach((g, gi) => {
-            qSet(rr, 0, hkgName);
-            qSet(rr, 1, `${g}_${rep + 1}`);
-            if (fillDemo) qSet(rr, 2, Number((22.8 + (Math.random() - 0.5) * 0.9).toFixed(4)));
-            qInputCells[`${rr},2`] = true;
-            hkgRawAddr[`${gi}|${rep}`] = cellAddr(rr, 2);
-            rr++;
-          });
+        // HKG block (rows 1 .. G)
+        qpcrLinkedCells[`${rawStartR},0`] = 'ref';
+        if (G > 1) sideMerges.push({ r1: rawStartR, c1: 0, r2: rawStartR + G - 1, c2: 0 });
+        repBoxes.push({ r1: rawStartR, c1: 0, r2: rawStartR + G - 1, c2: 1 + nRep });
+        for (let gi = 0; gi < G; gi++) {
+          const r = rawStartR + gi;
+          qpcrLinkedCells[`${r},1`] = { type: 'group', gi };
+          if (gi === 0) qSet(r, 0, hkgName);
+          qSet(r, 1, groups[gi]);
+          for (let rep = 0; rep < nRep; rep++) {
+            if (fillDemo) qSet(r, 2 + rep, Number((19.5 + gi * 0.25 + (Math.random() - 0.5) * 0.3).toFixed(4)));
+            qInputCells[`${r},${2 + rep}`] = true;
+          }
         }
-        for (let rep = 0; rep < nRep; rep++) {
-          groups.forEach((g, gi) => {
-            qSet(rr, 0, tgtName);
-            qSet(rr, 1, `${g}_${rep + 1}`);
-            if (fillDemo) qSet(rr, 2, Number((25.5 + gi * 0.7 + (Math.random() - 0.5) * 0.9).toFixed(4)));
-            qInputCells[`${rr},2`] = true;
-            tgtRawAddr[`${gi}|${rep}`] = cellAddr(rr, 2);
-            rr++;
-          });
-        }
-        const rawEndR = rr - 1;
 
-        const ctrlTAddrs = [];
-        const ctrlHAddrs = [];
-        for (let rep = 0; rep < nRep; rep++) {
-          ctrlTAddrs.push(tgtRawAddr[`${ctrlIdx}|${rep}`]);
-          ctrlHAddrs.push(hkgRawAddr[`${ctrlIdx}|${rep}`]);
+        // Target blocks (ti = 0 .. T - 1)
+        const tgtBlockStarts = [];
+        for (let ti = 0; ti < T; ti++) {
+          const baseR = rawStartR + (ti + 1) * G;
+          tgtBlockStarts.push(baseR);
+          qpcrLinkedCells[`${baseR},0`] = { type: 'val', ti };
+          if (G > 1) sideMerges.push({ r1: baseR, c1: 0, r2: baseR + G - 1, c2: 0 });
+          repBoxes.push({ r1: baseR, c1: 0, r2: baseR + G - 1, c2: 1 + nRep });
+          const tName = valLbls[ti];
+          for (let gi = 0; gi < G; gi++) {
+            const r = baseR + gi;
+            if (gi === 0) qSet(r, 0, tName);
+            qSet(r, 1, groups[gi]);
+            for (let rep = 0; rep < nRep; rep++) {
+              if (fillDemo) qSet(r, 2 + rep, Number((26.5 + ti * 2.2 + gi * 1.1 + (Math.random() - 0.5) * 0.4).toFixed(4)));
+              qInputCells[`${r},${2 + rep}`] = true;
+            }
+          }
         }
-        const ctrlAvgDCqExpr = `(AVERAGE(${ctrlTAddrs.join(',')})-AVERAGE(${ctrlHAddrs.join(',')}))`;
+        const rawEndR = rawStartR + (1 + T) * G - 1;
 
-        // Right (E..): Final Results ONLY (intermediate ΔCq / ΔΔCq hidden inside formula!)
-        const resCol0 = 4;
-        const relHdrR = 0;
-        const relGeoCol = resCol0 + 1 + nRep;
+        // Right calculation columns aligned directly with Target rows
+        const dCqCol0 = 2 + nRep;
+        const avgDCqCol = dCqCol0 + nRep;
+        const ddCqCol0 = avgDCqCol + 1;
+        const negDdCqCol0 = ddCqCol0 + nRep;
+        const relCol0 = negDdCqCol0 + nRep;
+        const relGeoCol = relCol0 + nRep;
         const relAvgCol = relGeoCol + 1;
-        qSet(relHdrR, resCol0, '2^(-ΔΔCq) (for Geomean)');
-        qSet(relHdrR + 1, resCol0, 'Group');
-        for (let rep = 0; rep < nRep; rep++) qSet(relHdrR + 1, resCol0 + 1 + rep, `Rep ${rep + 1}`);
-        qSet(relHdrR + 1, relGeoCol, 'Geomean');
-        qSet(relHdrR + 1, relAvgCol, 'Average');
+        const compCol0 = relAvgCol + 1;
+        const compAvgCol = compCol0 + nRep;
 
-        groups.forEach((g, gi) => {
-          const rRow = relHdrR + 2 + gi;
-          qSet(rRow, resCol0, g);
-          for (let rep = 0; rep < nRep; rep++) {
-            const tA = tgtRawAddr[`${gi}|${rep}`];
-            const hA = hkgRawAddr[`${gi}|${rep}`];
-            qSet(rRow, resCol0 + 1 + rep, `=IFERROR(ROUND(POWER(2,-((${tA}-${hA})-${ctrlAvgDCqExpr})),3),"")`);
-          }
-          const rRng = `${cellAddr(rRow, resCol0 + 1)}:${cellAddr(rRow, resCol0 + nRep)}`;
-          qSet(rRow, relGeoCol, `=IFERROR(GEOMEAN(${rRng}),"")`);
-          qSet(rRow, relAvgCol, `=IFERROR(AVERAGE(${rRng}),"")`);
-        });
+        // Calculation header banner row & sub-header row (aligned cleanly above Target 1 for all G >= 2)
+        const calcHdrTop = Math.max(0, rawStartR + G - 2);
+        const calcHdrSub = calcHdrTop + 1;
+        qSet(calcHdrTop, dCqCol0, `Cq(Target)-Cq(${hkgName})`);
+        if (nRep > 1) sideMerges.push({ r1: calcHdrTop, c1: dCqCol0, r2: calcHdrTop, c2: dCqCol0 + nRep - 1 });
+        qSet(calcHdrTop, avgDCqCol, 'Avg_ΔCq(Ctrl)');
+        sideMerges.push({ r1: calcHdrTop, c1: avgDCqCol, r2: calcHdrSub, c2: avgDCqCol });
+        qSet(calcHdrTop, ddCqCol0, 'ΔCq-ΔCq(Ctrl)');
+        if (nRep > 1) sideMerges.push({ r1: calcHdrTop, c1: ddCqCol0, r2: calcHdrTop, c2: ddCqCol0 + nRep - 1 });
+        qSet(calcHdrTop, negDdCqCol0, '-ΔΔCq');
+        if (nRep > 1) sideMerges.push({ r1: calcHdrTop, c1: negDdCqCol0, r2: calcHdrTop, c2: negDdCqCol0 + nRep - 1 });
+        qSet(calcHdrTop, relCol0, '2^(-ΔΔCq)');
+        if (nRep > 1) sideMerges.push({ r1: calcHdrTop, c1: relCol0, r2: calcHdrTop, c2: relCol0 + nRep - 1 });
+        qSet(calcHdrTop, compCol0, 'Compensation (Ctrl Avg=1)');
+        if (nRep > 1) sideMerges.push({ r1: calcHdrTop, c1: compCol0, r2: calcHdrTop, c2: compCol0 + nRep - 1 });
 
-        const compHdrR = relHdrR + 2 + G + 1;
-        const compAvgCol = resCol0 + 1 + nRep;
-        qSet(compHdrR, resCol0, 'Compensation (Ctrl Avg=1)');
-        qSet(compHdrR + 1, resCol0, 'Group');
-        for (let rep = 0; rep < nRep; rep++) qSet(compHdrR + 1, resCol0 + 1 + rep, `Rep ${rep + 1}`);
-        qSet(compHdrR + 1, compAvgCol, 'Average');
-
-        const ctrlRelRow = relHdrR + 2 + ctrlIdx;
-        const ctrlRelAvgAddr = `$${colLetter(relAvgCol)}$${ctrlRelRow + 1}`;
-        groups.forEach((g, gi) => {
-          const cRow = compHdrR + 2 + gi;
-          const rRow = relHdrR + 2 + gi;
-          qSet(cRow, resCol0, g);
-          for (let rep = 0; rep < nRep; rep++) {
-            qSet(cRow, resCol0 + 1 + rep, `=IFERROR(${cellAddr(rRow, resCol0 + 1 + rep)}/${ctrlRelAvgAddr},"")`);
-          }
-          const cRng = `${cellAddr(cRow, resCol0 + 1)}:${cellAddr(cRow, resCol0 + nRep)}`;
-          qSet(cRow, compAvgCol, `=IFERROR(AVERAGE(${cRng}),"")`);
-        });
-
-        // Prism-ready transposed table right below Compensation (columns = groups, rows = Rel Exp_1..N)
-        const prismHdrR = compHdrR + 2 + G + 1;
-        qSet(prismHdrR, resCol0, 'Prism');
-        groups.forEach((g, gi) => qSet(prismHdrR, resCol0 + 1 + gi, g));
         for (let rep = 0; rep < nRep; rep++) {
-          const pRow = prismHdrR + 1 + rep;
-          qSet(pRow, resCol0, `Rel Exp_${rep + 1}`);
-          groups.forEach((g, gi) => {
-            const cRow = compHdrR + 2 + gi;
-            qSet(pRow, resCol0 + 1 + gi, `=${cellAddr(cRow, resCol0 + 1 + rep)}`);
+          qSet(calcHdrSub, dCqCol0 + rep, `ΔCq_${rep + 1}`);
+          qSet(calcHdrSub, ddCqCol0 + rep, `ΔΔCq_${rep + 1}`);
+          qSet(calcHdrSub, negDdCqCol0 + rep, `-ΔΔCq_${rep + 1}`);
+          qSet(calcHdrSub, relCol0 + rep, `Rel Exp_${rep + 1}`);
+          qSet(calcHdrSub, compCol0 + rep, `Rel Exp_${rep + 1}`);
+        }
+        qSet(calcHdrSub, relGeoCol, 'Geomean');
+        qSet(calcHdrSub, relAvgCol, 'Average');
+        qSet(calcHdrSub, compAvgCol, 'Average');
+
+        // Row offset only if G === 1 so formulas never collide with calc header rows
+        const calcRowShift = G >= 2 ? 0 : (calcHdrSub + 1 - tgtBlockStarts[0]);
+        const targetMeta = [];
+
+        for (let ti = 0; ti < T; ti++) {
+          const tName = valLbls[ti];
+          const rawBaseR = tgtBlockStarts[ti];
+          const cBaseR = rawBaseR + calcRowShift;
+          const ctrlCRow = cBaseR + ctrlIdx;
+          const ctrlAvgDCqRef = `$${colLetter(avgDCqCol)}$${ctrlCRow + 1}`;
+          const ctrlRelRng = `${colLetter(relCol0)}$${ctrlCRow + 1}:${colLetter(relCol0 + nRep - 1)}$${ctrlCRow + 1}`;
+          const ctrlRelAvgRef = `$${colLetter(relAvgCol)}$${ctrlCRow + 1}`;
+
+          for (let gi = 0; gi < G; gi++) {
+            const rawR = rawBaseR + gi;
+            const cR = cBaseR + gi;
+            const hkgR = rawStartR + gi;
+            for (let rep = 0; rep < nRep; rep++) {
+              const tAddr = cellAddr(rawR, 2 + rep);
+              const hAddr = `$${colLetter(2 + rep)}$${hkgR + 1}`;
+              qSet(cR, dCqCol0 + rep, `=IFERROR(${tAddr}-${hAddr},"")`);
+            }
+            if (gi === ctrlIdx) {
+              const dCqRng = `${cellAddr(cR, dCqCol0)}:${cellAddr(cR, dCqCol0 + nRep - 1)}`;
+              qSet(cR, avgDCqCol, `=IFERROR(AVERAGE(${dCqRng}),"")`);
+            }
+            for (let rep = 0; rep < nRep; rep++) {
+              const dCqAddr = cellAddr(cR, dCqCol0 + rep);
+              qSet(cR, ddCqCol0 + rep, `=IFERROR(${dCqAddr}-${ctrlAvgDCqRef},"")`);
+              const ddCqAddr = cellAddr(cR, ddCqCol0 + rep);
+              qSet(cR, negDdCqCol0 + rep, `=IFERROR(-${ddCqAddr},"")`);
+              qSet(cR, relCol0 + rep, `=IFERROR(POWER(2,-${ddCqAddr}),"")`);
+              const relAddr = cellAddr(cR, relCol0 + rep);
+              qSet(cR, compCol0 + rep, `=IFERROR(1/${ctrlRelAvgRef}*${relAddr},"")`);
+            }
+            const relRng = `${cellAddr(cR, relCol0)}:${cellAddr(cR, relCol0 + nRep - 1)}`;
+            qSet(cR, relGeoCol, `=IFERROR(GEOMEAN(${relRng}),"")`);
+            qSet(cR, relAvgCol, `=IFERROR(AVERAGE(${relRng}),"")`);
+            const compRng = `${cellAddr(cR, compCol0)}:${cellAddr(cR, compCol0 + nRep - 1)}`;
+            qSet(cR, compAvgCol, `=IFERROR(AVERAGE(${compRng}),"")`);
+          }
+          repBoxes.push({ r1: cBaseR, c1: dCqCol0, r2: cBaseR + G - 1, c2: compAvgCol });
+          targetMeta.push({
+            ti, tName, rawStartR: rawBaseR,
+            relHdrR: calcHdrSub, nsDataStartR: cBaseR,
+            compHdrR: calcHdrSub, compDataStartR: cBaseR,
+            prismHdrR: 0
           });
         }
+
+        // Bottom Prism-ready transposed tables (one per Target, arranged horizontally side-by-side)
+        const prismStartR = Math.max(rawEndR, tgtBlockStarts[T - 1] + calcRowShift + G - 1) + 2;
+        const firstPrismHdrR = prismStartR;
+        const prismBaseCol = 2; // Start at Column C (col index 2)
+        const prismStride = G + 2; // (label col + G group cols) + 1 blank spacer col
+        for (let ti = 0; ti < T; ti++) {
+          const tName = valLbls[ti];
+          const cBaseR = tgtBlockStarts[ti] + calcRowShift;
+          const pHdrR = prismStartR;
+          const pCol0 = prismBaseCol + ti * prismStride;
+          targetMeta[ti].prismHdrR = pHdrR;
+          targetMeta[ti].prismCol0 = pCol0;
+          qSet(pHdrR, pCol0, T > 1 ? `[${tName}] Prism` : 'Prism');
+          groups.forEach((g, gi) => qSet(pHdrR, pCol0 + 1 + gi, g));
+          for (let rep = 0; rep < nRep; rep++) {
+            const pRow = pHdrR + 1 + rep;
+            qSet(pRow, pCol0, `Rel Exp_${rep + 1}`);
+            groups.forEach((g, gi) => {
+              qSet(pRow, pCol0 + 1 + gi, `=${cellAddr(cBaseR + gi, compCol0 + rep)}`);
+            });
+          }
+          repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pHdrR + nRep, c2: pCol0 + G });
+        }
+        const curPrismR = prismStartR + 1 + nRep + 1;
 
         const qBlk = {
-          tIdx: 0, tLabel: '', hdrR: 0, sumCol0: resCol0,
-          nonStdHdrR: relHdrR + 1, stdHdrR: compHdrR + 1,
+          tIdx: 0, tLabel: '', hdrR: 0, sumCol0: dCqCol0,
+          nonStdHdrR: calcHdrSub, stdHdrR: calcHdrSub,
           nsRowCount: G, stRowCount: G,
-          nsCol0: resCol0 + 1, stCol0: resCol0 + 1,
+          nsCol0: relCol0, stCol0: relCol0,
           nsAvCol: relAvgCol, stAvCol: compAvgCol,
-          relGeoCol, compCol0: resCol0 + 1, compAvgCol,
-          nsDataStartR: relHdrR + 2, stDataStartR: relHdrR + 2,
-          compDataStartR: compHdrR + 2,
-          prismHdrR,
+          relGeoCol, compCol0, compAvgCol,
+          nsDataStartR: tgtBlockStarts[0] + calcRowShift,
+          stDataStartR: tgtBlockStarts[0] + calcRowShift,
+          compDataStartR: tgtBlockStarts[0] + calcRowShift,
+          prismHdrR: firstPrismHdrR,
           nsSdCol: -1, stSdCol: -1, stTCol: -1,
           groups, ctrlName, nRep, ctrlIdx,
           qpcrPivot: true
         };
         return {
           cells: qCells,
-          rows: Math.max(rawEndR + 2, prismHdrR + 1 + nRep + 2),
-          cols: Math.max(relAvgCol + 2, resCol0 + 1 + G + 1, 10),
+          rows: curPrismR + 1,
+          cols: Math.max(compAvgCol + 1, prismBaseCol + T * prismStride - 1, 10),
           meta: {
             ...qBlk,
-            qpcrPivot: true, qInputCells, rawHdrR, rawStartR, rawEndR,
-            qpcrLinkedCells: (() => {
-              const map = { [`${rawStartR},0`]: 'ref', [`${rawStartR + nRep * G},0`]: 'val' };
-              for (let gi = 0; gi < G; gi++) map[`${rawStartR + gi},1`] = { type: 'group', gi };
-              return map;
-            })(),
+            qpcrPivot: true, qSchemaV: QPCR_SCHEMA_V, qInputCells, qpcrLinkedCells, sideMerges, repBoxes,
+            rawHdrR, rawStartR, rawEndR,
+            targetCount: T, targetMeta,
             sampleCol: 1, timeCol: -1, vStartCol: 2, vAvCol: -1, rStartCol: -1, rAvCol: -1, vSubCol: -1, rSubCol: -1, bgCol0: -1,
             techs: 1, showRef: true, showBg: false,
             linkedSampleRows: [], linkedTimeRows: [],
@@ -2478,6 +2550,7 @@
         cellLines: [...d.cellLines],
         target: d.target,
         valLabel: d.valLabel,
+        valLabels: Array.isArray(d.valLabels) && d.valLabels.length ? [...d.valLabels] : [d.valLabel],
         refLabel: d.refLabel,
         calcMode: d.calcMode,
         normMode: d.normMode,
@@ -2487,9 +2560,11 @@
         techCount: d.techCount,
         useTime: d.useTime,
         timeLabels: [...d.timeLabels],
-        ctrlGroups: ['Control 1'],
-        expGroups: ['Group 1'],
-        primaryCtrlIdx: 0,
+        ctrlGroups: Array.isArray(d.ctrlGroups) && d.ctrlGroups.length ? [...d.ctrlGroups] : ['Control 1'],
+        expGroups: Array.isArray(d.expGroups) && d.expGroups.length ? [...d.expGroups] : ['Group 1'],
+        groupOrder: Array.isArray(d.groupOrder) && d.groupOrder.length ? [...d.groupOrder] : undefined,
+        timeLayout: d.timeLayout || undefined,
+        primaryCtrlIdx: typeof d.primaryCtrlIdx === 'number' ? d.primaryCtrlIdx : 0,
         repCount: d.repCount,
         ttestTails: d.ttestTails,
         ttestType: d.ttestType,
@@ -2545,7 +2620,13 @@
       if (!exp.sheets) exp.sheets = {};
       exp.cellLines.forEach(cl => {
         const cur = exp.sheets[cl];
-        if (!cur) {
+        const isOldVertQpcr = exp.calcMode === 'delta_ct' && cur && cur.cells && cur.cells['0,2'] === 'Cq';
+        const staleQpcr = isOldVertQpcr || (exp.calcMode === 'delta_ct' && cur && cur.meta && cur.meta.qpcrPivot && cur.meta.qSchemaV !== QPCR_SCHEMA_V);
+        if (staleQpcr && exp.calcMode === 'delta_ct') {
+          if (Array.isArray(exp.valLabels) && exp.valLabels[0] === 'Cq') exp.valLabels[0] = 'Target 1';
+          if (exp.valLabel === 'Cq') exp.valLabel = (Array.isArray(exp.valLabels) && exp.valLabels[0]) || 'Target 1';
+        }
+        if (!cur || staleQpcr) {
           exp.sheets[cl] = buildSheetFromConfig(exp, cl, fillDemo);
         } else if (!cur.cells) {
           exp.sheets[cl] = migrateLegacyCellSheet(cur, exp, cl);
@@ -2568,6 +2649,31 @@
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
+          if (m.qpcrPivot && m.qInputCells) {
+            const qpcrByName = {};
+            const qpcrByIdx = {};
+            const G = (Array.isArray(m.groups) && m.groups.length) || 1;
+            const nR = Math.max(1, Number(m.nRep) || 1);
+            const r0 = typeof m.rawStartR === 'number' ? m.rawStartR : 1;
+            const T = Math.max(1, Number(m.targetCount) || 1);
+            for (let b = 0; b < 1 + T; b++) {
+              const bStart = r0 + b * G;
+              const tName = String(sh.cells[`${bStart},0`] || (b === 0 ? 'HKG' : `Target ${b}`)).trim();
+              for (let gi = 0; gi < G; gi++) {
+                const rr = bStart + gi;
+                const grp = String(sh.cells[`${rr},1`] || (m.groups && m.groups[gi]) || '').trim();
+                for (let rep = 0; rep < nR; rep++) {
+                  const v = sh.cells[`${rr},${2 + rep}`];
+                  if (v !== undefined && v !== null && v !== '' && !(typeof v === 'string' && v.startsWith('='))) {
+                    qpcrByName[`${tName}|${grp}|${rep}`] = v;
+                    qpcrByIdx[`${b}|${gi}|${rep}`] = v;
+                  }
+                }
+              }
+            }
+            snapshots[cl] = { isQpcr: true, qpcrByName, qpcrByIdx };
+            return;
+          }
           const dataMap = {};
           const bgOrdMap = {};
           let bgOrd = 0;
@@ -2602,7 +2708,18 @@
               }
             }
           }
-          snapshots[cl] = { dataMap, bgOrdMap };
+          const sideBgVals = [];
+          if (m.sideBgInputCells) {
+            Object.keys(m.sideBgInputCells).sort((a, b) => {
+              const [ar, ac] = a.split(',').map(Number);
+              const [br, bc] = b.split(',').map(Number);
+              return ar !== br ? ar - br : ac - bc;
+            }).forEach(k => {
+              const v = sh.cells[k];
+              sideBgVals.push(v !== undefined && v !== null && v !== '' ? v : null);
+            });
+          }
+          snapshots[cl] = { dataMap, bgOrdMap, sideBgVals };
         });
       }
 
@@ -2615,6 +2732,28 @@
           const snap = snapshots[cl];
           if (!sh || !sh.cells || !sh.meta || !snap) return;
           const m = sh.meta;
+          if (snap.isQpcr && m.qpcrPivot) {
+            const G = (Array.isArray(m.groups) && m.groups.length) || 1;
+            const nR = Math.max(1, Number(m.nRep) || 1);
+            const r0 = typeof m.rawStartR === 'number' ? m.rawStartR : 1;
+            const T = Math.max(1, Number(m.targetCount) || 1);
+            for (let b = 0; b < 1 + T; b++) {
+              const bStart = r0 + b * G;
+              const tName = String(sh.cells[`${bStart},0`] || (b === 0 ? 'HKG' : `Target ${b}`)).trim();
+              for (let gi = 0; gi < G; gi++) {
+                const rr = bStart + gi;
+                const grp = String(sh.cells[`${rr},1`] || (m.groups && m.groups[gi]) || '').trim();
+                for (let rep = 0; rep < nR; rep++) {
+                  // Keep each row's entered values in place (by row/col index) even when group display order changes
+                  const v = snap.qpcrByIdx[`${b}|${gi}|${rep}`] !== undefined
+                    ? snap.qpcrByIdx[`${b}|${gi}|${rep}`]
+                    : snap.qpcrByName[`${tName}|${grp}|${rep}`];
+                  if (v !== undefined) sh.cells[`${rr},${2 + rep}`] = v;
+                }
+              }
+            }
+            return;
+          }
           const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
           const tCol = typeof m.timeCol === 'number' ? m.timeCol : -1;
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
@@ -2639,6 +2778,18 @@
                 if (val !== undefined) sh.cells[`${r},${rStart + w}`] = val;
               }
             }
+          }
+          if (Array.isArray(snap.sideBgVals) && snap.sideBgVals.length && m.sideBgInputCells) {
+            const keys = Object.keys(m.sideBgInputCells).sort((a, b) => {
+              const [ar, ac] = a.split(',').map(Number);
+              const [br, bc] = b.split(',').map(Number);
+              return ar !== br ? ar - br : ac - bc;
+            });
+            keys.forEach((k, idx) => {
+              if (idx < snap.sideBgVals.length && snap.sideBgVals[idx] !== null && snap.sideBgVals[idx] !== undefined) {
+                sh.cells[k] = snap.sideBgVals[idx];
+              }
+            });
           }
         });
       }
@@ -2730,15 +2881,27 @@
       toast('다시 실행 (Redo)');
     }
 
+    function getFreezeDims(sheet) {
+      const m = (sheet && sheet.meta) || {};
+      let xSplit = 1;
+      if (typeof m.sampleCol === 'number' && m.sampleCol >= 0) xSplit = Math.max(xSplit, m.sampleCol + 1);
+      if (typeof m.timeCol === 'number' && m.timeCol >= 0 && m.timeCol <= 2) xSplit = Math.max(xSplit, m.timeCol + 1);
+      if (m.repCol === 0) xSplit = Math.max(xSplit, 2);
+      if (m.qpcrPivot) xSplit = Math.max(xSplit, 2);
+      const maxX = Math.max(1, (sheet && sheet.cols ? sheet.cols - 1 : 2));
+      xSplit = Math.min(xSplit, maxX);
+      return { xSplit, ySplit: 1 };
+    }
+
     function renderExcelGrid() {
       const sheet = getActiveSheet();
       const tbl = document.getElementById('xlTable');
       const sel = getSelBounds();
       const rows = sheet.rows, cols = sheet.cols;
 
-      const _hasRepCol = !!(sheet.meta && sheet.meta.repCol === 0);
-      const _c0W = getColWidth(sheet, 0);
-      const _freezeC1Left = 42 + _c0W;
+      const { xSplit: _xSplit } = getFreezeDims(sheet);
+      const _freezeLefts = [42];
+      for (let ci = 1; ci < _xSplit; ci++) _freezeLefts.push(_freezeLefts[ci - 1] + getColWidth(sheet, ci - 1));
       let html = '<colgroup><col style="width:42px">';
       for (let c = 0; c < cols; c++) {
         html += `<col data-colidx="${c}" style="width:${getColWidth(sheet, c)}px">`;
@@ -2747,8 +2910,10 @@
       for (let c = 0; c < cols; c++) {
         const active = c >= sel.c1 && c <= sel.c2;
         const w = getColWidth(sheet, c);
-        const _fc = c === 0 ? ' xl-freeze-c0' : (_hasRepCol && c === 1 ? ' xl-freeze-c1' : '');
-        const _flStyle = (_hasRepCol && c === 1) ? `;left:${_freezeC1Left}px` : '';
+        const _isFrzC = c < _xSplit;
+        const _isLastFrzC = c === _xSplit - 1;
+        const _fc = _isFrzC ? ' xl-freeze-c0' : '';
+        const _flStyle = _isFrzC ? `;left:${_freezeLefts[c]}px;z-index:18${_isLastFrzC ? ';box-shadow:2px 0 0 #cbd5e1' : ''}` : '';
         html += `<th data-colhdr="${c}" style="width:${w}px${_flStyle}" class="xl-col-hdr ${active ? 'hdr-active' : ''}${_fc}">${colLetter(c)}<div class="xl-col-resize" data-resizecol="${c}" title="드래그: 너비 조절 · 더블클릭: 자동 맞춤"></div></th>`;
       }
       html += '</tr></thead><tbody>';
@@ -2792,7 +2957,9 @@
           const hasVal = raw !== undefined && raw !== null && String(raw).trim() !== '';
           if (hasVal) cls += ' has-val-border';
           if (r === 0 && hasVal) {
-            cls += ' cell-section-hdr tint-hdr';
+            if (sheet.meta && sheet.meta.qpcrPivot && c <= 1) cls += ' cell-section-hdr tint-st';
+            else if (sheet.meta && sheet.meta.qpcrPivot && c >= 2 && c < 2 + (sheet.meta.nRep || 1)) cls += ' cell-section-hdr tint-ns';
+            else cls += ' cell-section-hdr tint-hdr';
           } else if (blocks.some(b => r === b.nonStdHdrR && c >= b.sumCol0 && c <= b.nsAvCol)) {
             cls += ' tint-ns';
           } else if (blocks.some(b => r === b.stdHdrR && c >= b.sumCol0 && c <= b.stAvCol)) {
@@ -2806,7 +2973,7 @@
           if (sheet.meta) {
             const mm = sheet.meta;
             const tchs = Math.max(1, Number(mm.techs || state.current.techCount) || 1);
-            if (r === 0) {
+            if (r === 0 && !mm.qpcrPivot) {
               const inV = typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 && (c >= mm.vStartCol && c < mm.vStartCol + tchs);
               const inR = typeof mm.rStartCol === 'number' && mm.rStartCol >= 0 && (c >= mm.rStartCol && c < mm.rStartCol + tchs);
               const inBg = typeof mm.bgCol0 === 'number' && mm.bgCol0 >= 0 && (c === mm.bgCol0 + 1 || c === mm.bgCol0 + 2);
@@ -2865,8 +3032,9 @@
           const _spAttr = _mg ? `${_mg.rs > 1 ? ` rowspan="${_mg.rs}"` : ''}${_mg.cs > 1 ? ` colspan="${_mg.cs}"` : ''}` : '';
           const _isMultiCol = _mg && _mg.cs > 1;
           if (r === 0) cls += ' xl-freeze-r0';
-          if (!_isMultiCol && c === 0) cls += ' xl-freeze-c0';
-          if (!_isMultiCol && sheet.meta && sheet.meta.repCol === 0 && c === 1) cls += ' xl-freeze-c1';
+          const _isFrzTd = !_isMultiCol && c < _xSplit;
+          const _isLastFrzTd = _isFrzTd && c === _xSplit - 1;
+          if (_isFrzTd) cls += ' xl-freeze-c0';
           if (sheet.meta && Array.isArray(sheet.meta.repBoxes)) {
             const rEnd = _mg ? r + _mg.rs - 1 : r;
             const cEnd = _mg ? c + _mg.cs - 1 : c;
@@ -2881,7 +3049,7 @@
               }
             }
           }
-          const _tdFlStyle = (!_isMultiCol && _hasRepCol && c === 1) ? ` style="left:${_freezeC1Left}px"` : '';
+          const _tdFlStyle = _isFrzTd ? ` style="left:${_freezeLefts[c]}px${r === 0 ? ';z-index:16' : ''}${_isLastFrzTd ? ';box-shadow:2px 0 0 #cbd5e1' : ''}"` : '';
           html += `<td data-r="${r}" data-c="${c}"${_spAttr}${_tdFlStyle} class="${cls}" title="${isFormula ? escapeAttr(raw) : ''}">${escapeHtml(disp)}${handleHtml}</td>`;
         }
         html += '</tr>';
@@ -3130,7 +3298,7 @@
       }
     }
 
-    function startInlineEdit(r, c, initialChar = null) {
+    function startInlineEdit(r, c, initialChar = null, fromIme = false) {
       const sheet = getActiveSheet();
       const td = document.querySelector(`.xl-cell[data-r="${r}"][data-c="${c}"]`);
       if (!td) return;
@@ -3140,11 +3308,18 @@
       const inp = document.createElement('input');
       inp.type = 'text';
       inp.className = 'xl-editor';
-      inp.value = initialChar !== null ? initialChar : (raw !== undefined && raw !== null ? String(raw) : '');
+      inp.autocomplete = 'off';
+      inp.setAttribute('autocorrect', 'off');
+      inp.setAttribute('autocapitalize', 'off');
+      inp.spellcheck = false;
+      inp._composing = false;
+      inp.value = fromIme ? '' : (initialChar !== null ? initialChar : (raw !== undefined && raw !== null ? String(raw) : ''));
       td.innerHTML = '';
       td.appendChild(inp);
+      inp.addEventListener('compositionstart', () => { inp._composing = true; });
+      inp.addEventListener('compositionend', () => { inp._composing = false; document.getElementById('fxInput').value = inp.value; });
       inp.focus();
-      if (initialChar === null) inp.select();
+      if (initialChar === null && !fromIme) inp.select();
 
       const finish = (save, moveDir = null) => {
         if (!gridState.editing) return;
@@ -3156,27 +3331,57 @@
           else sheet.cells[`${r},${c}`] = v;
           syncConfigFromSheet(state.current, sheet, { r, c });
         }
-        if (moveDir === 'down') moveActive(1, 0, false);
-        else if (moveDir === 'up') moveActive(-1, 0, false);
-        else if (moveDir === 'tab-right') moveTabCell(false);
+        if (moveDir === 'down') {
+          if (gridState.tabReturnCol !== null && gridState.tabReturnCol !== undefined) {
+            const retC = gridState.tabReturnCol;
+            const pos = resolveUnmergedCell(sheet, r + 1, retC, 1, 0);
+            gridState.tabReturnCol = null;
+            gridState.active = pos;
+            gridState.anchor = pos;
+            gridState.focus = pos;
+          } else {
+            moveActive(1, 0, false);
+          }
+        } else if (moveDir === 'up') {
+          gridState.tabReturnCol = null;
+          moveActive(-1, 0, false);
+        } else if (moveDir === 'tab-right') moveTabCell(false);
         else if (moveDir === 'tab-left') moveTabCell(true);
         else if (moveDir === 'right') moveActive(0, 1, false);
         else if (moveDir === 'left') moveActive(0, -1, false);
         renderExcelGrid();
         renderAnalysisAndChart();
-        document.getElementById('xlScroll').focus();
+        const _sc = document.getElementById('xlScroll');
+        if (_sc) {
+          try { _sc.focus({ preventScroll: true }); } catch (_) { _sc.focus(); }
+        }
+        requestAnimationFrame(() => {
+          const _atd = document.querySelector(`.xl-cell[data-r="${gridState.active.r}"][data-c="${gridState.active.c}"]`);
+          if (_atd && _atd.scrollIntoView) _atd.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        });
       };
 
       inp.addEventListener('mousedown', (e) => { e.stopPropagation(); });
       inp.addEventListener('click', (e) => { e.stopPropagation(); });
       inp.addEventListener('keydown', (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') { e.preventDefault(); finish(true, e.shiftKey ? 'up' : 'down'); }
         else if (e.key === 'Tab') { e.preventDefault(); finish(true, e.shiftKey ? 'tab-left' : 'tab-right'); }
         else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
         e.stopPropagation();
       });
+      inp.addEventListener('paste', (e) => {
+        const cd = e.clipboardData || window.clipboardData;
+        const txt = cd ? (cd.getData('text/plain') || cd.getData('text') || '') : '';
+        if (txt && (txt.includes('\t') || txt.includes('\n') || txt.includes('\r'))) {
+          e.preventDefault();
+          e.stopPropagation();
+          finish(false);
+          pasteTsvAtActive(txt);
+        }
+      });
       inp.addEventListener('input', () => { document.getElementById('fxInput').value = inp.value; });
-      inp.addEventListener('blur', () => finish(true));
+      inp.addEventListener('blur', () => { if (!inp._composing) finish(true); });
     }
 
     function commitInlineEditor() {
@@ -3186,7 +3391,13 @@
 
     function getInputCols(sheet) {
       const m = sheet && sheet.meta;
-      if (!m || typeof m.vStartCol !== 'number' || m.vStartCol < 0) return [];
+      if (!m) return [];
+      if (m.qpcrPivot && m.nRep > 0) {
+        const qCols = [];
+        for (let rep = 0; rep < m.nRep; rep++) qCols.push(2 + rep);
+        return qCols;
+      }
+      if (typeof m.vStartCol !== 'number' || m.vStartCol < 0) return [];
       const techs = Math.max(1, Number(m.techs || (state.current && state.current.techCount)) || 1);
       const cols = [];
       for (let w = 0; w < techs; w++) cols.push(m.vStartCol + w);
@@ -3204,14 +3415,17 @@
       if (r >= 1 && inpCols.length > 0 && idx >= 0) {
         let nr = r, nc = c;
         if (!reverse) {
+          if (idx === 0) gridState.tabReturnCol = inpCols[0];
+          else if (gridState.tabReturnCol === null || gridState.tabReturnCol === undefined) gridState.tabReturnCol = inpCols[0];
           if (idx < inpCols.length - 1) {
             nc = inpCols[idx + 1];
           } else {
             nc = inpCols[0];
             nr = Math.min(sheet.rows - 1, r + 1);
-            // Skip blank separator rows between Set blocks
             const sCol = typeof sheet.meta.sampleCol === 'number' ? sheet.meta.sampleCol : 0;
-            while (nr < sheet.rows - 1 && !String(sheet.cells[`${nr},${sCol}`] || '').trim()) nr++;
+            const maxR = (sheet.meta && sheet.meta.qpcrPivot && typeof sheet.meta.rawEndR === 'number') ? sheet.meta.rawEndR : (sheet.rows - 1);
+            while (nr < maxR && !String(sheet.cells[`${nr},${sCol}`] || '').trim()) nr++;
+            if (nr > maxR) nr = Math.min(maxR, r);
           }
         } else {
           if (idx > 0) {
@@ -3229,20 +3443,51 @@
         renderExcelGrid();
         return;
       }
-      moveActive(0, reverse ? -1 : 1, false);
+      if (!reverse) {
+        if (gridState.tabReturnCol === null || gridState.tabReturnCol === undefined) gridState.tabReturnCol = c;
+        if (c < sheet.cols - 1) {
+          moveActive(0, 1, false);
+        } else if (r < sheet.rows - 1) {
+          const retC = gridState.tabReturnCol ?? 0;
+          gridState.tabReturnCol = null;
+          gridState.active = { r: r + 1, c: retC };
+          gridState.anchor = { r: r + 1, c: retC };
+          gridState.focus = { r: r + 1, c: retC };
+          renderExcelGrid();
+        }
+      } else {
+        moveActive(0, -1, false);
+      }
+    }
+
+    function resolveUnmergedCell(sheet, r, c, dr = 0, dc = 0) {
+      let nr = Math.max(0, Math.min(sheet.rows - 1, r));
+      let nc = Math.max(0, Math.min(sheet.cols - 1, c));
+      const merges = (sheet && sheet.meta && Array.isArray(sheet.meta.sideMerges)) ? sheet.meta.sideMerges : [];
+      for (let guard = 0; guard < 8; guard++) {
+        const mg = merges.find(m => nr >= m.r1 && nr <= m.r2 && nc >= m.c1 && nc <= m.c2 && (nr !== m.r1 || nc !== m.c1));
+        if (!mg) break;
+        if (dr > 0 && mg.r2 + 1 < sheet.rows) nr = mg.r2 + 1;
+        else if (dr < 0) nr = mg.r1;
+        else if (dc > 0 && mg.c2 + 1 < sheet.cols) nc = mg.c2 + 1;
+        else if (dc < 0) nc = mg.c1;
+        else { nr = mg.r1; nc = mg.c1; break; }
+      }
+      return { r: nr, c: nc };
     }
 
     function moveActive(dr, dc, extend = false) {
       const sheet = getActiveSheet();
       const base = extend ? gridState.focus : gridState.active;
-      const nr = Math.max(0, Math.min(sheet.rows - 1, base.r + dr));
-      const nc = Math.max(0, Math.min(sheet.cols - 1, base.c + dc));
+      const pos = extend
+        ? { r: Math.max(0, Math.min(sheet.rows - 1, base.r + dr)), c: Math.max(0, Math.min(sheet.cols - 1, base.c + dc)) }
+        : resolveUnmergedCell(sheet, base.r + dr, base.c + dc, dr, dc);
       if (extend) {
-        gridState.focus = { r: nr, c: nc };
+        gridState.focus = pos;
       } else {
-        gridState.active = { r: nr, c: nc };
-        gridState.anchor = { r: nr, c: nc };
-        gridState.focus = { r: nr, c: nc };
+        gridState.active = pos;
+        gridState.anchor = pos;
+        gridState.focus = pos;
       }
       renderExcelGrid();
     }
@@ -3322,6 +3567,9 @@
       sheet.cols = maxC;
       gridState.anchor = { r: startR, c: startC };
       gridState.focus = { r: startR + rows.length - 1, c: startC + (rows[0] ? rows[0].split('\t').length - 1 : 0) };
+      if (rows.length === 1 && rows[0].split('\t').length === 1) {
+        syncConfigFromSheet(state.current, sheet, { r: startR, c: startC });
+      }
       renderExcelGrid();
       renderAnalysisAndChart();
       toast(`${rows.length}행 붙여넣기 완료`);
@@ -3535,6 +3783,7 @@
 
     function syncLabelHeadersInPlace(exp) {
       if (!exp || !exp.sheets) return;
+      if (exp.calcMode === 'delta_ct' && !exp.useTime) return;
       const vLbl = (exp.valLabel || 'Value').trim();
       const rLbl = (exp.refLabel || 'Ref').trim();
       const prevV = (exp._prevValLabel || '').trim();
@@ -3754,24 +4003,39 @@
 
     function syncConfigFromSheet(exp, sheet, editedPos = null) {
       if (sheet && sheet.meta && sheet.meta.qpcrPivot && editedPos) {
-        const lk = sheet.meta.qpcrLinkedCells && sheet.meta.qpcrLinkedCells[`${editedPos.r},${editedPos.c}`];
-        if (lk === 'ref' || lk === 'val') {
+        const m = sheet.meta;
+        const G = (Array.isArray(m.groups) && m.groups.length) || 1;
+        const nRep = m.nRep || 1;
+        const blkSize = nRep * G;
+        const T = m.targetCount || 1;
+        const lk = m.qpcrLinkedCells && m.qpcrLinkedCells[`${editedPos.r},${editedPos.c}`];
+        if (lk === 'ref') {
           const newLbl = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
           if (newLbl) {
-            const half = Math.floor((sheet.meta.rawEndR - sheet.meta.rawStartR + 1) / 2);
-            const r0 = lk === 'ref' ? sheet.meta.rawStartR : sheet.meta.rawStartR + half;
-            const r1 = r0 + half - 1;
-            if (lk === 'ref') exp.refLabel = newLbl;
-            else { exp.valLabel = newLbl; exp.valLabels = [newLbl]; }
-            for (let rr = r0; rr <= r1; rr++) sheet.cells[`${rr},0`] = newLbl;
-            renderSetupForm();
-            renderStrip();
-            return;
+            exp.refLabel = newLbl;
+            sheet.cells[`${m.rawStartR},0`] = newLbl;
+            const dCqHdrR = Math.max(0, m.rawStartR + G - 2);
+            sheet.cells[`${dCqHdrR},${m.sumCol0}`] = `Cq(Target)-Cq(${newLbl})`;
+            renderSetupForm(); renderStrip(); return;
+          }
+        } else if (lk && lk.type === 'val') {
+          const newLbl = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
+          if (newLbl) {
+            if (!Array.isArray(exp.valLabels)) exp.valLabels = [exp.valLabel || 'Target'];
+            exp.valLabels[lk.ti] = newLbl;
+            if (lk.ti === 0) exp.valLabel = newLbl;
+            const tm = Array.isArray(m.targetMeta) ? m.targetMeta[lk.ti] : null;
+            if (tm) {
+              sheet.cells[`${tm.rawStartR},0`] = newLbl;
+              if (T > 1) {
+                sheet.cells[`${tm.prismHdrR},${tm.prismCol0 ?? 2}`] = `[${newLbl}] Prism`;
+              }
+            }
+            renderSetupForm(); renderStrip(); return;
           }
         } else if (lk && lk.type === 'group') {
           const rawNew = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
           const newName = rawNew.replace(/_\d+$/, '').trim() || rawNew;
-          const m = sheet.meta;
           const gi = lk.gi;
           const oldName = (Array.isArray(m.groups) && m.groups[gi]) || '';
           if (newName && oldName && newName !== oldName) {
@@ -3783,31 +4047,24 @@
               const oi = exp.groupOrder.indexOf(oldName);
               if (oi >= 0) exp.groupOrder[oi] = newName;
             }
-            const G = m.groups.length;
-            const nRep = m.nRep || 1;
             m.groups[gi] = newName;
             if (m.ctrlName === oldName) m.ctrlName = newName;
             if (Array.isArray(m.timeBlocks) && m.timeBlocks[0]) {
               m.timeBlocks[0].groups[gi] = newName;
               if (m.timeBlocks[0].ctrlName === oldName) m.timeBlocks[0].ctrlName = newName;
             }
-            // Update all HKG & Target Sample cells across all replicates
-            for (let half = 0; half < 2; half++) {
-              const baseR = m.rawStartR + half * (nRep * G);
-              for (let rep = 0; rep < nRep; rep++) {
-                sheet.cells[`${baseR + rep * G + gi},1`] = `${newName}_${rep + 1}`;
-              }
+            for (let b = 0; b < 1 + T; b++) {
+              sheet.cells[`${m.rawStartR + b * G + gi},1`] = newName;
             }
-            // Update final result tables (2^-ΔΔCq & Compensation)
-            sheet.cells[`${m.nsDataStartR + gi},${m.sumCol0}`] = newName;
-            if (typeof m.compDataStartR === 'number') sheet.cells[`${m.compDataStartR + gi},${m.sumCol0}`] = newName;
-            if (typeof m.prismHdrR === 'number') sheet.cells[`${m.prismHdrR},${m.sumCol0 + 1 + gi}`] = newName;
-            renderSetupForm();
-            renderStrip();
-            return;
+            (m.targetMeta || []).forEach(tm => {
+              sheet.cells[`${tm.prismHdrR},${(tm.prismCol0 ?? 2) + 1 + gi}`] = newName;
+            });
+            renderSetupForm(); renderStrip(); return false;
           }
         }
+        return false;
       }
+      if (sheet && sheet.meta && sheet.meta.qpcrPivot) return false;
       if (!exp || !sheet || !sheet.meta || !Array.isArray(sheet.meta.timeBlocks) || !sheet.cells) return false;
       const m = sheet.meta;
       const blocks = m.timeBlocks;
@@ -4518,7 +4775,7 @@
         cur.type = nextType;
         cur.calcMode = d.calcMode;
         cur.valLabel = d.valLabel;
-        cur.valLabels = [d.valLabel];
+        cur.valLabels = Array.isArray(d.valLabels) && d.valLabels.length ? [...d.valLabels] : [d.valLabel];
         cur.refLabel = d.refLabel;
         cur.refCount = nextType === 'single' ? 0 : 1;
         cur.bgCount = d.bgCount;
@@ -4906,7 +5163,7 @@
       const tWrapEl = document.getElementById('dataTargetWrap');
       const vLabelsDH = getValLabels(exp);
       if (tWrapEl) {
-        if (vLabelsDH.length > 1) {
+        if (exp.calcMode !== 'delta_ct' && vLabelsDH.length > 1) {
           tWrapEl.classList.remove('hidden');
           document.getElementById('dataTargetTabs').innerHTML = vLabelsDH.map((lbl, ti) => `
             <button type="button" data-ti="${ti}" class="tgt-tab-btn px-2.5 py-1 rounded-md text-xs font-medium transition ${ti === (state.activeTargetIdx || 0) ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(lbl)}</button>
@@ -4922,6 +5179,11 @@
       }
       document.getElementById('selChartMetric').value = state.chartMetric;
       document.getElementById('selChartScope').value = state.chartScope;
+      const isQpcrDH = exp.calcMode === 'delta_ct';
+      const dnWrap = document.getElementById('dataNormWrap');
+      if (dnWrap) dnWrap.classList.toggle('hidden', isQpcrDH);
+      const nhData = document.getElementById('normHintData');
+      if (nhData) nhData.classList.toggle('hidden', isQpcrDH);
       const dn = document.getElementById('selDataNormMode');
       if (dn) {
         if (exp.normMode === 'per_time_ctrl') exp.normMode = 'ctrl_avg';
@@ -5362,8 +5624,8 @@
               (sws['!cols'] || []).forEach((cw, ci) => {
                 ews.getColumn(ci + 1).width = Math.max(2.5, cw.wch);
               });
-              const _freezeCols = (srcSheet && srcSheet.meta && srcSheet.meta.repCol === 0) ? 2 : 1;
-              ews.views = [{ state: 'frozen', xSplit: _freezeCols, ySplit: 1 }];
+              const { xSplit: _freezeCols, ySplit: _freezeRows } = getFreezeDims(srcSheet);
+              ews.views = [{ state: 'frozen', xSplit: _freezeCols, ySplit: _freezeRows }];
               if (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.sideMerges)) {
                 srcSheet.meta.sideMerges.forEach(mg => {
                   try { ews.mergeCells(mg.r1 + 1, mg.c1 + 1, mg.r2 + 1, mg.c2 + 1); } catch (_) {}
@@ -5521,14 +5783,196 @@
         else fallbackCopy(tsv);
         clearSelectedCells();
       });
+      function renderSelectionToPngBlob() {
+        return new Promise((resolve) => {
+          try {
+            const sh = getActiveSheet();
+            const tbl = document.getElementById('xlTable');
+            if (!sh || !tbl) return resolve(null);
+            const sel = getSelBounds();
+            const colWidths = [];
+            for (let c = sel.c1; c <= sel.c2; c++) colWidths.push(getColWidth(sh, c));
+            const rowHeights = [];
+            for (let r = sel.r1; r <= sel.r2; r++) {
+              const td = tbl.querySelector(`.xl-cell[data-r="${r}"]`);
+              rowHeights.push(td ? Math.max(20, Math.round(td.getBoundingClientRect().height)) : 22);
+            }
+            const totalW = Math.max(1, colWidths.reduce((a, b) => a + b, 0));
+            const totalH = Math.max(1, rowHeights.reduce((a, b) => a + b, 0));
+            const scale = 2;
+            const canvas = document.createElement('canvas');
+            canvas.width = (totalW + 2) * scale;
+            canvas.height = (totalH + 2) * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(scale, scale);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, totalW + 2, totalH + 2);
+
+            const colX = [1];
+            for (let i = 0; i < colWidths.length; i++) colX.push(colX[i] + colWidths[i]);
+            const rowY = [1];
+            for (let i = 0; i < rowHeights.length; i++) rowY.push(rowY[i] + rowHeights[i]);
+
+            const merges = (sh.meta && Array.isArray(sh.meta.sideMerges)) ? sh.meta.sideMerges : [];
+            const covered = new Set();
+            merges.forEach(mg => {
+              for (let mr = mg.r1; mr <= mg.r2; mr++) {
+                for (let mc = mg.c1; mc <= mg.c2; mc++) {
+                  if (mr !== mg.r1 || mc !== mg.c1) covered.add(`${mr},${mc}`);
+                }
+              }
+            });
+
+            for (let r = sel.r1; r <= sel.r2; r++) {
+              for (let c = sel.c1; c <= sel.c2; c++) {
+                if (covered.has(`${r},${c}`)) continue;
+                const td = tbl.querySelector(`.xl-cell[data-r="${r}"][data-c="${c}"]`);
+                const mg = merges.find(m => m.r1 === r && m.c1 === c);
+                const r2 = mg ? Math.min(sel.r2, mg.r2) : r;
+                const c2 = mg ? Math.min(sel.c2, mg.c2) : c;
+                const x = colX[c - sel.c1];
+                const y = rowY[r - sel.r1];
+                const w = colX[c2 - sel.c1 + 1] - x;
+                const h = rowY[r2 - sel.r1 + 1] - y;
+
+                const cs = td ? getComputedStyle(td) : null;
+                ctx.fillStyle = (cs && cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') ? cs.backgroundColor : '#ffffff';
+                ctx.fillRect(x, y, w, h);
+
+                const txt = td ? td.innerText.replace(/\n/g, ' ').trim() : '';
+                if (txt) {
+                  const isBold = cs && (parseInt(cs.fontWeight, 10) >= 600 || cs.fontWeight === 'bold');
+                  ctx.font = `${isBold ? '700' : '400'} 11px Arial, "Malgun Gothic", sans-serif`;
+                  ctx.fillStyle = (cs && cs.color) ? cs.color : '#0f172a';
+                  ctx.textBaseline = 'middle';
+                  const align = (cs && cs.textAlign) || 'left';
+                  if (align === 'right') {
+                    ctx.textAlign = 'right';
+                    ctx.fillText(txt, x + w - 5, y + h / 2, Math.max(4, w - 10));
+                  } else if (align === 'center') {
+                    ctx.textAlign = 'center';
+                    ctx.fillText(txt, x + w / 2, y + h / 2, Math.max(4, w - 6));
+                  } else {
+                    ctx.textAlign = 'left';
+                    ctx.fillText(txt, x + 5, y + h / 2, Math.max(4, w - 10));
+                  }
+                }
+
+                // Borders (thin default, thick 2px for repBoxes edges)
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 0.75;
+                ctx.strokeRect(x, y, w, h);
+                if (td) {
+                  const bt = td.classList.contains('xl-box-t');
+                  const bb = td.classList.contains('xl-box-b');
+                  const bl = td.classList.contains('xl-box-l');
+                  const br = td.classList.contains('xl-box-r');
+                  if (bt || bb || bl || br) {
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    if (bt) { ctx.moveTo(x, y); ctx.lineTo(x + w, y); }
+                    if (bb) { ctx.moveTo(x, y + h); ctx.lineTo(x + w, y + h); }
+                    if (bl) { ctx.moveTo(x, y); ctx.lineTo(x, y + h); }
+                    if (br) { ctx.moveTo(x + w, y); ctx.lineTo(x + w, y + h); }
+                    ctx.stroke();
+                  }
+                }
+              }
+            }
+            canvas.toBlob((blob) => resolve(blob), 'image/png');
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function copySelectionWithImage(tsv, imageOnly = false) {
+        try {
+          if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+            const pngBlob = await renderSelectionToPngBlob();
+            const items = {};
+            if (!imageOnly && tsv) items['text/plain'] = new Blob([tsv], { type: 'text/plain' });
+            if (pngBlob) items['image/png'] = pngBlob;
+            if (Object.keys(items).length) {
+              await navigator.clipboard.write([new ClipboardItem(items)]);
+              return true;
+            }
+          }
+        } catch (_) {}
+        if (!imageOnly && tsv) copyText(tsv);
+        return false;
+      }
+
       const _cm = document.getElementById('xlContextMenu');
       if (_cm) {
         const _cpBtn = _cm.querySelector('[data-cm-action="copy"]');
         if (_cpBtn) _cpBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const tsv = getSelectionTSV();
-          if (tsv) copyText(tsv);
+          if (tsv) { window._lastCopiedTSV = tsv; copySelectionWithImage(tsv, false); }
           _cm.classList.add('hidden');
+        });
+        const _cutBtn = _cm.querySelector('[data-cm-action="cut"]');
+        if (_cutBtn) _cutBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const tsv = getSelectionTSV();
+          if (tsv) { window._lastCopiedTSV = tsv; copySelectionWithImage(tsv, false); }
+          clearSelectedCells();
+          _cm.classList.add('hidden');
+        });
+        const _cpImgBtn = _cm.querySelector('[data-cm-action="copy-img"]');
+        if (_cpImgBtn) _cpImgBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copySelectionWithImage(getSelectionTSV(), true);
+          _cm.classList.add('hidden');
+        });
+        const _paBtn = _cm.querySelector('[data-cm-action="paste"]');
+        if (_paBtn) _paBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          _cm.classList.add('hidden');
+          try {
+            if (navigator.clipboard && navigator.clipboard.readText) {
+              const t = await navigator.clipboard.readText();
+              if (t) { pasteTsvAtActive(t); return; }
+            }
+          } catch (_) {}
+          // Iframe fallback: show a tiny focused paste box so Excel Ctrl+V always works
+          const lang = getLang();
+          const title = lang === 'en' ? 'Paste from Excel' : (lang === 'ja' ? 'Excelから貼り付け' : '엑셀 값 붙여넣기');
+          const hint = lang === 'en' ? 'Press Ctrl+V below to paste directly into the selected cell.' : (lang === 'ja' ? '下の欄で Ctrl+V を押すと選択セルに貼り付けられます。' : '아래 칸에서 Ctrl+V를 누르면 선택한 셀부터 바로 들어갑니다.');
+          const okLbl = lang === 'en' ? 'Apply' : (lang === 'ja' ? '適用' : '적용');
+          const cancelLbl = lang === 'en' ? 'Cancel' : (lang === 'ja' ? 'キャンセル' : '취소');
+          showModal(
+            title,
+            `<p class="text-xs text-slate-600 mb-2">${hint}</p><textarea id="xlPasteBox" rows="4" class="w-full px-2.5 py-2 text-xs font-mono-num border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/30" placeholder="19.75&#9;19.86&#9;19.66"></textarea>`,
+            [
+              { label: cancelLbl, cls: 'bg-slate-100 hover:bg-slate-200 text-slate-700', onClick: closeModal },
+              { label: okLbl, cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => {
+                const bx = document.getElementById('xlPasteBox');
+                const val = bx ? bx.value : '';
+                closeModal();
+                if (val) pasteTsvAtActive(val);
+              }}
+            ],
+            () => {
+              const bx = document.getElementById('xlPasteBox');
+              if (bx && bx.value) pasteTsvAtActive(bx.value);
+            }
+          );
+          setTimeout(() => {
+            const bx = document.getElementById('xlPasteBox');
+            if (!bx) return;
+            bx.focus();
+            bx.addEventListener('paste', (pe) => {
+              const t = extractClipboardTSV(pe.clipboardData || window.clipboardData);
+              if (t) {
+                pe.preventDefault();
+                closeModal();
+                pasteTsvAtActive(t);
+              }
+            });
+          }, 30);
         });
         _cm.querySelectorAll('.xl-fmt-btn').forEach(btn => {
           btn.addEventListener('click', (e) => {
@@ -5637,21 +6081,73 @@
         else if (key === 'Tab') { e.preventDefault(); moveTabCell(e.shiftKey); }
         else if (key === 'Enter' || key === 'F2') { e.preventDefault(); startInlineEdit(gridState.active.r, gridState.active.c); }
         else if (ctrl && (key.toLowerCase() === 'c' || key.toLowerCase() === 'x')) {
-          return;
+          const selTxt = window.getSelection ? String(window.getSelection()) : '';
+          if (selTxt && selTxt.trim()) return;
+          const tsv = getSelectionTSV();
+          if (!tsv) return;
+          const isCut = key.toLowerCase() === 'x';
+          const prevEl = document.activeElement;
+          const ta = document.createElement('textarea');
+          window._lastCopiedTSV = tsv;
+          ta.value = tsv;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, tsv.length); } catch (_) {}
+          let copied = false;
+          try { copied = document.execCommand('copy'); } catch (_) {}
+          ta.remove();
+          if (navigator.clipboard && window.ClipboardItem && navigator.clipboard.write) {
+            copySelectionWithImage(tsv, false);
+          } else if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(tsv).catch(() => {});
+          }
+          if (isCut) {
+            e.preventDefault();
+            clearSelectedCells();
+          } else {
+            e.preventDefault();
+          }
+          try { (prevEl && prevEl.focus ? prevEl : document.getElementById('xlScroll')).focus(); } catch (_) {}
         }
         else if (ctrl && key.toLowerCase() === 'd') { e.preventDefault(); fillDirection('down'); }
         else if (ctrl && key.toLowerCase() === 'r') { e.preventDefault(); fillDirection('right'); }
         else if (ctrl && key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
         else if (ctrl && key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); }
         else if (ctrl && key.toLowerCase() === 'b') { e.preventDefault(); toggleBoldSelected(); }
+        else if (key === 'HangulMode' || key === 'HanjaMode' || key === 'Alphanumeric' || key === 'KanaMode' || key === 'Lang1' || key === 'Lang2' || e.code === 'Lang1' || e.code === 'Lang2') { return; }
+        else if (!ctrl && !e.altKey && (e.isComposing || e.keyCode === 229 || key === 'Process')) { startInlineEdit(gridState.active.r, gridState.active.c, null, true); }
         else if (!ctrl && !e.altKey && key.length === 1) { e.preventDefault(); startInlineEdit(gridState.active.r, gridState.active.c, key); }
       });
 
-      window.addEventListener('paste', (e) => {
+      function extractClipboardTSV(cd) {
+        if (!cd) return '';
+        let txt = '';
+        try { txt = cd.getData('text/plain') || cd.getData('text') || ''; } catch (_) {}
+        if (txt && txt.trim()) return txt;
+        try {
+          const html = cd.getData('text/html') || '';
+          if (html && /<tr|<td|<th/i.test(html)) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            const trs = Array.from(doc.querySelectorAll('tr'));
+            if (trs.length) {
+              return trs.map(tr => Array.from(tr.querySelectorAll('td,th')).map(td => (td.innerText || td.textContent || '').replace(/[\r\n\t]+/g, ' ').trim()).join('\t')).join('\n');
+            }
+          }
+        } catch (_) {}
+        return txt || '';
+      }
+      document.addEventListener('paste', (e) => {
         if (state.activeTab !== 'data' || gridState.editing || isTypingTarget(e.target)) return;
-        const text = (e.clipboardData || window.clipboardData).getData('text');
-        if (text) { e.preventDefault(); pasteTsvAtActive(text); }
-      });
+        const text = extractClipboardTSV(e.clipboardData || window.clipboardData);
+        if (text) {
+          e.preventDefault();
+          e.stopPropagation();
+          pasteTsvAtActive(text);
+        }
+      }, true);
 
       // Formula bar editing
       const fxInput = document.getElementById('fxInput');
