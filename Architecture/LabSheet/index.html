@@ -729,6 +729,42 @@
     // I18N ENGINE (Lag-free KO / EN / JP dictionary, WeakMap original backup)
     // =========================================================================
     const LANG_KEY = 'labsheet_lang_v1';
+    function normalizeLangParam(val) {
+      if (!val) return null;
+      const v = String(val).trim().toLowerCase();
+      if (v === 'ko' || v === 'kr' || v.startsWith('ko-') || v.startsWith('ko_')) return 'ko';
+      if (v === 'en' || v === 'us' || v.startsWith('en-') || v.startsWith('en_')) return 'en';
+      if (v === 'ja' || v === 'jp' || v.startsWith('ja-') || v.startsWith('ja_')) return 'ja';
+      return null;
+    }
+    function readUrlLang() {
+      try {
+        const sp = new URLSearchParams(window.location.search);
+        const fromQuery = normalizeLangParam(sp.get('lang'));
+        if (fromQuery) return fromQuery;
+      } catch (e) {}
+      return null;
+    }
+    function withLangParam(rawUrl, lang = getLang()) {
+      try {
+        const u = new URL(rawUrl, window.location.href);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return rawUrl;
+        u.searchParams.set('lang', lang);
+        return u.toString();
+      } catch (e) {
+        return rawUrl;
+      }
+    }
+    function syncWorkshopLinksLang(lang = getLang()) {
+      const wsDrop = document.getElementById('workshopDropdown');
+      if (!wsDrop) return;
+      wsDrop.querySelectorAll('a[href]').forEach(a => {
+        const orig = a.getAttribute('data-base-href') || a.getAttribute('href');
+        if (!orig) return;
+        if (!a.getAttribute('data-base-href')) a.setAttribute('data-base-href', orig);
+        a.setAttribute('href', withLangParam(orig, lang));
+      });
+    }
     const I18N_MAP = {
       // Navigation & Header
       '실험 설정': { en: 'Setup', ja: '実験設定' },
@@ -898,10 +934,11 @@
       const lang = getLang();
       document.documentElement.lang = lang;
 
+      if (root === document.body) syncWorkshopLinksLang(lang);
       // Update lang switcher buttons
       document.querySelectorAll('#langToggle .lang-btn').forEach(btn => {
         const active = btn.dataset.lang === lang;
-        btn.className = 'lang-btn px-2 py-1 rounded-md transition ' +
+        btn.className = 'lang-btn px-1.5 sm:px-2 py-1 rounded-md transition ' +
           (active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900');
       });
 
@@ -947,9 +984,17 @@
     }
 
     function setLang(lang) {
-      if (!['ko', 'en', 'ja'].includes(lang)) return;
-      state.lang = lang;
-      try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
+      const next = normalizeLangParam(lang);
+      if (!next) return;
+      state.lang = next;
+      try { localStorage.setItem(LANG_KEY, next); } catch (e) {}
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get('lang') !== next) {
+          url.searchParams.set('lang', next);
+          window.history.replaceState({}, '', url.toString());
+        }
+      } catch (e) {}
       applyI18n(document.body);
     }
 
@@ -1005,7 +1050,14 @@
     // 2. STATE & HELPERS
     // =========================================================================
     let state = {
-      lang: (() => { try { return localStorage.getItem('labsheet_lang_v1') || 'ko'; } catch (e) { return 'ko'; } })(),
+      lang: (() => {
+        const urlLang = readUrlLang();
+        if (urlLang) {
+          try { localStorage.setItem(LANG_KEY, urlLang); } catch (e) {}
+          return urlLang;
+        }
+        try { return normalizeLangParam(localStorage.getItem(LANG_KEY)) || 'ko'; } catch (e) { return 'ko'; }
+      })(),
       activeTab: 'setup',
       activeCellLine: 'Cell Line A',
       activeTimeIdx: 0,
@@ -3015,7 +3067,7 @@
       };
       const ARROW_SVG = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
       const linkHtml = (label, url) =>
-        `<a href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">${escapeHtml(label)}</span>${ARROW_SVG}</a>`;
+        `<a href="${escapeAttr(withLangParam(url))}" data-base-href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">${escapeHtml(label)}</span>${ARROW_SVG}</a>`;
 
       const renderWorkshopCache = (direct, groups) => {
         const listEl = document.getElementById('workshopItemsList');
@@ -3114,6 +3166,7 @@
             if (c && (Array.isArray(c.direct) || Array.isArray(c.groups))) renderWorkshopCache(c.direct, c.groups);
           }
         } catch (e) {}
+        syncWorkshopLinksLang();
         setTimeout(() => loadWorkshopItems(true), 300);
 
         wsBtn.addEventListener('click', (e) => {
