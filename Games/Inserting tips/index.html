@@ -453,19 +453,78 @@
     }
   };
 
+  function normalizeLangCode(raw) {
+    if (!raw) return null;
+    const s = String(raw).trim().toLowerCase();
+    if (s === 'en' || s.startsWith('en-') || s.startsWith('en_') || s === 'eng' || s === 'english') return 'en';
+    if (s === 'ja' || s === 'jp' || s.startsWith('ja-') || s.startsWith('ja_') || s === 'jpn' || s === 'japanese') return 'ja';
+    if (s === 'ko' || s === 'kr' || s.startsWith('ko-') || s.startsWith('ko_') || s === 'kor' || s === 'korean') return 'ko';
+    return null;
+  }
+
   function loadLang() {
+    // 1. URL query param (?lang=en / ?language=ja / ?hl=ko)
     try {
-      const saved = localStorage.getItem('tip_racking_lang');
-      return saved && I18N[saved] ? saved : 'ko';
-    } catch {
-      return 'ko';
-    }
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = normalizeLangCode(params.get('lang') || params.get('language') || params.get('hl'));
+      if (fromUrl) {
+        saveLang(fromUrl);
+        return fromUrl;
+      }
+    } catch {}
+
+    // 2. URL hash (#lang=en or #en)
+    try {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h) {
+        const hp = new URLSearchParams(h);
+        const fromHash = normalizeLangCode(hp.get('lang') || hp.get('language') || h);
+        if (fromHash) {
+          saveLang(fromHash);
+          return fromHash;
+        }
+      }
+    } catch {}
+
+    // 3. Shared same-origin localStorage keys (from other games on hyunas42.github.io)
+    try {
+      const keys = ['tip_racking_lang', 'lang', 'language', 'selectedLang', 'app_lang'];
+      for (const k of keys) {
+        const code = normalizeLangCode(localStorage.getItem(k));
+        if (code) return code;
+      }
+    } catch {}
+
+    // 4. Referrer URL query param fallback
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        const fromRef = normalizeLangCode(refUrl.searchParams.get('lang') || refUrl.searchParams.get('language'));
+        if (fromRef) {
+          saveLang(fromRef);
+          return fromRef;
+        }
+      }
+    } catch {}
+
+    return 'ko';
   }
 
   function saveLang(lang) {
     try {
       localStorage.setItem('tip_racking_lang', lang);
+      localStorage.setItem('lang', lang); // Shared key for sibling games on same origin
     } catch {}
+  }
+
+  function withLangParam(urlStr) {
+    try {
+      const u = new URL(urlStr, window.location.href);
+      u.searchParams.set('lang', currentLang);
+      return u.toString();
+    } catch {
+      return urlStr;
+    }
   }
 
   let currentLang = loadLang();
@@ -1209,7 +1268,7 @@
     if (otherGamesState.status === 'loaded' && visibleItems.length > 0) {
       for (const item of visibleItems) {
         const a = document.createElement('a');
-        a.href = item.url; // Same-tab navigation
+        a.href = withLangParam(item.url); // Same-tab navigation + pass current language
         a.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 hover:bg-indigo-50 hover:text-indigo-700 transition whitespace-nowrap';
         const nameSpan = document.createElement('span');
         nameSpan.textContent = item.label;
