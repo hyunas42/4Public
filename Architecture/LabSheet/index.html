@@ -488,6 +488,11 @@
                 <i data-lucide="arrow-left-right" class="w-3 h-3"></i><span>모델 행·열 전환</span>
               </button>
             </div>
+            <div id="exportImgOpts" class="flex items-center gap-2 pl-3 border-l border-slate-200 text-[11px] text-slate-600 flex-wrap">
+              <span class="font-semibold text-slate-500">이미지 다운로드</span>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkExportChart" type="checkbox" checked class="accent-indigo-600 rounded cursor-pointer" /><span>Chart</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkExportStats" type="checkbox" checked class="accent-indigo-600 rounded cursor-pointer" /><span>t test</span></label>
+            </div>
           </div>
           <div id="normHintData" class="text-[11px] text-indigo-700 font-medium"></div>
         </div>
@@ -788,6 +793,7 @@
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
+      '이미지 다운로드': { en: 'Include Images', ja: '画像ダウンロード' },
       '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
       '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
@@ -1208,6 +1214,8 @@
       compareMode: 'all_pairs',
       cmpA: '',
       cmpB: '',
+      exportChartImg: true,
+      exportStatsImg: true,
       libFilterCL: 'ALL',
       libSelectedIds: [],
       library: [],
@@ -2037,9 +2045,30 @@
         if (techs > 1) set(0, rAvCol, `${exp.refLabel}_AV`);
       }
 
-      const hasBgCols = showBg && Math.max(0, Number(exp.bgCount) || 0) > 0;
+      // Populate raw rows with Background (BG) rows according to bgMode ('per_time' | 'per_set' | 'shared')
+      let bgCol0 = -1, bgVAddr = '', bgRAddr = '';
+      const bgCount = Math.max(0, Number(exp.bgCount) || 0);
+      const hasBgCols = showBg && bgCount > 0;
+      const bgMode = hasBgCols ? getBgMode(exp) : 'shared';
+      const isPerTimeBg = hasBgCols && useTime && bgMode === 'per_time';
+      const _tLayout = getTimeLayout(exp);
+      const useSideBgByDay = isPerTimeBg && _tLayout === 'by_time';
+      let bgSideVCol = -1, bgSideRCol = -1;
       let vSubCol = -1, rSubCol = -1, rowDerivedCol = -1;
-      if (hasBgCols) {
+      if (useSideBgByDay) {
+        // Direct comparison (Day-first): Value_AV | BG | Value-BG
+        bgSideVCol = cPtr++;
+        set(0, bgSideVCol, showRef ? `BG (${exp.valLabel})` : 'BG');
+        if (showRef) {
+          bgSideRCol = cPtr++;
+          set(0, bgSideRCol, `BG (${exp.refLabel})`);
+        }
+        vSubCol = cPtr++;
+        const _vLbl = (exp.valLabel || 'Value').trim();
+        const _rLbl = (exp.refLabel || 'Ref').trim();
+        set(0, vSubCol, `${_vLbl}-BG`);
+        if (showRef) { rSubCol = cPtr++; set(0, rSubCol, `${_rLbl}-BG`); }
+      } else if (hasBgCols) {
         vSubCol = cPtr++;
         const _vLbl = (exp.valLabel || 'Value').trim();
         const _rLbl = (exp.refLabel || 'Ref').trim();
@@ -2051,24 +2080,6 @@
       } else if (exp.calcMode === 'closure_rate') {
         rowDerivedCol = cPtr++;
         set(0, rowDerivedCol, '(Be-Af)/Be');
-      }
-
-      // Populate raw rows with Background (BG) rows according to bgMode ('per_time' | 'per_set' | 'shared')
-      let bgCol0 = -1, bgVAddr = '', bgRAddr = '';
-      const bgCount = Math.max(0, Number(exp.bgCount) || 0);
-      const bgMode = (showBg && bgCount > 0) ? getBgMode(exp) : 'shared';
-      const isPerTimeBg = showBg && bgCount > 0 && useTime && bgMode === 'per_time';
-      const _tLayout = getTimeLayout(exp);
-      const useSideBgByDay = isPerTimeBg && _tLayout === 'by_time';
-      let bgSideVCol = -1, bgSideRCol = -1;
-      if (useSideBgByDay) {
-        cPtr++; // 1 blank spacer column after last measurement / Value-BG column
-        bgSideVCol = cPtr++;
-        set(0, bgSideVCol, showRef ? `BG (${exp.valLabel})` : 'BG');
-        if (showRef) {
-          bgSideRCol = cPtr++;
-          set(0, bgSideRCol, `BG (${exp.refLabel})`);
-        }
       }
       const isPerGel = showBg && bgCount > 0 && !isPerTimeBg && (_isMultiSet || bgMode === 'per_set');
       const _effSpG = baseRep;
@@ -2165,7 +2176,7 @@
         for (let tIdx = 0; tIdx < tCount; tIdx++) {
           const dayLbl = exp.timeLabels[tIdx] || `Day${tIdx + 1}`;
           const dayHdrC1 = repCol >= 0 ? repCol : sampleCol;
-          const dayHdrC2 = bgSideRCol >= 0 ? bgSideRCol : bgSideVCol;
+          const dayHdrC2 = Math.max(bgSideVCol, bgSideRCol, vSubCol, rSubCol);
           set(r, dayHdrC1, dayLbl);
           sideBgTimeRows.push({ r, c: dayHdrC1, tIdx });
           linkedSampleRows.push(r);
@@ -2178,7 +2189,7 @@
               set(repStartR, repCol, rep + 1);
               if (_blkH > 1) sideMerges.push({ r1: repStartR, c1: repCol, r2: repStartR + _blkH - 1, c2: repCol });
             }
-            repBoxes.push({ r1: repStartR, c1: repCol >= 0 ? repCol : sampleCol, r2: repStartR + _blkH - 1, c2: bgSideRCol >= 0 ? bgSideRCol : bgSideVCol });
+            repBoxes.push({ r1: repStartR, c1: repCol >= 0 ? repCol : sampleCol, r2: repStartR + _blkH - 1, c2: Math.max(bgSideVCol, bgSideRCol, vSubCol, rSubCol) });
             const blockItems = [];
             groups.forEach((g, gi) => {
               const it = writeRawRow(rep, g, gi, tIdx);
@@ -5491,6 +5502,153 @@
       return fin;
     }
 
+    function renderPrismStatsToPng(sections) {
+      if (!Array.isArray(sections) || !sections.length) return null;
+      const scale = 2;
+      const padX = 18, padY = 16;
+      const rowH = 28, hdrH = 30, titleH = 24, gapY = 16;
+      const fontFamily = 'Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      const meas = document.createElement('canvas').getContext('2d');
+
+      const colWidthsPerSec = sections.map(sec => {
+        const ncols = sec.headers.length;
+        const widths = new Array(ncols).fill(72);
+        meas.font = `700 12px ${fontFamily}`;
+        sec.headers.forEach((h, i) => {
+          widths[i] = Math.max(widths[i], Math.ceil(meas.measureText(String(h ?? '')).width) + 28);
+        });
+        sec.rows.forEach(row => {
+          row.forEach((cell, i) => {
+            const txt = String(cell ?? '');
+            const boldFirst = (i === 0);
+            meas.font = `${boldFirst ? '600' : '400'} 12px ${fontFamily}`;
+            widths[i] = Math.max(widths[i], Math.ceil(meas.measureText(txt).width) + 26);
+          });
+        });
+        return widths;
+      });
+
+      const maxTableW = colWidthsPerSec.reduce((mx, ws) => Math.max(mx, ws.reduce((a, b) => a + b, 0)), 420);
+      const totalW = Math.max(460, maxTableW + padX * 2);
+      let totalH = padY * 2;
+      sections.forEach((sec, si) => {
+        totalH += titleH + hdrH + sec.rows.length * rowH;
+        if (si < sections.length - 1) totalH += gapY;
+      });
+
+      const cv = document.createElement('canvas');
+      cv.width = totalW * scale;
+      cv.height = totalH * scale;
+      const ctx = cv.getContext('2d');
+      ctx.scale(scale, scale);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, totalW, totalH);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(0.5, 0.5, totalW - 1, totalH - 1);
+
+      let y = padY;
+      sections.forEach((sec) => {
+        const ws = colWidthsPerSec[sections.indexOf(sec)];
+        const rawW = ws.reduce((a, b) => a + b, 0);
+        const drawW = totalW - padX * 2;
+        const scaleX = drawW / rawW;
+        const scaledWs = ws.map(w => w * scaleX);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `700 13px ${fontFamily}`;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sec.title || '', padX, y + titleH / 2);
+        y += titleH;
+
+        let x = padX;
+        ctx.fillStyle = sec.accentBg || '#e0e7ff';
+        ctx.fillRect(padX, y, drawW, hdrH);
+        sec.headers.forEach((h, i) => {
+          const cw = scaledWs[i];
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, cw, hdrH);
+          ctx.fillStyle = sec.accentFg || '#1e1b4b';
+          ctx.font = `700 12px ${fontFamily}`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(h ?? ''), x + cw / 2, y + hdrH / 2);
+          x += cw;
+        });
+        y += hdrH;
+
+        sec.rows.forEach((row, ri) => {
+          x = padX;
+          ctx.fillStyle = ri % 2 === 1 ? '#f8fafc' : '#ffffff';
+          ctx.fillRect(padX, y, drawW, rowH);
+          row.forEach((val, ci) => {
+            const cw = scaledWs[ci];
+            const txt = String(val ?? '');
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x, y, cw, rowH);
+            const isStarCol = ci === row.length - 1;
+            const isSig = isStarCol && /^\*+$/.test(txt);
+            const isNs = isStarCol && (txt === 'ns' || txt === '—');
+            ctx.fillStyle = isSig ? '#e11d48' : (isNs ? '#94a3b8' : '#0f172a');
+            ctx.font = `${(ci === 0 || isSig) ? '700' : '400'} 12px ${fontFamily}`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txt, x + cw / 2, y + rowH / 2);
+            x += cw;
+          });
+          y += rowH;
+        });
+
+        y += gapY;
+      });
+
+      const targetW = Math.round(12 * 96 / 2.54); // 12cm @ 96 DPI (~454px)
+      return {
+        base64: cv.toDataURL('image/png'),
+        width: targetW,
+        height: Math.round(totalH * (targetW / totalW))
+      };
+    }
+
+    function captureChartPngForSheet(exp, cl) {
+      const prevExp = state.current;
+      const prevCl = state.activeCellLine;
+      const prevAnim = (window.Chart && window.Chart.defaults) ? window.Chart.defaults.animation : undefined;
+      try {
+        if (window.Chart && window.Chart.defaults) window.Chart.defaults.animation = false;
+        state.current = exp;
+        state.activeCellLine = cl;
+        renderAnalysisAndChart();
+        const srcCv = document.getElementById('analysisChart');
+        if (!srcCv || !srcCv.width || !srcCv.height) return null;
+        const out = document.createElement('canvas');
+        out.width = srcCv.width;
+        out.height = srcCv.height;
+        const ctx = out.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(srcCv, 0, 0);
+        const aspect = out.height / out.width;
+        const targetW = Math.round(10 * 96 / 2.54); // 10cm @ 96 DPI (~378px)
+        return {
+          base64: out.toDataURL('image/png'),
+          width: targetW,
+          height: Math.round(targetW * aspect)
+        };
+      } catch (_) {
+        return null;
+      } finally {
+        state.current = prevExp;
+        state.activeCellLine = prevCl;
+        if (window.Chart && window.Chart.defaults && prevAnim !== undefined) window.Chart.defaults.animation = prevAnim;
+        try { renderAnalysisAndChart(); } catch (_) {}
+      }
+    }
+
     function exportExperimentsToXlsx(exps, filename) {
       if (typeof XLSX === 'undefined') return toast('Excel 라이브러리를 불러오지 못했습니다.', 'error');
       const wb = XLSX.utils.book_new();
@@ -5534,34 +5692,40 @@
           const lastBlk = blocksExp.length ? blocksExp[blocksExp.length - 1] : null;
           const activeBlk = blocksExp[state.activeTimeIdx] || blocksExp[0] || null;
           let outR = maxR + 2;
-          const statCol0 = 2;
+          let statCol0 = 2;
+          if (lastBlk) {
+            if (lastBlk.transposed && typeof lastBlk.stAvR === 'number') {
+              outR = lastBlk.stAvR + 2;
+              statCol0 = lastBlk.sumCol0;
+            } else if (lastBlk.qpcrPivot && typeof lastBlk.stDataStartR === 'number') {
+              outR = lastBlk.stDataStartR + (lastBlk.groups ? lastBlk.groups.length : 1) + 1;
+              statCol0 = typeof lastBlk.sumCol0 === 'number' ? lastBlk.sumCol0 : 2;
+            } else if (typeof lastBlk.stdHdrR === 'number') {
+              const nRows = lastBlk.stRowCount || (lastBlk.groups ? lastBlk.groups.length : 1);
+              outR = lastBlk.stdHdrR + nRows + 2;
+              statCol0 = typeof lastBlk.sumCol0 === 'number' ? lastBlk.sumCol0 : 2;
+            }
+          }
+          const statSections = [];
 
-          const writePairsTableExcel = (title, testMode, pairs, useAdj) => {
+          const pushPairsSection = (title, testMode, pairs, useAdj) => {
+            if (!pairs.length) return;
             const details = pairs.map(pr => tTestDetail(pr.aVals, pr.bVals, testMode));
             const rawPs = details.map(d => d.p);
             const adjPs = useAdj ? holmSidakAdjust(rawPs) : rawPs;
-            putCell(outR, statCol0 + 0, title);
-            outR++;
-            const hdrs = useAdj
-              ? ['[Prism 통계] 비교군', 'Mean Diff', 't (df)', 'P value', 'Adj. P (Holm–Šidák)', 'Summary']
-              : ['[Prism 통계] 비교군', 'Mean Diff', 't (df)', 'P value', 'Summary'];
-            hdrs.forEach((h, i) => putCell(outR, statCol0 + i, h));
-            outR++;
-            pairs.forEach((pr, idx) => {
+            const headers = useAdj
+              ? ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Adj. P (Holm–Šidák)', 'Summary']
+              : ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Summary'];
+            const sRows = pairs.map((pr, idx) => {
               const d = details[idx], pRaw = rawPs[idx], pAdj = adjPs[idx];
               const pForStar = useAdj && (state.prismTest === 'oneway' || state.prismTest === 'twoway') ? pAdj : pRaw;
-              putCell(outR, statCol0 + 0, pr.label);
-              putCell(outR, statCol0 + 1, Number.isFinite(d.diff) ? Number(d.diff.toFixed(4)) : '—');
-              putCell(outR, statCol0 + 2, Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—');
-              putCell(outR, statCol0 + 3, Number.isFinite(pRaw) ? Number(pRaw.toFixed(6)) : '—');
-              if (useAdj) {
-                putCell(outR, statCol0 + 4, Number.isFinite(pAdj) ? Number(pAdj.toFixed(6)) : '—');
-                putCell(outR, statCol0 + 5, sigStars(pForStar) || '—');
-              } else {
-                putCell(outR, statCol0 + 4, sigStars(pForStar) || '—');
-              }
-              outR++;
+              const diffStr = Number.isFinite(d.diff) ? (d.diff >= 0 ? '+' : '') + d.diff.toFixed(4) : '—';
+              const tStr = Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—';
+              return useAdj
+                ? [pr.label, diffStr, tStr, fmtP(pRaw), fmtP(pAdj), sigStars(pForStar) || '—']
+                : [pr.label, diffStr, tStr, fmtP(pRaw), sigStars(pForStar) || '—'];
             });
+            statSections.push({ title, headers, rows: sRows, accentBg: '#e0e7ff', accentFg: '#1e1b4b' });
           };
 
           if (exp.useTime && exp.timeLabels.length > 1) {
@@ -5569,20 +5733,22 @@
             const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => getVals(allStatsByT[ti].rows[gi])));
             const tw = twoWayAnova(matrix);
             if (tw) {
-              ['Source', 'F (DFn, DFd)', 'P value', 'Summary'].forEach((h, i) => putCell(outR, statCol0 + i, h));
-              outR++;
-              [
-                ['Interaction (Group × Time)', tw.interaction],
-                ['Time Factor', tw.time],
-                ['Group Factor', tw.group]
-              ].forEach(([lbl, rr]) => {
-                putCell(outR, statCol0 + 0, lbl);
-                putCell(outR, statCol0 + 1, Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—');
-                putCell(outR, statCol0 + 2, Number.isFinite(rr.p) ? Number(rr.p.toFixed(6)) : '—');
-                putCell(outR, statCol0 + 3, sigStars(rr.p) || '—');
-                outR++;
+              statSections.push({
+                title: 'Two-Way ANOVA (Prism Grouped Analysis)',
+                headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
+                rows: [
+                  ['Interaction (Group × Time)', tw.interaction],
+                  ['Time Factor', tw.time],
+                  ['Group Factor', tw.group]
+                ].map(([lbl, rr]) => [
+                  lbl,
+                  Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—',
+                  fmtP(rr.p),
+                  sigStars(rr.p) || '—'
+                ]),
+                accentBg: '#dcfce7',
+                accentFg: '#14532d'
               });
-              outR++;
             }
             const pairs = [];
             const ciCtrl = Math.max(0, groups.indexOf(ctrlName));
@@ -5625,20 +5791,25 @@
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
             const useAdj = pairs.length > 1;
-            writePairsTableExcel(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+            pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           } else {
             const { rows } = extractStatsFromSheet(exp, cl, 0);
             const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
             if (useOneWay) {
               const ov = oneWayAnova(rows.map(rw => getVals(rw)));
               if (ov) {
-                ['Test', 'F (DFn, DFd)', 'P value', 'Summary'].forEach((h, i) => putCell(outR, statCol0 + i, h));
-                outR++;
-                putCell(outR, statCol0 + 0, `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`);
-                putCell(outR, statCol0 + 1, Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—');
-                putCell(outR, statCol0 + 2, Number.isFinite(ov.p) ? Number(ov.p.toFixed(6)) : '—');
-                putCell(outR, statCol0 + 3, sigStars(ov.p) || '—');
-                outR += 2;
+                statSections.push({
+                  title: 'One-Way ANOVA (Prism Column Analysis)',
+                  headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
+                  rows: [[
+                    `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`,
+                    Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—',
+                    fmtP(ov.p),
+                    sigStars(ov.p) || '—'
+                  ]],
+                  accentBg: '#dcfce7',
+                  accentFg: '#14532d'
+                });
               }
             }
             const ctrlRow = rows.find(r => r.isCtrl) || rows[0];
@@ -5661,8 +5832,11 @@
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
             const useAdj = pairs.length > 1;
-            writePairsTableExcel(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+            pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           }
+
+          const statsImg = state.exportStatsImg !== false ? renderPrismStatsToPng(statSections) : null;
+          const chartImg = state.exportChartImg !== false ? captureChartPngForSheet(exp, cl) : null;
 
           // Point native chart DIRECTLY at 표준 모델 (or 비표준 모델) table, plotting all individual Rep values!
           if (activeBlk && Array.isArray(activeBlk.groups) && activeBlk.groups.length > 0) {
@@ -5715,7 +5889,7 @@
 
           const sn = safeSheetName(`${cl}_${(exp.title || '').slice(0, 14)}`, used);
           XLSX.utils.book_append_sheet(wb, ws, sn);
-          ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: sheet.__chartRange || null };
+          ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: sheet.__chartRange || null, chartImg, statsImg, statCol0 };
         });
       });
 
@@ -5862,14 +6036,24 @@
                   }
                 });
               }
-              if (sws.__meta && sws.__meta.chartRange && sws.__meta.chartRange.nCats > 0) {
-                chartMetaList.push({
-                  sheetIdx: idx + 1,
-                  sheetName: sName,
-                  anchorCol: sws.__meta.chartRange.anchorCol ?? 0,
-                  anchorRow: sws.__meta.chartRange.anchorRow ?? (sws.__meta.outR + 1),
-                  cr: sws.__meta.chartRange
-                });
+              if (sws.__meta) {
+                const baseCol = sws.__meta.statCol0 ?? 2;
+                let imgRow = sws.__meta.outR ?? (ref.e.r + 2);
+                if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
+                  const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
+                  ews.addImage(cid, {
+                    tl: { col: baseCol, row: imgRow },
+                    ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
+                  });
+                  imgRow += Math.ceil(sws.__meta.chartImg.height / 16.7) + 2;
+                }
+                if (sws.__meta.statsImg && sws.__meta.statsImg.base64) {
+                  const sid = ewb.addImage({ base64: sws.__meta.statsImg.base64, extension: 'png' });
+                  ews.addImage(sid, {
+                    tl: { col: baseCol, row: imgRow },
+                    ext: { width: sws.__meta.statsImg.width, height: sws.__meta.statsImg.height }
+                  });
+                }
               }
             });
 
@@ -6432,6 +6616,16 @@
         state.cmpB = e.target.value;
         renderAnalysisAndChart();
       });
+      const _chkChart = document.getElementById('chkExportChart');
+      if (_chkChart) {
+        _chkChart.checked = state.exportChartImg !== false;
+        _chkChart.addEventListener('change', (e) => { state.exportChartImg = !!e.target.checked; });
+      }
+      const _chkStats = document.getElementById('chkExportStats');
+      if (_chkStats) {
+        _chkStats.checked = state.exportStatsImg !== false;
+        _chkStats.addEventListener('change', (e) => { state.exportStatsImg = !!e.target.checked; });
+      }
       const _bttEl = document.getElementById('btnToggleTranspose');
       if (_bttEl) _bttEl.addEventListener('click', () => {
         const exp = state.current;
