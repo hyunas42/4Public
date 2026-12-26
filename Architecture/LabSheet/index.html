@@ -116,6 +116,11 @@
     .xl-cell.is-formula { text-align: center; color: #0f172a; }
     .xl-cell.is-err { color: #dc2626; font-weight: 600; text-align: center; background: #fef2f2; }
     .xl-cell.in-sel { background: rgba(59, 130, 246, 0.13) !important; }
+    .xl-cell.sel-multi {
+      background: rgba(59, 130, 246, 0.16) !important;
+      outline: 1.5px solid #2563eb;
+      outline-offset: -1.5px;
+    }
     .xl-cell.sel-active {
       background: #ffffff !important;
       outline: 2px solid #2563eb;
@@ -150,9 +155,9 @@
     .xl-cell.tint-ns { background: #e0f2fe; }
     .xl-cell.tint-st { background: #dcfce7; }
     .xl-cell.tint-grp { background: #f1f5f9; }
-    .xl-cell.tint-bg { background: #fef3c7; }
+    .xl-cell.tint-bg { background: #e2e8f0; }
     .xl-cell.tint-input { background: #fef9c3; }
-    .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; }
+    .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
     .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 18; }
     .xl-col-hdr.xl-freeze-c1 { position: sticky; left: 88px; z-index: 18; box-shadow: 2px 0 0 #cbd5e1; }
     .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; box-shadow: 0 2px 0 #cbd5e1; }
@@ -479,6 +484,9 @@
                 <option value="t0_ctrl">처음(0h) Control = 1 (모든 값 ÷ Ctrl 0h)</option>
                 <option value="paired_rep">같은 Rep끼리 비교 (Rep_i ÷ Ctrl_i)</option>
               </select>
+              <button id="btnToggleTranspose" type="button" class="px-2 py-1 text-[11px] font-medium rounded-md border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 transition flex items-center gap-1" title="비표준/표준 모델 표의 행·열을 전환합니다">
+                <i data-lucide="arrow-left-right" class="w-3 h-3"></i><span>모델 행·열 전환</span>
+              </button>
             </div>
           </div>
           <div id="normHintData" class="text-[11px] text-indigo-700 font-medium"></div>
@@ -680,7 +688,8 @@
           title: '', cellLines: ['Cell Line A'], target: 'Target Protein',
           valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 'ctrl_avg',
           bgCount: 2, techCount: 1, useTime: false, timeLabels: ['0h', '2h', '4h', '6h', '8h'],
-          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 3,
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
+          groupOrder: ['Control 1', 'Group 1', 'Group 2'], primaryCtrlIdx: 0, repCount: 3,
           ttestTails: 2, ttestType: 2
         }
       },
@@ -778,6 +787,8 @@
     const I18N_MAP = {
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
+      '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
+      '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
       '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
       'Background (Blank) 구분 기준': { en: 'Background (Blank) Scope', ja: 'Background (Blank) 区分基準' },
@@ -1211,6 +1222,7 @@
       active: { r: 1, c: 1 },
       anchor: { r: 1, c: 1 },
       focus: { r: 1, c: 1 },
+      extraCells: [],
       dragging: false,
       filling: false,
       fillTarget: null,
@@ -1812,7 +1824,7 @@
         const rawHdrR = 0;
         const rawStartR = 1;
         qSet(rawHdrR, 0, 'Target');
-        qSet(rawHdrR, 1, 'Sample');
+        qSet(rawHdrR, 1, 'Group');
         for (let rep = 0; rep < nRep; rep++) qSet(rawHdrR, 2 + rep, `Cq_${rep + 1}`);
 
         // HKG block (rows 1 .. G)
@@ -2001,7 +2013,7 @@
       const repCol = _preUseSideBgByDay ? cPtr++ : -1;
       if (repCol >= 0) set(0, repCol, 'Rep');
       const sampleCol = cPtr++;
-      set(0, sampleCol, 'Sample / Group');
+      set(0, sampleCol, 'Group');
       const timeCol = (useTime && !_preUseSideBgByDay) ? cPtr++ : -1;
       if (timeCol >= 0) set(0, timeCol, 'Time');
 
@@ -2076,17 +2088,14 @@
           }
           r++;
         }
-        let useBgR = gBgStartR;
-        if (bgCount > 1) {
-          const avgR = r++;
-          set(avgR, sampleCol, `BG_AV (${labelSuffix})`);
-          if (useTime && tLblForCol) set(avgR, timeCol, tLblForCol);
-          set(avgR, vStartCol, `=IFERROR(AVERAGE(${cellAddr(gBgStartR, vStartCol)}:${cellAddr(gBgStartR + bgCount - 1, vStartCol)}),0)`);
-          if (showRef) set(avgR, rStartCol, `=IFERROR(AVERAGE(${cellAddr(gBgStartR, rStartCol)}:${cellAddr(gBgStartR + bgCount - 1, rStartCol)}),0)`);
-          useBgR = avgR;
-        }
-        const gBgV = `$${colLetter(vStartCol)}$${useBgR + 1}`;
-        const gBgR = showRef ? `$${colLetter(rStartCol)}$${useBgR + 1}` : '';
+        const _vl = colLetter(vStartCol);
+        const gBgV = bgCount > 1
+          ? `AVERAGE($${_vl}$${gBgStartR + 1}:$${_vl}$${gBgStartR + bgCount})`
+          : `$${_vl}$${gBgStartR + 1}`;
+        const _rl = showRef ? colLetter(rStartCol) : '';
+        const gBgR = showRef
+          ? (bgCount > 1 ? `AVERAGE($${_rl}$${gBgStartR + 1}:$${_rl}$${gBgStartR + bgCount})` : `$${_rl}$${gBgStartR + 1}`)
+          : '';
         (targetItems || []).forEach(it => {
           set(it.r, vSubCol, `=IFERROR(${it.vA}-${gBgV},"")`);
           if (showRef) set(it.r, rSubCol, `=IFERROR(${it.rA}-${gBgR},"")`);
@@ -2259,13 +2268,15 @@
           }
           r++;
         }
-        const avgR = r++;
-        set(avgR, sampleCol, 'BG_AV');
-        set(avgR, vStartCol, `=IFERROR(AVERAGE(${cellAddr(bgStartR, vStartCol)}:${cellAddr(bgStartR + bgCount - 1, vStartCol)}),0)`);
-        bgVAddr = `$${colLetter(vStartCol)}$${avgR + 1}`;
+        const _gvl = colLetter(vStartCol);
+        bgVAddr = bgCount > 1
+          ? `AVERAGE($${_gvl}$${bgStartR + 1}:$${_gvl}$${bgStartR + bgCount})`
+          : `$${_gvl}$${bgStartR + 1}`;
         if (showRef) {
-          set(avgR, rStartCol, `=IFERROR(AVERAGE(${cellAddr(bgStartR, rStartCol)}:${cellAddr(bgStartR + bgCount - 1, rStartCol)}),0)`);
-          bgRAddr = `$${colLetter(rStartCol)}$${avgR + 1}`;
+          const _grl = colLetter(rStartCol);
+          bgRAddr = bgCount > 1
+            ? `AVERAGE($${_grl}$${bgStartR + 1}:$${_grl}$${bgStartR + bgCount})`
+            : `$${_grl}$${bgStartR + 1}`;
         }
         (gelRawRows[0] || []).forEach(it => {
           set(it.r, vSubCol, `=IFERROR(${it.vA}-${bgVAddr},"")`);
@@ -2285,71 +2296,120 @@
       const stRowByTime = Array.from({ length: tCount }, () => ({}));
       const totalSumRows = groups.length * tCount;
 
-      if (exp.calcMode === 'closure_rate' && !useTime && !isPerGel) {
-        // Scratch assay.xlsx transposed summary tables: columns = groups (KO | WT | TM), rows = 1..nRep + Average
+      const _defaultTrans = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg');
+      const _wantTransposed = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defaultTrans;
+      if (_wantTransposed) {
+        // Transposed summary tables: columns = groups (or Group_Time when useTime), rows = 1..nRep + Average
         const idxCol = sumCol0;
         const gCol0 = sumCol0 + 1;
-        const nsTitleR = 0;
-        const nsHdrR = 0;
+        const colItems = [];
+        const nsColByTime = Array.from({ length: tCount }, () => ({}));
+        groups.forEach((g) => {
+          for (let tIdx = 0; tIdx < tCount; tIdx++) {
+            const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+            const gc = gCol0 + colItems.length;
+            nsColByTime[tIdx][g] = gc;
+            colItems.push({ g, tIdx, tLabel, label: useTime ? `${g}_${tLabel}` : g });
+          }
+        });
+        const getTransRefAddr = (normMode, tIdx, g, rep) => {
+          const t0Map = nsColByTime[0] || nsColByTime[tIdx];
+          const curMap = nsColByTime[tIdx] || t0Map;
+          const fallbackC = curMap[g] ?? (gCol0 + ctrlIdx);
+          if (normMode === 't0_per_group') {
+            const rc = t0Map[g] !== undefined ? t0Map[g] : fallbackC;
+            return `$${colLetter(rc)}$${nsAvR + 1}`;
+          }
+          if (normMode === 't0_ctrl') {
+            const rc = t0Map[ctrlName] !== undefined ? t0Map[ctrlName] : (curMap[ctrlName] ?? fallbackC);
+            return `$${colLetter(rc)}$${nsAvR + 1}`;
+          }
+          if (normMode === 'paired_rep') {
+            const rc = curMap[ctrlName] !== undefined ? curMap[ctrlName] : fallbackC;
+            return `${colLetter(rc)}$${nsDataStartR + rep + 1}`;
+          }
+          const rc = curMap[ctrlName] !== undefined ? curMap[ctrlName] : fallbackC;
+          return `$${colLetter(rc)}$${nsAvR + 1}`;
+        };
+
+        const nsTitleR = 1;
+        const nsHdrR = 1;
         set(nsTitleR, idxCol, '비표준 모델');
-        groups.forEach((g, gi) => set(nsHdrR, gCol0 + gi, g));
-        const nsDataStartR = 1;
+        colItems.forEach((ci, idx) => set(nsHdrR, gCol0 + idx, ci.label));
+        const nsDataStartR = 2;
         for (let rep = 0; rep < nRep; rep++) {
           const rr = nsDataStartR + rep;
           set(rr, idxCol, rep + 1);
-          groups.forEach((g, gi) => {
-            const sr = rawRowsByTime[0][g][rep];
-            set(rr, gCol0 + gi, `=${cellAddr(sr, rowDerivedCol)}`);
+          colItems.forEach((ci, idx) => {
+            const sr = rawRowsByTime[ci.tIdx][ci.g][rep];
+            let f = '';
+            if (exp.calcMode === 'direct') f = `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
+            else if (exp.calcMode === 'subtract_bg') f = (hasBgCols && vSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
+            else if (exp.calcMode === 'delta_ct' || exp.calcMode === 'closure_rate') f = `=IFERROR(${cellAddr(sr, rowDerivedCol)},"")`;
+            else if (!showRef) f = (hasBgCols && vSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
+            else f = (hasBgCols && vSubCol >= 0 && rSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)}/${cellAddr(sr, rSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)}/${cellAddr(sr, rAvCol)},"")`;
+            set(rr, gCol0 + idx, f);
           });
         }
         const nsAvR = nsDataStartR + nRep;
         set(nsAvR, idxCol, 'Average');
-        groups.forEach((g, gi) => {
-          const gc = gCol0 + gi;
+        colItems.forEach((ci, idx) => {
+          const gc = gCol0 + idx;
           set(nsAvR, gc, `=IFERROR(AVERAGE(${cellAddr(nsDataStartR, gc)}:${cellAddr(nsAvR - 1, gc)}),"")`);
         });
 
         const stTitleR = nsAvR + 2;
         const stHdrR = stTitleR;
-        set(stTitleR, idxCol, '표준 모델');
-        groups.forEach((g, gi) => set(stHdrR, gCol0 + gi, g));
-        const ctrlCol = gCol0 + ctrlIdx;
-        const ctrlAvAbs = `$${colLetter(ctrlCol)}$${nsAvR + 1}`;
+        const stdTitleBase = exp.calcMode === 'delta_ct' ? '표준 모델 (2^-ΔΔCq)' : '표준 모델 (Fold)';
+        set(stTitleR, idxCol, useTime ? stdTitleBase : '표준 모델');
+        colItems.forEach((ci, idx) => set(stHdrR, gCol0 + idx, ci.label));
         const stDataStartR = stHdrR + 1;
         for (let rep = 0; rep < nRep; rep++) {
           const rr = stDataStartR + rep;
           set(rr, idxCol, rep + 1);
-          groups.forEach((g, gi) => {
-            const gc = gCol0 + gi;
-            set(rr, gc, `=IFERROR(${cellAddr(nsDataStartR + rep, gc)}/${ctrlAvAbs},"")`);
+          colItems.forEach((ci, idx) => {
+            const gc = gCol0 + idx;
+            const nsAddr = cellAddr(nsDataStartR + rep, gc);
+            const refAddr = getTransRefAddr(exp.normMode, ci.tIdx, ci.g, rep);
+            const f = exp.calcMode === 'delta_ct'
+              ? `=IFERROR(POWER(2,-(${nsAddr}-${refAddr})),"")`
+              : `=IFERROR(${nsAddr}/${refAddr},"")`;
+            set(rr, gc, f);
           });
         }
         const stAvR = stDataStartR + nRep;
         set(stAvR, idxCol, 'Average');
-        groups.forEach((g, gi) => {
-          const gc = gCol0 + gi;
+        colItems.forEach((ci, idx) => {
+          const gc = gCol0 + idx;
           set(stAvR, gc, `=IFERROR(AVERAGE(${cellAddr(stDataStartR, gc)}:${cellAddr(stAvR - 1, gc)}),"")`);
         });
 
-        const blk = {
-          tIdx: 0, tLabel: '', hdrR: 0, sumCol0: idxCol, gCol0,
-          nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
-          nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
-          nsRowCount: nRep + 1, stRowCount: nRep + 1,
-          nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
-          groups, ctrlName, nRep, ctrlIdx,
-          transposed: true
-        };
+        const timeBlocks = [];
+        for (let tIdx = 0; tIdx < tCount; tIdx++) {
+          const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+          timeBlocks.push({
+            tIdx, tLabel, hdrR: 1, sumCol0: idxCol, gCol0,
+            nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
+            nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
+            nsRowCount: nRep + 1, stRowCount: nRep + 1,
+            nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
+            groups, ctrlName, nRep, ctrlIdx,
+            colItems, colCount: colItems.length, nsColByTime, useTime,
+            nsColByG: nsColByTime[tIdx],
+            transposed: true
+          });
+        }
+        const first = timeBlocks[0];
         return {
           cells,
-          rows: Math.max(r + 2, stAvR + 3),
-          cols: Math.max(14, gCol0 + groups.length + 1),
-          meta: { ...blk, sumCol0: idxCol, bgCol0, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks: [blk], nsRowByTime: [] }
+          rows: Math.max(r + 2, stAvR + 3, bgCount + 4),
+          cols: Math.max(14, gCol0 + colItems.length + 1),
+          meta: { ...first, sumCol0: idxCol, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
         };
       }
 
       // Pass 1: ONE unified 비표준 모델 table
-      const nonStdHdrR = 0;
+      const nonStdHdrR = 1;
       set(nonStdHdrR, sumCol0, '비표준 모델');
       for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, sumCol0 + 1 + rep, `Rep ${rep + 1}`);
       set(nonStdHdrR, nsAvCol, 'AV');
@@ -2510,15 +2570,35 @@
         m.timeBlocks.forEach((b, tIdx) => {
           if (b.qpcrPivot) return;
           if (b.transposed) {
+            if (tIdx > 0) return;
             const gCol0 = b.gCol0 ?? (b.sumCol0 + 1);
             const ctrlIdx = Math.max(0, Math.min(b.groups.length - 1, b.ctrlIdx || 0));
-            const ctrlCol = gCol0 + ctrlIdx;
-            const ctrlAvAbs = `$${colLetter(ctrlCol)}$${b.nsAvR + 1}`;
+            const cName = b.ctrlName || b.groups[ctrlIdx] || b.groups[0];
+            const items = Array.isArray(b.colItems) ? b.colItems : b.groups.map((g, gi) => ({ g, tIdx: 0, label: g }));
+            const colByT = Array.isArray(b.nsColByTime) ? b.nsColByTime : [Object.fromEntries(b.groups.map((g, gi) => [g, gCol0 + gi]))];
+            const t0Map = colByT[0] || {};
             for (let rep = 0; rep < b.nRep; rep++) {
-              b.groups.forEach((_, gi) => {
-                const gc = gCol0 + gi;
-                const refAddr = exp.normMode === 'paired_rep' ? `${colLetter(ctrlCol)}$${b.nsDataStartR + rep + 1}` : ctrlAvAbs;
-                sheet.cells[`${b.stDataStartR + rep},${gc}`] = `=IFERROR(${cellAddr(b.nsDataStartR + rep, gc)}/${refAddr},"")`;
+              items.forEach((ci, idx) => {
+                const gc = gCol0 + idx;
+                const curMap = colByT[ci.tIdx] || t0Map;
+                let refAddr = '';
+                if (exp.normMode === 't0_per_group') {
+                  const rc = t0Map[ci.g] !== undefined ? t0Map[ci.g] : gc;
+                  refAddr = `$${colLetter(rc)}$${b.nsAvR + 1}`;
+                } else if (exp.normMode === 't0_ctrl') {
+                  const rc = t0Map[cName] !== undefined ? t0Map[cName] : (curMap[cName] ?? (gCol0 + ctrlIdx));
+                  refAddr = `$${colLetter(rc)}$${b.nsAvR + 1}`;
+                } else if (exp.normMode === 'paired_rep') {
+                  const rc = curMap[cName] !== undefined ? curMap[cName] : (gCol0 + ctrlIdx);
+                  refAddr = `${colLetter(rc)}$${b.nsDataStartR + rep + 1}`;
+                } else {
+                  const rc = curMap[cName] !== undefined ? curMap[cName] : (gCol0 + ctrlIdx);
+                  refAddr = `$${colLetter(rc)}$${b.nsAvR + 1}`;
+                }
+                const va = cellAddr(b.nsDataStartR + rep, gc);
+                sheet.cells[`${b.stDataStartR + rep},${gc}`] = exp.calcMode === 'delta_ct'
+                  ? `=IFERROR(POWER(2,-(${va}-${refAddr})),"")`
+                  : `=IFERROR(${va}/${refAddr},"")`;
               });
             }
             return;
@@ -2838,6 +2918,24 @@
       return getSheet(state.current, state.activeCellLine);
     }
 
+    function getSelectedCoords() {
+      if (Array.isArray(gridState.extraCells) && gridState.extraCells.length > 0) {
+        const seen = new Set();
+        const out = [];
+        gridState.extraCells.forEach(p => {
+          const k = `${p.r},${p.c}`;
+          if (!seen.has(k)) { seen.add(k); out.push({ r: p.r, c: p.c }); }
+        });
+        return out;
+      }
+      const sel = getSelBounds();
+      const out = [];
+      for (let r = sel.r1; r <= sel.r2; r++) {
+        for (let c = sel.c1; c <= sel.c2; c++) out.push({ r, c });
+      }
+      return out;
+    }
+
     function getSelBounds() {
       return {
         r1: Math.min(gridState.anchor.r, gridState.focus.r),
@@ -2952,6 +3050,9 @@
             disp = String(ev);
             cls += ' is-text';
           }
+          const _extraSet = (Array.isArray(gridState.extraCells) && gridState.extraCells.length > 0)
+            ? new Set(gridState.extraCells.map(p => `${p.r},${p.c}`))
+            : null;
           const blocks = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
           const isBlockHdr = blocks.some(b => c === b.sumCol0 && (r === b.nonStdHdrR || r === b.stdHdrR));
           const hasVal = raw !== undefined && raw !== null && String(raw).trim() !== '';
@@ -2960,9 +3061,9 @@
             if (sheet.meta && sheet.meta.qpcrPivot && c <= 1) cls += ' cell-section-hdr tint-st';
             else if (sheet.meta && sheet.meta.qpcrPivot && c >= 2 && c < 2 + (sheet.meta.nRep || 1)) cls += ' cell-section-hdr tint-ns';
             else cls += ' cell-section-hdr tint-hdr';
-          } else if (blocks.some(b => r === b.nonStdHdrR && c >= b.sumCol0 && c <= b.nsAvCol)) {
+          } else if (blocks.some(b => r === b.nonStdHdrR && c >= b.sumCol0 && c <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.nsAvCol))) {
             cls += ' tint-ns';
-          } else if (blocks.some(b => r === b.stdHdrR && c >= b.sumCol0 && c <= b.stAvCol)) {
+          } else if (blocks.some(b => r === b.stdHdrR && c >= b.sumCol0 && c <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.stAvCol))) {
             cls += ' tint-st';
           } else if (blocks.some(b => c === b.sumCol0 && ((r > b.nonStdHdrR && r <= b.nonStdHdrR + (b.nsRowCount || (b.groups ? b.groups.length : 0))) || (r > b.stdHdrR && r <= b.stdHdrR + (b.stRowCount || (b.groups ? b.groups.length : 0)))))) {
             cls += ' tint-grp';
@@ -3019,12 +3120,16 @@
           const inFill = gridState.filling && gridState.fillTarget && !inSel &&
             r >= gridState.fillTarget.r1 && r <= gridState.fillTarget.r2 &&
             c >= gridState.fillTarget.c1 && c <= gridState.fillTarget.c2;
-          if (inSel) cls += ' in-sel';
+          if (_extraSet) {
+            if (_extraSet.has(`${r},${c}`)) cls += ' sel-multi';
+          } else {
+            if (inSel) cls += ' in-sel';
+            if (inSel && r === sel.r1) cls += ' sel-top';
+            if (inSel && r === sel.r2) cls += ' sel-bottom';
+            if (inSel && c === sel.c1) cls += ' sel-left';
+            if (inSel && c === sel.c2) cls += ' sel-right';
+          }
           if (inFill) cls += ' in-fill-preview';
-          if (inSel && r === sel.r1) cls += ' sel-top';
-          if (inSel && r === sel.r2) cls += ' sel-bottom';
-          if (inSel && c === sel.c1) cls += ' sel-left';
-          if (inSel && c === sel.c2) cls += ' sel-right';
           if (isActive) cls += ' sel-active';
 
           const handleHtml = isFillCorner ? '<div class="xl-fill-handle" id="xlFillHandle" title="드래그하여 수식/순서 자동 채우기"></div>' : '';
@@ -3182,6 +3287,7 @@
         td.addEventListener('mousedown', (e) => {
           e.preventDefault();
           const r = Number(td.dataset.rowhdr);
+          gridState.extraCells = [];
           gridState.anchor = { r, c: 0 };
           gridState.focus = { r, c: sheet.cols - 1 };
           gridState.active = { r, c: 0 };
@@ -3213,11 +3319,38 @@
           e.preventDefault();
           const r = Number(td.dataset.r), c = Number(td.dataset.c);
           const now = Date.now();
-          const isQuickDbl = !e.shiftKey && tbl._lastClick.r === r && tbl._lastClick.c === c && (now - tbl._lastClick.t) < 380;
+          const isCtrl = e.ctrlKey || e.metaKey;
+          const isQuickDbl = !e.shiftKey && !isCtrl && tbl._lastClick.r === r && tbl._lastClick.c === c && (now - tbl._lastClick.t) < 380;
           tbl._lastClick = { r, c, t: now };
           if (gridState.editing) commitInlineEditor();
+          if (isCtrl) {
+            if (!Array.isArray(gridState.extraCells)) gridState.extraCells = [];
+            if (gridState.extraCells.length === 0) {
+              const prevSel = getSelBounds();
+              for (let pr = prevSel.r1; pr <= prevSel.r2; pr++) {
+                for (let pc = prevSel.c1; pc <= prevSel.c2; pc++) {
+                  gridState.extraCells.push({ r: pr, c: pc });
+                }
+              }
+            }
+            const idx = gridState.extraCells.findIndex(p => p.r === r && p.c === c);
+            if (idx >= 0) {
+              if (gridState.extraCells.length > 1) gridState.extraCells.splice(idx, 1);
+            } else {
+              gridState.extraCells.push({ r, c });
+            }
+            const lastPt = gridState.extraCells[gridState.extraCells.length - 1] || { r, c };
+            gridState.active = { r: lastPt.r, c: lastPt.c };
+            gridState.anchor = { r: lastPt.r, c: lastPt.c };
+            gridState.focus = { r: lastPt.r, c: lastPt.c };
+            gridState.dragging = false;
+            renderExcelGrid();
+            document.getElementById('xlScroll').focus();
+            return;
+          }
           gridState.active = { r, c };
           if (isQuickDbl) {
+            gridState.extraCells = [];
             gridState.dragging = false;
             gridState.anchor = { r, c };
             gridState.focus = { r, c };
@@ -3226,8 +3359,10 @@
             return;
           }
           if (e.shiftKey) {
+            gridState.extraCells = [];
             gridState.focus = { r, c };
           } else {
+            gridState.extraCells = [];
             gridState.anchor = { r, c };
             gridState.focus = { r, c };
             gridState.dragging = true;
@@ -3485,6 +3620,7 @@
       if (extend) {
         gridState.focus = pos;
       } else {
+        gridState.extraCells = [];
         gridState.active = pos;
         gridState.anchor = pos;
         gridState.focus = pos;
@@ -3497,31 +3633,28 @@
       if (!sheet) return;
       if (!sheet.meta) sheet.meta = {};
       if (!sheet.meta.cellBold) sheet.meta.cellBold = {};
-      const sel = getSelBounds();
-      const firstK = `${sel.r1},${sel.c1}`;
+      const coords = getSelectedCoords();
+      if (!coords.length) return;
+      const firstK = `${coords[0].r},${coords[0].c}`;
       const firstRaw = sheet.cells[firstK];
       const firstIsVal = typeof firstRaw === 'number' || (typeof firstRaw === 'string' && (firstRaw.startsWith('=') || (firstRaw.trim() !== '' && Number.isFinite(toNum(firstRaw)))));
       const curBold = sheet.meta.cellBold[firstK] !== undefined ? sheet.meta.cellBold[firstK] : !firstIsVal;
       const nextBold = !curBold;
       pushUndo(sheet);
-      for (let r = sel.r1; r <= sel.r2; r++) {
-        for (let c = sel.c1; c <= sel.c2; c++) {
-          sheet.meta.cellBold[`${r},${c}`] = nextBold;
-        }
-      }
+      coords.forEach(({ r, c }) => {
+        sheet.meta.cellBold[`${r},${c}`] = nextBold;
+      });
       renderExcelGrid();
     }
 
     function clearSelectedCells() {
       const sheet = getActiveSheet();
-      const sel = getSelBounds();
+      const coords = getSelectedCoords();
       pushUndo(sheet);
       let cnt = 0;
-      for (let r = sel.r1; r <= sel.r2; r++) {
-        for (let c = sel.c1; c <= sel.c2; c++) {
-          if (sheet.cells[`${r},${c}`] !== undefined) { delete sheet.cells[`${r},${c}`]; cnt++; }
-        }
-      }
+      coords.forEach(({ r, c }) => {
+        if (sheet.cells[`${r},${c}`] !== undefined) { delete sheet.cells[`${r},${c}`]; cnt++; }
+      });
       renderExcelGrid();
       renderAnalysisAndChart();
       if (cnt > 0) toast(`${cnt}개 셀을 지웠습니다.`);
@@ -3552,6 +3685,7 @@
       const startR = gridState.active.r, startC = gridState.active.c;
       pushUndo(sheet);
       let maxR = sheet.rows, maxC = sheet.cols;
+      const pastedCoords = [];
       rows.forEach((line, dr) => {
         const vals = line.split('\t');
         vals.forEach((v, dc) => {
@@ -3560,16 +3694,27 @@
           if (cc >= maxC) maxC = cc + 1;
           const t = v.trim();
           if (t === '') delete sheet.cells[`${rr},${cc}`];
-          else sheet.cells[`${rr},${cc}`] = t;
+          else {
+            sheet.cells[`${rr},${cc}`] = t;
+            pastedCoords.push({ r: rr, c: cc });
+          }
         });
       });
       sheet.rows = maxR;
       sheet.cols = maxC;
       gridState.anchor = { r: startR, c: startC };
       gridState.focus = { r: startR + rows.length - 1, c: startC + (rows[0] ? rows[0].split('\t').length - 1 : 0) };
-      if (rows.length === 1 && rows[0].split('\t').length === 1) {
-        syncConfigFromSheet(state.current, sheet, { r: startR, c: startC });
-      }
+      // Sync linked red cells (groups, targets, HKG, headers) for ALL pasted cells (single or multi-cell)
+      let anySynced = false;
+      pastedCoords.forEach(pos => {
+        const m = sheet.meta || {};
+        const isQLink = m.qpcrLinkedCells && m.qpcrLinkedCells[`${pos.r},${pos.c}`];
+        const isStdLink = (pos.r === 0) || (pos.c === (typeof m.sampleCol === 'number' ? m.sampleCol : 0)) || (pos.c === m.timeCol);
+        if (isQLink || isStdLink) {
+          if (syncConfigFromSheet(state.current, sheet, pos)) anySynced = true;
+        }
+      });
+      if (anySynced) { renderSetupForm(); renderDataHeader(); renderStrip(); }
       renderExcelGrid();
       renderAnalysisAndChart();
       toast(`${rows.length}행 붙여넣기 완료`);
@@ -3874,10 +4019,14 @@
           if (blk.qpcrPivot) return;
           if (blk.transposed) {
             const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
-            const kNs = `${blk.nonStdHdrR},${gCol0 + gi}`;
-            const kSt = `${blk.stdHdrR},${gCol0 + gi}`;
-            sh.cells[kNs] = newName;
-            sh.cells[kSt] = newName;
+            const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
+            const displayLabel = exp.useTime ? `${newName}_${tLabel}` : newName;
+            const gc = (blk.nsColByG && blk.nsColByG[prevG] !== undefined) ? blk.nsColByG[prevG] : (gCol0 + gi);
+            if (blk.nsColByG && prevG !== newName) { delete blk.nsColByG[prevG]; blk.nsColByG[newName] = gc; }
+            const kNs = `${blk.nonStdHdrR},${gc}`;
+            const kSt = `${blk.stdHdrR},${gc}`;
+            sh.cells[kNs] = displayLabel;
+            sh.cells[kSt] = displayLabel;
             sh.meta.changedKeys[kNs] = true;
             sh.meta.changedKeys[kSt] = true;
             return;
@@ -4180,10 +4329,20 @@
             const blk = blocks[ti];
             if (blk.transposed) {
               const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
-              const kNs = `${blk.nonStdHdrR},${gCol0 + gi}`;
-              const kSt = `${blk.stdHdrR},${gCol0 + gi}`;
-              const vNs = sheet.cells[kNs] != null ? String(sheet.cells[kNs]).trim() : '';
-              const vSt = sheet.cells[kSt] != null ? String(sheet.cells[kSt]).trim() : '';
+              const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
+              const gc = (blk.nsColByG && blk.nsColByG[oldName] !== undefined) ? blk.nsColByG[oldName] : (gCol0 + gi);
+              const stripTS = (val) => {
+                let s = String(val || '').trim();
+                if (exp.useTime && tLabel) {
+                  const suf = `_${tLabel}`;
+                  if (s.endsWith(suf) && s.length > suf.length) s = s.slice(0, -suf.length).trim();
+                }
+                return s;
+              };
+              const kNs = `${blk.nonStdHdrR},${gc}`;
+              const kSt = `${blk.stdHdrR},${gc}`;
+              const vNs = sheet.cells[kNs] != null ? stripTS(sheet.cells[kNs]) : '';
+              const vSt = sheet.cells[kSt] != null ? stripTS(sheet.cells[kSt]) : '';
               if (vNs && !vNs.startsWith('=') && vNs !== oldName) { detected = vNs; break; }
               if (vSt && !vSt.startsWith('=') && vSt !== oldName) { detected = vSt; break; }
               continue;
@@ -4305,14 +4464,15 @@
       }
       if (m.transposed) {
         const gCol0 = m.gCol0 ?? (m.sumCol0 + 1);
-        const ctrlCol = gCol0 + (m.ctrlIdx ?? 0);
+        const colMap = m.nsColByG || (Array.isArray(m.nsColByTime) ? m.nsColByTime[m.tIdx || 0] : null);
+        const ctrlCol = (colMap && colMap[m.ctrlName] !== undefined) ? colMap[m.ctrlName] : (gCol0 + (m.ctrlIdx ?? 0));
         const ctrlStVals = [];
         for (let rep = 0; rep < m.nRep; rep++) {
           const n = toNum(evalCell(sheet, m.stDataStartR + rep, ctrlCol));
           ctrlStVals.push(Number.isFinite(n) ? n : NaN);
         }
         const rows = groups.map((g, gi) => {
-          const gc = gCol0 + gi;
+          const gc = (colMap && colMap[g] !== undefined) ? colMap[g] : (gCol0 + gi);
           const nsValsRaw = [], stValsRaw = [];
           for (let rep = 0; rep < m.nRep; rep++) {
             const nv = toNum(evalCell(sheet, m.nsDataStartR + rep, gc));
@@ -5182,6 +5342,15 @@
       const isQpcrDH = exp.calcMode === 'delta_ct';
       const dnWrap = document.getElementById('dataNormWrap');
       if (dnWrap) dnWrap.classList.toggle('hidden', isQpcrDH);
+      const btTr = document.getElementById('btnToggleTranspose');
+      if (btTr) {
+        btTr.classList.toggle('hidden', isQpcrDH);
+        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg');
+        const _isT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
+        btTr.classList.toggle('bg-indigo-50', _isT);
+        btTr.classList.toggle('border-indigo-300', _isT);
+        btTr.classList.toggle('text-indigo-700', _isT);
+      }
       const nhData = document.getElementById('normHintData');
       if (nhData) nhData.classList.toggle('hidden', isQpcrDH);
       const dn = document.getElementById('selDataNormMode');
@@ -5365,66 +5534,110 @@
           const lastBlk = blocksExp.length ? blocksExp[blocksExp.length - 1] : null;
           const activeBlk = blocksExp[state.activeTimeIdx] || blocksExp[0] || null;
           let outR = maxR + 2;
+          const statCol0 = 2;
+
+          const writePairsTableExcel = (title, testMode, pairs, useAdj) => {
+            const details = pairs.map(pr => tTestDetail(pr.aVals, pr.bVals, testMode));
+            const rawPs = details.map(d => d.p);
+            const adjPs = useAdj ? holmSidakAdjust(rawPs) : rawPs;
+            putCell(outR, statCol0 + 0, title);
+            outR++;
+            const hdrs = useAdj
+              ? ['[Prism 통계] 비교군', 'Mean Diff', 't (df)', 'P value', 'Adj. P (Holm–Šidák)', 'Summary']
+              : ['[Prism 통계] 비교군', 'Mean Diff', 't (df)', 'P value', 'Summary'];
+            hdrs.forEach((h, i) => putCell(outR, statCol0 + i, h));
+            outR++;
+            pairs.forEach((pr, idx) => {
+              const d = details[idx], pRaw = rawPs[idx], pAdj = adjPs[idx];
+              const pForStar = useAdj && (state.prismTest === 'oneway' || state.prismTest === 'twoway') ? pAdj : pRaw;
+              putCell(outR, statCol0 + 0, pr.label);
+              putCell(outR, statCol0 + 1, Number.isFinite(d.diff) ? Number(d.diff.toFixed(4)) : '—');
+              putCell(outR, statCol0 + 2, Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—');
+              putCell(outR, statCol0 + 3, Number.isFinite(pRaw) ? Number(pRaw.toFixed(6)) : '—');
+              if (useAdj) {
+                putCell(outR, statCol0 + 4, Number.isFinite(pAdj) ? Number(pAdj.toFixed(6)) : '—');
+                putCell(outR, statCol0 + 5, sigStars(pForStar) || '—');
+              } else {
+                putCell(outR, statCol0 + 4, sigStars(pForStar) || '—');
+              }
+              outR++;
+            });
+          };
 
           if (exp.useTime && exp.timeLabels.length > 1) {
             const allStatsByT = exp.timeLabels.map((_, ti) => extractStatsFromSheet(exp, cl, ti));
-            // Two-Way ANOVA title goes cleanly into the table header below
             const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => getVals(allStatsByT[ti].rows[gi])));
             const tw = twoWayAnova(matrix);
             if (tw) {
-              ['Source', 'F (DFn, DFd)', 'P value', 'Summary'].forEach((h, i) => putCell(outR, i, h));
+              ['Source', 'F (DFn, DFd)', 'P value', 'Summary'].forEach((h, i) => putCell(outR, statCol0 + i, h));
               outR++;
               [
                 ['Interaction (Group × Time)', tw.interaction],
                 ['Time Factor', tw.time],
                 ['Group Factor', tw.group]
               ].forEach(([lbl, rr]) => {
-                putCell(outR, 0, lbl);
-                putCell(outR, 1, Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—');
-                putCell(outR, 2, Number.isFinite(rr.p) ? Number(rr.p.toFixed(6)) : '—');
-                putCell(outR, 3, sigStars(rr.p) || '—');
+                putCell(outR, statCol0 + 0, lbl);
+                putCell(outR, statCol0 + 1, Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—');
+                putCell(outR, statCol0 + 2, Number.isFinite(rr.p) ? Number(rr.p.toFixed(6)) : '—');
+                putCell(outR, statCol0 + 3, sigStars(rr.p) || '—');
                 outR++;
               });
               outR++;
             }
             const pairs = [];
-            const ci = groups.indexOf(ctrlName);
-            groups.forEach((g, gi) => {
-              if (gi === ci) return;
-              exp.timeLabels.forEach((tl, ti) => {
-                pairs.push({ label: `${ctrlName} vs ${g} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ci]), bVals: getVals(allStatsByT[ti].rows[gi]) });
+            const ciCtrl = Math.max(0, groups.indexOf(ctrlName));
+            const orderedIdxs = [ciCtrl, ...groups.map((_, i) => i).filter(i => i !== ciCtrl)];
+            if (state.compareMode === 'all_pairs') {
+              for (let oi = 0; oi < orderedIdxs.length; oi++) {
+                const i = orderedIdxs[oi];
+                for (let oj = oi + 1; oj < orderedIdxs.length; oj++) {
+                  const j = orderedIdxs[oj];
+                  exp.timeLabels.forEach((tl, ti) => {
+                    pairs.push({ label: `${groups[i]} vs ${groups[j]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[i]), bVals: getVals(allStatsByT[ti].rows[j]) });
+                  });
+                }
+              }
+            } else if (state.compareMode === 'custom_pair') {
+              const ai = groups.indexOf(state.cmpA), bi = groups.indexOf(state.cmpB);
+              if (ai >= 0 && bi >= 0 && ai !== bi) {
+                exp.timeLabels.forEach((tl, ti) => {
+                  pairs.push({ label: `${groups[ai]} vs ${groups[bi]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ai]), bVals: getVals(allStatsByT[ti].rows[bi]) });
+                });
+              }
+            } else if (state.compareMode === 'vs_t0') {
+              const t0Lbl = exp.timeLabels[0];
+              orderedIdxs.forEach(gi => {
+                const g = groups[gi];
+                const baseVals = getVals(allStatsByT[0].rows[gi]);
+                for (let ti = 1; ti < exp.timeLabels.length; ti++) {
+                  pairs.push({ label: `${g} · ${t0Lbl} vs ${exp.timeLabels[ti]}`, aVals: baseVals, bVals: getVals(allStatsByT[ti].rows[gi]) });
+                }
               });
-            });
+            } else {
+              orderedIdxs.forEach(gi => {
+                if (gi === ciCtrl) return;
+                const g = groups[gi];
+                exp.timeLabels.forEach((tl, ti) => {
+                  pairs.push({ label: `${ctrlName} vs ${g} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ciCtrl]), bVals: getVals(allStatsByT[ti].rows[gi]) });
+                });
+              });
+            }
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
-            const details = pairs.map(pr => tTestDetail(pr.aVals, pr.bVals, mode));
-            const adjPs = holmSidakAdjust(details.map(d => d.p));
-            putCell(outR, 0, `${modeLabel} + Holm–Šidák`);
-            outR++;
-            ['[Prism 통계] 비교군', 'Mean Diff', 't (df)', 'Adj. P (Holm–Šidák)', 'Summary'].forEach((h, i) => putCell(outR, i, h));
-            outR++;
-            pairs.forEach((pr, idx) => {
-              const d = details[idx], p = adjPs[idx];
-              putCell(outR, 0, pr.label);
-              putCell(outR, 1, Number.isFinite(d.diff) ? Number(d.diff.toFixed(4)) : '—');
-              putCell(outR, 2, Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—');
-              putCell(outR, 3, Number.isFinite(p) ? Number(p.toFixed(6)) : '—');
-              putCell(outR, 4, sigStars(p) || '—');
-              outR++;
-            });
+            const useAdj = pairs.length > 1;
+            writePairsTableExcel(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           } else {
             const { rows } = extractStatsFromSheet(exp, cl, 0);
             const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
-            // Prism title placed directly in the 비교 조합 header cell
             if (useOneWay) {
               const ov = oneWayAnova(rows.map(rw => getVals(rw)));
               if (ov) {
-                ['Test', 'F (DFn, DFd)', 'P value', 'Summary'].forEach((h, i) => putCell(outR, i, h));
+                ['Test', 'F (DFn, DFd)', 'P value', 'Summary'].forEach((h, i) => putCell(outR, statCol0 + i, h));
                 outR++;
-                putCell(outR, 0, `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`);
-                putCell(outR, 1, Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—');
-                putCell(outR, 2, Number.isFinite(ov.p) ? Number(ov.p.toFixed(6)) : '—');
-                putCell(outR, 3, sigStars(ov.p) || '—');
+                putCell(outR, statCol0 + 0, `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`);
+                putCell(outR, statCol0 + 1, Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—');
+                putCell(outR, statCol0 + 2, Number.isFinite(ov.p) ? Number(ov.p.toFixed(6)) : '—');
+                putCell(outR, statCol0 + 3, sigStars(ov.p) || '—');
                 outR += 2;
               }
             }
@@ -5436,27 +5649,19 @@
                   pairs.push({ label: `${rows[i].group} vs ${rows[j].group}`, aVals: getVals(rows[i]), bVals: getVals(rows[j]) });
                 }
               }
+            } else if (state.compareMode === 'custom_pair') {
+              const ra = rows.find(r => r.group === state.cmpA);
+              const rb = rows.find(r => r.group === state.cmpB);
+              if (ra && rb && ra !== rb) {
+                pairs.push({ label: `${ra.group} vs ${rb.group}`, aVals: getVals(ra), bVals: getVals(rb) });
+              }
             } else {
               rows.forEach(rw => { if (rw !== ctrlRow) pairs.push({ label: `${ctrlRow.group} vs ${rw.group}`, aVals: getVals(ctrlRow), bVals: getVals(rw) }); });
             }
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
-            const details = pairs.map(pr => tTestDetail(pr.aVals, pr.bVals, mode));
             const useAdj = pairs.length > 1;
-            const adjPs = useAdj ? holmSidakAdjust(details.map(d => d.p)) : details.map(d => d.p);
-            putCell(outR, 0, useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel);
-            outR++;
-            ['[Prism 통계] 비교군', 'Mean Diff', 't (df)', useAdj ? 'Adj. P (Holm–Šidák)' : 'P value', 'Summary'].forEach((h, i) => putCell(outR, i, h));
-            outR++;
-            pairs.forEach((pr, idx) => {
-              const d = details[idx], p = adjPs[idx];
-              putCell(outR, 0, pr.label);
-              putCell(outR, 1, Number.isFinite(d.diff) ? Number(d.diff.toFixed(4)) : '—');
-              putCell(outR, 2, Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—');
-              putCell(outR, 3, Number.isFinite(p) ? Number(p.toFixed(6)) : '—');
-              putCell(outR, 4, sigStars(p) || '—');
-              outR++;
-            });
+            writePairsTableExcel(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           }
 
           // Point native chart DIRECTLY at 표준 모델 (or 비표준 모델) table, plotting all individual Rep values!
@@ -5561,9 +5766,10 @@
                     const blks = Array.isArray(srcSheet.meta.timeBlocks) ? srcSheet.meta.timeBlocks : [];
                     if (rr === 0 && cellHasContent) fillArgb = 'FFE0E7FF';
                     else if (blks.some(b => rr === b.nonStdHdrR && cc >= b.sumCol0 && cc <= b.nsAvCol)) fillArgb = 'FFE0F2FE';
-                    else if (blks.some(b => rr === b.stdHdrR && cc >= b.sumCol0 && cc <= b.stAvCol)) fillArgb = 'FFDCFCE7';
+                    else if (blks.some(b => rr === b.nonStdHdrR && cc >= b.sumCol0 && cc <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.nsAvCol))) fillArgb = 'FFE0F2FE';
+                    else if (blks.some(b => rr === b.stdHdrR && cc >= b.sumCol0 && cc <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.stAvCol))) fillArgb = 'FFDCFCE7';
                     else if (blks.some(b => cc === b.sumCol0 && ((rr > b.nonStdHdrR && rr <= b.nonStdHdrR + (b.nsRowCount || (b.groups ? b.groups.length : 0))) || (rr > b.stdHdrR && rr <= b.stdHdrR + (b.stRowCount || (b.groups ? b.groups.length : 0)))))) fillArgb = 'FFF1F5F9';
-                    else if (cc === 0 && /^BG/i.test(rawStr)) fillArgb = 'FFFEF3C7';
+                    else if (cc === 0 && /^BG/i.test(rawStr)) fillArgb = 'FFE2E8F0';
                     else if (srcSheet.meta.useSideBgByDay && Array.isArray(srcSheet.meta.sideBgTimeRows) && srcSheet.meta.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) fillArgb = 'FFE6F4EA';
                     else if (isEditableInputCell(srcSheet, rr, cc)) {
                       fillArgb = 'FFFEF9C3';
@@ -5573,7 +5779,7 @@
                       }
                     }
                     else if (rawStr.startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
-                    else if (sws[cellAddr(rr, 0)] && String(sws[cellAddr(rr, 0)].v || '').startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
+                    else if (sws[cellAddr(rr, 2)] && String(sws[cellAddr(rr, 2)].v || '').startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                   }
                   if (fillArgb) {
                     ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
@@ -5627,8 +5833,17 @@
               const { xSplit: _freezeCols, ySplit: _freezeRows } = getFreezeDims(srcSheet);
               ews.views = [{ state: 'frozen', xSplit: _freezeCols, ySplit: _freezeRows }];
               if (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.sideMerges)) {
+                const _dayRows = new Set(Array.isArray(srcSheet.meta.sideBgTimeRows) ? srcSheet.meta.sideBgTimeRows.map(p => p.r) : []);
+                const _thinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
                 srcSheet.meta.sideMerges.forEach(mg => {
                   try { ews.mergeCells(mg.r1 + 1, mg.c1 + 1, mg.r2 + 1, mg.c2 + 1); } catch (_) {}
+                  if (_dayRows.has(mg.r1) && mg.r1 === mg.r2) {
+                    for (let mc = mg.c1; mc <= mg.c2; mc++) {
+                      const ec = ews.getCell(mg.r1 + 1, mc + 1);
+                      ec.border = { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk };
+                      if (!ec.fill || !ec.fill.fgColor) ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4EA' } };
+                    }
+                  }
                 });
               }
               if (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.repBoxes)) {
@@ -5981,18 +6196,16 @@
             const sheet = getActiveSheet();
             if (!sheet.meta) sheet.meta = {};
             if (!sheet.meta.cellFormats) sheet.meta.cellFormats = {};
-            const sel = getSelBounds();
+            const coords = getSelectedCoords();
             pushUndo(sheet);
-            for (let rr = sel.r1; rr <= sel.r2; rr++) {
-              for (let cc = sel.c1; cc <= sel.c2; cc++) {
-                const k = `${rr},${cc}`;
-                if (fmtSpec === 'clear') delete sheet.meta.cellFormats[k];
-                else {
-                  const [type, dg] = fmtSpec.split(':');
-                  sheet.meta.cellFormats[k] = { type, digits: parseInt(dg, 10) };
-                }
+            coords.forEach(({ r: rr, c: cc }) => {
+              const k = `${rr},${cc}`;
+              if (fmtSpec === 'clear') delete sheet.meta.cellFormats[k];
+              else {
+                const [type, dg] = fmtSpec.split(':');
+                sheet.meta.cellFormats[k] = { type, digits: parseInt(dg, 10) };
               }
-            }
+            });
             _cm.classList.add('hidden');
             renderExcelGrid();
           });
@@ -6217,6 +6430,17 @@
       });
       document.getElementById('selCmpB').addEventListener('change', e => {
         state.cmpB = e.target.value;
+        renderAnalysisAndChart();
+      });
+      const _bttEl = document.getElementById('btnToggleTranspose');
+      if (_bttEl) _bttEl.addEventListener('click', () => {
+        const exp = state.current;
+        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg');
+        const curT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
+        exp.summaryTransposed = !curT;
+        rebuildAllSheets(exp, false);
+        renderDataHeader();
+        renderExcelGrid();
         renderAnalysisAndChart();
       });
       document.getElementById('selDataNormMode').addEventListener('change', e => {
