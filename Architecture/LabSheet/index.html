@@ -706,7 +706,7 @@
         </div>
         <div class="space-y-2.5 text-xs">
           <input id="inpAuthId" type="text" autocomplete="username" placeholder="아이디 (영문·숫자·._-, 3자 이상)" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-          <input id="inpAuthPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (6자 이상)" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          <input id="inpAuthPassword" type="password" autocomplete="current-password" placeholder="비밀번호 (4자 이상)" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button id="btnAuthLogin" type="button" class="py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">로그인</button>
             <button id="btnAuthSignup" type="button" class="py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-semibold transition">회원가입</button>
@@ -893,6 +893,45 @@
     </div>
   </div>
 
+  <!-- Sign Up Modal -->
+  <div id="signupModalOverlay" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i>
+          <span>회원가입</span>
+        </div>
+        <button id="signupClose" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5 text-xs">
+        <div class="space-y-1">
+          <label for="inpSignupId" class="block font-semibold text-slate-700">아이디</label>
+          <div class="flex gap-2">
+            <input id="inpSignupId" type="text" autocomplete="username" placeholder="영문·숫자·._-, 3자 이상" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <button id="btnCheckIdDup" type="button" class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold shrink-0 transition">중복 확인</button>
+          </div>
+          <p id="lblSignupIdStatus" class="hidden text-[11px] font-medium"></p>
+        </div>
+        <div class="space-y-1">
+          <label for="inpSignupPw" class="block font-semibold text-slate-700">비밀번호</label>
+          <input id="inpSignupPw" type="password" autocomplete="new-password" placeholder="4글자 이상 입력" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div class="space-y-1">
+          <label for="inpSignupPw2" class="block font-semibold text-slate-700">비밀번호 확인</label>
+          <input id="inpSignupPw2" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더 입력" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+          <p id="lblSignupPwMatch" class="hidden text-[11px] font-medium"></p>
+        </div>
+        <p id="lblSignupMsg" class="hidden text-[11px] font-medium leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200 bg-slate-50">
+        <button id="btnCancelSignup" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">취소</button>
+        <button id="btnSubmitSignup" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">가입 완료</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Find ID / Password Modal -->
   <div id="findAccountModalOverlay" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
     <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -907,18 +946,18 @@
       </div>
       <div class="p-5 space-y-4 text-xs">
         <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 rounded-lg">
-          <button id="tabFindPw" type="button" class="py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition">비밀번호 찾기</button>
-          <button id="tabFindId" type="button" class="py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">아이디 찾기</button>
+          <button id="tabFindId" type="button" class="py-1.5 rounded-md font-semibold bg-white text-slate-900 shadow-sm transition">아이디 찾기</button>
+          <button id="tabFindPw" type="button" class="py-1.5 rounded-md font-medium text-slate-600 hover:text-slate-900 transition">비밀번호 찾기</button>
         </div>
 
-        <div id="paneFindPw" class="space-y-3">
+        <div id="paneFindPw" class="hidden space-y-3">
           <p class="text-slate-600 leading-relaxed">가입 시 <strong>실제 이메일 주소</strong>로 등록했다면 재설정 링크를 바로 발송합니다. 일반 <strong>아이디</strong>(가상 도메인) 계정은 메일 수신이 불가하므로 관리자 초기화가 필요합니다.</p>
           <input id="inpFindPwTarget" type="text" placeholder="가입한 이메일 또는 아이디 입력" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
           <button id="btnSendPwReset" type="button" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold transition">재설정 안내 / 메일 발송</button>
           <p id="lblFindPwMsg" class="hidden text-[11px] font-medium leading-relaxed"></p>
         </div>
 
-        <div id="paneFindId" class="hidden space-y-2.5 text-slate-600 leading-relaxed">
+        <div id="paneFindId" class="space-y-2.5 text-slate-600 leading-relaxed">
           <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
             <p class="font-semibold text-slate-800">아이디 확인 방법</p>
             <ul class="list-disc pl-4 space-y-1 text-[11px]">
@@ -1131,6 +1170,14 @@
       '계속하려면 아래 문구를 정확히 따라 입력하세요.': { en: 'Type the phrase below exactly to continue.', ja: '続行するには下の文言を正確に入力してください。' },
       '위 문구를 그대로 입력하세요': { en: 'Type the phrase exactly', ja: '上の文言をそのまま入力' },
       '계정 영구 삭제': { en: 'Delete Permanently', ja: '完全に削除' },
+      '중복 확인': { en: 'Check Availability', ja: '重複確認' },
+      '아이디': { en: 'Username', ja: 'ID' },
+      '비밀번호': { en: 'Password', ja: 'パスワード' },
+      '비밀번호 확인': { en: 'Confirm Password', ja: 'パスワード確認' },
+      '4글자 이상 입력': { en: 'At least 4 characters', ja: '4文字以上入力' },
+      '비밀번호를 한 번 더 입력': { en: 'Re-enter password', ja: 'パスワードを再入力' },
+      '비밀번호 (4자 이상)': { en: 'Password (4+ chars)', ja: 'パスワード（4文字以上）' },
+      '가입 완료': { en: 'Create Account', ja: '登録完了' },
       '취소': { en: 'Cancel', ja: 'キャンセル' },
       '초기화': { en: 'Reset', ja: 'リセット' },
       '닫기': { en: 'Close', ja: '閉じる' },
@@ -3266,6 +3313,12 @@
       state.current = deepClone(t1);
       ensureSheets(state.current, false);
       state.activeCellLine = state.current.cellLines[0];
+      try {
+        const savedTab = sessionStorage.getItem('labsheet_active_tab_v1');
+        if (savedTab === 'setup' || savedTab === 'data' || savedTab === 'library') {
+          state.activeTab = savedTab;
+        }
+      } catch (_) {}
       renderAll();
     }
 
@@ -5303,6 +5356,7 @@
           (active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900');
       });
       ['setup', 'data', 'library'].forEach(id => document.getElementById('view-' + id).classList.toggle('hidden', state.activeTab !== id));
+      try { sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab); } catch (_) {}
       renderStrip();
       renderPresetGrid();
       renderSetupForm();
@@ -7453,6 +7507,8 @@
         if (_so && !_so.classList.contains('hidden')) { _so.classList.add('hidden'); _so.classList.remove('flex'); }
         const _fo = document.getElementById('findAccountModalOverlay');
         if (_fo && !_fo.classList.contains('hidden')) { _fo.classList.add('hidden'); _fo.classList.remove('flex'); }
+        const _su = document.getElementById('signupModalOverlay');
+        if (_su && !_su.classList.contains('hidden')) { _su.classList.add('hidden'); _su.classList.remove('flex'); }
         const _do = document.getElementById('deleteAccountModalOverlay');
         if (_do && !_do.classList.contains('hidden')) { _do.classList.add('hidden'); _do.classList.remove('flex'); }
         const _cm = document.getElementById('xlContextMenu');
@@ -7539,6 +7595,7 @@
     let fbReady = false;
     let fbSyncTimer = null;
     let fbLocalBypass = false;
+    try { fbLocalBypass = sessionStorage.getItem('labsheet_local_bypass_v1') === '1'; } catch (_) {}
 
     const SYNTHETIC_ID_DOMAIN = '@labsheet.local';
 
@@ -7681,6 +7738,7 @@
       }
 
       fbLocalBypass = false;
+      try { sessionStorage.removeItem('labsheet_local_bypass_v1'); } catch (_) {}
       authCard.classList.add('hidden');
       main.classList.remove('hidden');
       if (localBar) localBar.classList.add('hidden');
@@ -7885,27 +7943,138 @@
         });
       }
 
+      const suOv = document.getElementById('signupModalOverlay');
+      const suId = document.getElementById('inpSignupId');
+      const suPw = document.getElementById('inpSignupPw');
+      const suPw2 = document.getElementById('inpSignupPw2');
+      const suIdStatus = document.getElementById('lblSignupIdStatus');
+      const suPwMatch = document.getElementById('lblSignupPwMatch');
+      const suMsg = document.getElementById('lblSignupMsg');
+      let suCheckedEmail = null;
+      let suCheckedAvailable = false;
+
+      const closeSignup = () => {
+        if (!suOv) return;
+        suOv.classList.add('hidden');
+        suOv.classList.remove('flex');
+      };
+      const updatePwMatchUI = () => {
+        if (!suPwMatch) return;
+        const p1 = suPw ? suPw.value : '';
+        const p2 = suPw2 ? suPw2.value : '';
+        if (!p2) { suPwMatch.classList.add('hidden'); return; }
+        suPwMatch.classList.remove('hidden');
+        if (p1 === p2) {
+          suPwMatch.className = 'text-[11px] font-medium text-emerald-600';
+          suPwMatch.textContent = '비밀번호가 일치합니다.';
+        } else {
+          suPwMatch.className = 'text-[11px] font-medium text-rose-600';
+          suPwMatch.textContent = '비밀번호가 일치하지 않습니다.';
+        }
+      };
+
       const btnSignup = document.getElementById('btnAuthSignup');
-      if (btnSignup) {
-        btnSignup.addEventListener('click', async () => {
-          if (!fbAuth) return;
-          const rawId = (document.getElementById('inpAuthId').value || '').trim();
-          const pw = document.getElementById('inpAuthPassword').value || '';
-          const email = normalizeLoginToEmail(rawId);
-          if (!email || pw.length < 6) { setAuthMsg('아이디(영문·숫자·._-, 3자 이상)와 6자 이상의 비밀번호를 입력하세요.', true); return; }
-          try {
-            await fbAuth.createUserWithEmailAndPassword(email, pw);
-            setAuthMsg('회원가입 및 로그인 완료!', false);
-          } catch (err) {
-            const code = err && err.code || '';
-            if (code === 'auth/email-already-in-use') {
-              setAuthMsg('이미 사용 중인 아이디입니다.', true);
-            } else {
-              setAuthMsg(err && err.message ? err.message : '회원가입 실패', true);
-            }
-          }
+      if (btnSignup && suOv) {
+        btnSignup.addEventListener('click', () => {
+          const curId = (document.getElementById('inpAuthId')?.value || '').trim();
+          if (suId) suId.value = curId;
+          if (suPw) suPw.value = '';
+          if (suPw2) suPw2.value = '';
+          suCheckedEmail = null;
+          suCheckedAvailable = false;
+          if (suIdStatus) { suIdStatus.classList.add('hidden'); suIdStatus.textContent = ''; }
+          if (suPwMatch) { suPwMatch.classList.add('hidden'); suPwMatch.textContent = ''; }
+          if (suMsg) { suMsg.classList.add('hidden'); suMsg.textContent = ''; }
+          suOv.classList.remove('hidden');
+          suOv.classList.add('flex');
+          if (getLang() !== 'ko') applyI18n(suOv);
+          if (window.lucide) lucide.createIcons();
+          suId?.focus();
         });
       }
+      document.getElementById('signupClose')?.addEventListener('click', closeSignup);
+      document.getElementById('btnCancelSignup')?.addEventListener('click', closeSignup);
+      suOv?.addEventListener('click', e => { if (e.target.id === 'signupModalOverlay') closeSignup(); });
+
+      suId?.addEventListener('input', () => {
+        suCheckedEmail = null;
+        suCheckedAvailable = false;
+        if (suIdStatus) { suIdStatus.classList.add('hidden'); suIdStatus.textContent = ''; }
+      });
+      suPw?.addEventListener('input', updatePwMatchUI);
+      suPw2?.addEventListener('input', updatePwMatchUI);
+
+      document.getElementById('btnCheckIdDup')?.addEventListener('click', async () => {
+        if (!fbAuth || !suIdStatus) return;
+        const email = normalizeLoginToEmail(suId ? suId.value : '');
+        suIdStatus.classList.remove('hidden');
+        if (!email) {
+          suCheckedEmail = null; suCheckedAvailable = false;
+          suIdStatus.className = 'text-[11px] font-medium text-rose-600';
+          suIdStatus.textContent = '올바른 아이디(영문·숫자·._-, 3자 이상)를 입력하세요.';
+          return;
+        }
+        try {
+          const methods = await fbAuth.fetchSignInMethodsForEmail(email);
+          if (methods && methods.length > 0) {
+            suCheckedEmail = email; suCheckedAvailable = false;
+            suIdStatus.className = 'text-[11px] font-medium text-rose-600';
+            suIdStatus.textContent = '이미 사용 중인 아이디입니다.';
+          } else {
+            suCheckedEmail = email; suCheckedAvailable = true;
+            suIdStatus.className = 'text-[11px] font-medium text-emerald-600';
+            suIdStatus.textContent = '사용 가능한 아이디입니다.';
+          }
+        } catch (err) {
+          suCheckedEmail = null; suCheckedAvailable = false;
+          suIdStatus.className = 'text-[11px] font-medium text-amber-700';
+          suIdStatus.textContent = '중복 확인 중 오류가 발생했습니다. 가입 시 다시 확인됩니다.';
+        }
+      });
+
+      document.getElementById('btnSubmitSignup')?.addEventListener('click', async () => {
+        if (!fbAuth || !suMsg) return;
+        const email = normalizeLoginToEmail(suId ? suId.value : '');
+        const p1 = suPw ? suPw.value : '';
+        const p2 = suPw2 ? suPw2.value : '';
+        suMsg.classList.remove('hidden');
+        if (!email) {
+          suMsg.className = 'text-[11px] font-medium text-rose-600';
+          suMsg.textContent = '올바른 아이디(영문·숫자·._-, 3자 이상)를 입력하세요.';
+          return;
+        }
+        if (suCheckedEmail !== email || !suCheckedAvailable) {
+          suMsg.className = 'text-[11px] font-medium text-amber-700';
+          suMsg.textContent = '아이디 중복 확인을 먼저 진행해 주세요.';
+          return;
+        }
+        if (p1.length < 4) {
+          suMsg.className = 'text-[11px] font-medium text-rose-600';
+          suMsg.textContent = '비밀번호는 4글자 이상이어야 합니다.';
+          return;
+        }
+        if (p1 !== p2) {
+          suMsg.className = 'text-[11px] font-medium text-rose-600';
+          suMsg.textContent = '비밀번호가 서로 일치하지 않습니다.';
+          return;
+        }
+        try {
+          await fbAuth.createUserWithEmailAndPassword(email, p1);
+          closeSignup();
+          setAuthMsg('회원가입 및 로그인 완료!', false);
+        } catch (err) {
+          const code = err && err.code || '';
+          suMsg.className = 'text-[11px] font-medium text-rose-600';
+          if (code === 'auth/email-already-in-use') {
+            suCheckedAvailable = false;
+            suMsg.textContent = '이미 사용 중인 아이디입니다.';
+          } else if (code === 'auth/weak-password') {
+            suMsg.textContent = 'Firebase 서버 정책상 최소 6글자 이상이 필요할 수 있습니다. (Firebase Console → Authentication → Settings → 비밀번호 정책에서 변경 가능)';
+          } else {
+            suMsg.textContent = err && err.message ? err.message : '회원가입에 실패했습니다.';
+          }
+        }
+      });
 
       const btnLogout = document.getElementById('btnAuthLogout');
       if (btnLogout) {
@@ -7929,6 +8098,7 @@
       if (btnBypass) {
         btnBypass.addEventListener('click', () => {
           fbLocalBypass = true;
+          try { sessionStorage.setItem('labsheet_local_bypass_v1', '1'); } catch (_) {}
           renderLibrary();
         });
       }
@@ -7937,6 +8107,7 @@
       if (btnToAuth) {
         btnToAuth.addEventListener('click', () => {
           fbLocalBypass = false;
+          try { sessionStorage.removeItem('labsheet_local_bypass_v1'); } catch (_) {}
           updateLibraryAuthUI();
         });
       }
