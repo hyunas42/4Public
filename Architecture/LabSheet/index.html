@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light" />
+  <meta name="supported-color-schemes" content="light" />
   <title>LabSheet Studio — 범용 Wet-Lab 스프레드시트 &amp; Excel 생성기</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -210,7 +212,7 @@
       --xl-font: Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       --xl-size: 12px;
     }
-    .xl-cell { font-family: var(--xl-font) !important; font-size: var(--xl-size) !important; }
+    .xl-cell { font-family: var(--xl-font) !important; font-size: var(--xl-size) !important; -webkit-text-size-adjust: 100%; }
     html.theme-dark body { background: #0f172a !important; color: #e2e8f0 !important; }
     html.theme-dark header { background: #1e293b !important; border-color: #334155 !important; }
     html.theme-dark .bg-white { background-color: #1e293b !important; color: #e2e8f0; }
@@ -223,9 +225,24 @@
     html.theme-dark input, html.theme-dark select, html.theme-dark textarea {
       background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important;
     }
-    html.theme-dark .xl-scroll { background: #ffffff !important; border-color: #475569 !important; }
-    html.theme-dark input.xl-editor, html.theme-dark textarea.xl-editor, html.theme-dark .xl-scroll .xl-editor {
-      background-color: #ffffff !important; color: #0f172a !important; border-color: #2563eb !important;
+    /* Force light color-scheme on spreadsheet grid across ALL devices (prevents mobile auto-dark inversion) */
+    .xl-scroll, .xl-scroll table, .xl-scroll td, .xl-scroll th, .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
+      color-scheme: light !important;
+      forced-color-adjust: none !important;
+    }
+    html.theme-dark .xl-scroll, html.theme-dark .xl-scroll table { background: #ffffff !important; border-color: #475569 !important; }
+    html.theme-dark .xl-scroll tbody td.xl-cell {
+      background-color: #ffffff;
+      color: #0f172a;
+    }
+    html.theme-dark .xl-scroll input.xl-editor,
+    html.theme-dark input.xl-editor,
+    html.theme-dark textarea.xl-editor {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      -webkit-text-fill-color: #0f172a !important;
+      border-color: #2563eb !important;
+      caret-color: #0f172a !important;
     }
     html.theme-dark .xl-col-hdr, html.theme-dark .xl-row-hdr, html.theme-dark .xl-corner {
       background: #f1f5f9 !important; color: #334155 !important; border-color: #cbd5e1 !important;
@@ -265,6 +282,16 @@
     html.theme-dark .xl-cell, html.theme-dark .xl-cell span, html.theme-dark .xl-cell div { color: #0f172a; }
     html.theme-dark .xl-cell.xl-linked-global { color: #dc2626 !important; }
     html.theme-dark .xl-cell.is-err { color: #dc2626 !important; }
+    html.theme-dark #libAuthCard,
+    html.theme-dark #libAuthLoading,
+    html.theme-dark #signupModalOverlay > div,
+    html.theme-dark #deleteAccountModalOverlay > div,
+    html.theme-dark #saveChoiceModalOverlay > div,
+    html.theme-dark #loginModalOverlay > div {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+      border-color: #475569 !important;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -7109,6 +7136,7 @@
       // Tabs & Setup bindings
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { if (state.activeTab === 'data') syncConfigFromSheet(state.current, getActiveSheet()); state.activeTab = btn.dataset.tab; renderAll(); }));
       document.getElementById('btnGoToData').addEventListener('click', () => {
+        state.current.id = uid();
         rebuildAllSheets(state.current, false);
         state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
@@ -7941,11 +7969,27 @@
       }
       const copy = deepClone(state.current);
       if (!copy.id) copy.id = uid();
-      if (!copy.title || !copy.title.trim()) {
-        const dt = document.getElementById('inpDataTitle');
-        copy.title = (dt && dt.value.trim()) ? dt.value.trim() : ('실험 ' + (copy.date || ''));
-      }
+      const dt = document.getElementById('inpDataTitle');
+      let baseTitle = (dt && dt.value.trim()) ? dt.value.trim() : ((copy.title && copy.title.trim()) ? copy.title.trim() : ('실험 ' + (copy.date || '').trim()).trim());
+      if (!baseTitle) baseTitle = 'Untitled';
+
       const idx = state.library.findIndex(x => x.id === copy.id);
+      // Ensure unique title across distinct items (e.g. test, test 2, test 3...)
+      const otherTitles = new Set(
+        state.library
+          .filter(x => x.id !== copy.id)
+          .map(x => String(x.title || '').trim().toLowerCase())
+      );
+      let finalTitle = baseTitle;
+      if (otherTitles.has(finalTitle.toLowerCase())) {
+        let n = 2;
+        while (otherTitles.has((baseTitle + ' ' + n).toLowerCase())) n++;
+        finalTitle = baseTitle + ' ' + n;
+      }
+      copy.title = finalTitle;
+      state.current.title = finalTitle;
+      if (dt) dt.value = finalTitle;
+
       if (idx >= 0) state.library[idx] = copy;
       else state.library.unshift(copy);
       saveLibrary();
