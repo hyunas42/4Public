@@ -344,6 +344,12 @@
         </div>
       </div>
 
+      <button id="btnHeaderLogout" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800 text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0" title="로그아웃">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline">로그아웃</span>
+        <span id="lblHeaderIdleTimer" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-emerald-200">10:00</span>
+      </button>
+
       <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg md:mx-auto">
         <button data-tab="setup" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>실험 설정
@@ -358,6 +364,22 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto sm:ml-0">
+        <div id="backupMenuWrap" class="relative shrink-0">
+          <button id="btnBackupMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap" aria-expanded="false" aria-haspopup="true">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Backup</span>
+            <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
+          </button>
+          <div id="backupDropdown" class="hidden absolute right-0 top-full mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
+            <button id="btnExportJson" type="button" class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-2">
+              <i data-lucide="file-json" class="w-3.5 h-3.5"></i><span>백업(JSON)</span>
+            </button>
+            <label class="w-full px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-2 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i><span>불러오기</span>
+              <input id="inpImportJson" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
         <div id="langToggle" class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold" role="group" aria-label="Language">
           <button type="button" data-lang="ko" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">한</button>
           <button type="button" data-lang="en" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">EN</button>
@@ -397,9 +419,6 @@
           <div class="flex items-center gap-1.5">
             <button id="btnSaveFavPreset" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shadow-sm active:shadow-none active:scale-95 active:translate-y-0.5 transition-all duration-100 flex items-center gap-1 cursor-pointer select-none">
               <i data-lucide="bookmark-plus" class="w-3 h-3"></i><span>세팅 저장</span>
-            </button>
-            <button id="btnLoadFavPreset" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm active:shadow-none active:scale-95 active:translate-y-0.5 transition-all duration-100 flex items-center gap-1 hidden cursor-pointer select-none">
-              <i data-lucide="bookmark-check" class="w-3 h-3 text-emerald-600"></i><span>저장값 불러오기</span>
             </button>
           </div>
         </div>
@@ -819,45 +838,11 @@
       <!-- Signed-in / Local Library Workspace -->
       <div id="libMainContent" class="space-y-5">
         <div id="libCellFilterBar" class="flex items-center gap-1.5 flex-wrap"></div>
-        <div id="libraryList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-
-        <div id="libCloudBar" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="inline-flex items-center gap-1 font-semibold text-emerald-800">
-              <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
-              <span id="lblCloudUser">-</span>
-            </span>
-            <span id="lblCloudStatus" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white border border-emerald-200 text-emerald-700">동기화됨</span>
-          </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button id="btnCloudUploadLocal" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition">로컬 실험 업로드</button>
-            <button id="btnCloudRefresh" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-white border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition">새로고침</button>
-            <button id="btnAuthLogout" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">로그아웃</button>
-          </div>
-        </div>
+        <div id="libraryList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 select-none"></div>
 
         <div id="libLocalBypassBar" class="hidden bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
           <span>현재 로컬 모드로 이용 중입니다. (이 브라우저에만 저장됨)</span>
           <button id="btnLocalToAuth" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">로그인하기</button>
-        </div>
-
-        <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-sm font-semibold text-slate-900">저장된 실험 관리</h2>
-            <p class="text-xs text-slate-500 mt-0.5">브라우저 로컬 및 클라우드(연결 시)에 저장되며, 여러 실험을 한 번에 통합 Excel(멀티 시트)로 다운로드할 수 있습니다.</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <button id="btnExportAll" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-sm">
-              <i data-lucide="layers" class="w-3.5 h-3.5"></i>전체 통합 Excel 다운로드
-            </button>
-            <button id="btnExportJson" class="px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5">
-              <i data-lucide="file-json" class="w-3.5 h-3.5"></i>백업(JSON)
-            </button>
-            <label class="px-3 py-2 rounded-lg text-xs font-medium border border-slate-200 text-slate-700 hover:bg-slate-50 transition flex items-center gap-1.5 cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i>불러오기
-              <input id="inpImportJson" type="file" accept=".json" class="hidden" />
-            </label>
-          </div>
         </div>
       </div>
     </section>
@@ -3831,6 +3816,8 @@
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
       } else {
         state.current = deepClone(t1);
+        const _initFav = loadFavPresets()[state.current.type];
+        if (_initFav) applyFavPresetToExp(state.current, _initFav);
       }
       ensureSheets(state.current, false);
       state.activeCellLine = (restored && restored.activeCellLine && state.current.cellLines.includes(restored.activeCellLine))
@@ -6315,6 +6302,10 @@
           const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
           const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
         }
+        const _savedFav = loadFavPresets()[nextType];
+        if (_savedFav) {
+          applyFavPresetToExp(cur, _savedFav);
+        }
         rebuildAllSheets(cur, false);
         renderPresetGrid();
         renderSetupForm();
@@ -6476,8 +6467,6 @@
         if (rh) rh.textContent = autoOn
           ? '자동 계산 ON: 시트의 OD(raw)로부터 SLOPE/INTERCEPT를 자동 계산합니다.'
           : '수동 입력 ON: 위 a(기울기), b(절편) 값이 시트에 그대로 들어갑니다.';
-        const favs = loadFavPresets();
-        document.getElementById('btnLoadFavPreset')?.classList.toggle('hidden', !favs[exp.type]);
         return;
       }
       document.getElementById('inpTitle').value = exp.title;
@@ -6683,9 +6672,6 @@
         }
       }));
 
-      const favAll = loadFavPresets();
-      const loadBtn = document.getElementById('btnLoadFavPreset');
-      if (loadBtn) loadBtn.classList.toggle('hidden', !favAll[exp.type]);
       renderPreviewBox();
     }
 
@@ -6868,7 +6854,11 @@
             <button id="btnLibViewList" type="button" class="px-2.5 py-1 rounded-md transition ${state.libViewMode === 'list' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}" title="리스트로 제목만 보기">리스트</button>
           </div>
           ${list.length ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
-          ${selSet.size > 0 ? `<button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">선택 항목 삭제 (${selSet.size})</button>` : ''}
+          ${selSet.size > 0 ? `
+            <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">선택 복사 (${selSet.size})</button>
+            <button id="btnLibBulkExcel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">선택 저장 (${selSet.size})</button>
+            <button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">선택 삭제 (${selSet.size})</button>
+          ` : ''}
         </div>`
       ].join('');
 
@@ -6936,6 +6926,33 @@
         renderLibrary();
       });
 
+      const bulkDupBtn = document.getElementById('btnLibBulkDup');
+      if (bulkDupBtn) bulkDupBtn.addEventListener('click', () => {
+        const selected = state.library.filter(x => selSet.has(x.id));
+        if (!selected.length) return;
+        const copies = selected.map(src => {
+          const c = deepClone(src);
+          c.id = uid();
+          c.title = (c.title || 'LabSheet') + ' (복사본)';
+          return c;
+        });
+        state.library = [...copies, ...state.library];
+        state.libSelectedIds = [];
+        saveLibrary();
+        document.getElementById('libCountBadge').textContent = state.library.length;
+        renderLibrary();
+      });
+
+      const bulkExcelBtn = document.getElementById('btnLibBulkExcel');
+      if (bulkExcelBtn) bulkExcelBtn.addEventListener('click', () => {
+        const selected = state.library.filter(x => selSet.has(x.id));
+        if (!selected.length) return;
+        const fname = selected.length === 1
+          ? sanitizeFilename((selected[0].title || '').trim() || 'LabSheet') + '.xlsx'
+          : `LabSheet_선택_${selected.length}개_${todayISO()}.xlsx`;
+        exportExperimentsToXlsx(selected, fname);
+      });
+
       const bulkDelBtn = document.getElementById('btnLibBulkDel');
       if (bulkDelBtn) bulkDelBtn.addEventListener('click', () => {
         const cnt = state.libSelectedIds.length;
@@ -6960,8 +6977,8 @@
       const wrap = document.getElementById('libraryList');
       const isList = state.libViewMode === 'list';
       wrap.className = isList
-        ? 'flex flex-col gap-1.5'
-        : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+        ? 'flex flex-col gap-1.5 select-none'
+        : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 select-none';
 
       if (!list.length) {
         wrap.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center text-xs text-slate-500">저장된 실험이 없습니다.</div>`;
@@ -6972,7 +6989,7 @@
       const folderSelectHtml = (item) => {
         if (!state.libFolders.length) return '';
         const curFid = (item.folderId && folderIds.has(item.folderId)) ? item.folderId : '';
-        return `<select data-movesel="${item.id}" class="lib-folder-sel px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] text-slate-700 max-w-[110px] cursor-pointer" title="폴더 이동">
+        return `<select data-movesel="${item.id}" class="lib-folder-sel px-1 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] text-slate-700 max-w-[84px] cursor-pointer" title="폴더 이동">
           <option value="" ${curFid === '' ? 'selected' : ''}>미분류</option>
           ${state.libFolders.map(f => `<option value="${escapeAttr(f.id)}" ${curFid === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('')}
         </select>`;
@@ -6983,13 +7000,11 @@
           const cur = state.current && state.current.id === item.id;
           const checked = selSet.has(item.id);
           return `
-            <div class="bg-white border rounded-lg px-3 py-2 flex items-center gap-2.5 transition ${checked ? 'border-rose-400 bg-rose-50/30' : (cur ? 'border-indigo-400 bg-indigo-50/20' : 'border-slate-200 hover:bg-slate-50/60')}">
+            <div data-id="${item.id}" class="lib-item bg-white border rounded-lg px-3 py-2 flex items-center gap-2.5 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/40 ring-1 ring-rose-400/20' : (cur ? 'border-indigo-400 bg-indigo-50/20' : 'border-slate-200 hover:bg-slate-50/60')}">
               <input type="checkbox" class="lib-chk w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer shrink-0" data-id="${item.id}" ${checked ? 'checked' : ''} />
               <button type="button" data-act="open" data-id="${item.id}" class="lib-act flex-1 min-w-0 text-left text-xs font-semibold text-slate-900 hover:text-indigo-700 truncate">${escapeHtml(item.title)}</button>
               <span class="hidden sm:inline text-[10px] text-slate-400 font-mono-num shrink-0">${item.date || ''}</span>
               ${folderSelectHtml(item)}
-              <button type="button" data-act="excel" data-id="${item.id}" class="lib-act p-1 rounded text-emerald-700 hover:bg-emerald-50 shrink-0" title="다운로드"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-              <button type="button" data-act="del" data-id="${item.id}" class="lib-act p-1 rounded text-rose-600 hover:bg-rose-50 shrink-0" title="삭제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
             </div>
           `;
         }).join('');
@@ -6999,24 +7014,21 @@
           const cur = state.current && state.current.id === item.id;
           const checked = selSet.has(item.id);
           return `
-            <div class="bg-white border rounded-xl p-4 flex flex-col gap-3 transition ${checked ? 'border-rose-400 bg-rose-50/30 ring-2 ring-rose-500/10' : (cur ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200')}">
-              <div>
-                <div class="flex items-center justify-between gap-2 mb-1">
-                  <div class="flex items-center gap-2 min-w-0">
-                    <input type="checkbox" class="lib-chk w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer" data-id="${item.id}" ${checked ? 'checked' : ''} />
-                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${p.badgeClass}">${p.short}</span>
-                    ${folderSelectHtml(item)}
-                  </div>
-                  <span class="text-[10px] text-slate-400 font-mono-num shrink-0">${item.date || ''}</span>
+            <div data-id="${item.id}" class="lib-item bg-white border rounded-xl p-3 flex flex-col gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-500/15' : (cur ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200 hover:border-slate-300')}">
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <input type="checkbox" class="lib-chk w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer shrink-0" data-id="${item.id}" ${checked ? 'checked' : ''} />
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border truncate ${p.badgeClass}">${p.short}</span>
                 </div>
-                <h4 class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.title)}</h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.target || '')}${item.repCount ? ` · n=${item.repCount}` : ''}</p>
+                <span class="text-[10px] text-slate-400 font-mono-num shrink-0">${item.date || ''}</span>
               </div>
-              <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 mt-auto">
-                <button data-act="open" data-id="${item.id}" class="lib-act flex-1 py-1.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100">열기</button>
-                <button type="button" data-act="excel" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100" title="다운로드"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-                <button type="button" data-act="dup" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200" title="복제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
-                <button type="button" data-act="del" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100" title="삭제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+              <div class="min-w-0">
+                <h4 class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(item.title)}">${escapeHtml(item.title)}</h4>
+                <p class="text-[10px] text-slate-500 mt-0.5 truncate">${escapeHtml(item.target || '')}${item.repCount ? ` · n=${item.repCount}` : ''}</p>
+              </div>
+              <div class="flex items-center justify-between gap-1.5 pt-1.5 border-t border-slate-100 mt-auto">
+                ${folderSelectHtml(item) || '<span class="flex-1"></span>'}
+                <button type="button" data-act="open" data-id="${item.id}" class="lib-act px-2.5 py-1 rounded-md text-[11px] font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shrink-0">열기</button>
               </div>
             </div>
           `;
@@ -7038,6 +7050,76 @@
         state.libSelectedIds = [...next];
         renderLibrary();
       }));
+
+      // Press-and-drag batch select/deselect across library items
+      const applyDragVisual = (el, on) => {
+        const chk = el.querySelector('.lib-chk');
+        if (chk) chk.checked = on;
+        el.classList.toggle('border-rose-400', on);
+        el.classList.toggle('bg-rose-50/40', on);
+        if (isList) {
+          el.classList.toggle('ring-1', on);
+          el.classList.toggle('ring-rose-400/20', on);
+        } else {
+          el.classList.toggle('ring-2', on);
+          el.classList.toggle('ring-rose-500/15', on);
+        }
+        if (on) {
+          el.classList.remove('border-slate-200', 'border-indigo-400');
+        } else {
+          el.classList.add('border-slate-200');
+        }
+      };
+
+      wrap.querySelectorAll('.lib-item').forEach(el => {
+        el.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if (e.target.closest('button, select, option, a, input.lib-chk')) return;
+          const id = el.dataset.id;
+          if (!id) return;
+          window._libDragPending = true;
+          window._libDragActive = false;
+          window._libDragStartId = id;
+          window._libDragStartEl = el;
+          window._libDragMode = !selSet.has(id);
+          window._libDragDraft = new Set(state.libSelectedIds);
+        });
+        el.addEventListener('mouseenter', () => {
+          if (!window._libDragPending) return;
+          const id = el.dataset.id;
+          if (!id) return;
+          if (!window._libDragActive) {
+            if (id === window._libDragStartId) return;
+            window._libDragActive = true;
+            if (window._libDragStartId) {
+              if (window._libDragMode) window._libDragDraft.add(window._libDragStartId);
+              else window._libDragDraft.delete(window._libDragStartId);
+              if (window._libDragStartEl) applyDragVisual(window._libDragStartEl, window._libDragMode);
+            }
+          }
+          if (window._libDragMode) window._libDragDraft.add(id);
+          else window._libDragDraft.delete(id);
+          applyDragVisual(el, window._libDragMode);
+        });
+      });
+
+      if (!window._libDragGlobalBound) {
+        window._libDragGlobalBound = true;
+        window.addEventListener('mouseup', () => {
+          if (!window._libDragPending) return;
+          const didDrag = window._libDragActive;
+          const draft = window._libDragDraft;
+          window._libDragPending = false;
+          window._libDragActive = false;
+          window._libDragStartId = null;
+          window._libDragStartEl = null;
+          window._libDragDraft = null;
+          if (didDrag && draft) {
+            state.libSelectedIds = [...draft];
+            renderLibrary();
+          }
+        });
+      }
 
       wrap.querySelectorAll('.lib-act').forEach(btn => btn.addEventListener('click', () => {
         const found = state.library.find(x => x.id === btn.dataset.id); if (!found) return;
@@ -8488,25 +8570,29 @@
       document.getElementById('selChartScope').addEventListener('change', e => { state.chartScope = e.target.value; renderAnalysisAndChart(); });
 
       document.getElementById('btnSaveFavPreset').addEventListener('click', (ev) => {
-        saveFavPreset(state.current.type, state.current);
-        renderSetupForm();
         const b = ev.currentTarget;
-        const sp = b.querySelector('span');
-        if (sp) { const prev = sp.textContent; sp.textContent = '저장됨 ✓'; setTimeout(() => { sp.textContent = prev; }, 1200); }
-        toast('세팅 저장 완료');
-      });
-      document.getElementById('btnLoadFavPreset').addEventListener('click', (ev) => {
-        const fav = loadFavPresets()[state.current.type];
-        if (!fav) return;
-        applyFavPresetToExp(state.current, fav);
-        rebuildAllSheets(state.current, false);
-        state.activeCellLine = state.current.cellLines[0];
-        state.activeTimeIdx = 0;
-        renderAll();
-        const b = ev.currentTarget;
-        const sp = b.querySelector('span');
-        if (sp) { const prev = sp.textContent; sp.textContent = '불러옴 ✓'; setTimeout(() => { sp.textContent = prev; }, 1200); }
-        toast('저장된 세팅 적용');
+        const curType = state.current.type;
+        const pInfo = getPreset(curType);
+        const pName = pInfo ? pInfo.name : curType;
+        showConfirmModal(
+          '세팅 저장',
+          `<p>세팅을 바꾸시겠습니까?</p><p class="text-[11px] text-slate-400 mt-1">적용 대상: <strong>${escapeHtml(pName)}</strong> · Enter: 확인 · ESC: 취소</p>`,
+          () => {
+            saveFavPreset(curType, state.current);
+            try {
+              sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
+                current: state.current,
+                activeCellLine: state.activeCellLine,
+                activeTopCategory: state.activeTopCategory || null
+              }));
+            } catch (_) {}
+            renderSetupForm();
+            const sp = b.querySelector('span');
+            if (sp) { const prev = sp.textContent; sp.textContent = '저장됨 ✓'; setTimeout(() => { sp.textContent = prev; }, 1200); }
+          },
+          '확인',
+          false
+        );
       });
       const _bSaveTop = document.getElementById('btnSaveExp'); if (_bSaveTop) _bSaveTop.addEventListener('click', () => {
         const copy = deepClone(state.current);
@@ -8517,10 +8603,30 @@
       });
 
       document.getElementById('btnExportCurrent').addEventListener('click', () => exportExperimentsToXlsx([state.current], sanitizeFilename((state.current.title || '').trim() || 'LabSheet') + '.xlsx'));
-      document.getElementById('btnExportAll').addEventListener('click', () => {
-        if (!state.library.length) return toast('저장된 실험이 없습니다.', 'error');
-        exportExperimentsToXlsx(state.library, `LabSheet_통합_${todayISO()}.xlsx`);
-      });
+      const bkpBtn = document.getElementById('btnBackupMenu');
+      const bkpDrop = document.getElementById('backupDropdown');
+      const bkpWrap = document.getElementById('backupMenuWrap');
+      if (bkpBtn && bkpDrop) {
+        bkpBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const open = bkpDrop.classList.toggle('hidden') === false;
+          bkpBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          const wsD = document.getElementById('workshopDropdown');
+          if (wsD && !wsD.classList.contains('hidden')) wsD.classList.add('hidden');
+        });
+        bkpDrop.addEventListener('click', (e) => {
+          if (e.target.closest('#btnExportJson')) {
+            bkpDrop.classList.add('hidden');
+            bkpBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+        document.addEventListener('click', (e) => {
+          if (bkpWrap && !bkpWrap.contains(e.target) && !bkpDrop.classList.contains('hidden')) {
+            bkpDrop.classList.add('hidden');
+            bkpBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
 
       document.getElementById('btnExportJson').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(state.library, null, 2)], { type: 'application/json' });
@@ -8535,7 +8641,7 @@
             state.library = p; saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length; toast(`${p.length}개 불러옴`);
           } catch (err) { toast('유효하지 않은 JSON 파일입니다.', 'error'); }
         };
-        reader.readAsText(file); e.target.value = '';
+        reader.readAsText(file); e.target.value = ''; document.getElementById('backupDropdown')?.classList.add('hidden');
       });
       // Creator workshop menu (prefetched & cached so all items open simultaneously with zero lag)
       const wsBtn = document.getElementById('btnWorkshopMenu');
@@ -8746,6 +8852,8 @@
         if (_cm && !_cm.classList.contains('hidden')) _cm.classList.add('hidden');
         const _ws = document.getElementById('workshopDropdown');
         if (_ws && !_ws.classList.contains('hidden')) _ws.classList.add('hidden');
+        const _bk = document.getElementById('backupDropdown');
+        if (_bk && !_bk.classList.contains('hidden')) _bk.classList.add('hidden');
         const _pm = document.getElementById('xlPasteOverlay');
         if (_pm) _pm.remove();
       });
@@ -8835,6 +8943,7 @@
       if (!force && now - lastActivityWriteTs < 5000) return;
       lastActivityWriteTs = now;
       try { localStorage.setItem(LAST_ACTIVITY_KEY, String(now)); } catch (_) {}
+      if (typeof updateHeaderLogoutUI === 'function') updateHeaderLogoutUI();
     }
 
     function getLastUserActivity() {
@@ -8845,7 +8954,27 @@
       } catch (_) { return 0; }
     }
 
+    function updateHeaderLogoutUI() {
+      const btn = document.getElementById('btnHeaderLogout');
+      const timerEl = document.getElementById('lblHeaderIdleTimer');
+      if (!btn) return;
+      if (!fbReady || !fbUser) {
+        btn.classList.add('hidden');
+        return;
+      }
+      btn.classList.remove('hidden');
+      if (timerEl) {
+        const last = getLastUserActivity();
+        const remMs = last > 0 ? Math.max(0, IDLE_TIMEOUT_MS - (Date.now() - last)) : IDLE_TIMEOUT_MS;
+        const totalSec = Math.ceil(remMs / 1000);
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, '0');
+        const ss = String(totalSec % 60).padStart(2, '0');
+        timerEl.textContent = `${mm}:${ss}`;
+      }
+    }
+
     function checkIdleLogout() {
+      updateHeaderLogoutUI();
       if (!fbReady || !fbAuth || !fbUser) return false;
       const last = getLastUserActivity();
       if (last > 0 && (Date.now() - last) > IDLE_TIMEOUT_MS) {
@@ -8888,7 +9017,8 @@
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkIdleLogout();
       });
-      idleCheckTimer = setInterval(checkIdleLogout, 10000);
+      idleCheckTimer = setInterval(checkIdleLogout, 1000);
+      updateHeaderLogoutUI();
     }
 
     let fbAuthResolved = false;
@@ -9001,17 +9131,15 @@
       const authLoading = document.getElementById('libAuthLoading');
       const authCard = document.getElementById('libAuthCard');
       const main = document.getElementById('libMainContent');
-      const cloudBar = document.getElementById('libCloudBar');
       const localBar = document.getElementById('libLocalBypassBar');
-      const userLbl = document.getElementById('lblCloudUser');
       if (!uncfg || !authCard || !main) return true;
+      if (typeof updateHeaderLogoutUI === 'function') updateHeaderLogoutUI();
 
       if (!fbReady) {
         if (authLoading) authLoading.classList.add('hidden');
         uncfg.classList.remove('hidden');
         authCard.classList.add('hidden');
         main.classList.remove('hidden');
-        if (cloudBar) cloudBar.classList.add('hidden');
         if (localBar) localBar.classList.add('hidden');
         if (getLang() !== 'ko') applyI18n(uncfg);
         return true;
@@ -9030,14 +9158,12 @@
         if (fbLocalBypass) {
           authCard.classList.add('hidden');
           main.classList.remove('hidden');
-          if (cloudBar) cloudBar.classList.add('hidden');
           if (localBar) localBar.classList.remove('hidden');
           if (getLang() !== 'ko' && localBar) applyI18n(localBar);
           return true;
         }
         authCard.classList.remove('hidden');
         main.classList.add('hidden');
-        if (cloudBar) cloudBar.classList.add('hidden');
         if (localBar) localBar.classList.add('hidden');
         updateSettingsFbUI();
         if (getLang() !== 'ko') applyI18n(authCard);
@@ -9050,10 +9176,7 @@
       authCard.classList.add('hidden');
       main.classList.remove('hidden');
       if (localBar) localBar.classList.add('hidden');
-      if (cloudBar) cloudBar.classList.remove('hidden');
-      if (userLbl) userLbl.textContent = formatDisplayUserId(fbUser);
       updateSettingsFbUI();
-      if (getLang() !== 'ko' && cloudBar) applyI18n(cloudBar);
       if (window.lucide) lucide.createIcons();
       return true;
     }
@@ -9337,6 +9460,15 @@
         });
       }
 
+      ['inpAuthId', 'inpAuthPassword'].forEach(fid => {
+        document.getElementById(fid)?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btnAuthLogin')?.click();
+          }
+        });
+      });
+
       const btnLogin = document.getElementById('btnAuthLogin');
       if (btnLogin) {
         btnLogin.addEventListener('click', async () => {
@@ -9493,23 +9625,14 @@
         }
       });
 
-      const btnLogout = document.getElementById('btnAuthLogout');
+      const btnLogout = document.getElementById('btnHeaderLogout');
       if (btnLogout) {
         btnLogout.addEventListener('click', async () => {
           if (!fbAuth) return;
           try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
           try { await fbAuth.signOut(); } catch (_) {}
+          updateHeaderLogoutUI();
         });
-      }
-
-      const btnRefresh = document.getElementById('btnCloudRefresh');
-      if (btnRefresh) {
-        btnRefresh.addEventListener('click', () => loadLibraryFromFirestore());
-      }
-
-      const btnUpload = document.getElementById('btnCloudUploadLocal');
-      if (btnUpload) {
-        btnUpload.addEventListener('click', () => syncLibraryToFirestore());
       }
 
       const btnBypass = document.getElementById('btnAuthLocalBypass');
@@ -9631,6 +9754,15 @@
           const msg = document.getElementById('lblModalAuthMsg');
           if (msg) { msg.classList.remove('hidden'); msg.textContent = err && err.message ? err.message : 'Google 로그인 실패'; }
         }
+      });
+
+      ['inpModalAuthId', 'inpModalAuthPw'].forEach(fid => {
+        document.getElementById(fid)?.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            document.getElementById('btnModalAuthLogin')?.click();
+          }
+        });
       });
 
       document.getElementById('btnModalAuthLogin')?.addEventListener('click', async () => {
