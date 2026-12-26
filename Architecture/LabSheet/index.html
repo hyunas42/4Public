@@ -411,15 +411,13 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
-      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 sm:flex-initial">
+    <div class="w-full px-3 sm:px-6 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
+      <button id="btnBrandRefresh" type="button" onclick="window.location.reload()" class="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left" title="새로고침">
         <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
           <i data-lucide="flask-conical" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
         </div>
-        <div class="min-w-0">
-          <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight truncate">LabSheet Studio</h1>
-        </div>
-      </div>
+        <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight whitespace-nowrap">LabSheet Studio</h1>
+      </button>
 
       <div class="relative shrink-0 order-3 w-full sm:order-none sm:w-auto sm:ml-1 flex items-center justify-between sm:block" id="workshopMenuWrap">
         <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
@@ -1270,7 +1268,7 @@
         icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         defaults: {
           title: '', cellLines: ['Cell Line A'], target: 'Gene A',
-          valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'], refLabel: 'HKG', calcMode: 'delta_ct', normMode: 'ctrl_avg',
+          valLabel: 'Target 1', valLabels: ['Target 1'], refLabel: 'HKG', calcMode: 'delta_ct', normMode: 'ctrl_avg',
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h', '6h', '12h', '24h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
           groupOrder: ['Control 1', 'Group 1', 'Group 2'], primaryCtrlIdx: 0,
@@ -4417,8 +4415,8 @@
         const _INIT_LEAF_PATCHES = {
           expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
           time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
-          multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] },
-          proliferation_assay: { summaryTransposed: false },
+          multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] },
+          proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
           sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
           rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
           colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true }
@@ -6684,11 +6682,36 @@
       const pairMode = chosenTest === 'paired' ? 'paired' : (chosenTest === 'welch' ? 'welch' : 'unpaired');
       let html = '';
 
-      // Populate & sync #selChartTarget when multiple targets exist (e.g. Xenograft, Multi target)
+      // Populate & sync #selChartTarget when multiple targets exist (Xenograft, Multi target, and ALL qPCR sheets including cached ones!)
       const _curSheetMT = getSheet(exp, state.activeCellLine);
-      const _multiTList = (_curSheetMT && _curSheetMT.meta && Array.isArray(_curSheetMT.meta.multiTargets) && _curSheetMT.meta.multiTargets.length > 1)
-        ? _curSheetMT.meta.multiTargets
+      const _cmMT = _curSheetMT && _curSheetMT.meta;
+      let _multiTList = (_cmMT && Array.isArray(_cmMT.multiTargets) && _cmMT.multiTargets.length > 1)
+        ? _cmMT.multiTargets
         : null;
+      if (!_multiTList && _cmMT && _cmMT.qpcrPivot && Array.isArray(_cmMT.targetMeta) && _cmMT.targetMeta.length > 0) {
+        _multiTList = _cmMT.targetMeta.map((tm, ti) => ({
+          targetIdx: ti,
+          targetLabel: tm.tName || `Target ${ti + 1}`,
+          blocks: [{
+            ..._cmMT,
+            targetIdx: ti,
+            targetLabel: tm.tName || `Target ${ti + 1}`,
+            transposed: true,
+            gCol0: (tm.prismCol0 ?? 2) + 1,
+            prismCol0: tm.prismCol0 ?? 2,
+            prismHdrR: tm.prismHdrR ?? 0,
+            nsDataStartR: (tm.prismHdrR ?? 0) + 1,
+            stDataStartR: (tm.prismHdrR ?? 0) + 1,
+            nsAvR: tm.nsDataStartR,
+            stAvR: tm.compDataStartR,
+            nsAvCol: _cmMT.nsAvCol,
+            stAvCol: _cmMT.compAvgCol ?? _cmMT.stAvCol,
+            qpcrPivotTarget: true,
+            qpcrRelStartR: tm.nsDataStartR,
+            qpcrCompStartR: tm.compDataStartR
+          }]
+        }));
+      }
       const _selCTEl = document.getElementById('selChartTarget');
       if (_selCTEl) {
         if (_multiTList) {
@@ -6957,7 +6980,12 @@
       if (getLang() !== 'ko') applyI18n(wrap);
 
       // Chart (user-selectable bar / line)
-      const activeChartType = state.chartType === 'auto' ? (exp.useTime ? 'line' : 'bar') : state.chartType;
+      const _BAR_DEFAULT_LEAVES = new Set(['expression', 'multi_target', 'rescue_assay', 'colony_formation', 'migration_assay', 'scratch_assay']);
+      const _defaultChartType = _BAR_DEFAULT_LEAVES.has(String(exp.subPreset || '').toLowerCase()) ? 'bar' : 'line';
+      const _sheetChartType = (exp.chartTypes && (exp.chartTypes[state.activeCellLine] === 'bar' || exp.chartTypes[state.activeCellLine] === 'line'))
+        ? exp.chartTypes[state.activeCellLine]
+        : _defaultChartType;
+      const activeChartType = _sheetChartType;
       document.querySelectorAll('#chartTypeToggle .ctype-btn').forEach(btn => {
         const active = btn.dataset.ctype === activeChartType;
         btn.className = 'ctype-btn px-2 py-0.5 rounded transition ' +
@@ -7011,9 +7039,9 @@
         notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
         document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('조건/시점별 추이')}`;
         chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
-      } else if ((() => { const _s = getSheet(exp, state.activeCellLine); return _s && _s.meta && Array.isArray(_s.meta.multiTargets) && _s.meta.multiTargets.length > 1; })()) {
+      } else if (_multiTList && _multiTList.length > 1) {
         const sheet = getSheet(exp, state.activeCellLine);
-        const _allMts = sheet.meta.multiTargets;
+        const _allMts = _multiTList;
         const _mts = (_targetFilter !== 'all' && _allMts[Number(_targetFilter)]) ? [_allMts[Number(_targetFilter)]] : _allMts;
         const datasets = _mts.map((mt, mi) => {
           const color = COLORS[mi % COLORS.length];
@@ -7140,10 +7168,10 @@
         ratio: [
           { id: 'expression', name: 'Expression', patch: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false } },
           { id: 'time_point', name: 'Time point', patch: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false } },
-          { id: 'multi_target', name: 'Multi target', patch: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] } }
+          { id: 'multi_target', name: 'Multi target', patch: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] } }
         ],
         single: [
-          { id: 'proliferation_assay', name: 'Proliferation assay', patch: { summaryTransposed: false } },
+          { id: 'proliferation_assay', name: 'Proliferation assay', patch: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false } },
           { id: 'sensitivity', name: 'sensitivity', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false } },
           { id: 'rescue_assay', name: 'Rescue assay', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' } },
           { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true } }
@@ -8005,25 +8033,40 @@
       const _sDir = state.libSort.dir === 'asc' ? 1 : -1;
       const _cmpName = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' }) * _sDir;
       const _toTs = (obj) => {
-        if (typeof obj.createdAt === 'number') return obj.createdAt;
+        if (typeof obj.createdAt === 'number' && Number.isFinite(obj.createdAt)) return obj.createdAt;
         if (obj.createdAt) { const t = Date.parse(obj.createdAt); if (Number.isFinite(t)) return t; }
-        if (obj.date) { const t = Date.parse(obj.date); if (Number.isFinite(t)) return t; }
+        if (typeof obj.updatedAt === 'number' && Number.isFinite(obj.updatedAt)) return obj.updatedAt;
+        if (obj.updatedAt) { const t = Date.parse(obj.updatedAt); if (Number.isFinite(t)) return t; }
         if (obj.id && typeof obj.id === 'string') {
-          const m = obj.id.match(/^(\d{10,})/);
+          const m = obj.id.match(/(\d{13})/);
           if (m) return Number(m[1]);
         }
+        if (obj.date) { const t = Date.parse(obj.date); if (Number.isFinite(t)) return t; }
         return 0;
       };
+      const _fldOrd = new Map(state.libFolders.map((f, i) => [f.id, i]));
+      const _fileOrd = new Map(state.library.map((x, i) => [x.id, i]));
       const visibleFolders = (activeFid === null
         ? state.libFolders.filter(f => !f.parentId || !folderMap.has(f.parentId))
         : state.libFolders.filter(f => f.parentId === activeFid))
         .slice()
-        .sort((a, b) => _sBy === 'name' ? _cmpName(a.name, b.name) : (_toTs(a) - _toTs(b)) * _sDir);
+        .sort((a, b) => {
+          if (_sBy === 'name') return _cmpName(a.name, b.name);
+          const diff = _toTs(a) - _toTs(b);
+          if (diff !== 0) return diff * _sDir;
+          return ((_fldOrd.get(a.id) ?? 0) - (_fldOrd.get(b.id) ?? 0)) * _sDir;
+        });
       const visibleFiles = (activeFid === null
         ? state.library.filter(isRootFile)
         : state.library.filter(x => x.folderId === activeFid))
         .slice()
-        .sort((a, b) => _sBy === 'name' ? _cmpName(a.title, b.title) : (_toTs(a) - _toTs(b)) * _sDir);
+        .sort((a, b) => {
+          if (_sBy === 'name') return _cmpName(a.title, b.title);
+          const diff = _toTs(a) - _toTs(b);
+          if (diff !== 0) return diff * _sDir;
+          // state.library uses unshift (newest at index 0), so lower index = newer
+          return ((_fileOrd.get(b.id) ?? 0) - (_fileOrd.get(a.id) ?? 0)) * _sDir;
+        });
 
       const totalVisible = visibleFolders.length + visibleFiles.length;
       const allVisibleSelected = totalVisible > 0
@@ -8159,7 +8202,7 @@
 
       document.getElementById('btnLibNewFolder')?.addEventListener('click', () => {
         showInputModal('새 폴더', '새 폴더 이름을 입력하세요:', '', (name) => {
-          const fObj = { id: 'fld_' + uid(), name };
+          const fObj = { id: 'fld_' + uid(), name, createdAt: Date.now() };
           if (activeFid) fObj.parentId = activeFid;
           state.libFolders.push(fObj);
           saveLibrary();
@@ -10009,7 +10052,15 @@
       });
       document.querySelectorAll('#langToggle .lang-btn').forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
       document.querySelectorAll('#chartTypeToggle .ctype-btn').forEach(btn => btn.addEventListener('click', () => {
-        state.chartType = btn.dataset.ctype;
+        if (!state.current.chartTypes || typeof state.current.chartTypes !== 'object') state.current.chartTypes = {};
+        state.current.chartTypes[state.activeCellLine] = btn.dataset.ctype;
+        try {
+          sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
+            current: state.current,
+            activeCellLine: state.activeCellLine,
+            activeTopCategory: state.activeTopCategory || null
+          }));
+        } catch (_) {}
         renderAnalysisAndChart();
       }));
       const _bpi = document.getElementById('btnPrismInfo');
@@ -10229,8 +10280,8 @@
               const _LEAF_RESET_PATCH = {
                 expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
                 time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_time', normMode: 't0_per_group', summaryTransposed: false },
-                multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] },
-                proliferation_assay: { summaryTransposed: false },
+                multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] },
+                proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
                 sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
                 rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
                 colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
@@ -10303,7 +10354,15 @@
       const _bSaveTop = document.getElementById('btnSaveExp'); if (_bSaveTop) _bSaveTop.addEventListener('click', () => {
         const copy = deepClone(state.current);
         const idx = state.library.findIndex(x => x.id === copy.id);
-        if (idx >= 0) state.library[idx] = copy; else state.library.unshift(copy);
+        if (idx >= 0) {
+          copy.createdAt = state.library[idx].createdAt || Date.now();
+          copy.updatedAt = Date.now();
+          state.library[idx] = copy;
+        } else {
+          copy.createdAt = Date.now();
+          copy.updatedAt = copy.createdAt;
+          state.library.unshift(copy);
+        }
         saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length;
         toast(`'${copy.title}' 저장 완료`);
       });
@@ -11112,8 +11171,15 @@
       state.current.title = finalTitle;
       if (dt) dt.value = finalTitle;
 
-      if (idx >= 0) state.library[idx] = copy;
-      else state.library.unshift(copy);
+      if (idx >= 0) {
+        copy.createdAt = state.library[idx].createdAt || Date.now();
+        copy.updatedAt = Date.now();
+        state.library[idx] = copy;
+      } else {
+        copy.createdAt = Date.now();
+        copy.updatedAt = copy.createdAt;
+        state.library.unshift(copy);
+      }
       saveLibrary();
       if (syncCloud && fbReady && fbUser && typeof syncLibraryToFirestore === 'function') {
         syncLibraryToFirestore();
