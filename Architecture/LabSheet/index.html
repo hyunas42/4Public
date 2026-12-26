@@ -225,6 +225,14 @@
     html.theme-dark input, html.theme-dark select, html.theme-dark textarea {
       background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important;
     }
+    html.theme-dark input[type="date"] {
+      color-scheme: dark !important;
+    }
+    html.theme-dark input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.95) brightness(1.3) !important;
+      opacity: 0.95 !important;
+      cursor: pointer;
+    }
     /* Force light color-scheme on spreadsheet grid across ALL devices (prevents mobile auto-dark inversion) */
     .xl-scroll, .xl-scroll table, .xl-scroll td, .xl-scroll th, .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
       color-scheme: light !important;
@@ -234,6 +242,12 @@
     html.theme-dark .xl-scroll tbody td.xl-cell {
       background-color: #ffffff;
       color: #0f172a;
+    }
+    .xl-cell.xl-ref-pick {
+      outline: 2px dashed #4f46e5 !important;
+      outline-offset: -2px !important;
+      background-color: rgba(99, 102, 241, 0.14) !important;
+      z-index: 4;
     }
     html.theme-dark .xl-scroll input.xl-editor,
     html.theme-dark input.xl-editor,
@@ -381,18 +395,64 @@
             <button id="btnCalcInfo" type="button" class="w-5 h-5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-bold inline-flex items-center justify-center transition" title="계산식 자세히 보기" aria-label="계산식 설명">i</button>
           </div>
           <div class="flex items-center gap-1.5">
-            <button id="btnSaveFavPreset" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition flex items-center gap-1">
-              <i data-lucide="bookmark-plus" class="w-3 h-3"></i>세팅 저장
+            <button id="btnSaveFavPreset" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shadow-sm active:shadow-none active:scale-95 active:translate-y-0.5 transition-all duration-100 flex items-center gap-1 cursor-pointer select-none">
+              <i data-lucide="bookmark-plus" class="w-3 h-3"></i><span>세팅 저장</span>
             </button>
-            <button id="btnLoadFavPreset" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition flex items-center gap-1 hidden">
-              <i data-lucide="bookmark-check" class="w-3 h-3 text-emerald-600"></i>저장값 불러오기
+            <button id="btnLoadFavPreset" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 shadow-sm active:shadow-none active:scale-95 active:translate-y-0.5 transition-all duration-100 flex items-center gap-1 hidden cursor-pointer select-none">
+              <i data-lucide="bookmark-check" class="w-3 h-3 text-emerald-600"></i><span>저장값 불러오기</span>
             </button>
           </div>
         </div>
-        <div id="assayPresetGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5"></div>
+        <div id="assayPresetGrid" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2.5"></div>
+        <div id="assaySubPresetWrap" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-500">세부 방식 선택</div>
+          <div id="assaySubPresetGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div id="bsaSetupPanel" class="hidden bg-white border border-amber-200 rounded-xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-amber-500 text-white text-[11px] inline-flex items-center justify-center font-bold">2</span>
+            BSA 정량 설정
+          </h2>
+          <span class="text-[11px] text-amber-700 font-medium">표준곡선 Conc · 회귀계수(a, b) · 샘플 수</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div class="space-y-1.5">
+            <label for="inpBsaStdConcs" class="block font-semibold text-slate-700">Standard Conc (쉼표로 구분)</label>
+            <input id="inpBsaStdConcs" type="text" placeholder="예: 0, 4, 8, 12 또는 0, 2, 4, 6, 8" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono-num focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+            <p class="text-[10px] text-slate-400">첫 번째 값은 Blank(0) 기준으로 OD(-BG) 계산에 사용됩니다.</p>
+          </div>
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label class="font-semibold text-slate-700">회귀식 계수 (y = ax + b)</label>
+              <label class="inline-flex items-center gap-1 cursor-pointer select-none text-[11px] text-indigo-700 font-medium">
+                <input id="chkBsaAutoReg" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                <span>자동 계산</span>
+              </label>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="inpBsaSlope" type="number" step="any" placeholder="a (기울기)" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg font-mono-num focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
+              <input id="inpBsaIntercept" type="number" step="any" placeholder="b (절편)" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg font-mono-num focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
+            </div>
+            <p id="lblBsaRegHint" class="text-[10px] text-slate-400">자동 계산 ON: 시트의 OD(raw)로부터 SLOPE/INTERCEPT를 자동 계산합니다.</p>
+          </div>
+          <div class="space-y-1.5">
+            <label for="inpBsaSampleCount" class="block font-semibold text-slate-700">샘플 개수 (Samples)</label>
+            <input id="inpBsaSampleCount" type="number" min="1" max="60" value="24" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono-num focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+            <p class="text-[10px] text-slate-400">시트 생성 후 샘플 OD(raw) 값을 한 번에 붙여넣을 수 있습니다.</p>
+          </div>
+        </div>
+        <div class="flex justify-end pt-1">
+          <button id="btnBsaGoToData" type="button" class="px-5 py-2.5 rounded-xl text-xs font-semibold bg-amber-500 hover:bg-amber-600 text-white shadow-sm active:scale-95 transition flex items-center gap-1.5">
+            <span>BSA 정량 시트 생성</span>
+            <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="defaultSetupGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <!-- Left: Groups & Conditions FIRST -->
         <div class="lg:col-span-7 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 space-y-4">
           <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
@@ -560,9 +620,9 @@
             <i data-lucide="save" class="w-3.5 h-3.5"></i><span>실험 Data 저장</span>
           </button>
         </div>
-        <div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
+        <div id="dataSubBar" class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
           <div class="flex items-center gap-3 flex-wrap">
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div id="dataCellLineWrap" class="flex items-center gap-1.5 flex-wrap">
               <span class="text-[11px] font-semibold text-slate-500 uppercase">Cell Line:</span>
               <div id="dataCellLineTabs" class="flex items-center gap-1 flex-wrap"></div>
               <button id="btnDataAddCL" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition" title="Cell Line 추가">+</button>
@@ -641,7 +701,7 @@
       </div>
 
       <!-- Analysis Preview: Chart + Calculated Stats -->
-      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+      <div id="analysisChartGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col">
           <div class="flex items-center justify-between mb-3 gap-2">
             <div>
@@ -1101,7 +1161,7 @@
       },
       {
         id: 'qpcr', short: 'qPCR', name: 'qPCR 계산',
-        formula: 'Target · HKG (Cq → ΔΔCq → 2^-ΔΔCq)',
+        formula: '',
         icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         defaults: {
           title: '', cellLines: ['Cell Line A'], target: 'Gene A',
@@ -1123,7 +1183,7 @@
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h'],
           ctrlGroups: ['Sample 1'], expGroups: ['Sample 2', 'Sample 3', 'Sample 4'],
           groupOrder: ['Sample 1', 'Sample 2', 'Sample 3', 'Sample 4'], primaryCtrlIdx: 0,
-          repCount: 1, bsaSampleCount: 12,
+          repCount: 1, bsaSampleCount: 24,
           ttestTails: 2, ttestType: 2
         }
       }
@@ -1230,6 +1290,14 @@
       '로컬 저장': { en: 'Save Locally', ja: 'ローカル保存' },
       '로그인 상태 확인 중...': { en: 'Checking sign-in status...', ja: 'ログイン状態を確認中...' },
       'BSA 정량': { en: 'BSA Quantification', ja: 'BSA定量' },
+      '사용자 설정': { en: 'Custom Preset', ja: 'ユーザー設定' },
+      '자유 구성': { en: 'Flexible Setup', ja: '自由構成' },
+      '측정값 비교': { en: 'Value Comparison', ja: '測定値比較' },
+      '상대 · 직접 · 변화율': { en: 'Ratio · Direct · Change', ja: '相対・直接・変化率' },
+      '세부 방식 선택': { en: 'Select Sub-mode', ja: '詳細方式を選択' },
+      'BSA 정량 설정': { en: 'BSA Quantification Setup', ja: 'BSA定量設定' },
+      'BSA 정량 시트 생성': { en: 'Create BSA Sheet', ja: 'BSAシート作成' },
+      '자동 계산': { en: 'Auto', ja: '自動計算' },
       'Standard Curve (y=ax+b) · Loading': { en: 'Standard Curve (y=ax+b) · Loading', ja: '検量線 (y=ax+b) ・ ローディング計算' },
       '회원탈퇴 확인': { en: 'Confirm Account Deletion', ja: 'アカウント削除の確認' },
       '계정을 삭제하면 되돌릴 수 없습니다.': { en: 'Deleting your account cannot be undone.', ja: 'アカウントを削除すると元に戻せません。' },
@@ -1615,21 +1683,32 @@
       all[type] = {
         title: exp.title,
         target: exp.target,
-        cellLines: [...exp.cellLines],
+        cellLines: [...(exp.cellLines || [])],
         valLabel: exp.valLabel,
+        valLabels: Array.isArray(exp.valLabels) ? [...exp.valLabels] : [exp.valLabel],
         refLabel: exp.refLabel,
         calcMode: exp.calcMode,
         normMode: exp.normMode,
-        ctrlGroups: [...exp.ctrlGroups],
-        expGroups: [...exp.expGroups],
+        ctrlGroups: [...(exp.ctrlGroups || [])],
+        expGroups: [...(exp.expGroups || [])],
+        groupOrder: Array.isArray(exp.groupOrder) ? [...exp.groupOrder] : undefined,
         primaryCtrlIdx: exp.primaryCtrlIdx,
         repCount: exp.repCount,
+        setsPerGel: exp.setsPerGel || 1,
         techCount: exp.techCount,
         bgCount: exp.bgCount,
+        bgMode: exp.bgMode || '',
         useTime: exp.useTime,
-        timeLabels: [...exp.timeLabels]
+        timeLayout: exp.timeLayout || 'by_group',
+        timeLabels: [...(exp.timeLabels || [])],
+        bsaStdConcs: Array.isArray(exp.bsaStdConcs) ? [...exp.bsaStdConcs] : [0, 4, 8, 12],
+        bsaAutoReg: exp.bsaAutoReg !== false,
+        bsaSlope: exp.bsaSlope ?? '',
+        bsaIntercept: exp.bsaIntercept ?? '',
+        bsaSampleCount: exp.bsaSampleCount || 24
       };
       try { localStorage.setItem(FAV_PRESET_KEY, JSON.stringify(all)); } catch (e) {}
+      if (typeof syncFavPresetsToFirestore === 'function') syncFavPresetsToFirestore(all);
     }
     function applyFavPresetToExp(exp, fav) {
       if (!fav) return;
@@ -1646,6 +1725,16 @@
       if (fav.repCount >= 1) exp.repCount = fav.repCount;
       if (fav.techCount >= 1) exp.techCount = fav.techCount;
       if (fav.bgCount >= 0) exp.bgCount = fav.bgCount;
+      if (fav.bgMode !== undefined) exp.bgMode = fav.bgMode;
+      if (fav.setsPerGel !== undefined) exp.setsPerGel = fav.setsPerGel;
+      if (fav.timeLayout !== undefined) exp.timeLayout = fav.timeLayout;
+      if (Array.isArray(fav.valLabels) && fav.valLabels.length) exp.valLabels = [...fav.valLabels];
+      if (Array.isArray(fav.groupOrder) && fav.groupOrder.length) exp.groupOrder = [...fav.groupOrder];
+      if (Array.isArray(fav.bsaStdConcs) && fav.bsaStdConcs.length) exp.bsaStdConcs = [...fav.bsaStdConcs];
+      if (fav.bsaAutoReg !== undefined) exp.bsaAutoReg = fav.bsaAutoReg;
+      if (fav.bsaSlope !== undefined) exp.bsaSlope = fav.bsaSlope;
+      if (fav.bsaIntercept !== undefined) exp.bsaIntercept = fav.bsaIntercept;
+      if (fav.bsaSampleCount !== undefined) exp.bsaSampleCount = fav.bsaSampleCount;
       if (typeof fav.useTime === 'boolean') exp.useTime = fav.useTime;
       if (Array.isArray(fav.timeLabels) && fav.timeLabels.length) exp.timeLabels = [...fav.timeLabels];
     }
@@ -1781,6 +1870,7 @@
       const m = sheet.meta;
       const raw = sheet.cells ? sheet.cells[`${r},${c}`] : undefined;
       if (typeof raw === 'string' && raw.startsWith('=')) return false;
+      if (m.bsaMode && m.bsaInputCells && m.bsaInputCells[`${r},${c}`]) return true;
       if (m.sideBgInputCells && m.sideBgInputCells[`${r},${c}`]) return true;
       if (m.qpcrPivot) return !!(m.qInputCells && m.qInputCells[`${r},${c}`]);
       const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
@@ -2050,7 +2140,7 @@
       return exp.sheets[cl];
     }
 
-    function evalRange(sheet, ref1, ref2, visited) {
+    function evalRange(sheet, ref1, ref2, visited, cache = null) {
       const m1 = ref1.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/i);
       const m2 = ref2.replace(/\$/g, '').match(/^([A-Z]+)(\d+)$/i);
       if (!m1 || !m2) return [];
@@ -2059,7 +2149,7 @@
       const vals = [];
       for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
         for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
-          const ev = evalCell(sheet, r, c, visited);
+          const ev = evalCell(sheet, r, c, visited, cache);
           const n = toNum(ev);
           if (Number.isFinite(n)) vals.push(n);
         }
@@ -2067,7 +2157,7 @@
       return vals;
     }
 
-    function evalFormulaExpr(sheet, expr, visited) {
+    function evalFormulaExpr(sheet, expr, visited, cache = null) {
       // Replace range functions first: FUNC(A1:B2) or FUNC(A1,B1,...)
       let s = expr.trim();
       if (!s) return '';
@@ -2079,9 +2169,9 @@
         parts.forEach(p => {
           const pt = p.trim();
           const rm = pt.match(/^(\$?[A-Z]+\$?\d+):(\$?[A-Z]+\$?\d+)$/i);
-          if (rm) out.push(...evalRange(sheet, rm[1], rm[2], visited));
+          if (rm) out.push(...evalRange(sheet, rm[1], rm[2], visited, cache));
           else {
-            const v = evalFormulaExpr(sheet, pt, visited);
+            const v = evalFormulaExpr(sheet, pt, visited, cache);
             const n = toNum(v);
             if (Number.isFinite(n)) out.push(n);
           }
@@ -2107,18 +2197,109 @@
       if (ifErrMatch && ifErrMatch.full === s) {
         const args = splitTopLevelArgs(ifErrMatch.inner);
         try {
-          const v = evalFormulaExpr(sheet, args[0] || '', visited);
+          const v = evalFormulaExpr(sheet, args[0] || '', visited, cache);
           if (v === '#ERR' || v === '#DIV/0!' || v === '#REF!' || (typeof v === 'number' && !Number.isFinite(v))) {
-            return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited) : '';
+            return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited, cache) : '';
           }
           return v;
         } catch (e) {
-          return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited) : '';
+          return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited, cache) : '';
         }
       }
 
+      // Helper to evaluate a raw value preserving empty strings for IF/OR/AND comparisons
+      const evalCondValue = (token) => {
+        const t = String(token || '').trim();
+        if (!t) return '';
+        if (/^"[^"]*"$/.test(t)) return t.slice(1, -1);
+        const cm = t.match(/^\$?([A-Z]+)\$?(\d+)$/i);
+        if (cm) {
+          const c = colIndexFromLetter(cm[1]);
+          const r = parseInt(cm[2], 10) - 1;
+          const v = evalCell(sheet, r, c, visited, cache);
+          return v === null || v === undefined ? '' : v;
+        }
+        if (/^TRUE$/i.test(t)) return true;
+        if (/^FALSE$/i.test(t)) return false;
+        return evalFormulaExpr(sheet, t, visited, cache);
+      };
+
+      const evalCondition = (condStr) => {
+        const ct = String(condStr || '').trim();
+        if (!ct) return false;
+        const orM = matchFuncCall(ct, 'OR');
+        if (orM && orM.full === ct) return splitTopLevelArgs(orM.inner).some(a => evalCondition(a));
+        const andM = matchFuncCall(ct, 'AND');
+        if (andM && andM.full === ct) return splitTopLevelArgs(andM.inner).every(a => evalCondition(a));
+        const notM = matchFuncCall(ct, 'NOT');
+        if (notM && notM.full === ct) return !evalCondition(notM.inner);
+        // Find top-level comparison operator (outside parens and quotes)
+        let depth = 0, inQ = false, opIdx = -1, opStr = '';
+        for (let i = 0; i < ct.length; i++) {
+          const ch = ct[i];
+          if (ch === '"') { inQ = !inQ; continue; }
+          if (inQ) continue;
+          if (ch === '(') depth++;
+          else if (ch === ')') depth--;
+          else if (depth === 0) {
+            const two = ct.slice(i, i + 2);
+            if (two === '<>' || two === '<=' || two === '>=') { opIdx = i; opStr = two; break; }
+            if (ch === '=' || ch === '<' || ch === '>') { opIdx = i; opStr = ch; break; }
+          }
+        }
+        if (opIdx !== -1) {
+          const lhs = evalCondValue(ct.slice(0, opIdx));
+          const rhs = evalCondValue(ct.slice(opIdx + opStr.length));
+          if (opStr === '=') {
+            if (lhs === '' || rhs === '') return String(lhs) === String(rhs);
+            const ln = toNum(lhs), rn = toNum(rhs);
+            if (Number.isFinite(ln) && Number.isFinite(rn)) return ln === rn;
+            return String(lhs) === String(rhs);
+          }
+          if (opStr === '<>') {
+            if (lhs === '' || rhs === '') return String(lhs) !== String(rhs);
+            const ln = toNum(lhs), rn = toNum(rhs);
+            if (Number.isFinite(ln) && Number.isFinite(rn)) return ln !== rn;
+            return String(lhs) !== String(rhs);
+          }
+          const ln = toNum(lhs), rn = toNum(rhs);
+          if (!Number.isFinite(ln) || !Number.isFinite(rn)) return false;
+          if (opStr === '<') return ln < rn;
+          if (opStr === '>') return ln > rn;
+          if (opStr === '<=') return ln <= rn;
+          if (opStr === '>=') return ln >= rn;
+        }
+        const v = evalCondValue(ct);
+        if (typeof v === 'boolean') return v;
+        if (v === '' || v === null || v === undefined || v === 0 || v === '#ERR') return false;
+        return Boolean(v);
+      };
+
+      // Handle IF(cond, trueVal, falseVal)
+      const ifMatch = matchFuncCall(s, 'IF');
+      if (ifMatch && ifMatch.full === s) {
+        const args = splitTopLevelArgs(ifMatch.inner);
+        const cond = evalCondition(args[0] || '');
+        if (cond) return args[1] !== undefined ? evalFormulaExpr(sheet, args[1], visited, cache) : true;
+        return args[2] !== undefined ? evalFormulaExpr(sheet, args[2], visited, cache) : false;
+      }
+
+      // Handle OR(...) / AND(...)
+      const orTop = matchFuncCall(s, 'OR');
+      if (orTop && orTop.full === s) return splitTopLevelArgs(orTop.inner).some(a => evalCondition(a));
+      const andTop = matchFuncCall(s, 'AND');
+      if (andTop && andTop.full === s) return splitTopLevelArgs(andTop.inner).every(a => evalCondition(a));
+
       // Handle string literals like ""
       if (/^"[^"]*"$/.test(s)) return s.slice(1, -1);
+
+      // Handle bare single-cell reference (e.g., =B11) preserving text strings
+      const bareRef = s.match(/^\$?([A-Z]+)\$?(\d+)$/i);
+      if (bareRef) {
+        const bc = colIndexFromLetter(bareRef[1]);
+        const br = parseInt(bareRef[2], 10) - 1;
+        return evalCell(sheet, br, bc, visited, cache);
+      }
 
       // Iteratively evaluate known function calls inside expression
       let guard = 0;
@@ -2139,26 +2320,26 @@
         let rep = '';
         if (name === 'POWER') {
           const a = splitTopLevelArgs(inner);
-          const b = toNum(evalFormulaExpr(sheet, a[0], visited));
-          const e = toNum(evalFormulaExpr(sheet, a[1], visited));
+          const b = toNum(evalFormulaExpr(sheet, a[0], visited, cache));
+          const e = toNum(evalFormulaExpr(sheet, a[1], visited, cache));
           rep = Number.isFinite(b) && Number.isFinite(e) ? String(Math.pow(b, e)) : 'NaN';
         } else if (name === 'ROUND') {
           const a = splitTopLevelArgs(inner);
-          const v = toNum(evalFormulaExpr(sheet, a[0], visited));
-          const d = toNum(evalFormulaExpr(sheet, a[1] || '0', visited)) || 0;
+          const v = toNum(evalFormulaExpr(sheet, a[0], visited, cache));
+          const d = toNum(evalFormulaExpr(sheet, a[1] || '0', visited, cache)) || 0;
           const f = Math.pow(10, d);
           rep = Number.isFinite(v) ? String(Math.round(v * f) / f) : 'NaN';
         } else if (name === 'SQRT') {
-          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          const v = toNum(evalFormulaExpr(sheet, inner, visited, cache));
           rep = Number.isFinite(v) && v >= 0 ? String(Math.sqrt(v)) : 'NaN';
         } else if (name === 'ABS') {
-          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          const v = toNum(evalFormulaExpr(sheet, inner, visited, cache));
           rep = Number.isFinite(v) ? String(Math.abs(v)) : 'NaN';
         } else if (name === 'LN') {
-          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          const v = toNum(evalFormulaExpr(sheet, inner, visited, cache));
           rep = Number.isFinite(v) && v > 0 ? String(Math.log(v)) : 'NaN';
         } else if (name === 'LOG') {
-          const v = toNum(evalFormulaExpr(sheet, inner, visited));
+          const v = toNum(evalFormulaExpr(sheet, inner, visited, cache));
           rep = Number.isFinite(v) && v > 0 ? String(Math.log10(v)) : 'NaN';
         } else if (name === 'SLOPE' || name === 'INTERCEPT' || name === 'RSQ') {
           const a = splitTopLevelArgs(inner);
@@ -2176,11 +2357,11 @@
                 const r2 = parseInt(rm[2].replace(/[^\d]/g, ''), 10) - 1;
                 for (let rr = Math.min(r1, r2); rr <= Math.max(r1, r2); rr++) {
                   for (let cc = Math.min(c1, c2); cc <= Math.max(c1, c2); cc++) {
-                    arr.push(toNum(evalCell(sheet, rr, cc, visited)));
+                    arr.push(toNum(evalCell(sheet, rr, cc, visited, cache)));
                   }
                 }
               } else {
-                arr.push(toNum(evalFormulaExpr(sheet, pt, visited)));
+                arr.push(toNum(evalFormulaExpr(sheet, pt, visited, cache)));
               }
             };
             pushRaw(ysRaw, a[0]);
@@ -2237,7 +2418,7 @@
       s = s.replace(/\$?([A-Z]+)\$?(\d+)/gi, (match, colL, rowS) => {
         const c = colIndexFromLetter(colL);
         const r = parseInt(rowS, 10) - 1;
-        const val = evalCell(sheet, r, c, visited);
+        const val = evalCell(sheet, r, c, visited, cache);
         const n = toNum(val);
         if (val === '' || val === null || val === undefined) return 'NaN';
         return Number.isFinite(n) ? `(${n})` : 'NaN';
@@ -2274,18 +2455,26 @@
       return null;
     }
 
-    function evalCell(sheet, r, c, visited = new Set()) {
+    function evalCell(sheet, r, c, visited = new Set(), cache = null) {
       const key = `${r},${c}`;
       if (visited.has(key)) return '#REF!';
+      if (cache && cache.has(key)) return cache.get(key);
       const raw = sheet.cells[key];
-      if (raw === undefined || raw === null || raw === '') return '';
+      if (raw === undefined || raw === null || raw === '') {
+        if (cache) cache.set(key, '');
+        return '';
+      }
       if (typeof raw === 'string' && raw.startsWith('=')) {
         const nextVisited = new Set(visited);
         nextVisited.add(key);
-        return evalFormulaExpr(sheet, raw.slice(1), nextVisited);
+        const val = evalFormulaExpr(sheet, raw.slice(1), nextVisited, cache);
+        if (cache && val !== '#REF!') cache.set(key, val);
+        return val;
       }
       const n = toNum(raw);
-      return Number.isFinite(n) && String(raw).trim() !== '' ? n : raw;
+      const res = Number.isFinite(n) && String(raw).trim() !== '' ? n : raw;
+      if (cache) cache.set(key, res);
+      return res;
     }
 
     // =========================================================================
@@ -2297,152 +2486,190 @@
       const styles = {};
       const set = (r, c, v) => { cells[`${r},${c}`] = v; };
       const st = (r, c, obj) => { styles[`${r},${c}`] = obj; };
-      const N = Math.max(4, Math.min(40, Number(exp.bsaSampleCount) || 12));
-      const stdConcs = [0, 4, 8, 12];
-      const demoStdOD = [0.052, 0.248, 0.445, 0.651];
+      const N = Math.max(1, Math.min(60, Number(exp.bsaSampleCount) || 24));
+      const stdConcs = (Array.isArray(exp.bsaStdConcs) && exp.bsaStdConcs.length >= 2) ? exp.bsaStdConcs.map(Number).filter(Number.isFinite) : [0, 4, 8, 12];
+      if (stdConcs.length < 2) stdConcs.push(0, 4, 8, 12);
+      const stdLen = stdConcs.length;
+      const lastStdCol = colLetter(stdLen); // Data starts at col B (index 1)
+      const bsaAuto = exp.bsaAutoReg !== false;
+      const demoStdOD = stdConcs.map((v, idx) => +(0.05 + idx * 0.18).toFixed(3));
       const demoSampleOD = [0.215, 0.312, 0.418, 0.502, 0.194, 0.388];
       const merges = [];
 
+      // Cohesive semantic color palette (exported 1:1 to Excel .xlsx)
+      const Y_BG = '#ffff99';      // Direct user input cells ONLY
+      const Y_LBL = '#fef08a';     // Col A label cue matching yellow input rows
+      const G_BG = '#dcfce7';      // Pipetting target values (Input & Lysis buffer)
+      const G_LBL = '#bbf7d0';     // Col A label for Input & Lysis buffer
+      const HDR_TOP = '#c7d2fe';   // Top title / Samples header
+      const HDR_SEC = '#bfdbfe';   // Section banner (BSA standard curve)
+      const PARAM_LBL = '#bae6fd'; // Parameter row labels
+      const CALC_LBL = '#cbd5e1';  // Calculated OD(-BG) row labels
+      const NUM_LBL = '#e2e8f0';   // Number / neutral row labels
+      const CONC_LBL = '#ddd6fe';  // Conc (ug/ul) Col A label
+      const CONC_VAL = '#ede9fe';  // Conc (ug/ul) value cells
+
+      // Regression & parameter panel placed RIGHT BESIDE BSA standard curve table
+      const regCol = stdLen + 2; // 1 blank spacer column after last std data col
+      const regValCol = regCol + 1;
+      const regValL = colLetter(regValCol);
+
       // Header row (Row 1)
-      set(0, 0, 'Protein 정량'); st(0, 0, { bold: true, align: 'center', bg: '#eef2ff' });
-      set(0, 1, exp.date || todayISO()); st(0, 1, { bold: true, align: 'center', bg: '#eef2ff' });
-      merges.push({ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } });
+      const _rawD = String(exp.date || todayISO()).replace(/[^0-9]/g, '');
+      const _yymmdd = _rawD.length === 8 ? _rawD.slice(2) : (_rawD.length === 6 ? _rawD : _rawD);
+      set(0, 0, 'Protein 정량'); st(0, 0, { bold: true, align: 'center', bg: HDR_TOP });
+      set(0, 1, _yymmdd); st(0, 1, { bold: true, align: 'center', bg: '#e0e7ff' });
 
-      // BSA Standard Curve Section (Rows 3..8)
-      set(2, 1, 'BSA (y = ax + b)'); st(2, 1, { bold: true, bg: '#fef3c7' });
-      merges.push({ s: { r: 2, c: 1 }, e: { r: 2, c: 5 } });
+      // Left Block: BSA Standard Curve (Rows 3..7, Label in Col A, Values in Col B..)
+      set(2, 0, 'BSA (y = ax + b)'); st(2, 0, { bold: true, align: 'center', bg: HDR_SEC });
+      merges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: stdLen } });
 
-      set(3, 1, 'Conc (ug/assay)'); st(3, 1, { bold: true, bg: '#f1f5f9' });
-      stdConcs.forEach((v, i) => { set(3, 2 + i, v); st(3, 2 + i, { bold: true, align: 'center', bg: '#e0f2fe' }); });
+      set(3, 0, 'Conc (ug/assay)'); st(3, 0, { bold: true, align: 'center', bg: '#dbeafe' });
+      stdConcs.forEach((v, i) => { set(3, 1 + i, v); st(3, 1 + i, { bold: true, align: 'center', bg: '#e0f2fe' }); });
 
-      set(4, 0, '입력'); st(4, 0, { align: 'center', bg: '#e0f2fe' });
-      set(4, 1, 'OD(raw)'); st(4, 1, { bold: true, bg: '#e0f2fe' });
+      set(4, 0, 'OD(raw)'); st(4, 0, { bold: true, align: 'center', bg: Y_LBL });
       stdConcs.forEach((_, i) => {
-        if (fillDemo) set(4, 2 + i, demoStdOD[i]);
-        st(4, 2 + i, { align: 'center', bg: '#eff6ff' });
+        if (fillDemo) set(4, 1 + i, demoStdOD[i]);
+        st(4, 1 + i, { align: 'center', bg: Y_BG });
       });
 
-      set(5, 0, '계산'); st(5, 0, { align: 'center', bg: '#f1f5f9' });
-      set(5, 1, 'Conc (x)'); st(5, 1, { bg: '#f1f5f9' });
+      set(5, 0, 'Conc (x)'); st(5, 0, { bold: true, align: 'center', bg: NUM_LBL });
       stdConcs.forEach((_, i) => {
-        const col = colLetter(2 + i);
-        set(5, 2 + i, `=${col}4`);
-        st(5, 2 + i, { align: 'center', bg: '#f8fafc' });
+        const col = colLetter(1 + i);
+        set(5, 1 + i, `=${col}4`);
+        st(5, 1 + i, { align: 'center', bg: '#f1f5f9' });
       });
 
-      set(6, 0, '계산'); st(6, 0, { align: 'center', bg: '#f1f5f9' });
-      set(6, 1, 'OD(-BG)'); st(6, 1, { bold: true, bg: '#f1f5f9' });
+      set(6, 0, 'OD(-BG)'); st(6, 0, { bold: true, align: 'center', bg: CALC_LBL });
       stdConcs.forEach((_, i) => {
-        const col = colLetter(2 + i);
-        set(6, 2 + i, `=IF(${col}5="","",ROUND(${col}5-$C$5,4))`);
-        st(6, 2 + i, { align: 'center', bg: '#f8fafc' });
+        const col = colLetter(1 + i);
+        set(6, 1 + i, `=IF(${col}5="","",ROUND(${col}5-$B$5,4))`);
+        st(6, 1 + i, { align: 'center', bg: '#f1f5f9' });
       });
 
-      // Linear Regression Parameters (Rows 9..15)
-      set(8, 1, 'x = (y - b) / a 자동 회귀'); st(8, 1, { bold: true, bg: '#fef3c7' });
-      merges.push({ s: { r: 8, c: 1 }, e: { r: 8, c: 3 } });
+      // Right Block (side-by-side): Linear Regression & Parameters (Rows 4..8)
+      set(3, regCol, 'a (기울기)'); st(3, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
+      set(3, regValCol, bsaAuto ? `=IFERROR(SLOPE(B7:${lastStdCol}7,B6:${lastStdCol}6),"")` : (exp.bsaSlope !== '' && exp.bsaSlope !== undefined ? Number(exp.bsaSlope) : ''));
+      st(3, regValCol, { bold: true, align: 'center', bg: bsaAuto ? '#ecfdf5' : Y_BG });
 
-      set(9, 1, 'a (기울기)'); st(9, 1, { bold: true, bg: '#f8fafc' });
-      set(9, 2, '=IFERROR(SLOPE(C7:F7,C6:F6),"")'); st(9, 2, { bold: true, align: 'center', bg: '#ecfdf5' });
-      set(10, 1, 'b (절편)'); st(10, 1, { bold: true, bg: '#f8fafc' });
-      set(10, 2, '=IFERROR(INTERCEPT(C7:F7,C6:F6),"")'); st(10, 2, { bold: true, align: 'center', bg: '#ecfdf5' });
-      set(11, 1, 'R² (결정계수)'); st(11, 1, { bold: true, bg: '#f8fafc' });
-      set(11, 2, '=IFERROR(RSQ(C7:F7,C6:F6),"")'); st(11, 2, { bold: true, align: 'center', bg: '#ecfdf5' });
+      set(4, regCol, 'b (절편)'); st(4, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
+      set(4, regValCol, bsaAuto ? `=IFERROR(INTERCEPT(B7:${lastStdCol}7,B6:${lastStdCol}6),"")` : (exp.bsaIntercept !== '' && exp.bsaIntercept !== undefined ? Number(exp.bsaIntercept) : ''));
+      st(4, regValCol, { bold: true, align: 'center', bg: bsaAuto ? '#ecfdf5' : Y_BG });
 
-      set(12, 1, 's (목표 농도, ug/ul)'); st(12, 1, { bold: true, bg: '#e0f2fe' });
-      set(12, 2, 1); st(12, 2, { bold: true, align: 'center', bg: '#eff6ff' });
-      set(13, 1, 'Divide by (분주량, ul)'); st(13, 1, { bold: true, bg: '#e0f2fe' });
-      set(13, 2, 4); st(13, 2, { bold: true, align: 'center', bg: '#eff6ff' });
-      set(14, 1, 'Total Vol (최종 볼륨, ul)'); st(14, 1, { bold: true, bg: '#e0f2fe' });
-      set(14, 2, 60); st(14, 2, { bold: true, align: 'center', bg: '#eff6ff' });
+      set(5, regCol, 'R²'); st(5, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
+      set(5, regValCol, `=IFERROR(RSQ(B7:${lastStdCol}7,B6:${lastStdCol}6),"")`);
+      st(5, regValCol, { bold: true, align: 'center', bg: '#ecfdf5' });
 
-      // Sample Quantification Block (Rows 17..24)
-      set(16, 1, 'Number'); st(16, 1, { bold: true, bg: '#f1f5f9' });
-      set(17, 1, 'Samples'); st(17, 1, { bold: true, bg: '#e0f2fe' });
-      set(18, 1, 'OD(raw)'); st(18, 1, { bold: true, bg: '#e0f2fe' });
-      set(19, 1, 'OD(-BG)'); st(19, 1, { bold: true, bg: '#f1f5f9' });
-      set(20, 0, 'y'); st(20, 0, { align: 'center', bg: '#f8fafc' });
-      set(20, 1, 'Conc (ug/assay)'); st(20, 1, { bold: true, bg: '#f1f5f9' });
-      set(21, 0, '÷Vol'); st(21, 0, { align: 'center', bg: '#f8fafc' });
-      set(21, 1, 'Conc (ug/ul)'); st(21, 1, { bold: true, bg: '#fef3c7' });
-      set(22, 0, '3y/(4ds)-1'); st(22, 0, { align: 'center', bg: '#f8fafc' });
-      set(22, 1, 'Lysis buffer (ul)'); st(22, 1, { bold: true, bg: '#ecfdf5' });
-      set(23, 1, 'Total Volume (ul)'); st(23, 1, { bold: true, bg: '#f1f5f9' });
+      set(6, regCol, 's(ug/ul)'); st(6, regCol, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(6, regValCol, 1); st(6, regValCol, { bold: true, align: 'center', bg: Y_BG });
 
-      // Input Prep Table (Rows 27..32)
-      set(26, 1, 'Number'); st(26, 1, { bold: true, bg: '#f1f5f9' });
-      set(27, 1, 'Input samples'); st(27, 1, { bold: true, bg: '#f1f5f9' });
-      set(28, 1, 'Input (n ug)'); st(28, 1, { bold: true, bg: '#ecfdf5' });
-      set(29, 1, '4X S.B (ul)'); st(29, 1, { bold: true, bg: '#f1f5f9' });
-      set(30, 1, 'Lysis buffer (ul)'); st(30, 1, { bold: true, bg: '#ecfdf5' });
-      set(31, 1, 'Total (ul)'); st(31, 1, { bold: true, bg: '#f1f5f9' });
+      set(7, regCol, 'Divide by'); st(7, regCol, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(7, regValCol, 4); st(7, regValCol, { bold: true, align: 'center', bg: Y_BG });
 
-      // Loading Volume Lookup Table (Rows 35..49)
+      // Sample Quantification Block (Rows 10..13)
+      set(9, 0, 'Number'); st(9, 0, { bold: true, align: 'center', bg: NUM_LBL });
+      set(10, 0, 'Samples'); st(10, 0, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(11, 0, 'OD(raw)'); st(11, 0, { bold: true, align: 'center', bg: Y_LBL });
+      set(12, 0, 'OD(-BG)'); st(12, 0, { bold: true, align: 'center', bg: CALC_LBL });
+
+      // Input Prep Table (Rows 15..20, ALL bold for bench pipetting readability)
+      set(14, 0, 'Number'); st(14, 0, { bold: true, align: 'center', bg: NUM_LBL });
+      set(15, 0, 'Input samples'); st(15, 0, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(16, 0, 'Input (n ug)'); st(16, 0, { bold: true, align: 'center', bg: G_LBL });
+      set(17, 0, '4X S.B (ul)'); st(17, 0, { bold: true, align: 'center', bg: '#ffffff' });
+      set(18, 0, 'Lysis buffer (ul)'); st(18, 0, { bold: true, align: 'center', bg: G_LBL });
+      set(19, 0, 'total (ul)'); st(19, 0, { bold: true, align: 'center', bg: CALC_LBL });
+
+      // Loading Volume Lookup Table (Rows 22..37: Row 22 = Samples, Row 23 = Conc (ug/ul))
       const loadAmts = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500];
-      set(34, 1, 'Samples'); st(34, 1, { bold: true, bg: '#e0e7ff' });
+      set(21, 0, 'Samples'); st(21, 0, { bold: true, align: 'center', bg: HDR_TOP });
+      set(22, 0, 'Conc (ug/ul)'); st(22, 0, { bold: true, align: 'center', bg: CONC_LBL });
       loadAmts.forEach((amt, ai) => {
-        set(35 + ai, 1, `Vol (ul/${amt}ug)`);
-        st(35 + ai, 1, { bg: ai % 2 === 0 ? '#f8fafc' : '#ffffff' });
+        const isHigh = amt >= 100;
+        const lblBg = isHigh ? (ai % 2 === 0 ? '#cbd5e1' : '#e2e8f0') : (ai % 2 === 0 ? '#e2e8f0' : '#f1f5f9');
+        set(23 + ai, 0, `Vol (ul/${amt}ug)`);
+        st(23 + ai, 0, { bold: true, align: 'center', bg: lblBg });
       });
+
+      const aRef = `$${regValL}$4`;
+      const bRef = `$${regValL}$5`;
+      const sRef = `$${regValL}$7`;
+      const dRef = `$${regValL}$8`;
 
       for (let i = 0; i < N; i++) {
-        const c = 2 + i;
+        const c = 1 + i;
         const col = colLetter(c);
-        set(16, c, i + 1); st(16, c, { align: 'center', bold: true, bg: '#f1f5f9' });
-        set(17, c, `Sample ${i + 1}`); st(17, c, { align: 'center', bg: '#eff6ff' });
-        if (fillDemo && i < demoSampleOD.length) set(18, c, demoSampleOD[i]);
-        st(18, c, { align: 'center', bg: '#eff6ff' });
-        set(19, c, `=IF(${col}19="","",ROUND(${col}19-$C$5,4))`);
-        set(20, c, `=IF(OR(${col}20="",$C$10=""),"",ROUND((${col}20-$C$11)/$C$10,3))`);
-        set(21, c, `=IF(${col}21="","",ROUND(${col}21/$C$14,2))`); st(21, c, { bold: true, bg: '#fffbeb' });
-        set(22, c, `=IF(${col}21="","",ROUND((3*${col}21/(4*$C$14*$C$13)-1)*$C$15,2))`); st(22, c, { bg: '#ecfdf5' });
-        set(23, c, `=IF(${col}23="","",ROUND(${col}23+$C$15,2))`);
+        const prevCol = colLetter(c - 1);
 
-        // Input prep block
-        set(26, c, i + 1); st(26, c, { align: 'center', bold: true, bg: '#f1f5f9' });
-        set(27, c, `=${col}18`);
-        set(28, c, `=IF(OR(${col}22="",${col}22=0),"",ROUND($C$15*$C$13/${col}22,2))`);
-        set(29, c, '=ROUND($C$15/4,2)');
-        set(30, c, `=IF(${col}29="","",ROUND($C$15-${col}29-${col}30,2))`);
-        set(31, c, '=$C$15');
+        // Sample Quantification Block (Rows 10..13)
+        set(9, c, i + 1); st(9, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        set(10, c, `Sample ${i + 1}`); st(10, c, { align: 'center', bg: Y_BG });
+        if (fillDemo && i < demoSampleOD.length) set(11, c, demoSampleOD[i]);
+        st(11, c, { align: 'center', bg: Y_BG });
+        set(12, c, `=IF(${col}12="","",ROUND(${col}12-$B$5,4))`); st(12, c, { align: 'center', bg: '#f8fafc' });
 
-        // Loading Volume Lookup
-        set(34, c, `=${col}18`); st(34, c, { align: 'center', bold: true, bg: '#e0e7ff' });
+        // Input Prep Block (Rows 16..20, ALL bold for bench readability)
+        set(14, c, i + 1); st(14, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        set(15, c, `=${col}11`); st(15, c, { align: 'center', bold: true, bg: '#e0f2fe' });
+        set(16, c, `=IF(OR(${col}23="",${col}23=0),"",ROUND(${col}20*${sRef}/${col}23,2))`); st(16, c, { align: 'center', bold: true, bg: G_BG });
+        set(17, c, `=IF(${col}20="","",ROUND(${col}20/4,2))`); st(17, c, { align: 'center', bold: true, bg: '#ffffff' });
+        set(18, c, `=IF(${col}17="","",ROUND(${col}20-${col}17-${col}18,2))`); st(18, c, { align: 'center', bold: true, bg: G_BG });
+        if (i === 0) {
+          set(19, c, 100);
+          st(19, c, { align: 'center', bold: true, bg: Y_BG });
+        } else {
+          set(19, c, `=${prevCol}20`);
+          st(19, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        }
+
+        // Loading Volume Lookup (Row 22 = Samples, Row 23 = Conc (ug/ul))
+        set(21, c, `=${col}11`); st(21, c, { align: 'center', bold: true, bg: '#e0e7ff' });
+        set(22, c, `=IF(OR(${col}13="",${aRef}="",${dRef}=0),"",ROUND((${col}13-${bRef})/${aRef}/${dRef},2))`);
+        st(22, c, { bold: true, align: 'center', bg: CONC_VAL });
         loadAmts.forEach((amt, ai) => {
-          set(35 + ai, c, `=IF(OR(${col}22="",${col}22=0),"",ROUND(${amt}/${col}22,2))`);
+          set(23 + ai, c, `=IF(OR(${col}23="",${col}23=0),"",ROUND(${amt}/${col}23,2))`);
+          st(23 + ai, c, { align: 'center', bg: ai % 2 === 0 ? '#f8fafc' : '#ffffff' });
         });
       }
 
-      // p = 3/(4s) Stock Loading Table (Rows 51..56)
-      set(50, 0, 'p=3/(4s)'); st(50, 0, { bold: true, bg: '#e0e7ff' });
-      set(50, 1, 'Samples(ug)'); set(50, 2, 'load(ul)');
-      set(50, 3, 'ug'); set(50, 4, 'load(ul)');
-      set(50, 5, 'ug'); set(50, 6, 'load(ul)');
-      for (let cc = 1; cc <= 6; cc++) st(50, cc, { bold: true, align: 'center', bg: '#e0e7ff' });
-
-      const pRows = [
-        [10, 60, 200],
-        [20, 70, 300],
-        [30, 80, 400],
-        [40, 90, 500],
-        [50, 100, 1000]
-      ];
-      pRows.forEach((vals, ri) => {
-        const rr = 51 + ri;
-        vals.forEach((amt, gi) => {
-          const uc = 1 + gi * 2;
-          set(rr, uc, amt); st(rr, uc, { align: 'center', bold: true, bg: '#f8fafc' });
-          set(rr, uc + 1, `=ROUND(3*${amt}/(4*$C$13),2)`); st(rr, uc + 1, { align: 'center' });
-        });
-      });
+      const bsaInputCells = {};
+      stdConcs.forEach((_, i) => { bsaInputCells[`4,${1 + i}`] = true; });
+      if (!bsaAuto) { bsaInputCells[`3,${regValCol}`] = true; bsaInputCells[`4,${regValCol}`] = true; }
+      bsaInputCells[`6,${regValCol}`] = true;
+      bsaInputCells[`7,${regValCol}`] = true;
+      bsaInputCells['19,1'] = true; // First sample total only (subsequent samples chain from left)
+      for (let i = 0; i < N; i++) {
+        bsaInputCells[`10,${1 + i}`] = true;
+        bsaInputCells[`11,${1 + i}`] = true;
+      }
 
       return {
-        rows: 58,
-        cols: Math.max(8, 2 + N),
+        rows: 38,
+        cols: Math.max(regValCol + 1, 1 + N),
         cells,
         merges,
         meta: {
           bsaMode: true,
+          bsaInputCells,
+          bsaCoords: {
+            stdStartCol: 1,
+            stdXRow: 5,
+            stdYRow: 6,
+            regValCol,
+            aRow: 3,
+            bRow: 4,
+            r2Row: 5,
+            divRow: 7,
+            sampleStartCol: 1,
+            sampleNameRow: 10,
+            sampleOdBgRow: 12,
+            sampleInputUlRow: 16,
+            sampleLysisRow: 18,
+            sampleConcUlRow: 22
+          },
+          bsaSpacerCol: stdLen + 1,
+          colWidths: { [stdLen + 1]: 24 },
+          stdCount: stdLen,
           sampleCount: N,
           styles,
           primarySumCol0: 0
@@ -3688,6 +3915,8 @@
       const tbl = document.getElementById('xlTable');
       const sel = getSelBounds();
       const rows = sheet.rows, cols = sheet.cols;
+      const _evalCache = new Map();
+      sheet._lastEvalCache = _evalCache;
 
       const { xSplit: _xSplit } = getFreezeDims(sheet);
       const _freezeLefts = [42];
@@ -3727,7 +3956,7 @@
           if (_mCovered.has(`${r},${c}`)) continue;
           const raw = sheet.cells[`${r},${c}`];
           const isFormula = typeof raw === 'string' && raw.startsWith('=');
-          const ev = isFormula ? evalCell(sheet, r, c) : raw;
+          const ev = isFormula ? evalCell(sheet, r, c, new Set(), _evalCache) : raw;
           let disp = '';
           let cls = 'xl-cell';
           if (ev === '#ERR' || ev === '#DIV/0!' || ev === '#REF!') {
@@ -3799,7 +4028,7 @@
               }
             }
           }
-          if (isEditableInputCell(sheet, r, c)) cls += ' tint-input has-val-border';
+          if (isEditableInputCell(sheet, r, c)) cls += (sheet.meta && sheet.meta.bsaMode) ? ' has-val-border' : ' tint-input has-val-border';
           if (sheet.meta && sheet.meta.useSideBgByDay && Array.isArray(sheet.meta.sideBgTimeRows) && sheet.meta.sideBgTimeRows.some(p => p.r === r && p.c === c)) cls += ' tint-day xl-linked-global';
           if (sheet.meta && sheet.meta.qpcrLinkedCells && sheet.meta.qpcrLinkedCells[`${r},${c}`]) isLinkedGlobal = true;
           if (isLinkedGlobal) cls += ' xl-linked-global';
@@ -3846,7 +4075,19 @@
               }
             }
           }
-          const _tdFlStyle = _isFrzTd ? ` style="left:${_freezeLefts[c]}px${r === 0 ? ';z-index:16' : ''}${_isLastFrzTd ? ';box-shadow:2px 0 0 #cbd5e1' : ''}"` : '';
+          const _styleParts = [];
+          if (_isFrzTd) {
+            _styleParts.push(`left:${_freezeLefts[c]}px`);
+            if (r === 0) _styleParts.push('z-index:16');
+            if (_isLastFrzTd) _styleParts.push('box-shadow:2px 0 0 #cbd5e1');
+          }
+          const _cst = sheet.meta && sheet.meta.styles ? sheet.meta.styles[`${r},${c}`] : null;
+          if (_cst) {
+            if (_cst.bg) _styleParts.push(`background-color:${_cst.bg}`);
+            if (_cst.bold) _styleParts.push('font-weight:700');
+            if (_cst.align) _styleParts.push(`text-align:${_cst.align}`);
+          }
+          const _tdFlStyle = _styleParts.length ? ` style="${_styleParts.join(';')}"` : '';
           html += `<td data-r="${r}" data-c="${c}"${_spAttr}${_tdFlStyle} class="${cls}" title="${isFormula ? escapeAttr(raw) : ''}">${escapeHtml(disp)}${handleHtml}</td>`;
         }
         html += '</tr>';
@@ -3864,7 +4105,7 @@
       const selNums = [];
       for (let r = sel.r1; r <= sel.r2; r++) {
         for (let c = sel.c1; c <= sel.c2; c++) {
-          const n = toNum(evalCell(sheet, r, c));
+          const n = toNum(evalCell(sheet, r, c, new Set(), _evalCache));
           if (Number.isFinite(n)) selNums.push(n);
         }
       }
@@ -3876,6 +4117,128 @@
       }
 
       attachGridListeners(tbl, sheet);
+    }
+
+    let _formulaPickState = null;
+
+    function getActiveFormulaInput() {
+      const ed = document.querySelector('.xl-editor');
+      if (gridState.editing && ed && String(ed.value || '').startsWith('=')) return { el: ed, mode: 'cell' };
+      const fx = document.getElementById('fxInput');
+      if (fx && document.activeElement === fx && String(fx.value || '').startsWith('=')) return { el: fx, mode: 'fx' };
+      return null;
+    }
+
+    function clearFormulaRefHighlights() {
+      document.querySelectorAll('.xl-cell.xl-ref-pick').forEach(el => el.classList.remove('xl-ref-pick'));
+    }
+
+    function highlightFormulaRefRange(r1, c1, r2, c2) {
+      clearFormulaRefHighlights();
+      const tbl = document.getElementById('xlTable');
+      if (!tbl) return;
+      const ra = Math.min(r1, r2), rb = Math.max(r1, r2);
+      const ca = Math.min(c1, c2), cb = Math.max(c1, c2);
+      for (let r = ra; r <= rb; r++) {
+        for (let c = ca; c <= cb; c++) {
+          const td = tbl.querySelector(`.xl-cell[data-r="${r}"][data-c="${c}"]`);
+          if (td) td.classList.add('xl-ref-pick');
+        }
+      }
+    }
+
+    function applyFormulaRefToInput(r1, c1, r2, c2) {
+      if (!_formulaPickState || !_formulaPickState.el) return;
+      const el = _formulaPickState.el;
+      const refStr = (r1 === r2 && c1 === c2)
+        ? cellAddr(r1, c1)
+        : `${cellAddr(Math.min(r1, r2), Math.min(c1, c2))}:${cellAddr(Math.max(r1, r2), Math.max(c1, c2))}`;
+      const val = el.value || '';
+      const before = val.slice(0, _formulaPickState.start);
+      const after = val.slice(_formulaPickState.end);
+      el.value = before + refStr + after;
+      _formulaPickState.end = _formulaPickState.start + refStr.length;
+      const fx = document.getElementById('fxInput');
+      if (fx && el !== fx) fx.value = el.value;
+      if (_formulaPickState.mode === 'fx') {
+        const ed = document.querySelector('.xl-editor');
+        if (ed) ed.value = el.value;
+      }
+      try { el.focus(); el.setSelectionRange(_formulaPickState.end, _formulaPickState.end); } catch (_) {}
+      highlightFormulaRefRange(r1, c1, r2, c2);
+    }
+
+    function updateGridSelectionOnly(sheet) {
+      const tbl = document.getElementById('xlTable');
+      if (!tbl || !sheet) return renderExcelGrid();
+      const sel = getSelBounds();
+      const _extraSet = (Array.isArray(gridState.extraCells) && gridState.extraCells.length > 0)
+        ? new Set(gridState.extraCells.map(p => `${p.r},${p.c}`))
+        : null;
+      const _extraCols = _extraSet ? new Set(gridState.extraCells.map(p => p.c)) : null;
+      const _extraRows = _extraSet ? new Set(gridState.extraCells.map(p => p.r)) : null;
+      tbl.querySelectorAll('th[data-colhdr]').forEach(th => {
+        const c = Number(th.dataset.colhdr);
+        th.classList.toggle('hdr-active', _extraCols ? _extraCols.has(c) : (c >= sel.c1 && c <= sel.c2));
+      });
+      tbl.querySelectorAll('td[data-rowhdr]').forEach(td => {
+        const r = Number(td.dataset.rowhdr);
+        td.classList.toggle('hdr-active', _extraRows ? _extraRows.has(r) : (r >= sel.r1 && r <= sel.r2));
+      });
+      const prevFh = document.getElementById('xlFillHandle');
+      if (prevFh) prevFh.remove();
+      tbl.querySelectorAll('td.xl-cell').forEach(td => {
+        const r = Number(td.dataset.r), c = Number(td.dataset.c);
+        const inSel = r >= sel.r1 && r <= sel.r2 && c >= sel.c1 && c <= sel.c2;
+        const isActive = r === gridState.active.r && c === gridState.active.c;
+        td.classList.remove('in-sel', 'sel-top', 'sel-bottom', 'sel-left', 'sel-right', 'sel-active', 'sel-multi');
+        if (_extraSet) {
+          if (_extraSet.has(`${r},${c}`)) td.classList.add('sel-multi');
+        } else if (inSel) {
+          td.classList.add('in-sel');
+          if (r === sel.r1) td.classList.add('sel-top');
+          if (r === sel.r2) td.classList.add('sel-bottom');
+          if (c === sel.c1) td.classList.add('sel-left');
+          if (c === sel.c2) td.classList.add('sel-right');
+        }
+        if (isActive) td.classList.add('sel-active');
+        if (r === sel.r2 && c === sel.c2 && !gridState.editing) {
+          const fh = document.createElement('div');
+          fh.className = 'xl-fill-handle';
+          fh.id = 'xlFillHandle';
+          fh.title = '드래그하여 수식/순서 자동 채우기';
+          fh.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            gridState.filling = true;
+            gridState.fillTarget = null;
+            document.body.style.cursor = 'crosshair';
+          });
+          td.appendChild(fh);
+        }
+      });
+      const activeRaw = sheet.cells[`${gridState.active.r},${gridState.active.c}`];
+      document.getElementById('fxAddr').textContent = cellAddr(gridState.active.r, gridState.active.c);
+      if (!gridState.editing) {
+        document.getElementById('fxInput').value = activeRaw !== undefined && activeRaw !== null ? String(activeRaw) : '';
+      }
+      const cache = sheet._lastEvalCache || null;
+      const selNums = [];
+      const totalCells = (sel.r2 - sel.r1 + 1) * (sel.c2 - sel.c1 + 1);
+      if (totalCells <= 400) {
+        for (let r = sel.r1; r <= sel.r2; r++) {
+          for (let c = sel.c1; c <= sel.c2; c++) {
+            const n = toNum(evalCell(sheet, r, c, new Set(), cache));
+            if (Number.isFinite(n)) selNums.push(n);
+          }
+        }
+      }
+      const statsBar = document.getElementById('selStatsBar');
+      if (selNums.length >= 2) {
+        statsBar.innerHTML = `<span>개수:${selNums.length}</span><span>평균:${fmtNum(mean(selNums), 3)}</span><span>합:${fmtNum(selNums.reduce((a, b) => a + b, 0), 3)}</span>`;
+      } else {
+        statsBar.innerHTML = `<span>${cellAddr(sel.r1, sel.c1)}${(sel.r1 !== sel.r2 || sel.c1 !== sel.c2) ? ':' + cellAddr(sel.r2, sel.c2) : ''}</span>`;
+      }
     }
 
     function attachGridListeners(tbl, sheet) {
@@ -3944,6 +4307,33 @@
           if (e.target.closest('.xl-col-resize')) return;
           e.preventDefault();
           const c = Number(th.dataset.colhdr);
+          const isCtrl = e.ctrlKey || e.metaKey;
+          if (isCtrl) {
+            if (!Array.isArray(gridState.extraCells) || gridState.extraCells.length === 0) {
+              gridState.extraCells = [];
+              const prevSel = getSelBounds();
+              for (let pr = prevSel.r1; pr <= prevSel.r2; pr++) {
+                for (let pc = prevSel.c1; pc <= prevSel.c2; pc++) gridState.extraCells.push({ r: pr, c: pc });
+              }
+            }
+            const curMap = new Set(gridState.extraCells.map(p => `${p.r},${p.c}`));
+            let allIn = true;
+            for (let rr = 0; rr < sheet.rows; rr++) { if (!curMap.has(`${rr},${c}`)) { allIn = false; break; } }
+            if (allIn && gridState.extraCells.length > sheet.rows) {
+              gridState.extraCells = gridState.extraCells.filter(p => p.c !== c);
+            } else {
+              for (let rr = 0; rr < sheet.rows; rr++) {
+                if (!curMap.has(`${rr},${c}`)) gridState.extraCells.push({ r: rr, c });
+              }
+            }
+            gridState.active = { r: 0, c };
+            gridState.anchor = { r: 0, c };
+            gridState.focus = { r: sheet.rows - 1, c };
+            updateGridSelectionOnly(sheet);
+            document.getElementById('xlScroll').focus();
+            return;
+          }
+          gridState.extraCells = [];
           if (e.shiftKey) {
             gridState.anchor = { r: 0, c: gridState.anchor.c };
             gridState.focus = { r: sheet.rows - 1, c };
@@ -3953,7 +4343,7 @@
             gridState.active = { r: 0, c };
           }
           _colDragState = { active: true, startC: gridState.anchor.c };
-          renderExcelGrid();
+          updateGridSelectionOnly(sheet);
           document.getElementById('xlScroll').focus();
           const onOver = (ev) => {
             if (!_colDragState.active) return;
@@ -3962,7 +4352,7 @@
             const hc = Number(hit.dataset.colhdr);
             if (hc !== gridState.focus.c) {
               gridState.focus = { r: sheet.rows - 1, c: hc };
-              renderExcelGrid();
+              updateGridSelectionOnly(sheet);
             }
           };
           const onEnd = () => {
@@ -3979,12 +4369,61 @@
         td.addEventListener('mousedown', (e) => {
           e.preventDefault();
           const r = Number(td.dataset.rowhdr);
+          const isCtrl = e.ctrlKey || e.metaKey;
+          if (isCtrl) {
+            if (!Array.isArray(gridState.extraCells) || gridState.extraCells.length === 0) {
+              gridState.extraCells = [];
+              const prevSel = getSelBounds();
+              for (let pr = prevSel.r1; pr <= prevSel.r2; pr++) {
+                for (let pc = prevSel.c1; pc <= prevSel.c2; pc++) gridState.extraCells.push({ r: pr, c: pc });
+              }
+            }
+            const curMap = new Set(gridState.extraCells.map(p => `${p.r},${p.c}`));
+            let allIn = true;
+            for (let cc = 0; cc < sheet.cols; cc++) { if (!curMap.has(`${r},${cc}`)) { allIn = false; break; } }
+            if (allIn && gridState.extraCells.length > sheet.cols) {
+              gridState.extraCells = gridState.extraCells.filter(p => p.r !== r);
+            } else {
+              for (let cc = 0; cc < sheet.cols; cc++) {
+                if (!curMap.has(`${r},${cc}`)) gridState.extraCells.push({ r, c: cc });
+              }
+            }
+            gridState.active = { r, c: 0 };
+            gridState.anchor = { r, c: 0 };
+            gridState.focus = { r, c: sheet.cols - 1 };
+            updateGridSelectionOnly(sheet);
+            document.getElementById('xlScroll').focus();
+            return;
+          }
           gridState.extraCells = [];
-          gridState.anchor = { r, c: 0 };
-          gridState.focus = { r, c: sheet.cols - 1 };
-          gridState.active = { r, c: 0 };
-          renderExcelGrid();
+          if (e.shiftKey) {
+            gridState.anchor = { r: gridState.anchor.r, c: 0 };
+            gridState.focus = { r, c: sheet.cols - 1 };
+          } else {
+            gridState.anchor = { r, c: 0 };
+            gridState.focus = { r, c: sheet.cols - 1 };
+            gridState.active = { r, c: 0 };
+          }
+          let _rowDragActive = true;
+          updateGridSelectionOnly(sheet);
           document.getElementById('xlScroll').focus();
+          const onRowOver = (ev) => {
+            if (!_rowDragActive) return;
+            const hit = ev.target.closest('[data-rowhdr]');
+            if (!hit) return;
+            const hr = Number(hit.dataset.rowhdr);
+            if (hr !== gridState.focus.r) {
+              gridState.focus = { r: hr, c: sheet.cols - 1 };
+              updateGridSelectionOnly(sheet);
+            }
+          };
+          const onRowEnd = () => {
+            _rowDragActive = false;
+            document.removeEventListener('mouseover', onRowOver);
+            document.removeEventListener('mouseup', onRowEnd);
+          };
+          document.addEventListener('mouseover', onRowOver);
+          document.addEventListener('mouseup', onRowEnd);
         });
       });
 
@@ -4010,6 +4449,31 @@
           if (!td) return;
           e.preventDefault();
           const r = Number(td.dataset.r), c = Number(td.dataset.c);
+          // Excel-like formula cell reference picking (when typing '=' and clicking another cell)
+          const _fCtx = getActiveFormulaInput();
+          if (_fCtx && !(gridState.editing && r === gridState.active.r && c === gridState.active.c)) {
+            const el = _fCtx.el;
+            const curVal = el.value || '';
+            const posStart = typeof el.selectionStart === 'number' ? el.selectionStart : curVal.length;
+            const posEnd = typeof el.selectionEnd === 'number' ? el.selectionEnd : posStart;
+            const prevCh = curVal.slice(0, posStart).slice(-1);
+            const canPickNew = !prevCh || /[=(,+\-*/^&:<>\s]/.test(prevCh);
+            const canReplaceLast = _formulaPickState && _formulaPickState.el === el && posStart === _formulaPickState.end && posEnd === _formulaPickState.end;
+            if (canPickNew || canReplaceLast) {
+              const startIdx = canReplaceLast ? _formulaPickState.start : posStart;
+              const endIdx = canReplaceLast ? _formulaPickState.end : posEnd;
+              _formulaPickState = { el, mode: _fCtx.mode, start: startIdx, end: endIdx, r1: r, c1: c, dragging: true };
+              applyFormulaRefToInput(r, c, r, c);
+              const _onPickUp = () => {
+                if (_formulaPickState) _formulaPickState.dragging = false;
+                document.removeEventListener('mouseup', _onPickUp);
+              };
+              document.addEventListener('mouseup', _onPickUp);
+              return;
+            }
+          }
+          clearFormulaRefHighlights();
+          _formulaPickState = null;
           const now = Date.now();
           const isCtrl = e.ctrlKey || e.metaKey;
           const isQuickDbl = !e.shiftKey && !isCtrl && tbl._lastClick.r === r && tbl._lastClick.c === c && (now - tbl._lastClick.t) < 380;
@@ -4036,7 +4500,7 @@
             gridState.anchor = { r: lastPt.r, c: lastPt.c };
             gridState.focus = { r: lastPt.r, c: lastPt.c };
             gridState.dragging = false;
-            renderExcelGrid();
+            updateGridSelectionOnly(getActiveSheet());
             document.getElementById('xlScroll').focus();
             return;
           }
@@ -4059,7 +4523,7 @@
             gridState.focus = { r, c };
             gridState.dragging = true;
           }
-          renderExcelGrid();
+          updateGridSelectionOnly(getActiveSheet());
           document.getElementById('xlScroll').focus();
         });
         tbl.addEventListener('mouseover', (e) => {
@@ -4090,10 +4554,14 @@
             renderExcelGrid();
             return;
           }
+          if (_formulaPickState && _formulaPickState.dragging) {
+            applyFormulaRefToInput(_formulaPickState.r1, _formulaPickState.c1, r, c);
+            return;
+          }
           if (!gridState.dragging) return;
           if (gridState.focus.r === r && gridState.focus.c === c) return;
           gridState.focus = { r, c };
-          renderExcelGrid();
+          updateGridSelectionOnly(getActiveSheet());
         });
         tbl.addEventListener('dblclick', (e) => {
           if (e.target.closest('.xl-editor')) return;
@@ -4151,6 +4619,8 @@
       const finish = (save, moveDir = null) => {
         if (!gridState.editing) return;
         gridState.editing = false;
+        clearFormulaRefHighlights();
+        _formulaPickState = null;
         if (save) {
           pushUndo(sheet);
           const v = inp.value;
@@ -5289,26 +5759,35 @@
       const sheet = getActiveSheet();
       const wrap = document.getElementById('resultTableWrap');
       if (!sheet || !sheet.meta || !sheet.meta.bsaMode) return;
-      const N = sheet.meta.sampleCount || 12;
+      const N = sheet.meta.sampleCount || 24;
+      const stdCnt = sheet.meta.stdCount || 4;
+      const bc = sheet.meta.bsaCoords || {
+        stdStartCol: 1, stdXRow: 5, stdYRow: 6, regValCol: stdCnt + 3,
+        aRow: 3, bRow: 4, r2Row: 5, divRow: 7,
+        sampleStartCol: 1, sampleNameRow: 10, sampleOdBgRow: 12,
+        sampleInputUlRow: 16, sampleLysisRow: 18, sampleConcUlRow: 22
+      };
+      const evalC = new Map();
       const stdPts = [];
-      for (let i = 0; i < 4; i++) {
-        const x = toNum(evalCell(sheet, 5, 2 + i));
-        const y = toNum(evalCell(sheet, 6, 2 + i));
+      for (let i = 0; i < stdCnt; i++) {
+        const x = toNum(evalCell(sheet, bc.stdXRow, bc.stdStartCol + i, new Set(), evalC));
+        const y = toNum(evalCell(sheet, bc.stdYRow, bc.stdStartCol + i, new Set(), evalC));
         if (Number.isFinite(x) && Number.isFinite(y)) stdPts.push({ x, y });
       }
-      const a = toNum(evalCell(sheet, 9, 2));
-      const b = toNum(evalCell(sheet, 10, 2));
-      const r2 = toNum(evalCell(sheet, 11, 2));
+      const a = toNum(evalCell(sheet, bc.aRow, bc.regValCol, new Set(), evalC));
+      const b = toNum(evalCell(sheet, bc.bRow, bc.regValCol, new Set(), evalC));
+      const r2 = toNum(evalCell(sheet, bc.r2Row, bc.regValCol, new Set(), evalC));
+      const divBy = toNum(evalCell(sheet, bc.divRow, bc.regValCol, new Set(), evalC)) || 4;
       const sampleRows = [];
       const samplePts = [];
       for (let i = 0; i < N; i++) {
-        const c = 2 + i;
-        const name = String(evalCell(sheet, 17, c) || `Sample ${i + 1}`);
-        const odBg = toNum(evalCell(sheet, 19, c));
-        const concAssay = toNum(evalCell(sheet, 20, c));
-        const concUl = toNum(evalCell(sheet, 21, c));
-        const lysis = toNum(evalCell(sheet, 22, c));
-        const inpUl = toNum(evalCell(sheet, 28, c));
+        const c = bc.sampleStartCol + i;
+        const name = String(evalCell(sheet, bc.sampleNameRow, c, new Set(), evalC) || `Sample ${i + 1}`);
+        const odBg = toNum(evalCell(sheet, bc.sampleOdBgRow, c, new Set(), evalC));
+        const concUl = toNum(evalCell(sheet, bc.sampleConcUlRow, c, new Set(), evalC));
+        const concAssay = (Number.isFinite(concUl) && Number.isFinite(divBy)) ? concUl * divBy : NaN;
+        const lysis = toNum(evalCell(sheet, bc.sampleLysisRow, c, new Set(), evalC));
+        const inpUl = toNum(evalCell(sheet, bc.sampleInputUlRow, c, new Set(), evalC));
         if (Number.isFinite(odBg)) {
           sampleRows.push({ name, odBg, concUl, lysis, inpUl });
           if (Number.isFinite(concAssay)) samplePts.push({ x: concAssay, y: odBg, label: name });
@@ -5385,7 +5864,16 @@
 
     function renderAnalysisAndChart() {
       const exp = state.current;
-      if (exp.calcMode === 'bsa_std') { renderBsaAnalysisAndChart(); return; }
+      const _acGrid = document.getElementById('analysisChartGrid');
+      const _xlScr = document.getElementById('xlScroll');
+      if (exp.calcMode === 'bsa_std') {
+        if (_acGrid) _acGrid.classList.add('hidden');
+        if (_xlScr) { _xlScr.classList.remove('max-h-[430px]'); _xlScr.classList.add('max-h-[680px]'); }
+        if (state.chartInstance) { try { state.chartInstance.destroy(); } catch (_) {} state.chartInstance = null; }
+        return;
+      }
+      if (_acGrid) _acGrid.classList.remove('hidden');
+      if (_xlScr) { _xlScr.classList.add('max-h-[430px]'); _xlScr.classList.remove('max-h-[680px]'); }
       syncConfigFromSheet(exp, getActiveSheet());
       const isQpcr = exp.calcMode === 'delta_ct';
       const groups = allGroups(exp);
@@ -5757,22 +6245,18 @@
         'flask-conical': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>',
         'dna': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg>'
       };
-      grid.innerHTML = PRESETS.map(p => {
-        const active = (curMode === p.defaults.calcMode) || (p.id === 'single' && curMode === 'direct');
-        return `
-          <button type="button" data-preset="${p.id}" class="preset-card text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
-            active ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300 bg-white'
-          }">
-            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${p.badgeClass}">${ICON_SVG[p.icon] || ''}</div>
-            <div class="min-w-0">
-              <div class="text-xs font-semibold text-slate-900 leading-tight">${p.name}</div>
-              <div class="text-[10px] text-slate-500 truncate mt-0.5">${p.formula || ''}</div>
-            </div>
-          </button>
-        `;
-      }).join('');
-      grid.querySelectorAll('.preset-card').forEach(btn => btn.addEventListener('click', () => {
-        const nextType = btn.dataset.preset;
+      const topCats = [
+        { id: 'bsa', name: 'BSA 정량', desc: 'Standard Curve', icon: 'flask-conical', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
+        { id: 'compare', name: '측정값 비교', desc: '상대 · 직접 · 변화율', icon: 'bar-chart-3', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+        { id: 'qpcr', name: 'qPCR 계산', desc: '', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+      ];
+      let activeTopCat = state.activeTopCategory || (
+        curMode === 'bsa_std' ? 'bsa' : (curMode === 'delta_ct' ? 'qpcr' : 'compare')
+      );
+      if (activeTopCat === 'custom') activeTopCat = (curMode === 'bsa_std' ? 'bsa' : (curMode === 'delta_ct' ? 'qpcr' : 'compare'));
+      state.activeTopCategory = activeTopCat;
+
+      const applyPresetId = (nextType) => {
         const p = getPreset(nextType);
         const d = p.defaults;
         const cur = state.current;
@@ -5797,13 +6281,76 @@
           cur.timeLabels = [...d.timeLabels];
         }
         cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
+        if (nextType === 'bsa') {
+          const _rd = String(cur.date || todayISO()).replace(/[^0-9]/g, '');
+          const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
+          cur.title = `${_ym}_BSA 정량표`;
+          const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
+          const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
+        }
         rebuildAllSheets(cur, false);
         renderPresetGrid();
         renderSetupForm();
         renderStrip();
-        if (getLang() !== 'ko') applyI18n(grid);
+      };
+
+      grid.innerHTML = topCats.map(cat => {
+        const active = cat.id === activeTopCat;
+        return `
+          <button type="button" data-topcat="${cat.id}" class="preset-card text-left p-2.5 rounded-xl border transition flex items-start gap-2.5 ${
+            active ? 'border-indigo-500 bg-indigo-50/50 ring-2 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300 bg-white'
+          }">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${cat.badge}">${ICON_SVG[cat.icon] || ''}</div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 leading-tight">${cat.name}</div>
+              ${cat.desc ? `<div class="text-[10px] text-slate-500 truncate mt-0.5">${cat.desc}</div>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-topcat]').forEach(btn => btn.addEventListener('click', () => {
+        const cat = btn.dataset.topcat;
+        state.activeTopCategory = cat;
+        if (cat === 'bsa') {
+          applyPresetId('bsa');
+        } else if (cat === 'qpcr') {
+          applyPresetId('qpcr');
+        } else if (cat === 'compare') {
+          if (curMode === 'bsa_std' || curMode === 'delta_ct') applyPresetId('ratio');
+          else renderPresetGrid();
+        }
       }));
-      if (getLang() !== 'ko') applyI18n(grid);
+
+      const subWrap = document.getElementById('assaySubPresetWrap');
+      const subGrid = document.getElementById('assaySubPresetGrid');
+      if (subWrap && subGrid) {
+        if (activeTopCat === 'compare') {
+          subWrap.classList.remove('hidden');
+          const subIds = ['ratio', 'single', 'change'];
+          subGrid.innerHTML = subIds.map(id => {
+            const p = getPreset(id);
+            const active = (curMode === p.defaults.calcMode) || (p.id === 'single' && curMode === 'direct');
+            return `
+              <button type="button" data-subpreset="${p.id}" class="text-left p-2 rounded-lg border transition flex items-center gap-2 ${
+                active ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/20' : 'border-slate-200 hover:border-slate-300 bg-white'
+              }">
+                <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 border ${p.badgeClass}">${ICON_SVG[p.icon] || ''}</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-slate-900 leading-tight">${p.name}</div>
+                  ${p.formula ? `<div class="text-[10px] text-slate-500 truncate mt-0.5">${p.formula}</div>` : ''}
+                </div>
+              </button>
+            `;
+          }).join('');
+          subGrid.querySelectorAll('[data-subpreset]').forEach(btn => btn.addEventListener('click', () => {
+            applyPresetId(btn.dataset.subpreset);
+          }));
+        } else {
+          subWrap.classList.add('hidden');
+        }
+      }
+      if (getLang() !== 'ko') { applyI18n(grid); if (subWrap) applyI18n(subWrap); }
     }
 
     function getValLabels(exp) {
@@ -5881,6 +6428,31 @@
 
     function renderSetupForm() {
       const exp = state.current;
+      const isBsa = exp.calcMode === 'bsa_std';
+      const bsaPanel = document.getElementById('bsaSetupPanel');
+      const defPanel = document.getElementById('defaultSetupGrid');
+      if (bsaPanel) bsaPanel.classList.toggle('hidden', !isBsa);
+      if (defPanel) defPanel.classList.toggle('hidden', isBsa);
+      if (isBsa) {
+        const sc = document.getElementById('inpBsaStdConcs');
+        const ar = document.getElementById('chkBsaAutoReg');
+        const sl = document.getElementById('inpBsaSlope');
+        const ic = document.getElementById('inpBsaIntercept');
+        const sn = document.getElementById('inpBsaSampleCount');
+        const rh = document.getElementById('lblBsaRegHint');
+        const autoOn = exp.bsaAutoReg !== false;
+        if (sc) sc.value = (Array.isArray(exp.bsaStdConcs) && exp.bsaStdConcs.length ? exp.bsaStdConcs : [0, 4, 8, 12]).join(', ');
+        if (ar) ar.checked = autoOn;
+        if (sl) { sl.disabled = autoOn; sl.value = exp.bsaSlope ?? ''; }
+        if (ic) { ic.disabled = autoOn; ic.value = exp.bsaIntercept ?? ''; }
+        if (sn) sn.value = exp.bsaSampleCount || 24;
+        if (rh) rh.textContent = autoOn
+          ? '자동 계산 ON: 시트의 OD(raw)로부터 SLOPE/INTERCEPT를 자동 계산합니다.'
+          : '수동 입력 ON: 위 a(기울기), b(절편) 값이 시트에 그대로 들어갑니다.';
+        const favs = loadFavPresets();
+        document.getElementById('btnLoadFavPreset')?.classList.toggle('hidden', !favs[exp.type]);
+        return;
+      }
       document.getElementById('inpTitle').value = exp.title;
       document.getElementById('inpDate').value = exp.date || todayISO();
       const vLabels = getValLabels(exp);
@@ -6183,7 +6755,14 @@
       }
       document.getElementById('selChartMetric').value = state.chartMetric;
       document.getElementById('selChartScope').value = state.chartScope;
-      const isQpcrDH = exp.calcMode === 'delta_ct' || exp.calcMode === 'bsa_std';
+      const isBsaDH = exp.calcMode === 'bsa_std';
+      const isQpcrDH = exp.calcMode === 'delta_ct' || isBsaDH;
+      const clWrap = document.getElementById('dataCellLineWrap');
+      if (clWrap) clWrap.classList.toggle('hidden', isBsaDH);
+      const expImgOpts = document.getElementById('exportImgOpts');
+      if (expImgOpts) expImgOpts.classList.toggle('hidden', isBsaDH);
+      const dSubBar = document.getElementById('dataSubBar');
+      if (dSubBar) dSubBar.classList.toggle('hidden', isBsaDH);
       const dnWrap = document.getElementById('dataNormWrap');
       if (dnWrap) dnWrap.classList.toggle('hidden', isQpcrDH);
       const btTr = document.getElementById('btnToggleTranspose');
@@ -6723,16 +7302,20 @@
               const w = visualLen(disp);
               if (w > maxW) maxW = w;
             }
-            const padded = hasAny ? (maxW + 2.8) : 3.5;
-            colWidths.push({ wch: Math.min(42, Math.max(hasAny ? 5.5 : 3.5, Number(padded.toFixed(1)))) });
+            const _isBsaSpacer = sheet && sheet.meta && sheet.meta.bsaMode && c === sheet.meta.bsaSpacerCol;
+            const padded = _isBsaSpacer ? 2.5 : (hasAny ? (maxW + 2.8) : 3.5);
+            colWidths.push({ wch: _isBsaSpacer ? 2.5 : Math.min(42, Math.max(hasAny ? 5.5 : 3.5, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
           // Leave row heights unset so Excel applies native auto-fit matching double-click row border
           delete ws['!rows'];
 
-          const sn = safeSheetName(`${cl}_${(exp.title || '').slice(0, 14)}`, used);
+          const _bsaRdSn = String(exp.date || todayISO()).replace(/[^0-9]/g, '');
+          const _bsaYmSn = _bsaRdSn.length === 8 ? _bsaRdSn.slice(2) : _bsaRdSn;
+          const sn = safeSheetName(exp.calcMode === 'bsa_std' ? _bsaYmSn : `${cl}_${(exp.title || '').slice(0, 14)}`, used);
+          const _isBsaExp = exp.calcMode === 'bsa_std';
           XLSX.utils.book_append_sheet(wb, ws, sn);
-          ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: sheet.__chartRange || null, chartImg, statsImg, statCol0 };
+          ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, statsImg: _isBsaExp ? null : statsImg, statCol0 };
         });
       });
 
@@ -6798,8 +7381,15 @@
                     else if (rawStr.startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                     else if (sws[cellAddr(rr, 2)] && String(sws[cellAddr(rr, 2)].v || '').startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                   }
+                  const _cst = (srcSheet && srcSheet.meta && srcSheet.meta.styles) ? srcSheet.meta.styles[`${rr},${cc}`] : null;
+                  if (_cst && _cst.bg) {
+                    fillArgb = 'FF' + String(_cst.bg).replace('#', '').toUpperCase();
+                  }
                   if (fillArgb) {
                     ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
+                  }
+                  if (_cst && _cst.align) {
+                    ec.alignment = { horizontal: _cst.align, vertical: 'middle' };
                   }
                   const isStatValStr = typeof sc.v === 'string' && (/^-?\d+(?:\.\d+)?\s*\(/.test(rawStr) || /^F\(/.test(rawStr) || rawStr === '—' || rawStr === 'ns' || /^\*+$/.test(rawStr));
                   const isValCell = !!(sc.f || sc.t === 'n' || isStatValStr);
@@ -6837,7 +7427,7 @@
                     }
                   }
                   const cbMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellBold) || {};
-                  const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : !isValCell;
+                  const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : (_cst && _cst.bold !== undefined ? !!_cst.bold : !isValCell);
                   ec.font = {
                     size: (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10,
                     name: (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial',
@@ -6845,6 +7435,29 @@
                     color: isRedHdr ? { argb: 'FFDC2626' } : { argb: 'FF0F172A' }
                   };
                 }
+              }
+              if (srcSheet && srcSheet.meta && srcSheet.meta.styles) {
+                const _thinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
+                Object.entries(srcSheet.meta.styles).forEach(([k, stObj]) => {
+                  const [sr, scIdx] = k.split(',').map(Number);
+                  if (!Number.isFinite(sr) || !Number.isFinite(scIdx)) return;
+                  const ec = ews.getRow(sr + 1).getCell(scIdx + 1);
+                  if (stObj.bg) ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + String(stObj.bg).replace('#', '').toUpperCase() } };
+                  if (stObj.align) ec.alignment = { horizontal: stObj.align, vertical: 'middle' };
+                  if (stObj.bold !== undefined) {
+                    ec.font = Object.assign({}, ec.font || {
+                      size: (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10,
+                      name: (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial',
+                      color: { argb: 'FF0F172A' }
+                    }, { bold: !!stObj.bold });
+                  }
+                  ec.border = { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk };
+                });
+              }
+              if (srcSheet && Array.isArray(srcSheet.merges)) {
+                srcSheet.merges.forEach(mg => {
+                  try { ews.mergeCells(mg.s.r + 1, mg.s.c + 1, mg.e.r + 1, mg.e.c + 1); } catch (_) {}
+                });
               }
               (sws['!cols'] || []).forEach((cw, ci) => {
                 ews.getColumn(ci + 1).width = Math.max(2.5, cw.wch);
@@ -7461,10 +8074,62 @@
         rebuildAllSheets(state.current, false);
         state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
+      // BSA Setup Panel bindings
+      document.getElementById('inpBsaStdConcs')?.addEventListener('change', e => {
+        const nums = String(e.target.value || '').split(',').map(x => parseFloat(x.trim())).filter(Number.isFinite);
+        if (nums.length >= 2) state.current.bsaStdConcs = nums;
+      });
+      document.getElementById('chkBsaAutoReg')?.addEventListener('change', e => {
+        state.current.bsaAutoReg = e.target.checked;
+        renderSetupForm();
+      });
+      document.getElementById('inpBsaSlope')?.addEventListener('input', e => {
+        state.current.bsaSlope = e.target.value;
+      });
+      document.getElementById('inpBsaIntercept')?.addEventListener('input', e => {
+        state.current.bsaIntercept = e.target.value;
+      });
+      document.getElementById('inpBsaSampleCount')?.addEventListener('change', e => {
+        const n = Math.max(1, Math.min(60, Number(e.target.value) || 24));
+        e.target.value = n;
+        state.current.bsaSampleCount = n;
+      });
+      document.getElementById('btnBsaGoToData')?.addEventListener('click', () => {
+        const scVal = document.getElementById('inpBsaStdConcs')?.value || '';
+        const nums = scVal.split(',').map(x => parseFloat(x.trim())).filter(Number.isFinite);
+        state.current.bsaStdConcs = nums.length >= 2 ? nums : [0, 4, 8, 12];
+        state.current.bsaAutoReg = !!document.getElementById('chkBsaAutoReg')?.checked;
+        state.current.bsaSlope = document.getElementById('inpBsaSlope')?.value ?? '';
+        state.current.bsaIntercept = document.getElementById('inpBsaIntercept')?.value ?? '';
+        state.current.bsaSampleCount = Math.max(1, Math.min(60, Number(document.getElementById('inpBsaSampleCount')?.value) || 24));
+        const _bsaRd = String(state.current.date || todayISO()).replace(/[^0-9]/g, '');
+        const _bsaYm = _bsaRd.length === 8 ? _bsaRd.slice(2) : _bsaRd;
+        if (!state.current.title || !String(state.current.title).trim() || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA 정량표$/.test(String(state.current.title).trim())) {
+          state.current.title = `${_bsaYm}_BSA 정량표`;
+        }
+        state.current.id = uid();
+        rebuildAllSheets(state.current, false);
+        state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
 
       ['inpTitle:title', 'inpRefLabel:refLabel', 'inpDate:date'].forEach(pair => {
         const [id, key] = pair.split(':');
-        document.getElementById(id).addEventListener('input', e => { if (key === 'valLabel') state.current._prevValLabel = (state.current.valLabel || 'Value').trim(); if (key === 'refLabel') state.current._prevRefLabel = (state.current.refLabel || 'Ref').trim(); state.current[key] = e.target.value; if (key === 'valLabel' || key === 'refLabel') syncLabelHeadersInPlace(state.current); renderStrip(); });
+        document.getElementById(id).addEventListener('input', e => {
+          if (key === 'valLabel') state.current._prevValLabel = (state.current.valLabel || 'Value').trim();
+          if (key === 'refLabel') state.current._prevRefLabel = (state.current.refLabel || 'Ref').trim();
+          state.current[key] = e.target.value;
+          if (key === 'date' && state.current.calcMode === 'bsa_std') {
+            if (!state.current.title || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA 정량표$/.test(String(state.current.title).trim())) {
+              const _dr = String(e.target.value || todayISO()).replace(/[^0-9]/g, '');
+              const _dym = _dr.length === 8 ? _dr.slice(2) : _dr;
+              state.current.title = `${_dym}_BSA 정량표`;
+              const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = state.current.title;
+              const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = state.current.title;
+            }
+          }
+          if (key === 'valLabel' || key === 'refLabel') syncLabelHeadersInPlace(state.current);
+          renderStrip();
+        });
       });
       const _scmEl = document.getElementById('selCalcMode'); if (_scmEl) _scmEl.addEventListener('change', e => { state.current.calcMode = e.target.value; });
 
@@ -7642,12 +8307,15 @@
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartScope').addEventListener('change', e => { state.chartScope = e.target.value; renderAnalysisAndChart(); });
 
-      document.getElementById('btnSaveFavPreset').addEventListener('click', () => {
+      document.getElementById('btnSaveFavPreset').addEventListener('click', (ev) => {
         saveFavPreset(state.current.type, state.current);
         renderSetupForm();
+        const b = ev.currentTarget;
+        const sp = b.querySelector('span');
+        if (sp) { const prev = sp.textContent; sp.textContent = '저장됨 ✓'; setTimeout(() => { sp.textContent = prev; }, 1200); }
         toast('세팅 저장 완료');
       });
-      document.getElementById('btnLoadFavPreset').addEventListener('click', () => {
+      document.getElementById('btnLoadFavPreset').addEventListener('click', (ev) => {
         const fav = loadFavPresets()[state.current.type];
         if (!fav) return;
         applyFavPresetToExp(state.current, fav);
@@ -7655,6 +8323,9 @@
         state.activeCellLine = state.current.cellLines[0];
         state.activeTimeIdx = 0;
         renderAll();
+        const b = ev.currentTarget;
+        const sp = b.querySelector('span');
+        if (sp) { const prev = sp.textContent; sp.textContent = '불러옴 ✓'; setTimeout(() => { sp.textContent = prev; }, 1200); }
         toast('저장된 세팅 적용');
       });
       const _bSaveTop = document.getElementById('btnSaveExp'); if (_bSaveTop) _bSaveTop.addEventListener('click', () => {
@@ -8194,6 +8865,18 @@
       fbSyncTimer = setTimeout(() => { syncLibraryToFirestore(); }, 600);
     }
 
+    async function syncFavPresetsToFirestore(allFavs) {
+      if (!fbReady || !fbDb || !fbUser) return;
+      try {
+        await fbDb.collection('users').doc(fbUser.uid).set({
+          favPresets: allFavs || loadFavPresets(),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Fav presets sync error:', err);
+      }
+    }
+
     async function syncLibraryToFirestore() {
       if (!fbReady || !fbDb || !fbUser) return;
       try {
@@ -8256,6 +8939,14 @@
           const badge = document.getElementById('libCountBadge');
           if (badge) badge.textContent = state.library.length;
         }
+        try {
+          const profDoc = await fbDb.collection('users').doc(fbUser.uid).get();
+          const profData = profDoc.exists ? profDoc.data() : null;
+          if (profData && profData.favPresets && typeof profData.favPresets === 'object') {
+            localStorage.setItem(FAV_PRESET_KEY, JSON.stringify(profData.favPresets));
+            if (typeof renderSetupForm === 'function') renderSetupForm();
+          }
+        } catch (_) {}
         setCloudStatus('동기화됨');
         renderLibrary();
       } catch (err) {
