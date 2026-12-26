@@ -382,6 +382,11 @@
     html.theme-dark #settingAccountWrap .text-slate-500 {
       color: #cbd5e1 !important;
     }
+    html.theme-dark #sigNoticeBar {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+      color: #e2e8f0 !important;
+    }
     html.theme-dark #libraryList.lib-workspace-box {
       background-color: rgba(15, 23, 42, 0.45) !important;
       border-color: #475569 !important;
@@ -534,6 +539,16 @@
             BSA 정량 설정
           </h2>
           <span class="text-[11px] text-amber-700 font-medium">표준곡선 Conc · 회귀계수(a, b) · 샘플 수</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pb-3 border-b border-amber-100">
+          <div class="sm:col-span-2 space-y-1">
+            <label for="inpBsaTitle" class="block font-semibold text-slate-700">Title (File / Sheet)</label>
+            <input id="inpBsaTitle" type="text" placeholder="YYMMDD_BSA" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+          </div>
+          <div class="space-y-1">
+            <label for="inpBsaDate" class="block font-semibold text-slate-700">실험 날짜</label>
+            <input id="inpBsaDate" type="date" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+          </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
           <div class="space-y-1.5">
@@ -717,7 +732,7 @@
           </div>
 
           <button id="btnGoToData" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
-            <span>시트 생성 · 편집하러 가기</span>
+            <span>시트 생성</span>
             <i data-lucide="arrow-right" class="w-4 h-4"></i>
           </button>
         </div>
@@ -835,8 +850,8 @@
                 <option value="all_cl">전체 Cell Line</option>
               </select>
               <select id="selChartMetric" class="px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50">
-                <option value="std">표준 모델</option>
-                <option value="nonstd">비표준 모델</option>
+                <option value="std">Standard</option>
+                <option value="nonstd">Non-Standard</option>
               </select>
             </div>
           </div>
@@ -877,7 +892,7 @@
             </div>
           </div>
           <div id="resultTableWrap" class="overflow-x-auto table-scroll p-3 flex-1"></div>
-          <div class="px-4 py-2 border-t border-slate-100 bg-slate-50/50 text-[11px] text-slate-500">
+          <div id="sigNoticeBar" class="px-4 py-2.5 border-t border-slate-200 bg-slate-100/80 text-xs font-medium text-slate-700 leading-relaxed">
             유의성: * p&lt;0.05, ** p&lt;0.01, *** p&lt;0.001, **** p&lt;0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.
           </div>
         </div>
@@ -1201,7 +1216,7 @@
     // =========================================================================
     const PRESETS = [
       {
-        id: 'ratio', short: 'Ratio', name: '측정값 상대비교',
+        id: 'ratio', short: 'Relative', name: '측정값 상대비교',
         formula: 'Loading Ctrl 대비',
         icon: 'align-justify', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         defaults: {
@@ -1214,7 +1229,7 @@
         }
       },
       {
-        id: 'single', short: 'Single', name: '측정값 직접비교',
+        id: 'single', short: 'Absolute', name: '측정값 직접비교',
         formula: 'OD · Proliferation · Colony formation',
         icon: 'bar-chart-3', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
         defaults: {
@@ -1395,6 +1410,27 @@
       '현재 로컬 모드로 이용 중입니다. (이 브라우저에만 저장됨)': { en: 'Using local mode (saved in this browser only).', ja: 'ローカルモードで利用中です（このブラウザのみ保存）。' },
       '로그인하기': { en: 'Sign In', ja: 'ログインする' },
       '아이디 (영문·숫자·._-, 3자 이상)': { en: 'Username (letters, digits, ._-)', ja: 'ID（英数字・._-、3文字以上）' },
+      '영문·숫자·._-, 3자 이상': { en: 'Letters, digits, ._-, 3+ chars', ja: '英数字・._-、3文字以上' },
+      '유의성: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.': { en: 'Significance: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · Formulas edited in the sheet are preserved in Excel export.', ja: '有意差: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · シートで編集した数式はExcelダウンロード時にそのまま保持されます。' },
+      '시트 생성': { en: 'Generate Sheet', ja: 'シート作成' },
+      'BSA 정량 시트 생성': { en: 'Generate BSA Sheet', ja: 'BSA定量シート作成' },
+      '실험 날짜': { en: 'Date', ja: '実験日' },
+      '추가': { en: 'Add', ja: '追加' },
+      '소분류 추가': { en: 'Add Assay Type', ja: '小分類を追加' },
+      '새 소분류 이름을 입력하세요:': { en: 'Enter a name for the new assay type:', ja: '新しい小分類名を入力してください:' },
+      '새 폴더': { en: 'New Folder', ja: '新しいフォルダ' },
+      '새 폴더 이름을 입력하세요:': { en: 'Enter a name for the new folder:', ja: '新しいフォルダ名を入力してください:' },
+      '폴더 이름 변경': { en: 'Rename Folder', ja: 'フォルダ名変更' },
+      '폴더 이름 변경:': { en: 'Rename folder:', ja: 'フォルダ名を変更:' },
+      '파일 이름 변경': { en: 'Rename File', ja: 'ファイル名変更' },
+      '파일 이름 변경:': { en: 'Rename file:', ja: 'ファイル名を変更:' },
+      '선택 복사': { en: 'Copy Selected', ja: '選択をコピー' },
+      '선택 저장': { en: 'Save Selected', ja: '選択を保存' },
+      '선택 삭제': { en: 'Delete Selected', ja: '選択を削除' },
+      '전체 Cell Line 비교': { en: 'Compare All Cell Lines', ja: '全Cell Line比較' },
+      '표준': { en: 'Normalized', ja: '標準' },
+      '비표준': { en: 'Raw', ja: '非標準' },
+      '조건/시점별 추이': { en: 'Trend by Condition / Time', ja: '条件・時点別推移' },
       '실제 이메일 입력도 가능합니다.': { en: 'Real email addresses also work.', ja: '実際のメールアドレスも使えます。' },
       '아이디/비밀번호 찾기': { en: 'Find ID / Password', ja: 'ID・パスワード確認' },
       '아이디 / 비밀번호 찾기': { en: 'Find ID / Password', ja: 'ID・パスワード確認' },
@@ -1794,6 +1830,50 @@
     }
 
 
+    const CUSTOM_LEAVES_KEY = 'labsheet_custom_leaves_v1';
+    function loadCustomLeaves() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_LEAVES_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (_) { return {}; }
+    }
+    function saveCustomLeaves(map) {
+      try { localStorage.setItem(CUSTOM_LEAVES_KEY, JSON.stringify(map || {})); } catch (_) {}
+      if (fbReady && fbDb && fbUser) {
+        try {
+          fbDb.collection('users').doc(fbUser.uid).set({
+            customLeaves: JSON.parse(JSON.stringify(map || {})),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true }).catch(() => {});
+        } catch (_) {}
+      }
+    }
+    function getExpYYMMDD(exp) {
+      const rd = String((exp && exp.date) || todayISO()).replace(/[^0-9]/g, '');
+      return rd.length === 8 ? rd.slice(2) : rd;
+    }
+    function getExpDefaultLabel(exp) {
+      if (!exp) return 'LabSheet';
+      if (exp.calcMode === 'bsa_std') return 'BSA';
+      if (exp.calcMode === 'delta_ct') return 'qPCR';
+      if (exp.subPreset) {
+        const btn = document.querySelector(`[data-leaf="${exp.subPreset}"]`);
+        if (btn && btn.textContent.trim()) return btn.textContent.trim();
+        return String(exp.subPreset).replace(/_/g, ' ');
+      }
+      const p = getPreset(exp.type);
+      return (p && p.short) ? p.short : 'LabSheet';
+    }
+    function formatDefaultExpFilename(exp) {
+      const ym = getExpYYMMDD(exp);
+      const raw = String((exp && exp.title) || '').trim();
+      if (raw) {
+        if (/^\d{6}_/.test(raw)) return sanitizeFilename(raw);
+        return sanitizeFilename(`${ym}_${raw}`);
+      }
+      return sanitizeFilename(`${ym}_${getExpDefaultLabel(exp)}`);
+    }
+
     function loadFavPresets() {
       try {
         const raw = localStorage.getItem(FAV_PRESET_KEY);
@@ -1803,7 +1883,7 @@
     function saveFavPreset(type, exp) {
       const all = loadFavPresets();
       all[type] = {
-        title: exp.title,
+        title: '',
         target: exp.target,
         cellLines: [...(exp.cellLines || [])],
         valLabel: exp.valLabel,
@@ -1834,7 +1914,7 @@
     }
     function applyFavPresetToExp(exp, fav) {
       if (!fav) return;
-      if (fav.title !== undefined) exp.title = fav.title;
+      if (fav.title !== undefined && !/^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(fav.title).trim())) exp.title = '';
       if (fav.target !== undefined) exp.target = fav.target;
       if (Array.isArray(fav.cellLines) && fav.cellLines.length) exp.cellLines = [...fav.cellLines];
       if (fav.valLabel !== undefined) exp.valLabel = fav.valLabel;
@@ -3031,7 +3111,7 @@
       }
       const _preBgCount = Math.max(0, Number(exp.bgCount) || 0);
       const _preIsPerTimeBg = showBg && _preBgCount > 0 && useTime && getBgMode(exp) === 'per_time';
-      const _preUseSideBgByDay = _preIsPerTimeBg && getTimeLayout(exp) === 'by_time';
+      const _preUseSideBgByDay = showBg && _preBgCount > 0 && useTime && getTimeLayout(exp) === 'by_time';
       const repCol = _preUseSideBgByDay ? cPtr++ : -1;
       if (repCol >= 0) set(0, repCol, 'Rep');
       const sampleCol = cPtr++;
@@ -3066,7 +3146,7 @@
       const bgMode = hasBgCols ? getBgMode(exp) : 'shared';
       const isPerTimeBg = hasBgCols && useTime && bgMode === 'per_time';
       const _tLayout = getTimeLayout(exp);
-      const useSideBgByDay = isPerTimeBg && _tLayout === 'by_time';
+      const useSideBgByDay = hasBgCols && useTime && _tLayout === 'by_time';
       let bgSideVCol = -1, bgSideRCol = -1;
       let vSubCol = -1, rSubCol = -1, rowDerivedCol = -1;
       if (useSideBgByDay) {
@@ -3102,7 +3182,7 @@
       const writeBgBlock = (labelSuffix, tLblForCol, demoOff, targetItems) => {
         const gBgStartR = r;
         for (let bi = 0; bi < bgCount; bi++) {
-          set(r, sampleCol, bgCount > 1 ? `BG_${bi + 1} (${labelSuffix})` : `BG (${labelSuffix})`);
+          set(r, sampleCol, bgCount > 1 ? `BG_${bi + 1}` : 'BG');
           if (useTime && tLblForCol) set(r, timeCol, tLblForCol);
           if (fillDemo) {
             const bv = exp.calcMode === 'subtract_bg'
@@ -3186,7 +3266,11 @@
       const sideMerges = [];
       const repBoxes = [];
       if (useSideBgByDay) {
-        // Day-first order: section header row (Day1, Day2, ...) + all reps underneath, no Time column!
+        // Always keep Day1 -> Day2 -> ... chronological layout (columns A~F stay fixed across all bgModes!)
+        const _setBgExprV = {};
+        const _setBgExprR = {};
+        let _sharedBgExprV = '';
+        let _sharedBgExprR = '';
         for (let tIdx = 0; tIdx < tCount; tIdx++) {
           const dayLbl = (exp.timeLabels[tIdx] !== undefined && exp.timeLabels[tIdx] !== null && String(exp.timeLabels[tIdx]).trim() !== '') ? String(exp.timeLabels[tIdx]).trim() : `Day ${tIdx + 1}`;
           const dayHdrC1 = repCol >= 0 ? repCol : sampleCol;
@@ -3197,8 +3281,11 @@
           if (dayHdrC2 > dayHdrC1) sideMerges.push({ r1: r, c1: dayHdrC1, r2: r, c2: dayHdrC2 });
           r++;
           for (let rep = 0; rep < nRep; rep++) {
+            const needBgInput = (bgMode === 'per_time')
+              || (bgMode === 'per_set' && tIdx === 0)
+              || (bgMode === 'shared' && tIdx === 0 && rep === 0);
             const repStartR = r;
-            const _blkH = Math.max(groups.length, bgCount);
+            const _blkH = needBgInput ? Math.max(groups.length, bgCount) : groups.length;
             if (repCol >= 0) {
               set(repStartR, repCol, rep + 1);
               if (_blkH > 1) sideMerges.push({ r1: repStartR, c1: repCol, r2: repStartR + _blkH - 1, c2: repCol });
@@ -3210,26 +3297,43 @@
               blockItems.push(it);
               sideBgGroupRows.push({ r: it.r, c: sampleCol, gi, repNum: rep + 1 });
             });
-            if (bgCount > groups.length) r += (bgCount - groups.length);
-            const bEndR = repStartR + bgCount - 1;
-            const bgExprV = bgCount > 1
-              ? `AVERAGE(${cellAddr(repStartR, bgSideVCol)}:${cellAddr(bEndR, bgSideVCol)})`
-              : cellAddr(repStartR, bgSideVCol);
-            const bgExprR = showRef
-              ? (bgCount > 1
-                ? `AVERAGE(${cellAddr(repStartR, bgSideRCol)}:${cellAddr(bEndR, bgSideRCol)})`
-                : cellAddr(repStartR, bgSideRCol))
-              : '';
-            for (let bi = 0; bi < bgCount; bi++) {
-              sideBgInputCells[`${repStartR + bi},${bgSideVCol}`] = true;
-              if (showRef) sideBgInputCells[`${repStartR + bi},${bgSideRCol}`] = true;
-              if (fillDemo) {
-                const bv = exp.calcMode === 'subtract_bg'
-                  ? Number((0.15 + tIdx * 0.01 + rep * 0.008 + bi * 0.004).toFixed(4))
-                  : Number((75 + tIdx * 1.4 + bi * 0.8).toFixed(2));
-                set(repStartR + bi, bgSideVCol, bv);
-                if (showRef) set(repStartR + bi, bgSideRCol, Number((75 + tIdx * 1.4 + bi * 0.8).toFixed(2)));
+            let bgExprV = '';
+            let bgExprR = '';
+            if (needBgInput) {
+              if (bgCount > groups.length) r += (bgCount - groups.length);
+              const bEndR = repStartR + bgCount - 1;
+              bgExprV = bgCount > 1
+                ? `AVERAGE(${cellAddr(repStartR, bgSideVCol)}:${cellAddr(bEndR, bgSideVCol)})`
+                : cellAddr(repStartR, bgSideVCol);
+              bgExprR = showRef
+                ? (bgCount > 1
+                  ? `AVERAGE(${cellAddr(repStartR, bgSideRCol)}:${cellAddr(bEndR, bgSideRCol)})`
+                  : cellAddr(repStartR, bgSideRCol))
+                : '';
+              for (let bi = 0; bi < bgCount; bi++) {
+                sideBgInputCells[`${repStartR + bi},${bgSideVCol}`] = true;
+                if (showRef) sideBgInputCells[`${repStartR + bi},${bgSideRCol}`] = true;
+                if (fillDemo) {
+                  const bv = exp.calcMode === 'subtract_bg'
+                    ? Number((0.15 + tIdx * 0.01 + rep * 0.008 + bi * 0.004).toFixed(4))
+                    : Number((75 + tIdx * 1.4 + bi * 0.8).toFixed(2));
+                  set(repStartR + bi, bgSideVCol, bv);
+                  if (showRef) set(repStartR + bi, bgSideRCol, Number((75 + tIdx * 1.4 + bi * 0.8).toFixed(2)));
+                }
               }
+              if (bgMode === 'per_set') {
+                _setBgExprV[rep] = bgExprV;
+                _setBgExprR[rep] = bgExprR;
+              } else if (bgMode === 'shared') {
+                _sharedBgExprV = bgExprV;
+                _sharedBgExprR = bgExprR;
+              }
+            } else if (bgMode === 'per_set') {
+              bgExprV = _setBgExprV[rep] || '';
+              bgExprR = _setBgExprR[rep] || '';
+            } else {
+              bgExprV = _sharedBgExprV;
+              bgExprR = _sharedBgExprR;
             }
             blockItems.forEach(it => {
               set(it.r, vSubCol, `=IFERROR(${it.vA}-${bgExprV},"")`);
@@ -3359,7 +3463,7 @@
 
         const nsTitleR = 1;
         const nsHdrR = 1;
-        set(nsTitleR, idxCol, '비표준 모델');
+        set(nsTitleR, idxCol, 'Non-Standard');
         colItems.forEach((ci, idx) => set(nsHdrR, gCol0 + idx, ci.label));
         const nsDataStartR = 2;
         for (let rep = 0; rep < nRep; rep++) {
@@ -3385,8 +3489,8 @@
 
         const stTitleR = nsAvR + 2;
         const stHdrR = stTitleR;
-        const stdTitleBase = exp.calcMode === 'delta_ct' ? '표준 모델 (2^-ΔΔCq)' : '표준 모델 (Fold)';
-        set(stTitleR, idxCol, useTime ? stdTitleBase : '표준 모델');
+        const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
+        set(stTitleR, idxCol, useTime ? stdTitleBase : 'Standard');
         colItems.forEach((ci, idx) => set(stHdrR, gCol0 + idx, ci.label));
         const stDataStartR = stHdrR + 1;
         for (let rep = 0; rep < nRep; rep++) {
@@ -3435,7 +3539,7 @@
 
       // Pass 1: ONE unified 비표준 모델 table
       const nonStdHdrR = 1;
-      set(nonStdHdrR, sumCol0, '비표준 모델');
+      set(nonStdHdrR, sumCol0, 'Non-Standard');
       for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, sumCol0 + 1 + rep, `Rep ${rep + 1}`);
       set(nonStdHdrR, nsAvCol, 'AV');
 
@@ -3464,7 +3568,7 @@
 
       // Pass 2: ONE unified 표준 모델 table right below (blank separator row)
       const stdHdrR = nsCurR + 1;
-      const stdTitleBase = exp.calcMode === 'delta_ct' ? '표준 모델 (2^-ΔΔCq)' : '표준 모델 (Fold)';
+      const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
       set(stdHdrR, sumCol0, stdTitleBase);
       for (let rep = 0; rep < nRep; rep++) set(stdHdrR, sumCol0 + 1 + rep, `Rep ${rep + 1}`);
       set(stdHdrR, stAvCol, 'AV');
@@ -3950,6 +4054,7 @@
       } catch (_) {}
       if (restored && restored.current && typeof restored.current === 'object') {
         state.current = restored.current;
+        if (state.current.title && /^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(state.current.title).trim())) state.current.title = '';
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
       } else {
         state.current = deepClone(t1);
@@ -6337,7 +6442,7 @@
           };
         });
         notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-        document.getElementById('chartSubtitle').textContent = `전체 Cell Line 비교 (${isStdMetric ? '표준' : '비표준'})`;
+        document.getElementById('chartSubtitle').textContent = `${trText('전체 Cell Line 비교')} (${trText(isStdMetric ? '표준' : '비표준')})`;
         chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: groups, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
       } else if (exp.useTime) {
         const datasets = groups.map((g, gi) => {
@@ -6360,12 +6465,12 @@
           };
         });
         notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · 조건/시점별 추이`;
+        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('조건/시점별 추이')}`;
         chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
       } else {
         const data = rows.map(rw => { const v = isStdMetric ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0); });
         notice.classList.toggle('hidden', rows.some(rw => rw.n > 0));
-        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? '표준 모델' : '비표준 모델'}`;
+        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'}`;
         chartInstance = new Chart(canvas, {
           type: activeChartType,
           data: {
@@ -6445,6 +6550,7 @@
         single: [
           { id: 'proliferation_assay', name: 'Proliferation assay' },
           { id: 'sensitivity', name: 'sensitivity' },
+          { id: 'rescue_assay', name: 'Rescue assay' },
           { id: 'colony_formation', name: 'colony formation' },
           { id: 'xenograft', name: 'xenograft' }
         ],
@@ -6484,13 +6590,21 @@
           cur.timeLabels = [...d.timeLabels];
         }
         cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
-        if (nextType === 'bsa') {
-          const _rd = String(cur.date || todayISO()).replace(/[^0-9]/g, '');
-          const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
-          cur.title = `${_ym}_BSA`;
-          const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
-          const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
+        const _rd = String(cur.date || todayISO()).replace(/[^0-9]/g, '');
+        const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
+        let _autoLabel = (p && p.short) ? p.short : nextType;
+        if (nextType === 'bsa') _autoLabel = 'BSA';
+        else if (nextType === 'qpcr') _autoLabel = 'qPCR';
+        else if (cur.subPreset && LEAF_PRESETS[nextType]) {
+          const _lf = LEAF_PRESETS[nextType].find(x => x.id === cur.subPreset);
+          const _cust = (loadCustomLeaves()[nextType] || []).find(x => x.id === cur.subPreset);
+          if (_lf) _autoLabel = _lf.name;
+          else if (_cust) _autoLabel = _cust.name;
         }
+        cur.title = `${_ym}_${_autoLabel}`;
+        const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
+        const btEl = document.getElementById('inpBsaTitle'); if (btEl) btEl.value = cur.title;
+        const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
         const _favAllMap = loadFavPresets();
         const _savedFav = (cur.subPreset && _favAllMap[`${nextType}::${cur.subPreset}`]) || _favAllMap[nextType];
         if (_savedFav) {
@@ -6533,7 +6647,13 @@
           applyPresetId('qpcr');
         } else if (cat === 'compare') {
           if (curMode === 'bsa_std' || curMode === 'delta_ct') applyPresetId('ratio');
-          else renderPresetGrid();
+          else {
+            const _cym2 = String(state.current.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
+            state.current.title = `${_cym2}_${getExpDefaultLabel(state.current)}`;
+            const _it2 = document.getElementById('inpTitle'); if (_it2) _it2.value = state.current.title;
+            const _dt2 = document.getElementById('inpDataTitle'); if (_dt2) _dt2.value = state.current.title;
+            renderPresetGrid();
+          }
         }
       }));
 
@@ -6570,7 +6690,9 @@
           }));
 
           if (leafWrap && leafGrid) {
-            const leaves = LEAF_PRESETS[activeSubId] || [];
+            const customLeafMap = loadCustomLeaves();
+            const customForSub = Array.isArray(customLeafMap[activeSubId]) ? customLeafMap[activeSubId] : [];
+            const leaves = [...(LEAF_PRESETS[activeSubId] || []), ...customForSub.map(c => ({ id: c.id, name: c.name, isCustom: true }))];
             if (leaves.length) {
               leafWrap.classList.remove('hidden');
               if (!leaves.some(l => l.id === state.current.subPreset)) {
@@ -6578,12 +6700,50 @@
               }
               leafGrid.innerHTML = leaves.map(l => {
                 const lActive = state.current.subPreset === l.id;
-                return `<button type="button" data-leaf="${l.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                return `<div class="inline-flex items-center rounded-lg border transition overflow-hidden ${
                   lActive
                     ? 'border-indigo-500 bg-indigo-600 text-white shadow-xs'
                     : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50'
-                }">${l.name}</button>`;
-              }).join('');
+                }">
+                  <button type="button" data-leaf="${l.id}" class="px-3 py-1.5 text-xs font-medium">${escapeHtml(l.name)}</button>
+                  ${l.isCustom ? `<button type="button" data-leaf-del="${l.id}" class="pr-2 pl-0.5 py-1.5 text-[10px] opacity-75 hover:opacity-100 hover:text-rose-300" title="삭제">✕</button>` : ''}
+                </div>`;
+              }).join('') + `<button id="btnAddCustomLeaf" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition">+ ${trText('추가')}</button>`;
+              document.getElementById('btnAddCustomLeaf')?.addEventListener('click', () => {
+                showInputModal('소분류 추가', '새 소분류 이름을 입력하세요:', '', (name) => {
+                  const allC = loadCustomLeaves();
+                  if (!Array.isArray(allC[activeSubId])) allC[activeSubId] = [];
+                  const cid = 'cust_' + uid();
+                  allC[activeSubId].push({ id: cid, name });
+                  saveCustomLeaves(allC);
+                  state.current.subPreset = cid;
+                  const _cym = String(state.current.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
+                  state.current.title = `${_cym}_${name}`;
+                  const _itC = document.getElementById('inpTitle'); if (_itC) _itC.value = state.current.title;
+                  const _dtC = document.getElementById('inpDataTitle'); if (_dtC) _dtC.value = state.current.title;
+                  try {
+                    localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+                      topCat: state.activeTopCategory || 'compare',
+                      type: state.current.type,
+                      subPreset: cid
+                    }));
+                  } catch (_) {}
+                  renderPresetGrid();
+                }, '확인');
+              });
+              leafGrid.querySelectorAll('[data-leaf-del]').forEach(btn => btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const delId = btn.dataset.leafDel;
+                const allC = loadCustomLeaves();
+                if (Array.isArray(allC[activeSubId])) {
+                  allC[activeSubId] = allC[activeSubId].filter(x => x.id !== delId);
+                  saveCustomLeaves(allC);
+                }
+                if (state.current.subPreset === delId) {
+                  state.current.subPreset = (LEAF_PRESETS[activeSubId] && LEAF_PRESETS[activeSubId][0]) ? LEAF_PRESETS[activeSubId][0].id : '';
+                }
+                renderPresetGrid();
+              }));
               leafGrid.querySelectorAll('[data-leaf]').forEach(btn => btn.addEventListener('click', () => {
                 const leafId = btn.dataset.leaf;
                 const leafObj = leaves.find(x => x.id === leafId);
@@ -6604,6 +6764,10 @@
                 }
                 const _leafFav = loadFavPresets()[`${activeSubId}::${leafId}`];
                 if (_leafFav) applyFavPresetToExp(cur, _leafFav);
+                const _lym = String(cur.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
+                cur.title = `${_lym}_${leafObj.name}`;
+                const _itL = document.getElementById('inpTitle'); if (_itL) _itL.value = cur.title;
+                const _dtL = document.getElementById('inpDataTitle'); if (_dtL) _dtL.value = cur.title;
                 try {
                   localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
                     topCat: state.activeTopCategory || 'compare',
@@ -6722,6 +6886,13 @@
         if (sl) { sl.disabled = autoOn; sl.value = exp.bsaSlope ?? ''; }
         if (ic) { ic.disabled = autoOn; ic.value = exp.bsaIntercept ?? ''; }
         if (sn) sn.value = exp.bsaSampleCount || 24;
+        const bt = document.getElementById('inpBsaTitle');
+        const bd = document.getElementById('inpBsaDate');
+        const _curDate = exp.date || todayISO();
+        const _ymBsa = String(_curDate).replace(/[^0-9]/g, '').slice(2);
+        if (!exp.title || !String(exp.title).trim()) exp.title = `${_ymBsa}_BSA`;
+        if (bt) bt.value = exp.title;
+        if (bd) bd.value = _curDate;
         if (rh) rh.textContent = trText(autoOn
           ? '자동 계산 ON: 시트의 OD(raw)로부터 SLOPE/INTERCEPT를 자동 계산합니다.'
           : '수동 입력 ON: 위 a(기울기), b(절편) 값이 시트에 그대로 들어갑니다.');
@@ -7227,9 +7398,9 @@
           <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
           ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
           ${totalSelected > 0 ? `
-            <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">선택 복사 (${totalSelected})</button>
-            <button id="btnLibBulkExcel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">선택 저장 (${totalSelected})</button>
-            <button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">선택 삭제 (${totalSelected})</button>
+            <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">${trText('선택 복사')} (${totalSelected})</button>
+            <button id="btnLibBulkExcel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">${trText('선택 저장')} (${totalSelected})</button>
+            <button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">${trText('선택 삭제')} (${totalSelected})</button>
           ` : ''}
         </div>
       `;
@@ -7246,13 +7417,13 @@
       });
 
       document.getElementById('btnLibNewFolder')?.addEventListener('click', () => {
-        const name = (window.prompt('새 폴더 이름을 입력하세요:', '') || '').trim();
-        if (!name) return;
-        const fObj = { id: 'fld_' + uid(), name };
-        if (activeFid) fObj.parentId = activeFid;
-        state.libFolders.push(fObj);
-        saveLibrary();
-        renderLibrary();
+        showInputModal('새 폴더', '새 폴더 이름을 입력하세요:', '', (name) => {
+          const fObj = { id: 'fld_' + uid(), name };
+          if (activeFid) fObj.parentId = activeFid;
+          state.libFolders.push(fObj);
+          saveLibrary();
+          renderLibrary();
+        }, '확인');
       });
 
       document.getElementById('btnLibToggleAll')?.addEventListener('click', () => {
@@ -7324,7 +7495,7 @@
 
         // Single directly-selected file downloads as .xlsx
         if (exps.length === 1 && selFldSet.size === 0) {
-          const fname = sanitizeFilename((exps[0].title || '').trim() || 'LabSheet') + '.xlsx';
+          const fname = formatDefaultExpFilename(exps[0]) + '.xlsx';
           exportExperimentsToXlsx([exps[0]], fname);
           return;
         }
@@ -7356,7 +7527,7 @@
             return parts.join('/');
           };
           for (const exp of exps) {
-            const base = sanitizeFilename((exp.title || '').trim() || 'LabSheet');
+            const base = formatDefaultExpFilename(exp);
             const dir = getRelFolderPath(exp.folderId);
             let relPath = dir ? `${dir}/${base}.xlsx` : `${base}.xlsx`;
             let n = 2;
@@ -7488,23 +7659,23 @@
         e.stopPropagation();
         const f = folderMap.get(btn.dataset.frename);
         if (!f) return;
-        const next = (window.prompt('폴더 이름 변경:', f.name) || '').trim();
-        if (!next) return;
-        f.name = next;
-        saveLibrary();
-        renderLibrary();
+        showInputModal('폴더 이름 변경', '폴더 이름 변경:', f.name, (next) => {
+          f.name = next;
+          saveLibrary();
+          renderLibrary();
+        }, '확인');
       }));
 
       wrap.querySelectorAll('[data-erename]').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const found = state.library.find(x => x.id === btn.dataset.erename);
         if (!found) return;
-        const next = (window.prompt('파일 이름 변경:', found.title || '') || '').trim();
-        if (!next) return;
-        found.title = next;
-        if (state.current && state.current.id === found.id) state.current.title = next;
-        saveLibrary();
-        renderLibrary();
+        showInputModal('파일 이름 변경', '파일 이름 변경:', found.title || '', (next) => {
+          found.title = next;
+          if (state.current && state.current.id === found.id) state.current.title = next;
+          saveLibrary();
+          renderLibrary();
+        }, '확인');
       }));
 
       wrap.querySelectorAll('[data-fdel]').forEach(btn => btn.addEventListener('click', (e) => {
@@ -8522,6 +8693,22 @@
       _modalConfirmAction = null;
       document.getElementById('modalOverlay').classList.add('hidden');
     };
+    function showInputModal(title, label, defaultVal, onSubmit, confirmLabel = '확인') {
+      const inpId = 'modalTextInp';
+      const bodyHtml = `<div class="space-y-2"><p class="text-xs text-slate-600">${escapeHtml(trText(label))}</p><input id="${inpId}" type="text" value="${escapeAttr(defaultVal || '')}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500" /></div>`;
+      const submitFn = () => {
+        const val = (document.getElementById(inpId)?.value || '').trim();
+        if (val) onSubmit(val);
+      };
+      showModal(title, bodyHtml, [
+        { label: '취소', cls: 'border border-slate-200 bg-white hover:bg-slate-50 text-slate-700', onClick: closeModal },
+        { label: confirmLabel, cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => { const val = (document.getElementById(inpId)?.value || '').trim(); closeModal(); if (val) onSubmit(val); } }
+      ], submitFn);
+      setTimeout(() => {
+        const el = document.getElementById(inpId);
+        if (el) { el.focus(); el.select(); }
+      }, 20);
+    }
     function showConfirmModal(title, bodyHtml, onConfirm, confirmLabel = '삭제', isDanger = true) {
       const cls = isDanger ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white';
       showModal(title, bodyHtml, [
@@ -8992,6 +9179,7 @@
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { if (state.activeTab === 'data') syncConfigFromSheet(state.current, getActiveSheet()); state.activeTab = btn.dataset.tab; renderAll(); }));
       document.getElementById('btnGoToData').addEventListener('click', () => {
         state.current.id = uid();
+        state.current.sheets = {};
         rebuildAllSheets(state.current, false);
         state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
@@ -9015,6 +9203,22 @@
         e.target.value = n;
         state.current.bsaSampleCount = n;
       });
+      document.getElementById('inpBsaTitle')?.addEventListener('input', (e) => {
+        state.current.title = e.target.value;
+        const it = document.getElementById('inpTitle'); if (it) it.value = e.target.value;
+        const dt = document.getElementById('inpDataTitle'); if (dt) dt.value = e.target.value;
+      });
+      document.getElementById('inpBsaDate')?.addEventListener('input', (e) => {
+        state.current.date = e.target.value || todayISO();
+        const idt = document.getElementById('inpDate'); if (idt) idt.value = state.current.date;
+        if (!state.current.title || /^\d{6}_BSA( 정량표)?$/.test(String(state.current.title).trim())) {
+          const _ym = String(state.current.date).replace(/[^0-9]/g, '').slice(2);
+          state.current.title = `${_ym}_BSA`;
+          const bt = document.getElementById('inpBsaTitle'); if (bt) bt.value = state.current.title;
+          const it = document.getElementById('inpTitle'); if (it) it.value = state.current.title;
+          const dt = document.getElementById('inpDataTitle'); if (dt) dt.value = state.current.title;
+        }
+      });
       document.getElementById('btnBsaGoToData')?.addEventListener('click', () => {
         const scVal = document.getElementById('inpBsaStdConcs')?.value || '';
         const nums = scVal.split(',').map(x => parseFloat(x.trim())).filter(Number.isFinite);
@@ -9029,6 +9233,7 @@
           state.current.title = `${_bsaYm}_BSA`;
         }
         state.current.id = uid();
+        state.current.sheets = {};
         rebuildAllSheets(state.current, false);
         state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
@@ -9264,7 +9469,7 @@
         toast(`'${copy.title}' 저장 완료`);
       });
 
-      document.getElementById('btnExportCurrent').addEventListener('click', () => exportExperimentsToXlsx([state.current], sanitizeFilename((state.current.title || '').trim() || 'LabSheet') + '.xlsx'));
+      document.getElementById('btnExportCurrent').addEventListener('click', () => exportExperimentsToXlsx([state.current], formatDefaultExpFilename(state.current) + '.xlsx'));
       const bkpBtn = document.getElementById('btnBackupMenu');
       const bkpDrop = document.getElementById('backupDropdown');
       const bkpWrap = document.getElementById('backupMenuWrap');
@@ -9951,6 +10156,10 @@
           }
           if (profData && Array.isArray(profData.libFolders)) {
             state.libFolders = profData.libFolders;
+          }
+          if (profData && profData.customLeaves && typeof profData.customLeaves === 'object') {
+            try { localStorage.setItem(CUSTOM_LEAVES_KEY, JSON.stringify(profData.customLeaves)); } catch (_) {}
+            if (typeof renderPresetGrid === 'function') renderPresetGrid();
           }
         } catch (_) {}
         setCloudStatus('동기화됨');
