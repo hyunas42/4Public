@@ -1112,12 +1112,26 @@
           repCount: 3,
           ttestTails: 2, ttestType: 2
         }
+      },
+      {
+        id: 'bsa', short: 'BSA', name: 'BSA 정량',
+        formula: 'Standard Curve (y=ax+b) · Loading',
+        icon: 'flask-conical', badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
+        defaults: {
+          title: '', cellLines: ['Plate 1'], target: 'Protein',
+          valLabel: 'OD(raw)', refLabel: '', calcMode: 'bsa_std', normMode: 'ctrl_avg',
+          setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h'],
+          ctrlGroups: ['Sample 1'], expGroups: ['Sample 2', 'Sample 3', 'Sample 4'],
+          groupOrder: ['Sample 1', 'Sample 2', 'Sample 3', 'Sample 4'], primaryCtrlIdx: 0,
+          repCount: 1, bsaSampleCount: 12,
+          ttestTails: 2, ttestType: 2
+        }
       }
     ];
     const LEGACY_PRESET_MAP = {
       wb_expression: 'ratio', wb_multi: 'ratio', wb_time: 'ratio', wb_paired: 'ratio', custom: 'ratio',
       colony: 'single', direct: 'single', proliferation: 'single', sensitivity: 'single', rescue: 'single',
-      scratch: 'change', qpcr: 'qpcr'
+      scratch: 'change', qpcr: 'qpcr', bsa: 'bsa'
     };
 
     const STORAGE_KEY = 'labsheet_studio_v4_generic';
@@ -1215,6 +1229,8 @@
       '로그인해서 저장': { en: 'Sign In & Save', ja: 'ログインして保存' },
       '로컬 저장': { en: 'Save Locally', ja: 'ローカル保存' },
       '로그인 상태 확인 중...': { en: 'Checking sign-in status...', ja: 'ログイン状態を確認中...' },
+      'BSA 정량': { en: 'BSA Quantification', ja: 'BSA定量' },
+      'Standard Curve (y=ax+b) · Loading': { en: 'Standard Curve (y=ax+b) · Loading', ja: '検量線 (y=ax+b) ・ ローディング計算' },
       '회원탈퇴 확인': { en: 'Confirm Account Deletion', ja: 'アカウント削除の確認' },
       '계정을 삭제하면 되돌릴 수 없습니다.': { en: 'Deleting your account cannot be undone.', ja: 'アカウントを削除すると元に戻せません。' },
       '계속하려면 아래 문구를 정확히 따라 입력하세요.': { en: 'Type the phrase below exactly to continue.', ja: '続行するには下の文言を正確に入力してください。' },
@@ -2106,7 +2122,7 @@
 
       // Iteratively evaluate known function calls inside expression
       let guard = 0;
-      const fnNames = ['AVERAGE', 'SUM', 'STDEV\\.S', 'STDEV', 'MIN', 'MAX', 'COUNT', 'MEDIAN', 'GEOMEAN', 'POWER', 'SQRT', 'ABS', 'LN', 'LOG', 'ROUND', 'TTEST'];
+      const fnNames = ['AVERAGE', 'SUM', 'STDEV\\.S', 'STDEV', 'MIN', 'MAX', 'COUNT', 'MEDIAN', 'GEOMEAN', 'POWER', 'SQRT', 'ABS', 'LN', 'LOG', 'ROUND', 'TTEST', 'SLOPE', 'INTERCEPT', 'RSQ'];
       const fnRegex = new RegExp(`\\b(${fnNames.join('|')})\\(`, 'i');
       while (fnRegex.test(s) && guard++ < 25) {
         const m = fnRegex.exec(s);
@@ -2144,6 +2160,52 @@
         } else if (name === 'LOG') {
           const v = toNum(evalFormulaExpr(sheet, inner, visited));
           rep = Number.isFinite(v) && v > 0 ? String(Math.log10(v)) : 'NaN';
+        } else if (name === 'SLOPE' || name === 'INTERCEPT' || name === 'RSQ') {
+          const a = splitTopLevelArgs(inner);
+          if (a.length < 2) rep = 'NaN';
+          else {
+            const ysRaw = [];
+            const xsRaw = [];
+            const pushRaw = (arr, argStr) => {
+              const pt = String(argStr || '').trim();
+              const rm = pt.match(/^(\$?[A-Z]+\$?\d+):(\$?[A-Z]+\$?\d+)$/i);
+              if (rm) {
+                const c1 = colIndexFromLetter(rm[1].replace(/[\$\d]/g, ''));
+                const r1 = parseInt(rm[1].replace(/[^\d]/g, ''), 10) - 1;
+                const c2 = colIndexFromLetter(rm[2].replace(/[\$\d]/g, ''));
+                const r2 = parseInt(rm[2].replace(/[^\d]/g, ''), 10) - 1;
+                for (let rr = Math.min(r1, r2); rr <= Math.max(r1, r2); rr++) {
+                  for (let cc = Math.min(c1, c2); cc <= Math.max(c1, c2); cc++) {
+                    arr.push(toNum(evalCell(sheet, rr, cc, visited)));
+                  }
+                }
+              } else {
+                arr.push(toNum(evalFormulaExpr(sheet, pt, visited)));
+              }
+            };
+            pushRaw(ysRaw, a[0]);
+            pushRaw(xsRaw, a[1]);
+            const pairs = [];
+            const nLen = Math.min(ysRaw.length, xsRaw.length);
+            for (let i = 0; i < nLen; i++) {
+              if (Number.isFinite(ysRaw[i]) && Number.isFinite(xsRaw[i])) pairs.push([xsRaw[i], ysRaw[i]]);
+            }
+            if (pairs.length < 2) rep = 'NaN';
+            else {
+              const xm = mean(pairs.map(p => p[0]));
+              const ym = mean(pairs.map(p => p[1]));
+              let sxx = 0, sxy = 0, syy = 0;
+              pairs.forEach(([x, y]) => { sxx += (x - xm) ** 2; sxy += (x - xm) * (y - ym); syy += (y - ym) ** 2; });
+              if (sxx === 0) rep = 'NaN';
+              else {
+                const slope = sxy / sxx;
+                const intercept = ym - slope * xm;
+                if (name === 'SLOPE') rep = String(slope);
+                else if (name === 'INTERCEPT') rep = String(intercept);
+                else rep = syy === 0 ? '1' : String((sxy * sxy) / (sxx * syy));
+              }
+            }
+          }
         } else if (name === 'TTEST') {
           const a = splitTopLevelArgs(inner);
           if (a.length < 4) rep = 'NaN';
@@ -2230,7 +2292,166 @@
     // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
     // =========================================================================
     const QPCR_SCHEMA_V = 5;
+    function buildBsaSheet(exp, cellLine, fillDemo = false) {
+      const cells = {};
+      const styles = {};
+      const set = (r, c, v) => { cells[`${r},${c}`] = v; };
+      const st = (r, c, obj) => { styles[`${r},${c}`] = obj; };
+      const N = Math.max(4, Math.min(40, Number(exp.bsaSampleCount) || 12));
+      const stdConcs = [0, 4, 8, 12];
+      const demoStdOD = [0.052, 0.248, 0.445, 0.651];
+      const demoSampleOD = [0.215, 0.312, 0.418, 0.502, 0.194, 0.388];
+      const merges = [];
+
+      // Header row (Row 1)
+      set(0, 0, 'Protein 정량'); st(0, 0, { bold: true, align: 'center', bg: '#eef2ff' });
+      set(0, 1, exp.date || todayISO()); st(0, 1, { bold: true, align: 'center', bg: '#eef2ff' });
+      merges.push({ s: { r: 0, c: 0 }, e: { r: 1, c: 0 } });
+
+      // BSA Standard Curve Section (Rows 3..8)
+      set(2, 1, 'BSA (y = ax + b)'); st(2, 1, { bold: true, bg: '#fef3c7' });
+      merges.push({ s: { r: 2, c: 1 }, e: { r: 2, c: 5 } });
+
+      set(3, 1, 'Conc (ug/assay)'); st(3, 1, { bold: true, bg: '#f1f5f9' });
+      stdConcs.forEach((v, i) => { set(3, 2 + i, v); st(3, 2 + i, { bold: true, align: 'center', bg: '#e0f2fe' }); });
+
+      set(4, 0, '입력'); st(4, 0, { align: 'center', bg: '#e0f2fe' });
+      set(4, 1, 'OD(raw)'); st(4, 1, { bold: true, bg: '#e0f2fe' });
+      stdConcs.forEach((_, i) => {
+        if (fillDemo) set(4, 2 + i, demoStdOD[i]);
+        st(4, 2 + i, { align: 'center', bg: '#eff6ff' });
+      });
+
+      set(5, 0, '계산'); st(5, 0, { align: 'center', bg: '#f1f5f9' });
+      set(5, 1, 'Conc (x)'); st(5, 1, { bg: '#f1f5f9' });
+      stdConcs.forEach((_, i) => {
+        const col = colLetter(2 + i);
+        set(5, 2 + i, `=${col}4`);
+        st(5, 2 + i, { align: 'center', bg: '#f8fafc' });
+      });
+
+      set(6, 0, '계산'); st(6, 0, { align: 'center', bg: '#f1f5f9' });
+      set(6, 1, 'OD(-BG)'); st(6, 1, { bold: true, bg: '#f1f5f9' });
+      stdConcs.forEach((_, i) => {
+        const col = colLetter(2 + i);
+        set(6, 2 + i, `=IF(${col}5="","",ROUND(${col}5-$C$5,4))`);
+        st(6, 2 + i, { align: 'center', bg: '#f8fafc' });
+      });
+
+      // Linear Regression Parameters (Rows 9..15)
+      set(8, 1, 'x = (y - b) / a 자동 회귀'); st(8, 1, { bold: true, bg: '#fef3c7' });
+      merges.push({ s: { r: 8, c: 1 }, e: { r: 8, c: 3 } });
+
+      set(9, 1, 'a (기울기)'); st(9, 1, { bold: true, bg: '#f8fafc' });
+      set(9, 2, '=IFERROR(SLOPE(C7:F7,C6:F6),"")'); st(9, 2, { bold: true, align: 'center', bg: '#ecfdf5' });
+      set(10, 1, 'b (절편)'); st(10, 1, { bold: true, bg: '#f8fafc' });
+      set(10, 2, '=IFERROR(INTERCEPT(C7:F7,C6:F6),"")'); st(10, 2, { bold: true, align: 'center', bg: '#ecfdf5' });
+      set(11, 1, 'R² (결정계수)'); st(11, 1, { bold: true, bg: '#f8fafc' });
+      set(11, 2, '=IFERROR(RSQ(C7:F7,C6:F6),"")'); st(11, 2, { bold: true, align: 'center', bg: '#ecfdf5' });
+
+      set(12, 1, 's (목표 농도, ug/ul)'); st(12, 1, { bold: true, bg: '#e0f2fe' });
+      set(12, 2, 1); st(12, 2, { bold: true, align: 'center', bg: '#eff6ff' });
+      set(13, 1, 'Divide by (분주량, ul)'); st(13, 1, { bold: true, bg: '#e0f2fe' });
+      set(13, 2, 4); st(13, 2, { bold: true, align: 'center', bg: '#eff6ff' });
+      set(14, 1, 'Total Vol (최종 볼륨, ul)'); st(14, 1, { bold: true, bg: '#e0f2fe' });
+      set(14, 2, 60); st(14, 2, { bold: true, align: 'center', bg: '#eff6ff' });
+
+      // Sample Quantification Block (Rows 17..24)
+      set(16, 1, 'Number'); st(16, 1, { bold: true, bg: '#f1f5f9' });
+      set(17, 1, 'Samples'); st(17, 1, { bold: true, bg: '#e0f2fe' });
+      set(18, 1, 'OD(raw)'); st(18, 1, { bold: true, bg: '#e0f2fe' });
+      set(19, 1, 'OD(-BG)'); st(19, 1, { bold: true, bg: '#f1f5f9' });
+      set(20, 0, 'y'); st(20, 0, { align: 'center', bg: '#f8fafc' });
+      set(20, 1, 'Conc (ug/assay)'); st(20, 1, { bold: true, bg: '#f1f5f9' });
+      set(21, 0, '÷Vol'); st(21, 0, { align: 'center', bg: '#f8fafc' });
+      set(21, 1, 'Conc (ug/ul)'); st(21, 1, { bold: true, bg: '#fef3c7' });
+      set(22, 0, '3y/(4ds)-1'); st(22, 0, { align: 'center', bg: '#f8fafc' });
+      set(22, 1, 'Lysis buffer (ul)'); st(22, 1, { bold: true, bg: '#ecfdf5' });
+      set(23, 1, 'Total Volume (ul)'); st(23, 1, { bold: true, bg: '#f1f5f9' });
+
+      // Input Prep Table (Rows 27..32)
+      set(26, 1, 'Number'); st(26, 1, { bold: true, bg: '#f1f5f9' });
+      set(27, 1, 'Input samples'); st(27, 1, { bold: true, bg: '#f1f5f9' });
+      set(28, 1, 'Input (n ug)'); st(28, 1, { bold: true, bg: '#ecfdf5' });
+      set(29, 1, '4X S.B (ul)'); st(29, 1, { bold: true, bg: '#f1f5f9' });
+      set(30, 1, 'Lysis buffer (ul)'); st(30, 1, { bold: true, bg: '#ecfdf5' });
+      set(31, 1, 'Total (ul)'); st(31, 1, { bold: true, bg: '#f1f5f9' });
+
+      // Loading Volume Lookup Table (Rows 35..49)
+      const loadAmts = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500];
+      set(34, 1, 'Samples'); st(34, 1, { bold: true, bg: '#e0e7ff' });
+      loadAmts.forEach((amt, ai) => {
+        set(35 + ai, 1, `Vol (ul/${amt}ug)`);
+        st(35 + ai, 1, { bg: ai % 2 === 0 ? '#f8fafc' : '#ffffff' });
+      });
+
+      for (let i = 0; i < N; i++) {
+        const c = 2 + i;
+        const col = colLetter(c);
+        set(16, c, i + 1); st(16, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        set(17, c, `Sample ${i + 1}`); st(17, c, { align: 'center', bg: '#eff6ff' });
+        if (fillDemo && i < demoSampleOD.length) set(18, c, demoSampleOD[i]);
+        st(18, c, { align: 'center', bg: '#eff6ff' });
+        set(19, c, `=IF(${col}19="","",ROUND(${col}19-$C$5,4))`);
+        set(20, c, `=IF(OR(${col}20="",$C$10=""),"",ROUND((${col}20-$C$11)/$C$10,3))`);
+        set(21, c, `=IF(${col}21="","",ROUND(${col}21/$C$14,2))`); st(21, c, { bold: true, bg: '#fffbeb' });
+        set(22, c, `=IF(${col}21="","",ROUND((3*${col}21/(4*$C$14*$C$13)-1)*$C$15,2))`); st(22, c, { bg: '#ecfdf5' });
+        set(23, c, `=IF(${col}23="","",ROUND(${col}23+$C$15,2))`);
+
+        // Input prep block
+        set(26, c, i + 1); st(26, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        set(27, c, `=${col}18`);
+        set(28, c, `=IF(OR(${col}22="",${col}22=0),"",ROUND($C$15*$C$13/${col}22,2))`);
+        set(29, c, '=ROUND($C$15/4,2)');
+        set(30, c, `=IF(${col}29="","",ROUND($C$15-${col}29-${col}30,2))`);
+        set(31, c, '=$C$15');
+
+        // Loading Volume Lookup
+        set(34, c, `=${col}18`); st(34, c, { align: 'center', bold: true, bg: '#e0e7ff' });
+        loadAmts.forEach((amt, ai) => {
+          set(35 + ai, c, `=IF(OR(${col}22="",${col}22=0),"",ROUND(${amt}/${col}22,2))`);
+        });
+      }
+
+      // p = 3/(4s) Stock Loading Table (Rows 51..56)
+      set(50, 0, 'p=3/(4s)'); st(50, 0, { bold: true, bg: '#e0e7ff' });
+      set(50, 1, 'Samples(ug)'); set(50, 2, 'load(ul)');
+      set(50, 3, 'ug'); set(50, 4, 'load(ul)');
+      set(50, 5, 'ug'); set(50, 6, 'load(ul)');
+      for (let cc = 1; cc <= 6; cc++) st(50, cc, { bold: true, align: 'center', bg: '#e0e7ff' });
+
+      const pRows = [
+        [10, 60, 200],
+        [20, 70, 300],
+        [30, 80, 400],
+        [40, 90, 500],
+        [50, 100, 1000]
+      ];
+      pRows.forEach((vals, ri) => {
+        const rr = 51 + ri;
+        vals.forEach((amt, gi) => {
+          const uc = 1 + gi * 2;
+          set(rr, uc, amt); st(rr, uc, { align: 'center', bold: true, bg: '#f8fafc' });
+          set(rr, uc + 1, `=ROUND(3*${amt}/(4*$C$13),2)`); st(rr, uc + 1, { align: 'center' });
+        });
+      });
+
+      return {
+        rows: 58,
+        cols: Math.max(8, 2 + N),
+        cells,
+        merges,
+        meta: {
+          bsaMode: true,
+          sampleCount: N,
+          styles,
+          primarySumCol0: 0
+        }
+      };
+    }
+
     function buildSheetFromConfig(exp, cellLine, fillDemo = false) {
+      if (exp.calcMode === 'bsa_std') return buildBsaSheet(exp, cellLine, fillDemo);
       const groups = allGroups(exp);
       const pCtrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, exp.ctrlGroups.length - 1));
       const ctrlName = exp.ctrlGroups[pCtrlIdx] || exp.ctrlGroups[0];
@@ -5064,8 +5285,107 @@
       return { groups, rows };
     }
 
+    function renderBsaAnalysisAndChart() {
+      const sheet = getActiveSheet();
+      const wrap = document.getElementById('resultTableWrap');
+      if (!sheet || !sheet.meta || !sheet.meta.bsaMode) return;
+      const N = sheet.meta.sampleCount || 12;
+      const stdPts = [];
+      for (let i = 0; i < 4; i++) {
+        const x = toNum(evalCell(sheet, 5, 2 + i));
+        const y = toNum(evalCell(sheet, 6, 2 + i));
+        if (Number.isFinite(x) && Number.isFinite(y)) stdPts.push({ x, y });
+      }
+      const a = toNum(evalCell(sheet, 9, 2));
+      const b = toNum(evalCell(sheet, 10, 2));
+      const r2 = toNum(evalCell(sheet, 11, 2));
+      const sampleRows = [];
+      const samplePts = [];
+      for (let i = 0; i < N; i++) {
+        const c = 2 + i;
+        const name = String(evalCell(sheet, 17, c) || `Sample ${i + 1}`);
+        const odBg = toNum(evalCell(sheet, 19, c));
+        const concAssay = toNum(evalCell(sheet, 20, c));
+        const concUl = toNum(evalCell(sheet, 21, c));
+        const lysis = toNum(evalCell(sheet, 22, c));
+        const inpUl = toNum(evalCell(sheet, 28, c));
+        if (Number.isFinite(odBg)) {
+          sampleRows.push({ name, odBg, concUl, lysis, inpUl });
+          if (Number.isFinite(concAssay)) samplePts.push({ x: concAssay, y: odBg, label: name });
+        }
+      }
+      const eqTxt = (Number.isFinite(a) && Number.isFinite(b))
+        ? `y = ${a.toFixed(4)}x ${b >= 0 ? '+' : '-'} ${Math.abs(b).toFixed(4)}  |  R² = ${Number.isFinite(r2) ? r2.toFixed(4) : '-'}`
+        : 'BSA Standard OD(raw) 값을 입력하면 자동 회귀식과 표준곡선이 표시됩니다.';
+      if (wrap) {
+        let html = `<div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs font-mono-num text-amber-900 mb-3">${eqTxt}</div>`;
+        if (sampleRows.length) {
+          html += `<table class="w-full text-xs border-collapse border border-slate-200"><thead class="bg-slate-100"><tr><th class="border border-slate-200 px-2 py-1.5 text-left">Sample</th><th class="border border-slate-200 px-2 py-1.5 text-right">OD(-BG)</th><th class="border border-slate-200 px-2 py-1.5 text-right">Conc (ug/ul)</th><th class="border border-slate-200 px-2 py-1.5 text-right">Lysis buffer (ul)</th><th class="border border-slate-200 px-2 py-1.5 text-right">Input (ul)</th></tr></thead><tbody>`;
+          sampleRows.forEach(rw => {
+            html += `<tr><td class="border border-slate-200 px-2 py-1">${escapeHtml(rw.name)}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num">${rw.odBg.toFixed(4)}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num font-semibold">${Number.isFinite(rw.concUl) ? rw.concUl.toFixed(2) : '-'}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num">${Number.isFinite(rw.lysis) ? rw.lysis.toFixed(2) : '-'}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num">${Number.isFinite(rw.inpUl) ? rw.inpUl.toFixed(2) : '-'}</td></tr>`;
+          });
+          html += `</tbody></table>`;
+        }
+        wrap.innerHTML = html;
+      }
+
+      const canvas = document.getElementById('mainChart');
+      if (!canvas || !window.Chart) return;
+      if (state.chartInstance) { state.chartInstance.destroy(); state.chartInstance = null; }
+      const datasets = [];
+      if (stdPts.length) {
+        datasets.push({
+          label: 'BSA Standard',
+          type: 'scatter',
+          data: stdPts,
+          backgroundColor: '#2563eb',
+          pointRadius: 5
+        });
+      }
+      if (Number.isFinite(a) && Number.isFinite(b) && stdPts.length >= 2) {
+        const xs = [...stdPts.map(p => p.x), ...samplePts.map(p => p.x)];
+        const minX = Math.min(0, ...xs);
+        const maxX = Math.max(12, ...xs);
+        datasets.push({
+          label: `Fit (R²=${Number.isFinite(r2) ? r2.toFixed(4) : '-'})`,
+          type: 'line',
+          data: [{ x: minX, y: a * minX + b }, { x: maxX, y: a * maxX + b }],
+          borderColor: '#4f46e5',
+          borderWidth: 2,
+          borderDash: [6, 4],
+          pointRadius: 0,
+          fill: false
+        });
+      }
+      if (samplePts.length) {
+        datasets.push({
+          label: 'Samples',
+          type: 'scatter',
+          data: samplePts,
+          backgroundColor: '#f59e0b',
+          borderColor: '#b45309',
+          borderWidth: 1,
+          pointRadius: 6
+        });
+      }
+      state.chartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'scatter',
+        data: { datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top' } },
+          scales: {
+            x: { title: { display: true, text: 'Conc (ug / assay)' } },
+            y: { title: { display: true, text: 'OD (-BG)' } }
+          }
+        }
+      });
+    }
+
     function renderAnalysisAndChart() {
       const exp = state.current;
+      if (exp.calcMode === 'bsa_std') { renderBsaAnalysisAndChart(); return; }
       syncConfigFromSheet(exp, getActiveSheet());
       const isQpcr = exp.calcMode === 'delta_ct';
       const groups = allGroups(exp);
@@ -5434,6 +5754,7 @@
         'bar-chart-3': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>',
         'hash': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" x2="20" y1="9" y2="9"/><line x1="4" x2="20" y1="15" y2="15"/><line x1="10" x2="8" y1="3" y2="21"/><line x1="16" x2="14" y1="3" y2="21"/></svg>',
         'move-horizontal': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 8 22 12 18 16"/><polyline points="6 8 2 12 6 16"/><line x1="2" x2="22" y1="12" y2="12"/></svg>',
+        'flask-conical': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></svg>',
         'dna': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg>'
       };
       grid.innerHTML = PRESETS.map(p => {
@@ -5862,7 +6183,7 @@
       }
       document.getElementById('selChartMetric').value = state.chartMetric;
       document.getElementById('selChartScope').value = state.chartScope;
-      const isQpcrDH = exp.calcMode === 'delta_ct';
+      const isQpcrDH = exp.calcMode === 'delta_ct' || exp.calcMode === 'bsa_std';
       const dnWrap = document.getElementById('dataNormWrap');
       if (dnWrap) dnWrap.classList.toggle('hidden', isQpcrDH);
       const btTr = document.getElementById('btnToggleTranspose');
@@ -7653,6 +7974,52 @@
     let fbUser = null;
     let fbReady = false;
     let fbSyncTimer = null;
+    const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes
+    const LAST_ACTIVITY_KEY = 'labsheet_last_activity_v1';
+    let lastActivityWriteTs = 0;
+    let idleCheckTimer = null;
+
+    function recordUserActivity(force = false) {
+      const now = Date.now();
+      if (!force && now - lastActivityWriteTs < 5000) return;
+      lastActivityWriteTs = now;
+      try { localStorage.setItem(LAST_ACTIVITY_KEY, String(now)); } catch (_) {}
+    }
+
+    function getLastUserActivity() {
+      try {
+        const raw = localStorage.getItem(LAST_ACTIVITY_KEY);
+        const n = raw ? parseInt(raw, 10) : 0;
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      } catch (_) { return 0; }
+    }
+
+    function checkIdleLogout() {
+      if (!fbReady || !fbAuth || !fbUser) return false;
+      const last = getLastUserActivity();
+      if (last > 0 && (Date.now() - last) > IDLE_TIMEOUT_MS) {
+        try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
+        fbAuth.signOut().then(() => {
+          setAuthMsg('10분 이상 미사용으로 자동 로그아웃되었습니다.', true);
+        }).catch(() => {});
+        return true;
+      }
+      return false;
+    }
+
+    function startIdleLogoutMonitor() {
+      if (idleCheckTimer) return;
+      ['pointerdown', 'keydown', 'input', 'scroll', 'touchstart'].forEach(evt => {
+        document.addEventListener(evt, () => {
+          if (fbUser) recordUserActivity(false);
+        }, { passive: true, capture: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkIdleLogout();
+      });
+      idleCheckTimer = setInterval(checkIdleLogout, 15000);
+    }
+
     let fbAuthResolved = false;
     let pendingSaveAfterLogin = false;
     let fbLocalBypass = false;
@@ -7921,8 +8288,18 @@
         fbAuth.onAuthStateChanged(user => {
           fbAuthResolved = true;
           fbUser = user || null;
-          setAuthMsg('');
           if (fbUser) {
+            startIdleLogoutMonitor();
+            const last = getLastUserActivity();
+            if (!pendingSaveAfterLogin && last > 0 && (Date.now() - last) > IDLE_TIMEOUT_MS) {
+              try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
+              fbAuth.signOut().then(() => {
+                setAuthMsg('10분 이상 미사용으로 자동 로그아웃되었습니다.', true);
+              }).catch(() => {});
+              return;
+            }
+            recordUserActivity(true);
+            setAuthMsg('');
             if (pendingSaveAfterLogin) {
               pendingSaveAfterLogin = false;
               const _lm = document.getElementById('loginModalOverlay');
@@ -8049,6 +8426,7 @@
           setAuthMsg('');
           try {
             const provider = new firebase.auth.GoogleAuthProvider();
+            recordUserActivity(true);
             await fbAuth.signInWithPopup(provider);
           } catch (err) {
             setAuthMsg(err && err.message ? err.message : 'Google 로그인 실패', true);
@@ -8065,6 +8443,7 @@
           const email = normalizeLoginToEmail(rawId);
           if (!email || !pw) { setAuthMsg('올바른 아이디(영문·숫자·._-, 3자 이상)와 비밀번호를 입력하세요.', true); return; }
           try {
+            recordUserActivity(true);
             await fbAuth.signInWithEmailAndPassword(email, pw);
           } catch (err) {
             const code = err && err.code || '';
@@ -8193,6 +8572,7 @@
           return;
         }
         try {
+          recordUserActivity(true);
           await fbAuth.createUserWithEmailAndPassword(email, p1);
           closeSignup();
           setAuthMsg('회원가입 및 로그인 완료!', false);
@@ -8214,6 +8594,7 @@
       if (btnLogout) {
         btnLogout.addEventListener('click', async () => {
           if (!fbAuth) return;
+          try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
           try { await fbAuth.signOut(); } catch (_) {}
         });
       }
