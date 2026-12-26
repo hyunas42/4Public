@@ -4381,10 +4381,8 @@
                 const rr = bStart + gi;
                 const grp = String(sh.cells[`${rr},1`] || (m.groups && m.groups[gi]) || '').trim();
                 for (let rep = 0; rep < nR; rep++) {
-                  // Keep each row's entered values in place (by row/col index) even when group display order changes
-                  const v = snap.qpcrByIdx[`${b}|${gi}|${rep}`] !== undefined
-                    ? snap.qpcrByIdx[`${b}|${gi}|${rep}`]
-                    : snap.qpcrByName[`${tName}|${grp}|${rep}`];
+                  // Restore strictly by semantic key (target|group|rep) so added slots stay blank and removed slots are dropped
+                  const v = snap.qpcrByName[`${tName}|${grp}|${rep}`];
                   if (v !== undefined) sh.cells[`${rr},${2 + rep}`] = v;
                 }
               }
@@ -4410,14 +4408,12 @@
             for (let w = 0; w < techs; w++) {
               if (vStart >= 0) {
                 const key = isBg ? `BG|${sLbl}|V|${w}` : `RAW|${sLbl}|${tLbl}|V|${w}`;
-                const ordVal = isBg ? (w === 0 ? snap.bgOrdMap[`${curBgIdx}|V`] : undefined) : (snap.rawOrdMap ? snap.rawOrdMap[`${curRawIdx}|V|${w}`] : undefined);
-                const val = ordVal !== undefined ? ordVal : snap.dataMap[key];
+                const val = snap.dataMap[key];
                 if (val !== undefined) sh.cells[`${r},${vStart + w}`] = val;
               }
               if (rStart >= 0) {
                 const key = isBg ? `BG|${sLbl}|R|${w}` : `RAW|${sLbl}|${tLbl}|R|${w}`;
-                const ordVal = isBg ? (w === 0 ? snap.bgOrdMap[`${curBgIdx}|R`] : undefined) : (snap.rawOrdMap ? snap.rawOrdMap[`${curRawIdx}|R|${w}`] : undefined);
-                const val = ordVal !== undefined ? ordVal : snap.dataMap[key];
+                const val = snap.dataMap[key];
                 if (val !== undefined) sh.cells[`${r},${rStart + w}`] = val;
               }
             }
@@ -4775,23 +4771,36 @@
     }
 
     function takeSnapshot() {
+      const cfgCopy = {};
+      Object.keys(state.current || {}).forEach(k => {
+        if (k !== 'sheets') cfgCopy[k] = state.current[k];
+      });
       return JSON.stringify({
         sheets: state.current.sheets,
+        expConfig: cfgCopy,
         activeCellLine: state.activeCellLine,
         activeTimeIdx: state.activeTimeIdx
       });
     }
     function restoreSnapshot(snapStr) {
       const snap = JSON.parse(snapStr);
-      state.current.sheets = snap.sheets;
+      if (snap.expConfig && typeof snap.expConfig === 'object') {
+        state.current = { ...snap.expConfig, sheets: snap.sheets };
+      } else {
+        state.current.sheets = snap.sheets;
+      }
       if (snap.activeCellLine) state.activeCellLine = snap.activeCellLine;
       if (typeof snap.activeTimeIdx === 'number') state.activeTimeIdx = snap.activeTimeIdx;
+      try { state.savedDataExp = JSON.parse(JSON.stringify(state.current)); } catch (_) {}
+      renderSetupForm();
       renderDataHeader();
       renderExcelGrid();
       renderAnalysisAndChart();
     }
     function pushUndo() {
-      gridState.undoStack.push(takeSnapshot());
+      const snap = takeSnapshot();
+      if (gridState.undoStack.length > 0 && gridState.undoStack[gridState.undoStack.length - 1] === snap) return;
+      gridState.undoStack.push(snap);
       if (gridState.undoStack.length > 50) gridState.undoStack.shift();
       gridState.redoStack = [];
     }
@@ -5408,16 +5417,25 @@
                 }
               }
             }
-            const idx = gridState.extraCells.findIndex(p => p.r === r && p.c === c);
-            if (idx >= 0) {
-              if (gridState.extraCells.length > 1) gridState.extraCells.splice(idx, 1);
+            const baseCells = gridState.extraCells.slice();
+            const existsIdx = baseCells.findIndex(p => p.r === r && p.c === c);
+            if (existsIdx >= 0) {
+              if (baseCells.length > 1) baseCells.splice(existsIdx, 1);
+              gridState.extraCells = baseCells;
+              gridState.ctrlDrag = null;
             } else {
-              gridState.extraCells.push({ r, c });
+              gridState.ctrlDrag = { active: true, startR: r, startC: c, baseCells };
+              gridState.extraCells = baseCells.concat([{ r, c }]);
+              const _onCtrlUp = () => {
+                if (gridState.ctrlDrag) gridState.ctrlDrag.active = false;
+                gridState.ctrlDrag = null;
+                document.removeEventListener('mouseup', _onCtrlUp);
+              };
+              document.addEventListener('mouseup', _onCtrlUp);
             }
-            const lastPt = gridState.extraCells[gridState.extraCells.length - 1] || { r, c };
-            gridState.active = { r: lastPt.r, c: lastPt.c };
-            gridState.anchor = { r: lastPt.r, c: lastPt.c };
-            gridState.focus = { r: lastPt.r, c: lastPt.c };
+            gridState.active = { r, c };
+            gridState.anchor = { r, c };
+            gridState.focus = { r, c };
             gridState.dragging = false;
             updateGridSelectionOnly(getActiveSheet());
             try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
@@ -5475,6 +5493,23 @@
           }
           if (_formulaPickState && _formulaPickState.dragging) {
             applyFormulaRefToInput(_formulaPickState.r1, _formulaPickState.c1, r, c);
+            return;
+          }
+          if (gridState.ctrlDrag && gridState.ctrlDrag.active) {
+            const cd = gridState.ctrlDrag;
+            const r1 = Math.min(cd.startR, r), r2 = Math.max(cd.startR, r);
+            const c1 = Math.min(cd.startC, c), c2 = Math.max(cd.startC, c);
+            const seen = new Set(cd.baseCells.map(p => `${p.r},${p.c}`));
+            const merged = cd.baseCells.slice();
+            for (let rr = r1; rr <= r2; rr++) {
+              for (let cc = c1; cc <= c2; cc++) {
+                const kk = `${rr},${cc}`;
+                if (!seen.has(kk)) { seen.add(kk); merged.push({ r: rr, c: cc }); }
+              }
+            }
+            gridState.extraCells = merged;
+            gridState.focus = { r, c };
+            updateGridSelectionOnly(getActiveSheet());
             return;
           }
           if (!gridState.dragging) return;
@@ -10492,7 +10527,7 @@
         }
         else if (ctrl && key.toLowerCase() === 'd') { e.preventDefault(); fillDirection('down'); }
         else if (ctrl && key.toLowerCase() === 'r') { e.preventDefault(); fillDirection('right'); }
-        else if (ctrl && key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
+        else if (ctrl && key.toLowerCase() === 'z') { e.preventDefault(); if (e.repeat) return; if (e.shiftKey) doRedo(); else doUndo(); }
         else if (ctrl && key.toLowerCase() === 'y') { e.preventDefault(); doRedo(); }
         else if (ctrl && key.toLowerCase() === 'b') { e.preventDefault(); toggleBoldSelected(); }
         else if (key === 'HangulMode' || key === 'HanjaMode' || key === 'Alphanumeric' || key === 'KanaMode' || key === 'Lang1' || key === 'Lang2' || e.code === 'Lang1' || e.code === 'Lang2') { return; }
@@ -10590,6 +10625,7 @@
       }));
 
       document.getElementById('btnApplySetup')?.addEventListener('click', () => {
+        pushUndo();
         if (state.setupDraft) {
           const draft = _cloneExp(state.setupDraft);
           const keepId = state.current.id;
@@ -10609,11 +10645,13 @@
           state.savedDataExp = _cloneExp(state.current);
           renderAll();
           toast(trText('설정이 반영되었습니다.'));
+          try { document.getElementById('xlScroll')?.focus({ preventScroll: true }); } catch (_) {}
         } else {
           rebuildAllSheets(state.current, false);
           state.savedDataExp = _cloneExp(state.current);
           renderAll();
           toast(trText('현재 설정으로 시트를 다시 반영했습니다.'));
+          try { document.getElementById('xlScroll')?.focus({ preventScroll: true }); } catch (_) {}
         }
       });
 
