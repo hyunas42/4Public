@@ -2669,8 +2669,7 @@
             sampleLysisRow: 18,
             sampleConcUlRow: 22
           },
-          bsaSpacerCol: stdLen + 1,
-          colWidths: { [stdLen + 1]: 24 },
+          bsaSpacerCol: -1,
           stdCount: stdLen,
           sampleCount: N,
           styles,
@@ -7330,9 +7329,8 @@
               const w = visualLen(disp, isBold);
               if (w > maxW) maxW = w;
             }
-            const _isBsaSpacer = sheet && sheet.meta && sheet.meta.bsaMode && cc === sheet.meta.bsaSpacerCol;
-            const padded = _isBsaSpacer ? 2.5 : (hasAny ? (maxW + 1.6) : 3.2);
-            colWidths.push({ wch: _isBsaSpacer ? 2.5 : Math.min(48, Math.max(hasAny ? 4.2 : 3.2, Number(padded.toFixed(1)))) });
+            const padded = hasAny ? (maxW + 1.2) : 4.0;
+            colWidths.push({ wch: Math.min(48, Math.max(hasAny ? 4.2 : 4.0, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
           // Leave row heights unset so Excel applies native auto-fit matching double-click row border
