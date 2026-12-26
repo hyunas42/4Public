@@ -169,6 +169,8 @@
     .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; }
     .xl-cell.xl-freeze-c1 { position: sticky; left: 88px; z-index: 11; box-shadow: 2px 0 0 #cbd5e1; }
     .xl-cell.xl-freeze-r0.xl-freeze-c0, .xl-cell.xl-freeze-r0.xl-freeze-c1 { z-index: 16; }
+    .xl-cell.xl-freeze-r10 { position: sticky; top: 24px; z-index: 13; box-shadow: 0 2px 0 #cbd5e1; }
+    .xl-cell.xl-freeze-r10.xl-freeze-c0 { z-index: 17; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
     .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
     .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
@@ -1194,7 +1196,7 @@
       scratch: 'change', qpcr: 'qpcr', bsa: 'bsa'
     };
 
-    const STORAGE_KEY = 'labsheet_studio_v4_generic';
+    const STORAGE_KEY = 'labsheet_studio_v5_clean';
     const FAV_PRESET_KEY = 'labsheet_fav_presets_v1';
     // =========================================================================
     // I18N ENGINE (Lag-free KO / EN / JP dictionary, WeakMap original backup)
@@ -2919,7 +2921,7 @@
       if (timeCol >= 0) set(0, timeCol, 'Time');
 
       const vStartCol = cPtr;
-      for (let w = 0; w < techs; w++) set(0, vStartCol + w, techs > 1 ? `${exp.valLabel}_${w + 1}` : exp.valLabel);
+      for (let w = 0; w < techs; w++) set(0, vStartCol + w, /^OD\(raw\)$/i.test(String(exp.valLabel || '').trim()) ? 'OD(raw)' : (techs > 1 ? `${exp.valLabel}_${w + 1}` : exp.valLabel));
       cPtr += techs;
 
       let rStartCol = -1;
@@ -3907,7 +3909,7 @@
       if (m.qpcrPivot) xSplit = Math.max(xSplit, 2);
       const maxX = Math.max(1, (sheet && sheet.cols ? sheet.cols - 1 : 2));
       xSplit = Math.min(xSplit, maxX);
-      return { xSplit, ySplit: 1 };
+      return { xSplit, ySplit: m.bsaMode ? 0 : 1 };
     }
 
     function renderExcelGrid() {
@@ -4057,7 +4059,9 @@
           const _mg = _mOrigin.get(`${r},${c}`);
           const _spAttr = _mg ? `${_mg.rs > 1 ? ` rowspan="${_mg.rs}"` : ''}${_mg.cs > 1 ? ` colspan="${_mg.cs}"` : ''}` : '';
           const _isMultiCol = _mg && _mg.cs > 1;
-          if (r === 0) cls += ' xl-freeze-r0';
+          const _isBsaGrid = !!(sheet.meta && sheet.meta.bsaMode);
+          if (r === 0 && !_isBsaGrid) cls += ' xl-freeze-r0';
+          if (r === 9 && _isBsaGrid) cls += ' xl-freeze-r10';
           const _isFrzTd = !_isMultiCol && c < _xSplit;
           const _isLastFrzTd = _isFrzTd && c === _xSplit - 1;
           if (_isFrzTd) cls += ' xl-freeze-c0';
@@ -4078,7 +4082,8 @@
           const _styleParts = [];
           if (_isFrzTd) {
             _styleParts.push(`left:${_freezeLefts[c]}px`);
-            if (r === 0) _styleParts.push('z-index:16');
+            if (r === 0 && !(sheet.meta && sheet.meta.bsaMode)) _styleParts.push('z-index:16');
+            if (r === 9 && sheet.meta && sheet.meta.bsaMode) _styleParts.push('z-index:17');
             if (_isLastFrzTd) _styleParts.push('box-shadow:2px 0 0 #cbd5e1');
           }
           const _cst = sheet.meta && sheet.meta.styles ? sheet.meta.styles[`${r},${c}`] : null;
@@ -6284,7 +6289,7 @@
         if (nextType === 'bsa') {
           const _rd = String(cur.date || todayISO()).replace(/[^0-9]/g, '');
           const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
-          cur.title = `${_ym}_BSA 정량표`;
+          cur.title = `${_ym}_BSA`;
           const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
           const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
         }
@@ -7275,17 +7280,38 @@
           ws['!ref'] = `A1:${cellAddr(Math.max(maxR, 1), Math.max(maxC, 1))}`;
           const colWidths = [];
           const _fScale = ((typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10) / 10;
-          const visualLen = (s) => {
+          const _hMerged = new Set();
+          if (Array.isArray(sheet.merges)) {
+            sheet.merges.forEach(mg => {
+              if (mg.e.c > mg.s.c) {
+                for (let mr = mg.s.r; mr <= mg.e.r; mr++) {
+                  for (let mc = mg.s.c; mc <= mg.e.c; mc++) _hMerged.add(`${mr},${mc}`);
+                }
+              }
+            });
+          }
+          const _stMapAf = (sheet.meta && sheet.meta.styles) || {};
+          const _cbMapAf = (sheet.meta && sheet.meta.cellBold) || {};
+          const visualLen = (s, isBold) => {
             let len = 0;
             const str = String(s ?? '');
-            for (let i = 0; i < str.length; i++) len += str.charCodeAt(i) > 127 ? 1.95 : 1.15;
-            return len * _fScale;
+            for (let i = 0; i < str.length; i++) {
+              const code = str.charCodeAt(i);
+              const ch = str[i];
+              if (code > 127) len += 1.82;
+              else if (/[ilI.,:;()\/\s'-]/.test(ch)) len += 0.62;
+              else if (/[WM@#%&]/.test(ch)) len += 1.32;
+              else if (/[A-Z]/.test(ch)) len += 1.1;
+              else len += 0.96;
+            }
+            return len * (isBold ? 1.07 : 1) * _fScale;
           };
           const cfMeta = (sheet.meta && sheet.meta.cellFormats) || {};
           for (let cc = 0; cc <= maxC; cc++) {
             let maxW = 0;
             let hasAny = false;
             for (let rr = 0; rr <= maxR; rr++) {
+              if (_hMerged.has(`${rr},${cc}`)) continue;
               const cell = ws[cellAddr(rr, cc)];
               if (!cell) continue;
               const rawV = cell.f ? evalCell(sheet, rr, cc) : cell.v;
@@ -7299,12 +7325,14 @@
                 disp = String(rawV ?? '');
               }
               if (disp.trim() !== '') hasAny = true;
-              const w = visualLen(disp);
+              const stObj = _stMapAf[`${rr},${cc}`];
+              const isBold = _cbMapAf[`${rr},${cc}`] !== undefined ? !!_cbMapAf[`${rr},${cc}`] : (stObj && stObj.bold !== undefined ? !!stObj.bold : !cell.f && cell.t !== 'n');
+              const w = visualLen(disp, isBold);
               if (w > maxW) maxW = w;
             }
-            const _isBsaSpacer = sheet && sheet.meta && sheet.meta.bsaMode && c === sheet.meta.bsaSpacerCol;
-            const padded = _isBsaSpacer ? 2.5 : (hasAny ? (maxW + 2.8) : 3.5);
-            colWidths.push({ wch: _isBsaSpacer ? 2.5 : Math.min(42, Math.max(hasAny ? 5.5 : 3.5, Number(padded.toFixed(1)))) });
+            const _isBsaSpacer = sheet && sheet.meta && sheet.meta.bsaMode && cc === sheet.meta.bsaSpacerCol;
+            const padded = _isBsaSpacer ? 2.5 : (hasAny ? (maxW + 1.6) : 3.2);
+            colWidths.push({ wch: _isBsaSpacer ? 2.5 : Math.min(48, Math.max(hasAny ? 4.2 : 3.2, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
           // Leave row heights unset so Excel applies native auto-fit matching double-click row border
@@ -8104,8 +8132,8 @@
         state.current.bsaSampleCount = Math.max(1, Math.min(60, Number(document.getElementById('inpBsaSampleCount')?.value) || 24));
         const _bsaRd = String(state.current.date || todayISO()).replace(/[^0-9]/g, '');
         const _bsaYm = _bsaRd.length === 8 ? _bsaRd.slice(2) : _bsaRd;
-        if (!state.current.title || !String(state.current.title).trim() || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA 정량표$/.test(String(state.current.title).trim())) {
-          state.current.title = `${_bsaYm}_BSA 정량표`;
+        if (!state.current.title || !String(state.current.title).trim() || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA( 정량표)?$/.test(String(state.current.title).trim())) {
+          state.current.title = `${_bsaYm}_BSA`;
         }
         state.current.id = uid();
         rebuildAllSheets(state.current, false);
@@ -8119,10 +8147,10 @@
           if (key === 'refLabel') state.current._prevRefLabel = (state.current.refLabel || 'Ref').trim();
           state.current[key] = e.target.value;
           if (key === 'date' && state.current.calcMode === 'bsa_std') {
-            if (!state.current.title || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA 정량표$/.test(String(state.current.title).trim())) {
+            if (!state.current.title || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA( 정량표)?$/.test(String(state.current.title).trim())) {
               const _dr = String(e.target.value || todayISO()).replace(/[^0-9]/g, '');
               const _dym = _dr.length === 8 ? _dr.slice(2) : _dr;
-              state.current.title = `${_dym}_BSA 정량표`;
+              state.current.title = `${_dym}_BSA`;
               const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = state.current.title;
               const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = state.current.title;
             }
@@ -8928,17 +8956,15 @@
             } catch (_) {}
           }
         });
-        if (cloudItems.length > 0) {
-          state.library = cloudItems;
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify({
-              library: state.library,
-              currentId: state.current ? state.current.id : null
-            }));
-          } catch (_) {}
-          const badge = document.getElementById('libCountBadge');
-          if (badge) badge.textContent = state.library.length;
-        }
+        state.library = cloudItems;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            library: state.library,
+            currentId: state.current ? state.current.id : null
+          }));
+        } catch (_) {}
+        const badge = document.getElementById('libCountBadge');
+        if (badge) badge.textContent = state.library.length;
         try {
           const profDoc = await fbDb.collection('users').doc(fbUser.uid).get();
           const profData = profDoc.exists ? profDoc.data() : null;
