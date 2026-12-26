@@ -461,6 +461,10 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto sm:ml-0">
+        <button id="btnApplySetup" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 shadow-xs transition whitespace-nowrap">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">설정 반영</span>
+        </button>
         <button id="btnSaveExpData" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition whitespace-nowrap">
           <i data-lucide="save" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">저장</span>
@@ -975,7 +979,7 @@
     <button type="button" data-fmt="clear" class="xl-fmt-btn w-full text-left px-3 py-1.5 hover:bg-rose-50 hover:text-rose-700 transition">서식 초기화</button>
   </div>
 
-  <div id="modalOverlay" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="modalOverlay" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <h3 id="modalTitle" class="text-sm font-bold text-slate-900">안내</h3>
@@ -1540,6 +1544,9 @@
       '시트 편집 · 분석': { en: 'Sheet & Analysis', ja: 'シート編集・分析' },
       '실험 관리': { en: 'Library', ja: '実験管理' },
       '저장': { en: 'Save', ja: '保存' },
+      '설정 반영': { en: 'Apply Setup', ja: '設定を反映' },
+      '설정이 반영되었습니다.': { en: 'Setup changes applied.', ja: '設定が反映されました。' },
+      '현재 설정으로 시트를 다시 반영했습니다.': { en: 'Sheet refreshed with current setup.', ja: '現在の設定でシートを更新しました。' },
       '저장됨 ✓': { en: 'Saved ✓', ja: '保存済み ✓' },
       '다운로드': { en: 'Download', ja: 'ダウンロード' },
       '백업': { en: 'Backup', ja: 'バックアップ' },
@@ -6280,15 +6287,21 @@
                 sh.cells[kSt] = dLbl;
                 sh.meta.changedKeys[kNs] = true;
                 sh.meta.changedKeys[kSt] = true;
-              } else if (Array.isArray(mb.nsRows) && Array.isArray(mb.stRows) && gi < mb.nsRows.length) {
+              } else {
                 const tLabel = exp.useTime ? (exp.timeLabels[mti] || mb.tLabel || `T${mti + 1}`) : '';
                 const dLbl = exp.useTime ? `${newName}_${tLabel}` : newName;
-                const kNs = `${mb.nsRows[gi]},${mb.sumCol0}`;
-                const kSt = `${mb.stRows[gi]},${mb.sumCol0}`;
-                sh.cells[kNs] = dLbl;
-                sh.cells[kSt] = dLbl;
-                sh.meta.changedKeys[kNs] = true;
-                sh.meta.changedKeys[kSt] = true;
+                let nsR = (Array.isArray(mb.nsRows) && gi < mb.nsRows.length) ? mb.nsRows[gi] : (typeof mb.nonStdHdrR === 'number' ? mb.nonStdHdrR + 1 + gi : -1);
+                let stR = (Array.isArray(mb.stRows) && gi < mb.stRows.length) ? mb.stRows[gi] : (typeof mb.stdHdrR === 'number' ? mb.stdHdrR + 1 + gi : -1);
+                if (mb.nsRowByG && mb.nsRowByG[oldName] !== undefined) {
+                  nsR = mb.nsRowByG[oldName];
+                  if (oldName !== newName) { delete mb.nsRowByG[oldName]; mb.nsRowByG[newName] = nsR; }
+                }
+                if (mb.stRowByG && mb.stRowByG[oldName] !== undefined) {
+                  stR = mb.stRowByG[oldName];
+                  if (oldName !== newName) { delete mb.stRowByG[oldName]; mb.stRowByG[newName] = stR; }
+                }
+                if (nsR >= 0) { const kNs = `${nsR},${mb.sumCol0}`; sh.cells[kNs] = dLbl; sh.meta.changedKeys[kNs] = true; }
+                if (stR >= 0) { const kSt = `${stR},${mb.sumCol0}`; sh.cells[kSt] = dLbl; sh.meta.changedKeys[kSt] = true; }
               }
             });
           });
@@ -6507,14 +6520,79 @@
         return true;
       };
 
-      if (editedPos && editedPos.r === 0) {
-        const c = editedPos.c;
-        const raw = String(sheet.cells[`0,${c}`] || '').trim();
+      const applyTargetLabelAt = (vi, newVal) => {
+        const clean = stripDerived(newVal);
+        if (!clean) return false;
+        if (!Array.isArray(exp.valLabels)) exp.valLabels = [exp.valLabel || 'Target 1'];
+        while (exp.valLabels.length <= vi) exp.valLabels.push(`Target ${exp.valLabels.length + 1}`);
+        const prev = String(exp.valLabels[vi] || '').trim();
+        if (clean === prev) return false;
+        if (vi === 0) { exp._prevValLabel = prev; exp.valLabel = clean; }
+        exp.valLabels[vi] = clean;
+        Object.values(exp.sheets || {}).forEach(sh => {
+          if (!sh || !sh.cells || !sh.meta) return;
+          if (!sh.meta.changedKeys) sh.meta.changedKeys = {};
+          const sm = sh.meta;
+          const stchs = Math.max(1, Number(sm.techs || exp.techCount) || 1);
+          if (Array.isArray(sm.vStartCols) && typeof sm.vStartCols[vi] === 'number' && !sm.qpcrPivot && !sm.xenograftMode) {
+            for (let w = 0; w < stchs; w++) {
+              const hk = `0,${sm.vStartCols[vi] + w}`;
+              sh.cells[hk] = stchs > 1 ? `${clean}_${w + 1}` : clean;
+              sm.changedKeys[hk] = true;
+            }
+          }
+          if (Array.isArray(sm.multiTargets) && sm.multiTargets[vi]) {
+            const mt = sm.multiTargets[vi];
+            mt.targetLabel = clean;
+            if (Array.isArray(mt.blocks)) {
+              mt.blocks.forEach(mb => {
+                mb.targetLabel = clean;
+                if (typeof mb.nsTitleR === 'number') { sh.cells[`${mb.nsTitleR},${mb.sumCol0}`] = clean; sm.changedKeys[`${mb.nsTitleR},${mb.sumCol0}`] = true; }
+                if (typeof mb.stTitleR === 'number') { sh.cells[`${mb.stTitleR},${mb.sumCol0}`] = clean; sm.changedKeys[`${mb.stTitleR},${mb.sumCol0}`] = true; }
+              });
+            }
+          }
+          if (Array.isArray(sm.targetMeta) && sm.targetMeta[vi]) {
+            const tm = sm.targetMeta[vi];
+            tm.tName = clean;
+            if (typeof tm.rawStartR === 'number') sh.cells[`${tm.rawStartR},0`] = clean;
+            if (typeof tm.prismHdrR === 'number' && typeof tm.prismCol0 === 'number') {
+              sh.cells[`${tm.prismHdrR},${tm.prismCol0}`] = sm.targetMeta.length > 1 ? `[${clean}] Prism` : 'Prism';
+            }
+          }
+        });
+        if (vi === 0) syncLabelHeadersInPlace(exp);
+        return true;
+      };
+
+      if (editedPos) {
+        const er = editedPos.r, ec = editedPos.c;
+        const raw = String(sheet.cells[`${er},${ec}`] || '').trim();
         if (raw && !raw.startsWith('=')) {
-          const isVCol = (typeof m.vStartCol === 'number' && c >= m.vStartCol && c < m.vStartCol + techs);
-          const isRCol = (typeof m.rStartCol === 'number' && m.rStartCol >= 0 && c >= m.rStartCol && c < m.rStartCol + techs);
-          if (isVCol && applyValLabel(raw)) changed = true;
-          else if (isRCol && applyRefLabel(raw)) changed = true;
+          // Check merged Target banner cells (nsTitleR / stTitleR) in multiTargets
+          let hitMTBanner = false;
+          if (Array.isArray(m.multiTargets)) {
+            for (let vi = 0; vi < m.multiTargets.length; vi++) {
+              const mt = m.multiTargets[vi];
+              const b0 = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
+              if (b0 && ec === b0.sumCol0 && (er === b0.nsTitleR || er === b0.stTitleR)) {
+                if (applyTargetLabelAt(vi, raw)) changed = true;
+                hitMTBanner = true;
+                break;
+              }
+            }
+          }
+          if (!hitMTBanner && er === 0) {
+            const vColsArr = (Array.isArray(m.vStartCols) && m.vStartCols.length) ? m.vStartCols : (typeof m.vStartCol === 'number' ? [m.vStartCol] : []);
+            let matchedVi = -1;
+            for (let vi = 0; vi < vColsArr.length; vi++) {
+              const vc = vColsArr[vi];
+              if (typeof vc === 'number' && ec >= vc && ec < vc + techs) { matchedVi = vi; break; }
+            }
+            const isRCol = (typeof m.rStartCol === 'number' && m.rStartCol >= 0 && ec >= m.rStartCol && ec < m.rStartCol + techs);
+            if (matchedVi >= 0 && applyTargetLabelAt(matchedVi, raw)) changed = true;
+            else if (isRCol && applyRefLabel(raw)) changed = true;
+          }
         }
       } else {
         // Fallback scan of row 0 header cells if no editedPos was provided
@@ -7520,6 +7598,7 @@
     // =========================================================================
     // 7. VIEW RENDERERS (Setup, Tabs, Library)
     // =========================================================================
+    const _hasPendingSetupDraft = () => (typeof window._hasPendingSetupDraft === 'function' ? window._hasPendingSetupDraft() : false);
     function renderAll() {
       document.querySelectorAll('.tab-btn').forEach(btn => {
         const active = btn.dataset.tab === state.activeTab;
@@ -7530,6 +7609,16 @@
       const _isDataTab = state.activeTab === 'data';
       document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_isDataTab);
       document.getElementById('btnExportCurrent')?.classList.toggle('hidden', !_isDataTab);
+      const _btnAS = document.getElementById('btnApplySetup');
+      if (_btnAS) {
+        _btnAS.classList.toggle('hidden', !_isDataTab);
+        const _hasPending = _hasPendingSetupDraft();
+        _btnAS.className = (_isDataTab ? 'inline-flex' : 'hidden') +
+          ' items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold shadow-xs transition whitespace-nowrap ' +
+          (_hasPending
+            ? 'bg-amber-500 hover:bg-amber-600 text-white border border-amber-500'
+            : 'border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700');
+      }
       const _mainEl = document.querySelector('main');
       if (_mainEl) {
         _mainEl.classList.toggle('pt-1', _isDataTab);
@@ -8465,9 +8554,9 @@
       if (!state.libSort || typeof state.libSort !== 'object') {
         try {
           const _rs = JSON.parse(localStorage.getItem('labsheet_lib_sort_v1') || 'null');
-          state.libSort = (_rs && (_rs.by === 'name' || _rs.by === 'date')) ? _rs : { by: 'date', dir: 'desc' };
+          state.libSort = (_rs && (_rs.by === 'name' || _rs.by === 'date')) ? _rs : { by: 'date', dir: 'asc' };
         } catch (_) {
-          state.libSort = { by: 'date', dir: 'desc' };
+          state.libSort = { by: 'date', dir: 'asc' };
         }
       }
       const _sBy = state.libSort.by || 'date';
@@ -8623,7 +8712,7 @@
         if (state.libSort && state.libSort.by === by) {
           state.libSort.dir = state.libSort.dir === 'asc' ? 'desc' : 'asc';
         } else {
-          state.libSort = { by, dir: 'desc' };
+          state.libSort = { by, dir: 'asc' };
         }
         try { localStorage.setItem('labsheet_lib_sort_v1', JSON.stringify(state.libSort)); } catch (_) {}
         renderLibrary();
@@ -10291,13 +10380,20 @@
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b' && state.activeTab === 'data') {
           const ov = document.getElementById('modalOverlay');
           if (ov && !ov.classList.contains('hidden')) return;
-          const tag = (document.activeElement && document.activeElement.tagName) || '';
-          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          const setOv = document.getElementById('settingsModalOverlay');
+          if (setOv && !setOv.classList.contains('hidden')) return;
+          const trOv = document.getElementById('trashModalOverlay');
+          if (trOv && !trOv.classList.contains('hidden')) return;
+          const ae = document.activeElement;
+          const tag = (ae && ae.tagName) || '';
+          const isGridEd = ae && (ae.classList.contains('xl-editor') || ae.id === 'fxInput');
+          if (!isGridEd && (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT')) return;
           e.preventDefault();
           e.stopPropagation();
+          if (isGridEd && typeof commitInlineEditor === 'function') commitInlineEditor();
           toggleBoldSelected();
         }
-      });
+      }, true);
       window.addEventListener('mouseup', () => {
         if (gridState.filling) {
           gridState.filling = false;
@@ -10440,12 +10536,83 @@
 
       // Toolbar buttons removed (actions available via keyboard shortcuts & context menu)
 
+      // Setup-draft isolation helpers (exploring Setup tab won't overwrite the active sheet until '설정 반영' or '시트 생성')
+      const _cloneExp = (o) => { try { return JSON.parse(JSON.stringify(o)); } catch (_) { return o; } };
+      const _setupSig = (e) => {
+        if (!e) return '';
+        return JSON.stringify({
+          type: e.type, subPreset: e.subPreset, calcMode: e.calcMode, normMode: e.normMode,
+          setsPerGel: e.setsPerGel, repCount: e.repCount, techCount: e.techCount, bgCount: e.bgCount, bgMode: e.bgMode,
+          useTime: !!e.useTime, timeLabels: e.timeLabels, timeLayout: e.timeLayout,
+          ctrlGroups: e.ctrlGroups, expGroups: e.expGroups, groupOrder: e.groupOrder,
+          valLabel: e.valLabel, valLabels: e.valLabels, refLabel: e.refLabel,
+          cellLines: e.cellLines, groupByGroup: !!e.groupByGroup, summaryTransposed: !!e.summaryTransposed,
+          bsaStdConcs: e.bsaStdConcs, bsaAutoReg: e.bsaAutoReg, bsaSlope: e.bsaSlope, bsaIntercept: e.bsaIntercept, bsaSampleCount: e.bsaSampleCount
+        });
+      };
+      window._hasPendingSetupDraft = () => {
+        if (!state.setupDraft || !state.current) return false;
+        return _setupSig(state.setupDraft) !== _setupSig(state.current);
+      };
+      const _hasPendingSetupDraft = window._hasPendingSetupDraft;
+
       // Tabs & Setup bindings
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { if (state.activeTab === 'data') syncConfigFromSheet(state.current, getActiveSheet()); state.activeTab = btn.dataset.tab; renderAll(); }));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.tab;
+        const prevTab = state.activeTab;
+        if (nextTab === prevTab) return;
+        if (prevTab === 'data') {
+          syncConfigFromSheet(state.current, getActiveSheet());
+          state.savedDataExp = _cloneExp(state.current);
+          if (nextTab === 'setup' && state.setupDraft) {
+            state.current = _cloneExp(state.setupDraft);
+          }
+        } else if (prevTab === 'setup') {
+          state.setupDraft = _cloneExp(state.current);
+          if (nextTab === 'data' && state.savedDataExp) {
+            state.current = _cloneExp(state.savedDataExp);
+          }
+        } else if (prevTab === 'library' && nextTab === 'data' && state.savedDataExp) {
+          state.current = _cloneExp(state.savedDataExp);
+        }
+        state.activeTab = nextTab;
+        renderAll();
+      }));
+
+      document.getElementById('btnApplySetup')?.addEventListener('click', () => {
+        if (state.setupDraft) {
+          const draft = _cloneExp(state.setupDraft);
+          const keepId = state.current.id;
+          const keepSheets = state.current.sheets;
+          const keepTitle = state.current.title;
+          const keepChartTypes = state.current.chartTypes;
+          Object.assign(state.current, draft, {
+            id: keepId,
+            sheets: keepSheets,
+            title: (keepTitle && String(keepTitle).trim()) ? keepTitle : draft.title,
+            chartTypes: keepChartTypes || draft.chartTypes
+          });
+          if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
+          if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
+          state.setupDraft = null;
+          rebuildAllSheets(state.current, true);
+          state.savedDataExp = _cloneExp(state.current);
+          renderAll();
+          toast(trText('설정이 반영되었습니다.'));
+        } else {
+          rebuildAllSheets(state.current, true);
+          state.savedDataExp = _cloneExp(state.current);
+          renderAll();
+          toast(trText('현재 설정으로 시트를 다시 반영했습니다.'));
+        }
+      });
+
       document.getElementById('btnGoToData').addEventListener('click', () => {
         state.current.id = uid();
         state.current.sheets = {};
         rebuildAllSheets(state.current, false);
+        state.setupDraft = null;
+        state.savedDataExp = _cloneExp(state.current);
         state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
       // BSA Setup Panel bindings
@@ -10500,6 +10667,8 @@
         state.current.id = uid();
         state.current.sheets = {};
         rebuildAllSheets(state.current, false);
+        state.setupDraft = null;
+        state.savedDataExp = JSON.parse(JSON.stringify(state.current));
         state.activeTab = 'data'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
