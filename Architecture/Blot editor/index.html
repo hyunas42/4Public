@@ -334,7 +334,7 @@
 
     /* Step 2 Floating Bottom-Right Rotation Control (anchored to clicked crop's bottom-right) */
     .step2-floating-rot {
-      position: absolute; left: 14px; top: 14px; z-index: 25;
+      position: fixed; left: 14px; top: 14px; z-index: 60;
       background: rgba(255, 255, 255, 0.96);
       border: 1.5px solid var(--primary);
       border-radius: 9px;
@@ -583,6 +583,8 @@
       display: flex; flex-direction: column; overflow: hidden;
     }
     .modal-box.wide { max-width: 780px; }
+    .modal-box.fixed-size { height: 520px; max-height: 88vh; }
+    .modal-box.fixed-size .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
     .modal-header {
       padding: 12px 16px; border-bottom: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
@@ -834,6 +836,9 @@
       .modal-box {
         max-height: 92dvh;
       }
+      .modal-box.fixed-size {
+        height: min(520px, 85dvh);
+      }
       .modal-body {
         padding: 12px;
       }
@@ -904,7 +909,6 @@
         <button id="btnSettings" type="button">⚙️ 설정</button>
         <button id="btnResetOriginal" type="button">원본으로 돌아가기</button>
         <button id="btnBackupHistory" type="button">백업 히스토리</button>
-        <button id="btnBackupNow" type="button" class="btn-primary">백업하기</button>
       </div>
     </header>
 
@@ -1175,8 +1179,9 @@
         SETTINGS: 'blotEditorSettingsV5',
         LADDERS: 'blotEditorLaddersV2',
         DEFAULT_LADDER: 'blotEditorDefaultLadderIdV1',
-        MACROS: 'blotEditorMacrosV2',
+        MACROS: 'blotEditorMacrosV3',
         OLD_MACROS_V1: 'blotEditorMacrosV1',
+        OLD_MACROS_V2: 'blotEditorMacrosV2',
         SAVED: 'blotEditorSavedSlidesV2',
         BACKUPS: 'blotEditorBackupsV2'
       };
@@ -1210,6 +1215,11 @@
           resetOriginal: '원본으로 돌아가기',
           backupHistory: '백업 히스토리',
           backupNow: '백업하기',
+          selectAll: '전체 선택',
+          deleteSelected: '선택 삭제',
+          confirmDeleteBackupTitle: '백업 삭제 확인',
+          confirmDeleteBackupBody: '이 백업 항목을 삭제하시겠습니까?',
+          confirmDeleteSelectedBackupBody: '선택한 백업 {n}개를 삭제하시겠습니까?',
           step1: '1. 1차 crop',
           step2: '2. 수평 맞추기',
           step3: '3. Size marking',
@@ -1409,6 +1419,11 @@
           resetOriginal: 'Reset to Original',
           backupHistory: 'Backup History',
           backupNow: 'Back Up',
+          selectAll: 'Select All',
+          deleteSelected: 'Delete Selected',
+          confirmDeleteBackupTitle: 'Confirm Backup Deletion',
+          confirmDeleteBackupBody: 'Delete this backup entry?',
+          confirmDeleteSelectedBackupBody: 'Delete {n} selected backup entries?',
           step1: '1. 1st Crop',
           step2: '2. Straighten',
           step3: '3. Size Marking',
@@ -1608,6 +1623,11 @@
           resetOriginal: '元画像に戻す',
           backupHistory: 'バックアップ履歴',
           backupNow: 'バックアップ',
+          selectAll: 'すべて選択',
+          deleteSelected: '選択削除',
+          confirmDeleteBackupTitle: 'バックアップ削除の確認',
+          confirmDeleteBackupBody: 'このバックアップ項目を削除しますか？',
+          confirmDeleteSelectedBackupBody: '選択したバックアップ {n} 件を削除しますか？',
           step1: '1. 1次 crop',
           step2: '2. 水平調整',
           step3: '3. Size marking',
@@ -2035,10 +2055,11 @@
         $('modalBox').classList.remove('wide');
         if (cancelCb) cancelCb();
       };
-      const openModal = ({ title, bodyHtml, footerButtons = [], wide = false, onOpen, onCancel = null }) => {
+      const openModal = ({ title, bodyHtml, footerButtons = [], wide = false, fixedSize = false, onOpen, onCancel = null }) => {
         $('modalTitle').textContent = title;
         $('modalBody').innerHTML = bodyHtml;
         $('modalBox').classList.toggle('wide', !!wide);
+        $('modalBox').classList.toggle('fixed-size', !!fixedSize);
         const footer = $('modalFooter');
         footer.innerHTML = '';
         modalConfirmBtn = null;
@@ -2358,18 +2379,17 @@
         const cRect = canvas.getBoundingClientRect();
         const bRect = body.getBoundingClientRect();
 
-        const cropRight = (cRect.left - bRect.left) + pads.left + sel.w * scale;
-        const cropCenterY = (cRect.top - bRect.top) + pads.top + (sel.yOffset + sel.h / 2) * scale;
+        const cropRight = cRect.left + pads.left + sel.w * scale;
+        const cropCenterY = cRect.top + pads.top + (sel.yOffset + sel.h / 2) * scale;
 
-        const boxW = box.offsetWidth || 276;
+        const boxW = box.offsetWidth || 214;
         const boxH = box.offsetHeight || 96;
 
-        // Place directly to the right of the clicked crop & ↻ handle so it never overlaps the crop
-        let left = cropRight + 44;
-        if (left + boxW > bRect.width - 8) {
-          left = Math.max(cropRight + 8, bRect.width - boxW - 8);
-        }
-        const top = clamp(cropCenterY - boxH / 2, 8, Math.max(8, bRect.height - boxH - 8));
+        // Position directly to the right of the crop & ↻ handle, allowing overflow past the workspace pane
+        const minLeft = bRect.left + 8;
+        const maxLeft = Math.max(minLeft, window.innerWidth - boxW - 12);
+        const left = clamp(cropRight + 44, minLeft, maxLeft);
+        const top = clamp(cropCenterY - boxH / 2, 12, Math.max(12, window.innerHeight - boxH - 12));
 
         box.style.left = `${Math.round(left)}px`;
         box.style.top = `${Math.round(top)}px`;
@@ -2573,8 +2593,7 @@
         if (!img) return 1;
         const st = $('canvasStage');
         const pads = getCanvasPads();
-        const rightReserve = (currentStep === 2 && selectedPartId) ? 228 : 0;
-        const maxW = Math.max(200, st.clientWidth - pads.left - pads.right - rightReserve - 16);
+        const maxW = Math.max(200, st.clientWidth - pads.left - pads.right - 16);
         const maxScale = currentStep === 2 ? 2.5 : 1.0;
         return Math.min(maxScale, maxW / img.width);
       };
@@ -5714,7 +5733,7 @@
         showToast(t('toastResetOrig'));
       });
 
-      on('btnBackupNow', 'click', async () => {
+      const performBackupNow = async () => {
         const snap = {
           id: uid(),
           ts: new Date().toLocaleString(getLang() === 'en' ? 'en-US' : (getLang() === 'ja' ? 'ja-JP' : 'ko-KR')),
@@ -5724,25 +5743,67 @@
         if (backups.length > 15) backups = backups.slice(0, 15);
         await StorageAdapter.set(KEYS.BACKUPS, backups);
         showToast(t('toastBackupSaved'), 'success');
-      });
+      };
+
+      const confirmBackupDelete = ({ count, onConfirm }) => {
+        const msg = count > 1
+          ? t('confirmDeleteSelectedBackupBody', { n: count })
+          : t('confirmDeleteBackupBody');
+        openModal({
+          title: t('confirmDeleteBackupTitle'),
+          bodyHtml: `<p style="font-size:13px; line-height:1.5;">${esc(msg)}</p>`,
+          onCancel: () => $('btnBackupHistory').click(),
+          footerButtons: [
+            {
+              label: t('confirm'), cls: 'btn-danger', isConfirm: true, onClick: async () => {
+                closeModal(false);
+                await onConfirm();
+                $('btnBackupHistory').click();
+              }
+            },
+            { label: t('cancel'), onClick: () => closeModal(true) }
+          ]
+        });
+      };
 
       on('btnBackupHistory', 'click', () => {
+        const bulkBar = backups.length
+          ? `<div style="display:flex; align-items:center; justify-content:space-between; padding:2px 4px 8px; border-bottom:1px solid var(--border); flex:0 0 auto;">
+              <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; font-weight:600; cursor:pointer; user-select:none;">
+                <input type="checkbox" id="bkSelectAll" style="cursor:pointer;" />
+                <span>${esc(t('selectAll'))}</span>
+              </label>
+              <button type="button" class="btn-xs btn-danger" id="btnDeleteSelectedBk" disabled>${esc(t('deleteSelected'))}</button>
+            </div>`
+          : '';
+
         const rows = backups.length
           ? backups.map((b) => `
-              <div style="display:flex; align-items:center; justify-content:space-between; padding:7px 9px; border:1px solid var(--border); border-radius:6px;">
-                <div><strong>${esc(b.ts)}</strong> <span class="badge">${esc(t('backupSlideCount', { n: b.savedSlides?.length || 0 }))}</span></div>
-                <div style="display:flex; gap:5px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:7px 9px; border:1px solid var(--border); border-radius:6px;">
+                <label style="display:flex; align-items:center; gap:8px; min-width:0; flex:1 1 auto; cursor:pointer;">
+                  <input type="checkbox" class="bk-select-chk" data-id="${esc(b.id)}" style="cursor:pointer; flex:0 0 auto;" />
+                  <span style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0;"><strong>${esc(b.ts)}</strong> <span class="badge">${esc(t('backupSlideCount', { n: b.savedSlides?.length || 0 }))}</span></span>
+                </label>
+                <div style="display:flex; gap:5px; flex:0 0 auto;">
                   <button type="button" class="btn-xs btn-primary btn-restore-bk" data-id="${esc(b.id)}">${esc(t('restore'))}</button>
                   <button type="button" class="btn-xs btn-danger btn-del-bk" data-id="${esc(b.id)}">${esc(t('delete'))}</button>
                 </div>
               </div>
             `).join('')
-          : `<div style="color:var(--text-muted); text-align:center; padding:12px;">${esc(t('noBackups'))}</div>`;
+          : `<div style="color:var(--text-muted); text-align:center; padding:24px 12px;">${esc(t('noBackups'))}</div>`;
 
         openModal({
           title: t('backupHistory'),
-          bodyHtml: `<div style="display:flex; flex-direction:column; gap:6px;">${rows}</div>`,
+          fixedSize: true,
+          bodyHtml: `${bulkBar}<div style="display:flex; flex-direction:column; gap:6px; flex:1 1 auto; min-height:0;">${rows}</div>`,
           footerButtons: [
+            {
+              label: t('backupNow'), cls: 'btn-primary', onClick: async () => {
+                await performBackupNow();
+                closeModal();
+                $('btnBackupHistory').click();
+              }
+            },
             {
               label: t('exportJson'), cls: 'btn-teal', onClick: () => {
                 const blob = new Blob([JSON.stringify({ settings, ladders, defaultLadderId, macros, savedSlides }, null, 2)], { type: 'application/json' });
@@ -5757,6 +5818,44 @@
             { label: t('close'), onClick: closeModal }
           ],
           onOpen: (body) => {
+            const chks = Array.from(body.querySelectorAll('.bk-select-chk'));
+            const selectAll = body.querySelector('#bkSelectAll');
+            const delSelBtn = body.querySelector('#btnDeleteSelectedBk');
+
+            const syncSelectionUi = () => {
+              const checkedCount = chks.filter((c) => c.checked).length;
+              if (delSelBtn) {
+                delSelBtn.disabled = checkedCount === 0;
+                delSelBtn.textContent = checkedCount > 0 ? `${t('deleteSelected')} (${checkedCount})` : t('deleteSelected');
+              }
+              if (selectAll) {
+                selectAll.checked = chks.length > 0 && checkedCount === chks.length;
+                selectAll.indeterminate = checkedCount > 0 && checkedCount < chks.length;
+              }
+            };
+
+            chks.forEach((c) => c.addEventListener('change', syncSelectionUi));
+            if (selectAll) {
+              selectAll.addEventListener('change', () => {
+                chks.forEach((c) => { c.checked = selectAll.checked; });
+                syncSelectionUi();
+              });
+            }
+            if (delSelBtn) {
+              delSelBtn.addEventListener('click', () => {
+                const ids = chks.filter((c) => c.checked).map((c) => c.dataset.id);
+                if (!ids.length) return;
+                const idSet = new Set(ids);
+                confirmBackupDelete({
+                  count: ids.length,
+                  onConfirm: async () => {
+                    backups = backups.filter((x) => !idSet.has(x.id));
+                    await StorageAdapter.set(KEYS.BACKUPS, backups);
+                  }
+                });
+              });
+            }
+
             body.querySelectorAll('.btn-restore-bk').forEach((btn) => {
               btn.addEventListener('click', async () => {
                 const bk = backups.find((x) => x.id === btn.dataset.id);
@@ -5777,11 +5876,15 @@
               });
             });
             body.querySelectorAll('.btn-del-bk').forEach((btn) => {
-              btn.addEventListener('click', async () => {
-                backups = backups.filter((x) => x.id !== btn.dataset.id);
-                await StorageAdapter.set(KEYS.BACKUPS, backups);
-                closeModal();
-                $('btnBackupHistory').click();
+              btn.addEventListener('click', () => {
+                const targetId = btn.dataset.id;
+                confirmBackupDelete({
+                  count: 1,
+                  onConfirm: async () => {
+                    backups = backups.filter((x) => x.id !== targetId);
+                    await StorageAdapter.set(KEYS.BACKUPS, backups);
+                  }
+                });
               });
             });
           }
@@ -5824,7 +5927,6 @@
         setText('btnSettings', 'settings');
         setText('btnResetOriginal', 'resetOriginal');
         setText('btnBackupHistory', 'backupHistory');
-        setText('btnBackupNow', 'backupNow');
 
         document.querySelectorAll('#stepNav .step-btn').forEach((b) => {
           const st = Number(b.dataset.step);
@@ -6116,9 +6218,11 @@
         }
         activeLadderId = defaultLadderId;
 
-        // Wipe legacy V1 macros so previously saved macros are removed cleanly
+        // Wipe legacy V1/V2 macros so previously saved macros are removed cleanly
         try { localStorage.removeItem(KEYS.OLD_MACROS_V1); } catch {}
+        try { localStorage.removeItem(KEYS.OLD_MACROS_V2); } catch {}
         await StorageAdapter.set(KEYS.OLD_MACROS_V1, { top: [], left: [], right: [], bottom: [] });
+        await StorageAdapter.set(KEYS.OLD_MACROS_V2, { top: [], left: [], right: [], bottom: [] });
 
         const storedMac = await StorageAdapter.get(KEYS.MACROS);
         if (storedMac) {
