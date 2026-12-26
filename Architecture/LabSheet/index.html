@@ -857,6 +857,9 @@
                 <option value="single">현재 Cell Line</option>
                 <option value="all_cl">전체 Cell Line</option>
               </select>
+              <select id="selChartTarget" class="hidden px-2 py-1 text-xs border border-indigo-200 rounded-md bg-indigo-50/70 text-indigo-900 font-medium" aria-label="항목 선택">
+                <option value="all">전체</option>
+              </select>
               <select id="selChartMetric" class="px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50">
                 <option value="std">Standard</option>
                 <option value="nonstd">Non-Standard</option>
@@ -1717,6 +1720,8 @@
       '전후 변화율 비교': { en: 'Before/After Change', ja: '前後変化率比較' },
       'qPCR 계산': { en: 'qPCR Calculation', ja: 'qPCR 計算' },
       'Xenograft': { en: 'Xenograft', ja: 'Xenograft' },
+      '전체': { en: 'All', ja: '全体' },
+      '항목 선택': { en: 'Select Target', ja: '項目選択' },
       '저장된 세팅 적용': { en: 'Preset loaded', ja: '保存設定を適用しました' },
       '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
       '되돌릴 작업이 없습니다.': { en: 'Nothing to undo.', ja: '元に戻す操作がありません。' },
@@ -4374,6 +4379,11 @@
         state.current = restored.current;
         if (state.current.title && /^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(state.current.title).trim())) state.current.title = '';
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
+        if (state.current.type === 'ratio' && !state.current.subPreset) {
+          state.current.subPreset = 'expression';
+          state.current.expGroups = ['Exp 1'];
+          state.current.repCount = 6;
+        }
         const _allFavRest = loadFavPresets();
         const _restKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
         const _restFav = _allFavRest[_restKey] || _allFavRest[state.current.type];
@@ -4416,6 +4426,11 @@
             }
           }
         } catch (_) {}
+        if (state.current.type === 'ratio' && !state.current.subPreset) {
+          state.current.subPreset = 'expression';
+          state.current.expGroups = ['Exp 1'];
+          state.current.repCount = 6;
+        }
         const _allFavInit = loadFavPresets();
         const _initKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
         const _initFav = _allFavInit[_initKey] || _allFavInit[state.current.type];
@@ -6616,7 +6631,127 @@
       const pairMode = chosenTest === 'paired' ? 'paired' : (chosenTest === 'welch' ? 'welch' : 'unpaired');
       let html = '';
 
-      if (exp.useTime && exp.timeLabels.length > 1) {
+      // Populate & sync #selChartTarget when multiple targets exist (e.g. Xenograft, Multi target)
+      const _curSheetMT = getSheet(exp, state.activeCellLine);
+      const _multiTList = (_curSheetMT && _curSheetMT.meta && Array.isArray(_curSheetMT.meta.multiTargets) && _curSheetMT.meta.multiTargets.length > 1)
+        ? _curSheetMT.meta.multiTargets
+        : null;
+      const _selCTEl = document.getElementById('selChartTarget');
+      if (_selCTEl) {
+        if (_multiTList) {
+          _selCTEl.classList.remove('hidden');
+          const _prevF = state.chartTargetFilter || 'all';
+          const _optsHtml = `<option value="all">${escapeHtml(trText('전체'))}</option>` + _multiTList.map((mt, mi) => `<option value="${mi}">${escapeHtml(mt.targetLabel)}</option>`).join('');
+          if (_selCTEl.dataset.sig !== _optsHtml) {
+            _selCTEl.innerHTML = _optsHtml;
+            _selCTEl.dataset.sig = _optsHtml;
+          }
+          if (_prevF !== 'all' && (!/^\d+$/.test(_prevF) || Number(_prevF) >= _multiTList.length)) {
+            state.chartTargetFilter = 'all';
+          }
+          _selCTEl.value = state.chartTargetFilter || 'all';
+        } else {
+          _selCTEl.classList.add('hidden');
+          state.chartTargetFilter = 'all';
+        }
+      }
+      const _targetFilter = _multiTList ? (state.chartTargetFilter || 'all') : 'all';
+
+      const _extractTargetRows = (mt) => {
+        const b0 = mt && mt.blocks && mt.blocks[0];
+        if (!b0 || !_curSheetMT) return [];
+        return groups.map((g, gi) => {
+          const nsVals = [];
+          const stVals = [];
+          if (b0.transposed && typeof b0.nsDataStartR === 'number' && typeof b0.stDataStartR === 'number') {
+            const col = (b0.gCol0 ?? (b0.sumCol0 + 1)) + gi;
+            for (let rep = 0; rep < b0.nRep; rep++) {
+              const nv = toNum(evalCell(_curSheetMT, b0.nsDataStartR + rep, col));
+              const sv = toNum(evalCell(_curSheetMT, b0.stDataStartR + rep, col));
+              if (Number.isFinite(nv)) nsVals.push(nv);
+              if (Number.isFinite(sv)) stVals.push(sv);
+            }
+          } else {
+            const nsR = Array.isArray(b0.nsRows) ? b0.nsRows[gi] : undefined;
+            const stR = Array.isArray(b0.stRows) ? b0.stRows[gi] : undefined;
+            for (let rep = 0; rep < b0.nRep; rep++) {
+              const nv = typeof nsR === 'number' ? toNum(evalCell(_curSheetMT, nsR, b0.sumCol0 + 1 + rep)) : NaN;
+              const sv = typeof stR === 'number' ? toNum(evalCell(_curSheetMT, stR, b0.sumCol0 + 1 + rep)) : NaN;
+              if (Number.isFinite(nv)) nsVals.push(nv);
+              if (Number.isFinite(sv)) stVals.push(sv);
+            }
+          }
+          const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+          const sd = a => {
+            if (a.length < 2) return NaN;
+            const m = avg(a);
+            return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
+          };
+          const vals = isStdMetric ? stVals : nsVals;
+          const s = sd(vals);
+          return {
+            group: g,
+            isCtrl: g === ctrlName,
+            n: vals.length,
+            nsVals, stVals,
+            nsMean: avg(nsVals), stMean: avg(stVals),
+            stSD: s, stSEM: (Number.isFinite(s) && vals.length > 0) ? s / Math.sqrt(vals.length) : NaN
+          };
+        });
+      };
+
+      if (_multiTList && !(exp.useTime && exp.timeLabels.length > 1)) {
+        const _shownMTs = _targetFilter === 'all' ? _multiTList : [_multiTList[Number(_targetFilter)]].filter(Boolean);
+        _shownMTs.forEach((mt, sIdx) => {
+          const tRows = _extractTargetRows(mt);
+          if (sIdx > 0) html += '<div class="mt-4 pt-3 border-t border-slate-200"></div>';
+          html += `<div class="text-xs font-bold text-indigo-800 bg-indigo-50/70 px-2.5 py-1 rounded-md border border-indigo-100 mb-2">${escapeHtml(mt.targetLabel)}</div>`;
+          html += '<table class="w-full text-xs border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
+          html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group</th><th class="border border-slate-200 px-2 py-1.5 text-center">n</th>';
+          html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Non-Standard AV</th><th class="border border-slate-200 px-2 py-1.5 text-center">Standard AV</th>';
+          html += '<th class="border border-slate-200 px-2 py-1.5 text-center">SD</th><th class="border border-slate-200 px-2 py-1.5 text-center">SEM</th></tr></thead><tbody>';
+          tRows.forEach(rw => {
+            html += `<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-2 py-1 text-center font-semibold">${escapeHtml(rw.group)}${rw.isCtrl ? ' <span class="text-[10px] text-indigo-600">(Ctrl)</span>' : ''}</td>`;
+            html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num">${rw.n}</td>`;
+            html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num">${Number.isFinite(rw.nsMean) ? rw.nsMean.toFixed(4) : '—'}</td>`;
+            html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num font-semibold text-indigo-700">${Number.isFinite(rw.stMean) ? rw.stMean.toFixed(4) : '—'}</td>`;
+            html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num text-slate-600">${Number.isFinite(rw.stSD) ? rw.stSD.toFixed(4) : '—'}</td>`;
+            html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num text-slate-500">${Number.isFinite(rw.stSEM) ? rw.stSEM.toFixed(4) : '—'}</td></tr>`;
+          });
+          html += '</tbody></table>';
+          if (chosenTest === 'oneway' || (groups.length >= 3 && chosenTest === 'auto')) {
+            const ov = oneWayAnova(tRows.map(rw => getVals(rw)));
+            if (ov) {
+              html += '<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Ordinary One-Way ANOVA (Prism Column Analysis)</div>';
+              html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-emerald-50/70 text-emerald-900">';
+              html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Test</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">F (DFn, DFd)</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">P value</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">Summary</th></tr></thead><tbody>';
+              html += buildAnovaRow(`ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`, { F: ov.F, df: ov.df1, dfd: ov.df2, p: ov.p });
+              html += '</tbody></table>';
+            }
+          }
+          const pairs = [];
+          if (state.compareMode === 'all_pairs') {
+            for (let i = 0; i < tRows.length; i++) {
+              for (let j = i + 1; j < tRows.length; j++) {
+                pairs.push({ label: `${tRows[i].group} vs ${tRows[j].group}`, aVals: getVals(tRows[i]), bVals: getVals(tRows[j]) });
+              }
+            }
+          } else if (state.compareMode === 'custom_pair') {
+            const a = tRows.find(r => r.group === state.cmpA);
+            const b = tRows.find(r => r.group === state.cmpB);
+            if (a && b && a !== b) pairs.push({ label: `${a.group} vs ${b.group}`, aVals: getVals(a), bVals: getVals(b) });
+          } else {
+            const ctrlRow = tRows.find(r => r.isCtrl) || tRows[0];
+            tRows.forEach(rw => {
+              if (rw === ctrlRow) return;
+              pairs.push({ label: `${ctrlRow.group} vs ${rw.group}`, aVals: getVals(ctrlRow), bVals: getVals(rw) });
+            });
+          }
+          const useAdj = pairs.length > 1 || chosenTest === 'oneway';
+          const testLabel = `${mt.targetLabel} · ` + (pairMode === 'paired' ? 'Paired t-test' : (pairMode === 'welch' ? "Welch's t-test" : (useAdj ? 'Multiple Comparisons (Holm–Šidák)' : 'Unpaired t-test')));
+          html += buildPairsTable(testLabel, pairMode, pairs, useAdj && pairs.length > 1, 'Adj. P (Holm–Šidák)');
+        });
+      } else if (exp.useTime && exp.timeLabels.length > 1) {
         const allStatsByT = exp.timeLabels.map((_, ti) => extractStatsFromSheet(exp, state.activeCellLine, ti));
         html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">전체 시점 세트 요약 (${isStdMetric ? '표준' : '비표준'} AV ± SD · ${NORM_LABELS[exp.normMode] || exp.normMode})</div>`;
         html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
@@ -6816,7 +6951,8 @@
         chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
       } else if ((() => { const _s = getSheet(exp, state.activeCellLine); return _s && _s.meta && Array.isArray(_s.meta.multiTargets) && _s.meta.multiTargets.length > 1; })()) {
         const sheet = getSheet(exp, state.activeCellLine);
-        const _mts = sheet.meta.multiTargets;
+        const _allMts = sheet.meta.multiTargets;
+        const _mts = (_targetFilter !== 'all' && _allMts[Number(_targetFilter)]) ? [_allMts[Number(_targetFilter)]] : _allMts;
         const datasets = _mts.map((mt, mi) => {
           const color = COLORS[mi % COLORS.length];
           const b0 = mt.blocks && mt.blocks[0];
@@ -6937,14 +7073,14 @@
       const LEAF_PRESETS = {
         ratio: [
           { id: 'expression', name: 'Expression', patch: { expGroups: ['Exp 1'], repCount: 6 } },
-          { id: 'time_point', name: 'Time point', patch: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_time', normMode: 't0_per_group', summaryTransposed: false } },
+          { id: 'time_point', name: 'Time point', patch: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false } },
           { id: 'multi_target', name: 'Multi target', patch: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] } }
         ],
         single: [
           { id: 'proliferation_assay', name: 'Proliferation assay', patch: { summaryTransposed: false } },
           { id: 'sensitivity', name: 'sensitivity', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false } },
           { id: 'rescue_assay', name: 'Rescue assay', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' } },
-          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, bgCount: 0 } }
+          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true } }
         ],
         change: [
           { id: 'migration_assay', name: 'Migration assay' },
@@ -7426,6 +7562,30 @@
       if (_sbm) _sbm.value = getBgMode(exp);
       document.getElementById('inpTimeCount').value = exp.timeLabels.length;
 
+
+      // Hide Setup factors that have no effect on fixed-template special experiments (qPCR / Xenograft)
+      const _isXeno = exp.calcMode === 'xenograft';
+      const _isQpcrSetup = exp.calcMode === 'delta_ct';
+      const _isSpecialSetup = _isXeno || _isQpcrSetup;
+      const _setRow = document.getElementById('btnSetDec')?.closest('.flex.items-center.gap-2');
+      if (_setRow) _setRow.classList.toggle('hidden', _isSpecialSetup);
+      const _techWrap = document.getElementById('inpTechCount')?.parentElement;
+      if (_techWrap) _techWrap.classList.toggle('hidden', _isSpecialSetup);
+      const _bgWrap = document.getElementById('inpBgCount')?.parentElement;
+      if (_bgWrap) _bgWrap.classList.toggle('hidden', _isSpecialSetup);
+      const _timeSec = document.getElementById('chkUseTime')?.closest('.border-t');
+      if (_timeSec) _timeSec.classList.toggle('hidden', _isSpecialSetup);
+      const _valCntWrap = document.getElementById('inpValCount')?.parentElement;
+      if (_valCntWrap) _valCntWrap.classList.toggle('hidden', _isXeno);
+      const _valWrapSec = document.getElementById('valLabelsWrap');
+      if (_valWrapSec) _valWrapSec.parentElement.querySelector('label.block.text-xs.font-medium')?.closest('.flex')?.classList.toggle('hidden', _isXeno);
+      if (_valWrapSec) _valWrapSec.classList.toggle('hidden', _isXeno);
+      const _refSec = document.getElementById('inpRefLabel')?.closest('.space-y-2');
+      if (_refSec) _refSec.classList.toggle('hidden', _isXeno);
+      const _refCntWrap = document.getElementById('inpRefCount')?.parentElement;
+      if (_refCntWrap) _refCntWrap.classList.toggle('hidden', _isSpecialSetup);
+      const _gbgBtnWrap = document.getElementById('btnToggleGroupByGroup');
+      if (_gbgBtnWrap) _gbgBtnWrap.classList.toggle('hidden', _isSpecialSetup);
 
       const _gbgBtn = document.getElementById('btnToggleGroupByGroup');
       if (_gbgBtn) {
@@ -9898,6 +10058,8 @@
         state.current.timeLabels = state.current.timeLabels.slice(0, n); rebuildAllSheets(state.current, false); renderSetupForm(); renderStrip();
       });
 
+      const _selCT = document.getElementById('selChartTarget');
+      if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartScope').addEventListener('change', e => { state.chartScope = e.target.value; renderAnalysisAndChart(); });
 
@@ -10008,6 +10170,11 @@
                 current: state.current,
                 activeCellLine: state.activeCellLine,
                 activeTopCategory: state.activeTopCategory || null
+              }));
+              localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+                topCat: state.activeTopCategory || 'compare',
+                type: state.current.type,
+                subPreset: state.current.subPreset || ''
               }));
             } catch (_) {}
             renderSetupForm();
