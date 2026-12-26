@@ -1267,7 +1267,7 @@
       },
       {
         id: 'qpcr', short: 'qPCR', name: 'qPCR 계산',
-        formula: '',
+        formula: '2^-ΔΔCq',
         icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         defaults: {
           title: '', cellLines: ['Cell Line A'], target: 'Gene A',
@@ -1276,6 +1276,20 @@
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
           groupOrder: ['Control 1', 'Group 1', 'Group 2'], primaryCtrlIdx: 0,
           repCount: 3,
+          ttestTails: 2, ttestType: 2
+        }
+      },
+      {
+        id: 'xenograft', short: 'Xenograft', name: 'Xenograft',
+        formula: 'V=(L·W²)/2 · Weight',
+        icon: 'flask-conical', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
+        defaults: {
+          title: '', cellLines: ['Cell Line A'], target: 'Xenograft',
+          valLabel: 'V(mm3)', valLabels: ['V(mm3)', 'weight(mg)'], refLabel: '', calcMode: 'xenograft', normMode: 'ctrl_avg',
+          setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h'],
+          ctrlGroups: ['WT'], expGroups: ['KO', 'TM'],
+          groupOrder: ['KO', 'WT', 'TM'], primaryCtrlIdx: 0,
+          repCount: 6, groupByGroup: true,
           ttestTails: 2, ttestType: 2
         }
       },
@@ -1696,6 +1710,13 @@
       '세팅을 초기화하시겠습니까?': { en: 'Reset settings to defaults?', ja: '設定を初期化しますか？' },
       'Group별 모아보기': { en: 'Group by Group', ja: 'Group別にまとめる' },
       '초기화됨 ✓': { en: 'Reset ✓', ja: '初期化済み ✓' },
+      '특수계산': { en: 'Special Calc', ja: '特殊計算' },
+      'qPCR · Xenograft': { en: 'qPCR · Xenograft', ja: 'qPCR · Xenograft' },
+      '측정값 상대비교': { en: 'Relative Comparison', ja: '相対比較' },
+      '측정값 직접비교': { en: 'Absolute Comparison', ja: '直接比較' },
+      '전후 변화율 비교': { en: 'Before/After Change', ja: '前後変化率比較' },
+      'qPCR 계산': { en: 'qPCR Calculation', ja: 'qPCR 計算' },
+      'Xenograft': { en: 'Xenograft', ja: 'Xenograft' },
       '저장된 세팅 적용': { en: 'Preset loaded', ja: '保存設定を適用しました' },
       '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
       '되돌릴 작업이 없습니다.': { en: 'Nothing to undo.', ja: '元に戻す操作がありません。' },
@@ -2093,13 +2114,17 @@
       const sVal = String((sheet.cells && sheet.cells[`${r},${sCol}`]) || '').trim();
       if (!sVal || /^BG_AV/i.test(sVal)) return false;
       if (m.useSideBgByDay && Array.isArray(m.sideBgTimeRows) && m.sideBgTimeRows.some(p => p.r === r)) return false;
+      if (m.xenograftMode && m.xenoInputCells) return !!m.xenoInputCells[`${r},${c}`];
       const tchs = Math.max(1, Number(m.techs) || 1);
+      const vCols = (Array.isArray(m.vStartCols) && m.vStartCols.length)
+        ? m.vStartCols
+        : (typeof m.vStartCol === 'number' && m.vStartCol >= 0 ? [m.vStartCol] : []);
       const isBgRow = /^BG/i.test(sVal);
       if (isBgRow) {
-        return (typeof m.vStartCol === 'number' && m.vStartCol >= 0 && c === m.vStartCol)
+        return vCols.some(vc => c === vc)
           || (typeof m.rStartCol === 'number' && m.rStartCol >= 0 && c === m.rStartCol);
       }
-      const inV = typeof m.vStartCol === 'number' && m.vStartCol >= 0 && c >= m.vStartCol && c < m.vStartCol + tchs;
+      const inV = vCols.some(vc => c >= vc && c < vc + tchs);
       const inR = typeof m.rStartCol === 'number' && m.rStartCol >= 0 && c >= m.rStartCol && c < m.rStartCol + tchs;
       return inV || inR;
     }
@@ -2922,8 +2947,151 @@
       return out;
     }
 
+    function buildXenograftSheet(exp, cellLine, fillDemo = false) {
+      const cells = {};
+      const set = (rr, cc, vv) => { cells[`${rr},${cc}`] = vv; };
+      const groups = allGroups(exp);
+      const G = Math.max(1, groups.length);
+      const pCtrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, (exp.ctrlGroups || []).length - 1));
+      const ctrlName = (exp.ctrlGroups && exp.ctrlGroups[pCtrlIdx]) || (exp.ctrlGroups && exp.ctrlGroups[0]) || groups[0];
+      const ctrlIdx = Math.max(0, groups.indexOf(ctrlName));
+      const nRep = Math.max(1, Number(exp.repCount) || 6);
+      const xenoInputCells = {};
+      const linkedSampleRows = [];
+
+      // Header Row 0 (matches uploaded Xenograft.xlsx exactly)
+      set(0, 0, cellLine || 'Xenograft');
+      set(0, 1, 'L(mm)');
+      set(0, 2, 'W(mm)');
+      set(0, 3, 'V=(L*W^2)/2');
+      set(0, 4, 'weight(mg)');
+
+      // Raw data rows grouped by Group (KO_1..KO_6, WT_1..WT_6, TM_1..TM_6)
+      const rawRowsByG = {};
+      groups.forEach(g => { rawRowsByG[g] = []; });
+      let r = 1;
+      groups.forEach((g, gi) => {
+        for (let rep = 0; rep < nRep; rep++) {
+          if (rep === 0) linkedSampleRows.push(r);
+          set(r, 0, `${g}_${rep + 1}`);
+          rawRowsByG[g].push(r);
+          xenoInputCells[`${r},1`] = true; // L(mm)
+          xenoInputCells[`${r},2`] = true; // W(mm)
+          xenoInputCells[`${r},4`] = true; // weight(mg)
+          if (fillDemo) {
+            const baseL = gi === ctrlIdx ? 11.2 : 7.8;
+            const baseW = gi === ctrlIdx ? 9.3 : 5.8;
+            const baseWt = gi === ctrlIdx ? 460 : 100;
+            set(r, 1, Number((baseL + (Math.random() - 0.5) * 3.0).toFixed(3)));
+            set(r, 2, Number((baseW + (Math.random() - 0.5) * 2.2).toFixed(3)));
+            set(r, 4, Math.max(10, Math.round(baseWt + (Math.random() - 0.5) * baseWt * 0.6)));
+          }
+          set(r, 3, `=IFERROR(${cellAddr(r, 1)}*${cellAddr(r, 2)}^2/2,"")`);
+          r++;
+        }
+      });
+
+      // Side-by-side Summary Blocks: G..G+Glen for V(mm3), blank col, then weight(mg)
+      const metrics = [
+        { label: 'V(mm3)', srcCol: 3 },
+        { label: 'weight(mg)', srcCol: 4 }
+      ];
+      const stride = 1 + G + 1;
+      const baseSumCol0 = 6; // Column G
+      const multiTargets = [];
+      const allTimeBlocks = [];
+      let maxColUsed = 15;
+      let maxRowUsed = r + 1;
+
+      metrics.forEach((mt, mi) => {
+        const idxCol = baseSumCol0 + mi * stride;
+        const gCol0 = idxCol + 1;
+        // Top: Non-Standard (절대정량)
+        const nsTitleR = 0;
+        const nsHdrR = 1;
+        const nsDataStartR = 2;
+        set(nsTitleR, idxCol, 'Non-Standard');
+        set(nsHdrR, idxCol, mt.label);
+        groups.forEach((g, gi) => set(nsHdrR, gCol0 + gi, g));
+        for (let rep = 0; rep < nRep; rep++) {
+          const rr = nsDataStartR + rep;
+          set(rr, idxCol, rep + 1);
+          groups.forEach((g, gi) => {
+            const sr = rawRowsByG[g][rep];
+            set(rr, gCol0 + gi, `=IFERROR(${cellAddr(sr, mt.srcCol)},"")`);
+          });
+        }
+        const nsAvR = nsDataStartR + nRep;
+        set(nsAvR, idxCol, 'AV');
+        groups.forEach((g, gi) => {
+          const gc = gCol0 + gi;
+          set(nsAvR, gc, `=IFERROR(AVERAGE(${cellAddr(nsDataStartR, gc)}:${cellAddr(nsAvR - 1, gc)}),"")`);
+        });
+
+        // Bottom: Standard (상대정량 = value / Ctrl AV)
+        const stTitleR = nsAvR + 2;
+        const stHdrR = stTitleR + 1;
+        const stDataStartR = stHdrR + 1;
+        set(stTitleR, idxCol, 'Standard');
+        set(stHdrR, idxCol, mt.label);
+        groups.forEach((g, gi) => set(stHdrR, gCol0 + gi, g));
+        const ctrlRefAddr = `$${colLetter(gCol0 + ctrlIdx)}$${nsAvR + 1}`;
+        for (let rep = 0; rep < nRep; rep++) {
+          const rr = stDataStartR + rep;
+          set(rr, idxCol, rep + 1);
+          groups.forEach((g, gi) => {
+            const gc = gCol0 + gi;
+            set(rr, gc, `=IFERROR(${cellAddr(nsDataStartR + rep, gc)}/${ctrlRefAddr},"")`);
+          });
+        }
+        const stAvR = stDataStartR + nRep;
+        set(stAvR, idxCol, 'AV');
+        groups.forEach((g, gi) => {
+          const gc = gCol0 + gi;
+          set(stAvR, gc, `=IFERROR(AVERAGE(${cellAddr(stDataStartR, gc)}:${cellAddr(stAvR - 1, gc)}),"")`);
+        });
+
+        const nsColByG = {};
+        groups.forEach((g, gi) => { nsColByG[g] = gCol0 + gi; });
+        const blk = {
+          tIdx: 0, tLabel: '', hdrR: 1, sumCol0: idxCol, gCol0,
+          nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
+          nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
+          nsRowCount: nRep + 1, stRowCount: nRep + 1,
+          nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
+          groups, ctrlName, nRep, ctrlIdx,
+          colItems: groups.map(g => ({ g, tIdx: 0, tLabel: '', label: g })),
+          colCount: G, nsColByTime: [nsColByG], useTime: false,
+          nsColByG, transposed: true,
+          targetIdx: mi, targetLabel: mt.label
+        };
+        if (mi === 0) allTimeBlocks.push(blk);
+        multiTargets.push({ targetIdx: mi, targetLabel: mt.label, blocks: [blk] });
+        maxColUsed = Math.max(maxColUsed, gCol0 + G + 1);
+        maxRowUsed = Math.max(maxRowUsed, stAvR + 2);
+      });
+
+      const first = allTimeBlocks[0];
+      return {
+        cells,
+        rows: Math.max(maxRowUsed, r + 2),
+        cols: maxColUsed,
+        meta: {
+          ...first,
+          xenograftMode: true,
+          xenoInputCells,
+          groupByGroup: true,
+          sampleCol: 0, timeCol: -1, vStartCol: 1, vStartCols: [1, 2, 4], vAvCol: -1, rStartCol: -1, rAvCol: -1, vSubCol: -1, rSubCol: -1, bgCol0: -1,
+          techs: 1, showRef: false, showBg: false,
+          linkedSampleRows, linkedTimeRows: [],
+          timeBlocks: allTimeBlocks, multiTargets, nsRowByTime: []
+        }
+      };
+    }
+
     function buildSheetFromConfig(exp, cellLine, fillDemo = false) {
       if (exp.calcMode === 'bsa_std') return buildBsaSheet(exp, cellLine, fillDemo);
+      if (exp.calcMode === 'xenograft') return buildXenograftSheet(exp, cellLine, fillDemo);
       const _vLbls = (typeof getValLabels === 'function' ? getValLabels(exp) : [exp.valLabel || 'Value']).map((s, idx) => String(s || '').trim() || `Value ${idx + 1}`);
       const groups = allGroups(exp);
       const pCtrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, exp.ctrlGroups.length - 1));
@@ -3656,7 +3824,7 @@
           cells,
           rows: Math.max(maxRowUsed, bgCount + 4),
           cols: maxColUsed,
-          meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocks, multiTargets: vCount > 1 ? multiTargets : undefined, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
+          meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vStartCols, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, groupByGroup: !!exp.groupByGroup, nRep, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocks, multiTargets: vCount > 1 ? multiTargets : undefined, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
         };
       }
 
@@ -3764,7 +3932,7 @@
         cells,
         rows: Math.max(r + 2, sumRowPtr + 2, bgCount + 4),
         cols: maxCols,
-        meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocksNT, multiTargets: vCount > 1 ? multiTargetsNT : undefined, nsRowByTime: firstNsRowByTime, timeLayout: getTimeLayout(exp) }
+        meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vStartCols, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, groupByGroup: !!exp.groupByGroup, nRep, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocksNT, multiTargets: vCount > 1 ? multiTargetsNT : undefined, nsRowByTime: firstNsRowByTime, timeLayout: getTimeLayout(exp) }
       };
     }
 
@@ -3920,6 +4088,7 @@
         ctrlGroups: Array.isArray(d.ctrlGroups) && d.ctrlGroups.length ? [...d.ctrlGroups] : ['Control 1'],
         expGroups: Array.isArray(d.expGroups) && d.expGroups.length ? [...d.expGroups] : ['Group 1'],
         groupOrder: Array.isArray(d.groupOrder) && d.groupOrder.length ? [...d.groupOrder] : undefined,
+        groupByGroup: !!d.groupByGroup,
         timeLayout: d.timeLayout || undefined,
         primaryCtrlIdx: typeof d.primaryCtrlIdx === 'number' ? d.primaryCtrlIdx : 0,
         repCount: d.repCount,
@@ -4205,6 +4374,15 @@
         state.current = restored.current;
         if (state.current.title && /^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(state.current.title).trim())) state.current.title = '';
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
+        const _allFavRest = loadFavPresets();
+        const _restKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
+        const _restFav = _allFavRest[_restKey] || _allFavRest[state.current.type];
+        if (_restFav) {
+          applyFavPresetToExp(state.current, _restFav);
+          const _pRest = getPreset(state.current.type);
+          if (_pRest && _pRest.defaults) state.current.calcMode = _pRest.defaults.calcMode;
+          rebuildAllSheets(state.current, false);
+        }
       } else {
         state.current = deepClone(t1);
         try {
@@ -4426,7 +4604,8 @@
             const mm = sheet.meta;
             const tchs = Math.max(1, Number(mm.techs || state.current.techCount) || 1);
             if (r === 0 && !mm.qpcrPivot) {
-              const inV = typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 && (c >= mm.vStartCol && c < mm.vStartCol + tchs);
+              const _vColsHdr = (Array.isArray(mm.vStartCols) && mm.vStartCols.length) ? mm.vStartCols : (typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 ? [mm.vStartCol] : []);
+              const inV = _vColsHdr.some(vc => c >= vc && c < vc + tchs);
               const inR = typeof mm.rStartCol === 'number' && mm.rStartCol >= 0 && (c >= mm.rStartCol && c < mm.rStartCol + tchs);
               const inBg = typeof mm.bgCol0 === 'number' && mm.bgCol0 >= 0 && (c === mm.bgCol0 + 1 || c === mm.bgCol0 + 2);
               const rawS = String(raw || '');
@@ -5670,9 +5849,17 @@
           const k = `${rr},${sCol}`;
           const sv = String(sh.cells[k] || '').trim();
           if (!sv || /^BG/i.test(sv) || /^Set\s+\d+/i.test(sv)) continue;
-          const _pgt = rawPosToGT(rawIdx, gLen, tCount, sh.meta.timeLayout || getTimeLayout(exp));
-          const rowGi = _pgt.gi;
-          const repNum = _pgt.repNum;
+          let rowGi, repNum;
+          if (sh.meta.groupByGroup) {
+            const _nR = Math.max(1, Number(sh.meta.nRep || exp.repCount) || 1);
+            const _perG = _nR * tCount;
+            rowGi = Math.floor(rawIdx / _perG);
+            repNum = Math.floor((rawIdx % _perG) / tCount) + 1;
+          } else {
+            const _pgt = rawPosToGT(rawIdx, gLen, tCount, sh.meta.timeLayout || getTimeLayout(exp));
+            rowGi = _pgt.gi;
+            repNum = _pgt.repNum;
+          }
           if (rowGi === gi) {
             sh.cells[k] = `${newName}_${repNum}`;
             sh.meta.changedKeys[k] = true;
@@ -5924,7 +6111,12 @@
                 const sv = String(sheet.cells[`${rr},${sCol}`] || '').trim();
                 if (!sv || /^BG/i.test(sv) || /^Set\s+\d+/i.test(sv)) continue;
                 if (rr === editedPos.r) {
-                  giGuess = rawPosToGT(rawIdx, gLen, tCount, m.timeLayout || getTimeLayout(exp)).gi;
+                  if (m.groupByGroup) {
+                    const _nR = Math.max(1, Number(m.nRep || exp.repCount) || 1);
+                    giGuess = Math.floor(rawIdx / (_nR * tCount));
+                  } else {
+                    giGuess = rawPosToGT(rawIdx, gLen, tCount, m.timeLayout || getTimeLayout(exp)).gi;
+                  }
                   break;
                 }
                 rawIdx++;
@@ -5938,7 +6130,13 @@
                   const sv = String(sheet.cells[`${rr},${sCol}`] || '').trim();
                   if (!sv || /^BG/i.test(sv) || /^Set\s+\d+/i.test(sv)) continue;
                   if (rr === editedPos.r) {
-                    const repNum = Math.floor(rIdx / (gLen * tCount)) + 1;
+                    let repNum;
+                    if (m.groupByGroup) {
+                      const _nR = Math.max(1, Number(m.nRep || exp.repCount) || 1);
+                      repNum = Math.floor((rIdx % (_nR * tCount)) / tCount) + 1;
+                    } else {
+                      repNum = Math.floor(rIdx / (gLen * tCount)) + 1;
+                    }
                     sheet.cells[`${editedPos.r},${sCol}`] = `${candidate}_${repNum}`;
                     break;
                   }
@@ -6733,7 +6931,7 @@
       const topCats = [
         { id: 'compare', name: '측정값 비교', desc: '상대 · 직접 · 변화율', icon: 'bar-chart-3', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
         { id: 'bsa', name: 'BSA 정량', desc: 'Standard Curve', icon: 'flask-conical', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-        { id: 'qpcr', name: 'qPCR 계산', desc: '', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+        { id: 'special', name: '특수계산', desc: 'qPCR · Xenograft', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
       ];
 
       const LEAF_PRESETS = {
@@ -6746,8 +6944,7 @@
           { id: 'proliferation_assay', name: 'Proliferation assay', patch: { summaryTransposed: false } },
           { id: 'sensitivity', name: 'sensitivity', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false } },
           { id: 'rescue_assay', name: 'Rescue assay', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' } },
-          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, bgCount: 0 } },
-          { id: 'xenograft', name: 'xenograft', patch: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] } }
+          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, bgCount: 0 } }
         ],
         change: [
           { id: 'migration_assay', name: 'Migration assay' },
@@ -6755,9 +6952,9 @@
         ]
       };
       let activeTopCat = state.activeTopCategory || (
-        curMode === 'bsa_std' ? 'bsa' : (curMode === 'delta_ct' ? 'qpcr' : 'compare')
+        curMode === 'bsa_std' ? 'bsa' : ((curMode === 'delta_ct' || curMode === 'xenograft') ? 'special' : 'compare')
       );
-      if (activeTopCat === 'custom') activeTopCat = (curMode === 'bsa_std' ? 'bsa' : (curMode === 'delta_ct' ? 'qpcr' : 'compare'));
+      if (activeTopCat === 'custom' || activeTopCat === 'qpcr') activeTopCat = (curMode === 'bsa_std' ? 'bsa' : ((curMode === 'delta_ct' || curMode === 'xenograft') ? 'special' : 'compare'));
       state.activeTopCategory = activeTopCat;
 
       const applyPresetId = (nextType) => {
@@ -6785,6 +6982,7 @@
           cur.timeLabels = [...d.timeLabels];
         }
         cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
+        cur.groupByGroup = !!d.groupByGroup;
         delete cur.summaryTransposed;
         // Always ensure a valid lowest-level leaf is selected for compare sub-categories
         let _leafName = '';
@@ -6834,6 +7032,7 @@
         let _autoLabel = (p && p.short) ? p.short : nextType;
         if (nextType === 'bsa') _autoLabel = 'BSA';
         else if (nextType === 'qpcr') _autoLabel = 'qPCR';
+        else if (nextType === 'xenograft') _autoLabel = 'Xenograft';
         else if (_leafName) _autoLabel = _leafName;
         cur.title = `${_ym}_${_autoLabel}`;
         const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
@@ -6872,11 +7071,12 @@
         state.activeTopCategory = cat;
         if (cat === 'bsa') {
           applyPresetId('bsa');
-        } else if (cat === 'qpcr') {
-          applyPresetId('qpcr');
+        } else if (cat === 'special') {
+          if (state.current.type === 'xenograft') applyPresetId('xenograft');
+          else applyPresetId('qpcr');
         } else if (cat === 'compare') {
           const liveMode = state.current && state.current.calcMode;
-          if (liveMode === 'bsa_std' || liveMode === 'delta_ct' || (state.current.type !== 'ratio' && state.current.type !== 'single' && state.current.type !== 'change')) {
+          if (liveMode === 'bsa_std' || liveMode === 'delta_ct' || liveMode === 'xenograft' || (state.current.type !== 'ratio' && state.current.type !== 'single' && state.current.type !== 'change')) {
             state.current.subPreset = 'expression';
             applyPresetId('ratio');
           } else {
@@ -7034,6 +7234,29 @@
               leafWrap.classList.add('hidden');
             }
           }
+        } else if (activeTopCat === 'special') {
+          subWrap.classList.remove('hidden');
+          if (leafWrap) leafWrap.classList.add('hidden');
+          state.current.subPreset = '';
+          const specialIds = ['qpcr', 'xenograft'];
+          subGrid.innerHTML = specialIds.map(id => {
+            const p = getPreset(id);
+            const active = state.current.type === p.id;
+            return `
+              <button type="button" data-subpreset="${p.id}" class="text-left p-2 rounded-lg border transition flex items-center gap-2 ${
+                active ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/20' : 'border-slate-200 hover:border-slate-300 bg-white'
+              }">
+                <div class="w-7 h-7 rounded-md flex items-center justify-center shrink-0 border ${p.badgeClass}">${ICON_SVG[p.icon] || ''}</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold text-slate-900 leading-tight">${escapeHtml(trText(p.name))}</div>
+                  ${p.formula ? `<div class="text-[10px] text-slate-500 truncate mt-0.5">${escapeHtml(p.formula)}</div>` : ''}
+                </div>
+              </button>
+            `;
+          }).join('');
+          subGrid.querySelectorAll('[data-subpreset]').forEach(btn => btn.addEventListener('click', () => {
+            applyPresetId(btn.dataset.subpreset);
+          }));
         } else {
           subWrap.classList.add('hidden');
           if (leafWrap) leafWrap.classList.add('hidden');
@@ -8733,7 +8956,8 @@
                     const tchs = Math.max(1, Number(mm.techs || (srcExp && srcExp.techCount)) || 1);
                     const blks = Array.isArray(mm.timeBlocks) ? mm.timeBlocks : [];
                     if (rr === 0) {
-                      const inV = typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 && (cc >= mm.vStartCol && cc < mm.vStartCol + tchs);
+                      const _vColsEx = (Array.isArray(mm.vStartCols) && mm.vStartCols.length) ? mm.vStartCols : (typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 ? [mm.vStartCol] : []);
+                      const inV = _vColsEx.some(vc => cc >= vc && cc < vc + tchs);
                       const inR = typeof mm.rStartCol === 'number' && mm.rStartCol >= 0 && (cc >= mm.rStartCol && cc < mm.rStartCol + tchs);
                       const inBg = (typeof mm.bgCol0 === 'number' && mm.bgCol0 >= 0 && (cc === mm.bgCol0 + 1 || cc === mm.bgCol0 + 2)) || (mm.bgSideVCol >= 0 && cc === mm.bgSideVCol) || (mm.bgSideRCol >= 0 && cc === mm.bgSideRCol);
                       const rs = String(sc.v || '');
@@ -9695,7 +9919,7 @@
           const saveKey = curSub ? `${curType}::${curSub}` : curType;
           const pInfo = getPreset(curType);
           const leafLabel = curSub ? document.querySelector(`[data-leaf="${curSub}"]`)?.textContent || curSub : '';
-          const pName = (pInfo ? pInfo.name : curType) + (leafLabel ? ` · ${leafLabel}` : '');
+          const pName = (pInfo ? trText(pInfo.name) : curType) + (leafLabel ? ` · ${trText(leafLabel)}` : '');
           showConfirmModal(
             trText('세팅 초기화'),
             `<p>${trText('세팅을 초기화하시겠습니까?')}</p><p class="text-[11px] text-slate-400 mt-1"><strong>${escapeHtml(pName)}</strong></p>`,
@@ -9773,7 +9997,7 @@
         const saveKey = curSub ? `${curType}::${curSub}` : curType;
         const pInfo = getPreset(curType);
         const leafLabel = curSub ? document.querySelector(`[data-leaf="${curSub}"]`)?.textContent || curSub : '';
-        const pName = (pInfo ? pInfo.name : curType) + (leafLabel ? ` · ${leafLabel}` : '');
+        const pName = (pInfo ? trText(pInfo.name) : curType) + (leafLabel ? ` · ${trText(leafLabel)}` : '');
         showConfirmModal(
           '세팅 저장',
           `<p>세팅을 바꾸시겠습니까?</p><p class="text-[11px] text-slate-400 mt-1">적용 대상: <strong>${escapeHtml(pName)}</strong></p>`,
