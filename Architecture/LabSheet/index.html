@@ -464,9 +464,13 @@
           </div>
         </div>
         <div id="assayPresetGrid" class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-3 gap-2.5"></div>
-        <div id="assaySubPresetWrap" class="hidden pt-2 border-t border-slate-100 space-y-1.5">
-          <div class="text-[11px] font-semibold text-slate-500">세부 방식 선택</div>
+        <div id="assaySubPresetWrap" class="hidden pt-2.5 mt-2.5 border-t border-slate-100 space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-500">중분류</div>
           <div id="assaySubPresetGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+        </div>
+        <div id="assayLeafPresetWrap" class="hidden pt-2.5 mt-2.5 border-t border-slate-100 space-y-1.5">
+          <div class="text-[11px] font-semibold text-slate-500">소분류</div>
+          <div id="assayLeafPresetGrid" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
 
@@ -6302,9 +6306,28 @@
       };
       const topCats = [
         { id: 'bsa', name: 'BSA 정량', desc: 'Standard Curve', icon: 'flask-conical', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-        { id: 'compare', name: '측정값 비교', desc: '상대 · 직접 · 변화율', icon: 'bar-chart-3', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
-        { id: 'qpcr', name: 'qPCR 계산', desc: '', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
+        { id: 'qpcr', name: 'qPCR 계산', desc: '', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+        { id: 'compare', name: '측정값 비교', desc: '상대 · 직접 · 변화율', icon: 'bar-chart-3', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
       ];
+
+      const LEAF_PRESETS = {
+        ratio: [
+          { id: 'expression', name: 'Expression' },
+          { id: 'time_point', name: 'Time point', patch: { useTime: true, normMode: 't0_per_group', timeLabels: ['0h', '24h', '48h'] } },
+          { id: 'multi_target', name: 'Multi target', patch: { valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] } },
+          { id: 'rescue_assay', name: 'Rescue assay' }
+        ],
+        single: [
+          { id: 'proliferation_assay', name: 'Proliferation assay' },
+          { id: 'sensitivity', name: 'sensitivity' },
+          { id: 'colony_formation', name: 'colony formation' },
+          { id: 'xenograft', name: 'xenograft' }
+        ],
+        change: [
+          { id: 'migration_assay', name: 'Migration assay' },
+          { id: 'scratch_assay', name: 'Scratch assay' }
+        ]
+      };
       let activeTopCat = state.activeTopCategory || (
         curMode === 'bsa_std' ? 'bsa' : (curMode === 'delta_ct' ? 'qpcr' : 'compare')
       );
@@ -6343,7 +6366,8 @@
           const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
           const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
         }
-        const _savedFav = loadFavPresets()[nextType];
+        const _favAllMap = loadFavPresets();
+        const _savedFav = (cur.subPreset && _favAllMap[`${nextType}::${cur.subPreset}`]) || _favAllMap[nextType];
         if (_savedFav) {
           applyFavPresetToExp(cur, _savedFav);
         }
@@ -6383,13 +6407,17 @@
 
       const subWrap = document.getElementById('assaySubPresetWrap');
       const subGrid = document.getElementById('assaySubPresetGrid');
+      const leafWrap = document.getElementById('assayLeafPresetWrap');
+      const leafGrid = document.getElementById('assayLeafPresetGrid');
       if (subWrap && subGrid) {
         if (activeTopCat === 'compare') {
           subWrap.classList.remove('hidden');
           const subIds = ['ratio', 'single', 'change'];
+          let activeSubId = 'ratio';
           subGrid.innerHTML = subIds.map(id => {
             const p = getPreset(id);
             const active = (curMode === p.defaults.calcMode) || (p.id === 'single' && curMode === 'direct');
+            if (active) activeSubId = id;
             return `
               <button type="button" data-subpreset="${p.id}" class="text-left p-2 rounded-lg border transition flex items-center gap-2 ${
                 active ? 'border-indigo-500 bg-indigo-50/70 ring-1 ring-indigo-500/20' : 'border-slate-200 hover:border-slate-300 bg-white'
@@ -6403,13 +6431,63 @@
             `;
           }).join('');
           subGrid.querySelectorAll('[data-subpreset]').forEach(btn => btn.addEventListener('click', () => {
-            applyPresetId(btn.dataset.subpreset);
+            const nextSub = btn.dataset.subpreset;
+            const firstLeaf = (LEAF_PRESETS[nextSub] && LEAF_PRESETS[nextSub][0]) ? LEAF_PRESETS[nextSub][0].id : '';
+            state.current.subPreset = firstLeaf;
+            applyPresetId(nextSub);
           }));
+
+          if (leafWrap && leafGrid) {
+            const leaves = LEAF_PRESETS[activeSubId] || [];
+            if (leaves.length) {
+              leafWrap.classList.remove('hidden');
+              if (!leaves.some(l => l.id === state.current.subPreset)) {
+                state.current.subPreset = leaves[0].id;
+              }
+              leafGrid.innerHTML = leaves.map(l => {
+                const lActive = state.current.subPreset === l.id;
+                return `<button type="button" data-leaf="${l.id}" class="px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
+                  lActive
+                    ? 'border-indigo-500 bg-indigo-600 text-white shadow-xs'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50/50'
+                }">${l.name}</button>`;
+              }).join('');
+              leafGrid.querySelectorAll('[data-leaf]').forEach(btn => btn.addEventListener('click', () => {
+                const leafId = btn.dataset.leaf;
+                const leafObj = leaves.find(x => x.id === leafId);
+                if (!leafObj) return;
+                const cur = state.current;
+                cur.subPreset = leafId;
+                const baseD = getPreset(activeSubId).defaults;
+                cur.useTime = !!baseD.useTime;
+                cur.valLabel = baseD.valLabel;
+                cur.valLabels = Array.isArray(baseD.valLabels) && baseD.valLabels.length ? [...baseD.valLabels] : [baseD.valLabel];
+                cur.normMode = baseD.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
+                if (leafObj.patch) {
+                  if (typeof leafObj.patch.useTime === 'boolean') cur.useTime = leafObj.patch.useTime;
+                  if (leafObj.patch.normMode) cur.normMode = leafObj.patch.normMode;
+                  if (Array.isArray(leafObj.patch.timeLabels)) cur.timeLabels = [...leafObj.patch.timeLabels];
+                  if (leafObj.patch.valLabel) cur.valLabel = leafObj.patch.valLabel;
+                  if (Array.isArray(leafObj.patch.valLabels)) cur.valLabels = [...leafObj.patch.valLabels];
+                }
+                const _leafFav = loadFavPresets()[`${activeSubId}::${leafId}`];
+                if (_leafFav) applyFavPresetToExp(cur, _leafFav);
+                rebuildAllSheets(cur, false);
+                renderPresetGrid();
+                renderSetupForm();
+                renderStrip();
+              }));
+            } else {
+              leafWrap.classList.add('hidden');
+            }
+          }
         } else {
           subWrap.classList.add('hidden');
+          if (leafWrap) leafWrap.classList.add('hidden');
+          state.current.subPreset = '';
         }
       }
-      if (getLang() !== 'ko') { applyI18n(grid); if (subWrap) applyI18n(subWrap); }
+      if (getLang() !== 'ko') { applyI18n(grid); if (subWrap) applyI18n(subWrap); if (leafWrap) applyI18n(leafWrap); }
     }
 
     function getValLabels(exp) {
@@ -7096,26 +7174,80 @@
         renderLibrary();
       });
 
-      document.getElementById('btnLibBulkExcel')?.addEventListener('click', () => {
+      document.getElementById('btnLibBulkExcel')?.addEventListener('click', async () => {
         const pickedMap = new Map();
-        // Direct selected files
         state.library.filter(x => selSet.has(x.id)).forEach(x => pickedMap.set(x.id, x));
-        // All files inside selected folders (recursively)
         if (selFldSet.size > 0) {
           collectFilesInFolders([...selFldSet]).forEach(x => pickedMap.set(x.id, x));
         }
         const exps = [...pickedMap.values()];
         if (!exps.length) return;
-        let fname;
-        if (selFldSet.size === 1 && selSet.size === 0) {
-          const f = folderMap.get([...selFldSet][0]);
-          fname = sanitizeFilename((f && f.name) || 'Folder') + `_${todayISO()}.xlsx`;
-        } else if (exps.length === 1) {
-          fname = sanitizeFilename((exps[0].title || '').trim() || 'LabSheet') + '.xlsx';
-        } else {
-          fname = `LabSheet_선택_${exps.length}개_${todayISO()}.xlsx`;
+
+        // Single directly-selected file downloads as .xlsx
+        if (exps.length === 1 && selFldSet.size === 0) {
+          const fname = sanitizeFilename((exps[0].title || '').trim() || 'LabSheet') + '.xlsx';
+          exportExperimentsToXlsx([exps[0]], fname);
+          return;
         }
-        exportExperimentsToXlsx(exps, fname);
+
+        // Folder(s) or multiple files -> individual .xlsx files inside a .zip!
+        if (typeof JSZip === 'undefined') {
+          const fallbackName = `LabSheet_선택_${exps.length}개_${todayISO()}.xlsx`;
+          exportExperimentsToXlsx(exps, fallbackName);
+          return;
+        }
+        const zip = new JSZip();
+        const usedPaths = new Set();
+        const btn = document.getElementById('btnLibBulkExcel');
+        const origLabel = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = '압축 중...'; }
+        try {
+          const getRelFolderPath = (fid) => {
+            if (!fid || !folderMap.has(fid)) return '';
+            const parts = [];
+            const guard = new Set();
+            let cur = fid;
+            while (cur && folderMap.has(cur) && !guard.has(cur)) {
+              guard.add(cur);
+              if (activeFid && cur === activeFid) break;
+              const f = folderMap.get(cur);
+              parts.unshift(sanitizeFilename(f.name || 'Folder'));
+              cur = f.parentId || null;
+            }
+            return parts.join('/');
+          };
+          for (const exp of exps) {
+            const base = sanitizeFilename((exp.title || '').trim() || 'LabSheet');
+            const dir = getRelFolderPath(exp.folderId);
+            let relPath = dir ? `${dir}/${base}.xlsx` : `${base}.xlsx`;
+            let n = 2;
+            while (usedPaths.has(relPath)) {
+              relPath = dir ? `${dir}/${base} (${n}).xlsx` : `${base} (${n}).xlsx`;
+              n++;
+            }
+            usedPaths.add(relPath);
+            const buf = await exportExperimentsToXlsx([exp], `${base}.xlsx`, { returnBuffer: true });
+            zip.file(relPath, buf);
+          }
+          const zipBlob = await zip.generateAsync({ type: 'blob' });
+          let zipName;
+          if (selFldSet.size === 1 && selSet.size === 0) {
+            const f = folderMap.get([...selFldSet][0]);
+            zipName = sanitizeFilename((f && f.name) || 'Folder') + `_${todayISO()}.zip`;
+          } else {
+            zipName = `LabSheet_선택_${exps.length}개_${todayISO()}.zip`;
+          }
+          const url = URL.createObjectURL(zipBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = zipName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+        }
       });
 
       document.getElementById('btnLibBulkDel')?.addEventListener('click', () => {
@@ -7158,20 +7290,15 @@
         const checked = selFldSet.has(f.id);
         const cnt = getFolderTreeFileCount(f.id);
         return `
-          <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group bg-amber-50/40 border rounded-xl p-2.5 flex flex-col gap-1.5 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/50 ring-2 ring-rose-500/20' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <input type="checkbox" class="lib-fld-chk w-3.5 h-3.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer shrink-0" data-id="${escapeAttr(f.id)}" ${checked ? 'checked' : ''} />
-                <svg viewBox="0 0 24 24" class="w-5 h-5 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
-              </div>
-              <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition shrink-0">
-                <button type="button" data-frename="${escapeAttr(f.id)}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:bg-white hover:text-indigo-700" title="이름 변경">✎</button>
-                <button type="button" data-fdel="${escapeAttr(f.id)}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:bg-white hover:text-rose-600" title="폴더 삭제">✕</button>
-              </div>
-            </div>
-            <div class="min-w-0 flex items-baseline justify-between gap-1">
+          <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-500/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
+            <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
+            <div class="min-w-0 flex-1 flex items-baseline gap-1">
               <span class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(f.name)}">${escapeHtml(f.name)}</span>
               <span class="text-[10px] text-amber-700/80 font-mono-num shrink-0">${cnt}</span>
+            </div>
+            <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition shrink-0">
+              <button type="button" data-frename="${escapeAttr(f.id)}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:bg-white hover:text-indigo-700" title="이름 변경">✎</button>
+              <button type="button" data-fdel="${escapeAttr(f.id)}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:bg-white hover:text-rose-600" title="폴더 삭제">✕</button>
             </div>
           </div>
         `;
@@ -7182,45 +7309,38 @@
         const cur = state.current && state.current.id === item.id;
         const checked = selSet.has(item.id);
         return `
-          <div data-kind="file" data-id="${escapeAttr(item.id)}" draggable="true" class="lib-item lib-file-card bg-white border rounded-xl p-2.5 flex flex-col gap-1.5 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/40 ring-2 ring-rose-500/20' : (cur ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200 hover:border-slate-300')}">
-            <div class="flex items-center justify-between gap-1">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <input type="checkbox" class="lib-chk w-3.5 h-3.5 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer shrink-0" data-id="${escapeAttr(item.id)}" ${checked ? 'checked' : ''} />
-                <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border truncate ${p.badgeClass}">${p.short}</span>
-              </div>
-              <button type="button" data-act="open" data-id="${escapeAttr(item.id)}" class="lib-act px-2 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shrink-0">열기</button>
+          <div data-kind="file" data-id="${escapeAttr(item.id)}" draggable="true" class="lib-item lib-file-card bg-white border rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/50 ring-2 ring-rose-500/25' : (cur ? 'border-indigo-400 ring-1 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300')}">
+            <div class="flex items-center justify-between gap-1.5">
+              <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border truncate ${p.badgeClass}">${p.short}</span>
+              <span class="text-[10px] text-slate-400 font-mono-num shrink-0">${item.date || ''}</span>
             </div>
-            <div class="min-w-0">
-              <h4 class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(item.title)}">${escapeHtml(item.title)}</h4>
-              <p class="text-[10px] text-slate-400 truncate font-mono-num">${item.date || ''}${item.repCount ? ` · n=${item.repCount}` : ''}</p>
-            </div>
+            <h4 class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(item.title)}">${escapeHtml(item.title)}</h4>
           </div>
         `;
       }).join('');
 
       wrap.innerHTML = folderCardsHtml + fileCardsHtml;
 
-      // Folder click/rename/delete/checkbox
+      // Folder single-click select, double-click enter
       wrap.querySelectorAll('.lib-folder-card').forEach(el => {
         const fid = el.dataset.id;
         attachDropZone(el, fid);
         el.addEventListener('click', (e) => {
           if (window._libSuppressClick) { window._libSuppressClick = false; return; }
-          if (e.target.closest('input, button')) return;
+          if (e.target.closest('button')) return;
+          const next = new Set(state.libSelectedFolderIds);
+          if (next.has(fid)) next.delete(fid); else next.add(fid);
+          state.libSelectedFolderIds = [...next];
+          renderLibrary();
+        });
+        el.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
           state.libActiveFolder = fid;
           state.libSelectedIds = [];
           state.libSelectedFolderIds = [];
           renderLibrary();
         });
       });
-
-      wrap.querySelectorAll('.lib-fld-chk').forEach(chk => chk.addEventListener('change', () => {
-        const id = chk.dataset.id;
-        const next = new Set(state.libSelectedFolderIds);
-        if (chk.checked) next.add(id); else next.delete(id);
-        state.libSelectedFolderIds = [...next];
-        renderLibrary();
-      }));
 
       wrap.querySelectorAll('[data-frename]').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -7257,28 +7377,29 @@
         }, '삭제', true);
       }));
 
-      // File checkbox & open
-      wrap.querySelectorAll('.lib-chk').forEach(chk => chk.addEventListener('change', () => {
-        const id = chk.dataset.id;
-        const next = new Set(state.libSelectedIds);
-        if (chk.checked) next.add(id); else next.delete(id);
-        state.libSelectedIds = [...next];
-        renderLibrary();
-      }));
-
-      wrap.querySelectorAll('.lib-act').forEach(btn => btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (window._libSuppressClick) { window._libSuppressClick = false; return; }
-        const found = state.library.find(x => x.id === btn.dataset.id); if (!found) return;
-        if (btn.dataset.act === 'open') {
+      // File single-click select, double-click open
+      wrap.querySelectorAll('.lib-file-card').forEach(el => {
+        const id = el.dataset.id;
+        el.addEventListener('click', (e) => {
+          if (window._libSuppressClick) { window._libSuppressClick = false; return; }
+          if (e.target.closest('button')) return;
+          const next = new Set(state.libSelectedIds);
+          if (next.has(id)) next.delete(id); else next.add(id);
+          state.libSelectedIds = [...next];
+          renderLibrary();
+        });
+        el.addEventListener('dblclick', (e) => {
+          if (e.target.closest('button')) return;
+          const found = state.library.find(x => x.id === id);
+          if (!found) return;
           state.current = deepClone(found);
           ensureSheets(state.current, false);
           state.activeCellLine = state.current.cellLines[0];
           state.activeTimeIdx = 0;
           state.activeTab = 'data';
           renderAll();
-        }
-      }));
+        });
+      });
 
       // HTML5 drag-and-drop: drag files/folders directly onto folder cards or breadcrumb!
       wrap.querySelectorAll('.lib-item').forEach(el => {
@@ -7331,8 +7452,6 @@
       };
       const applyItemVisual = (el, on) => {
         const isF = el.dataset.kind === 'folder';
-        const chk = el.querySelector(isF ? '.lib-fld-chk' : '.lib-chk');
-        if (chk) chk.checked = on;
         el.classList.toggle('border-rose-400', on);
         el.classList.toggle('bg-rose-50/50', on);
         el.classList.toggle('ring-2', on);
@@ -7442,8 +7561,7 @@
             const id = el.dataset.id;
             const on = hit || (m.addMode && (isF ? m.baseD.has(id) : m.baseF.has(id)));
             if (hit) { if (isF) nextD.add(id); else nextF.add(id); }
-            const chk = el.querySelector(isF ? '.lib-fld-chk' : '.lib-chk');
-            if (chk) chk.checked = on;
+
             el.classList.toggle('border-rose-400', on);
             el.classList.toggle('bg-rose-50/50', on);
             el.classList.toggle('ring-2', on);
@@ -7640,7 +7758,8 @@
       }
     }
 
-    function exportExperimentsToXlsx(exps, filename) {
+    function exportExperimentsToXlsx(exps, filename, opts = {}) {
+      const _returnBuffer = !!(opts && opts.returnBuffer);
       if (typeof XLSX === 'undefined') return toast('Excel 라이브러리를 불러오지 못했습니다.', 'error');
       const wb = XLSX.utils.book_new();
       const used = new Set();
@@ -7917,7 +8036,7 @@
 
       // Export with tight sizing, per-cell formats, and a REAL native Excel chart referencing summary cells!
       if (window.ExcelJS && wb.SheetNames.length) {
-        (async () => {
+        const _xlsxPromise = (async () => {
           try {
             const ewb = new window.ExcelJS.Workbook();
             const chartMetaList = [];
@@ -8147,6 +8266,7 @@
             });
 
             let outBuf = await ewb.xlsx.writeBuffer();
+            if (_returnBuffer) return outBuf;
             const blob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -8158,12 +8278,15 @@
             setTimeout(() => URL.revokeObjectURL(url), 2000);
           } catch (err) {
             console.warn('Native chart export fallback:', err);
+            if (_returnBuffer) return XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
             XLSX.writeFile(wb, filename);
           }
         })();
+        if (_returnBuffer) return _xlsxPromise;
         return;
       }
 
+      if (_returnBuffer) return Promise.resolve(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
       XLSX.writeFile(wb, filename);
     }
 
@@ -8906,13 +9029,16 @@
       document.getElementById('btnSaveFavPreset').addEventListener('click', (ev) => {
         const b = ev.currentTarget;
         const curType = state.current.type;
+        const curSub = (state.activeTopCategory === 'compare' && state.current.subPreset) ? state.current.subPreset : '';
+        const saveKey = curSub ? `${curType}::${curSub}` : curType;
         const pInfo = getPreset(curType);
-        const pName = pInfo ? pInfo.name : curType;
+        const leafLabel = curSub ? document.querySelector(`[data-leaf="${curSub}"]`)?.textContent || curSub : '';
+        const pName = (pInfo ? pInfo.name : curType) + (leafLabel ? ` · ${leafLabel}` : '');
         showConfirmModal(
           '세팅 저장',
           `<p>세팅을 바꾸시겠습니까?</p><p class="text-[11px] text-slate-400 mt-1">적용 대상: <strong>${escapeHtml(pName)}</strong></p>`,
           () => {
-            saveFavPreset(curType, state.current);
+            saveFavPreset(saveKey, state.current);
             try {
               sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
                 current: state.current,
