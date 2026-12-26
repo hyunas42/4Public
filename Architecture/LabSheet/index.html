@@ -516,6 +516,9 @@
             <button id="btnCalcInfo" type="button" class="w-5 h-5 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[11px] font-bold inline-flex items-center justify-center transition" title="계산식 자세히 보기" aria-label="계산식 설명">i</button>
           </div>
           <div class="flex items-center gap-1.5">
+            <button id="btnResetFavPreset" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 shadow-sm active:shadow-none active:scale-95 active:translate-y-0.5 transition-all duration-100 flex items-center gap-1 cursor-pointer select-none">
+              <i data-lucide="rotate-ccw" class="w-3 h-3"></i><span>세팅 초기화</span>
+            </button>
             <button id="btnSaveFavPreset" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 shadow-sm active:shadow-none active:scale-95 active:translate-y-0.5 transition-all duration-100 flex items-center gap-1 cursor-pointer select-none">
               <i data-lucide="bookmark-plus" class="w-3 h-3"></i><span>세팅 저장</span>
             </button>
@@ -657,7 +660,12 @@
               <div id="expNamesWrap" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
             </div>
             <div>
-              <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5">그룹 표시 순서 (← / →)</div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">그룹 표시 순서 (← / →)</div>
+                <button id="btnToggleGroupByGroup" type="button" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer select-none">
+                  Group별 모아보기
+                </button>
+              </div>
               <div id="groupOrderWrap" class="flex flex-wrap items-center gap-1.5"></div>
             </div>
             <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -1684,6 +1692,10 @@
 
       // Toasts & dynamic messages
       '세팅 저장 완료': { en: 'Preset saved', ja: '設定を保存しました' },
+      '세팅 초기화': { en: 'Reset Settings', ja: '設定を初期化' },
+      '세팅을 초기화하시겠습니까?': { en: 'Reset settings to defaults?', ja: '設定を初期化しますか？' },
+      'Group별 모아보기': { en: 'Group by Group', ja: 'Group別にまとめる' },
+      '초기화됨 ✓': { en: 'Reset ✓', ja: '初期化済み ✓' },
       '저장된 세팅 적용': { en: 'Preset loaded', ja: '保存設定を適用しました' },
       '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
       '되돌릴 작업이 없습니다.': { en: 'Nothing to undo.', ja: '元に戻す操作がありません。' },
@@ -1894,6 +1906,7 @@
         ctrlGroups: [...(exp.ctrlGroups || [])],
         expGroups: [...(exp.expGroups || [])],
         ...(Array.isArray(exp.groupOrder) ? { groupOrder: [...exp.groupOrder] } : {}),
+        groupByGroup: !!exp.groupByGroup,
         primaryCtrlIdx: exp.primaryCtrlIdx,
         repCount: exp.repCount,
         setsPerGel: exp.setsPerGel || 1,
@@ -1932,6 +1945,7 @@
       if (fav.timeLayout !== undefined) exp.timeLayout = fav.timeLayout;
       if (Array.isArray(fav.valLabels) && fav.valLabels.length) exp.valLabels = [...fav.valLabels];
       if (Array.isArray(fav.groupOrder) && fav.groupOrder.length) exp.groupOrder = [...fav.groupOrder];
+      if (typeof fav.groupByGroup === 'boolean') exp.groupByGroup = fav.groupByGroup;
       if (Array.isArray(fav.bsaStdConcs) && fav.bsaStdConcs.length) exp.bsaStdConcs = [...fav.bsaStdConcs];
       if (fav.bsaAutoReg !== undefined) exp.bsaAutoReg = fav.bsaAutoReg;
       if (fav.bsaSlope !== undefined) exp.bsaSlope = fav.bsaSlope;
@@ -2911,102 +2925,6 @@
     function buildSheetFromConfig(exp, cellLine, fillDemo = false) {
       if (exp.calcMode === 'bsa_std') return buildBsaSheet(exp, cellLine, fillDemo);
       const _vLbls = (typeof getValLabels === 'function' ? getValLabels(exp) : [exp.valLabel || 'Value']).map((s, idx) => String(s || '').trim() || `Value ${idx + 1}`);
-      if (!exp._singleTargetPass && exp.calcMode !== 'delta_ct' && _vLbls.length > 1) {
-        const combinedCells = {};
-        const combinedStyles = {};
-        const combinedMerges = [];
-        const combinedRepBoxes = [];
-        const combinedTimeBlocks = [];
-        const combinedSideBgInputs = {};
-        const multiTargets = [];
-        let offsetR = 0;
-        let maxCols = 1;
-        let firstMeta = null;
-
-        _vLbls.forEach((tName, tIdx) => {
-          const subExp = { ...exp, valLabel: tName, valLabels: [tName], _singleTargetPass: true };
-          const sub = buildSheetFromConfig(subExp, cellLine, fillDemo);
-          const sm = sub.meta || {};
-          if (!firstMeta) firstMeta = sm;
-          if (sub.cols > maxCols) maxCols = sub.cols;
-
-          // Target banner row
-          const bannerR = offsetR;
-          combinedCells[`${bannerR},0`] = `Target ${tIdx + 1}: ${tName}`;
-          combinedStyles[`${bannerR},0`] = { bg: '#e0e7ff', bold: true, color: '#312e81', align: 'left' };
-          if (sub.cols > 1) {
-            combinedMerges.push({ r1: bannerR, c1: 0, r2: bannerR, c2: Math.min(sub.cols - 1, 7) });
-          }
-
-          const dR = offsetR + 1;
-          // Shift cells + formulas
-          Object.keys(sub.cells || {}).forEach(k => {
-            const [rs, cs] = k.split(',').map(Number);
-            const raw = sub.cells[k];
-            combinedCells[`${rs + dR},${cs}`] = (typeof raw === 'string' && raw.startsWith('='))
-              ? shiftFormulaRows(raw, dR)
-              : raw;
-          });
-          // Shift styles
-          if (sm.styles) {
-            Object.keys(sm.styles).forEach(k => {
-              const [rs, cs] = k.split(',').map(Number);
-              combinedStyles[`${rs + dR},${cs}`] = sm.styles[k];
-            });
-          }
-          // Shift merges
-          if (Array.isArray(sub.merges)) {
-            sub.merges.forEach(mg => combinedMerges.push({ r1: mg.r1 + dR, c1: mg.c1, r2: mg.r2 + dR, c2: mg.c2 }));
-          }
-          if (Array.isArray(sm.sideMerges)) {
-            sm.sideMerges.forEach(mg => combinedMerges.push({ r1: mg.r1 + dR, c1: mg.c1, r2: mg.r2 + dR, c2: mg.c2 }));
-          }
-          if (Array.isArray(sm.repBoxes)) {
-            sm.repBoxes.forEach(bx => combinedRepBoxes.push({ r1: bx.r1 + dR, c1: bx.c1, r2: bx.r2 + dR, c2: bx.c2 }));
-          }
-          if (sm.sideBgInputCells) {
-            Object.keys(sm.sideBgInputCells).forEach(k => {
-              const [rs, cs] = k.split(',').map(Number);
-              combinedSideBgInputs[`${rs + dR},${cs}`] = true;
-            });
-          }
-          // Shift summary blocks & record per-target metadata for Chart/Prism
-          const shiftedBlocks = (sm.timeBlocks || []).map(b => {
-            const sb = { ...b, targetIdx: tIdx, targetLabel: tName };
-            ['nonStdHdrR', 'stdHdrR', 'nsStartR', 'stStartR', 'nsAvR', 'stAvR', 'ttestHdrR', 'ttestStartR', 'anovaHdrR'].forEach(key => {
-              if (typeof sb[key] === 'number') sb[key] += dR;
-            });
-            if (Array.isArray(sb.nsRows)) sb.nsRows = sb.nsRows.map(rr => rr + dR);
-            if (Array.isArray(sb.stRows)) sb.stRows = sb.stRows.map(rr => rr + dR);
-            return sb;
-          });
-          combinedTimeBlocks.push(...shiftedBlocks);
-          multiTargets.push({
-            targetIdx: tIdx,
-            targetLabel: tName,
-            rowStart: dR,
-            rowEnd: dR + (sub.rows || 1) - 1,
-            blocks: shiftedBlocks
-          });
-          offsetR = dR + (sub.rows || 1) + 2;
-        });
-
-        return {
-          cells: combinedCells,
-          rows: Math.max(offsetR, 10),
-          cols: maxCols,
-          merges: combinedMerges,
-          meta: {
-            ...(firstMeta || {}),
-            styles: combinedStyles,
-            sideMerges: combinedMerges,
-            repBoxes: combinedRepBoxes,
-            sideBgInputCells: combinedSideBgInputs,
-            timeBlocks: combinedTimeBlocks,
-            multiTargets
-          }
-        };
-      }
       const groups = allGroups(exp);
       const pCtrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, exp.ctrlGroups.length - 1));
       const ctrlName = exp.ctrlGroups[pCtrlIdx] || exp.ctrlGroups[0];
@@ -3246,9 +3164,18 @@
       const timeCol = (useTime && !_preUseSideBgByDay) ? cPtr++ : -1;
       if (timeCol >= 0) set(0, timeCol, 'Time');
 
-      const vStartCol = cPtr;
-      for (let w = 0; w < techs; w++) set(0, vStartCol + w, /^OD\(raw\)$/i.test(String(exp.valLabel || '').trim()) ? 'OD(raw)' : (techs > 1 ? `${exp.valLabel}_${w + 1}` : exp.valLabel));
-      cPtr += techs;
+      const vCount = Math.max(1, _vLbls.length);
+      const vStartCols = [];
+      for (let vi = 0; vi < vCount; vi++) {
+        const lbl = _vLbls[vi];
+        const sc = cPtr;
+        vStartCols.push(sc);
+        for (let w = 0; w < techs; w++) {
+          set(0, sc + w, /^OD\(raw\)$/i.test(lbl) ? 'OD(raw)' : (techs > 1 ? `${lbl}_${w + 1}` : lbl));
+        }
+        cPtr += techs;
+      }
+      const vStartCol = vStartCols[0];
 
       let rStartCol = -1;
       if (showRef) {
@@ -3257,8 +3184,15 @@
         cPtr += techs;
       }
 
-      const vAvCol = techs > 1 ? cPtr++ : vStartCol;
-      if (techs > 1) set(0, vAvCol, `${exp.valLabel}_AV`);
+      const vAvCols = vStartCols.map((sc, vi) => {
+        if (techs > 1) {
+          const ac = cPtr++;
+          set(0, ac, `${_vLbls[vi]}_AV`);
+          return ac;
+        }
+        return sc;
+      });
+      const vAvCol = vAvCols[0];
 
       let rAvCol = -1;
       if (showRef) {
@@ -3268,6 +3202,7 @@
 
       // Populate raw rows with Background (BG) rows according to bgMode ('per_time' | 'per_set' | 'shared')
       let bgCol0 = -1, bgVAddr = '', bgRAddr = '';
+      const bgVAddrs = [];
       const bgCount = Math.max(0, Number(exp.bgCount) || 0);
       const hasBgCols = showBg && bgCount > 0;
       const bgMode = hasBgCols ? getBgMode(exp) : 'shared';
@@ -3275,26 +3210,35 @@
       const _tLayout = getTimeLayout(exp);
       const useSideBgByDay = hasBgCols && useTime && _tLayout === 'by_time';
       let bgSideVCol = -1, bgSideRCol = -1;
+      const bgSideVCols = [];
       let vSubCol = -1, rSubCol = -1, rowDerivedCol = -1;
+      const vSubCols = [];
       if (useSideBgByDay) {
-        // Direct comparison (Day-first): Value_AV | BG | Value-BG
-        bgSideVCol = cPtr++;
-        set(0, bgSideVCol, showRef ? `BG (${exp.valLabel})` : 'BG');
+        for (let vi = 0; vi < vCount; vi++) {
+          const bc = cPtr++;
+          bgSideVCols.push(bc);
+          set(0, bc, (showRef || vCount > 1) ? `BG (${_vLbls[vi]})` : 'BG');
+        }
+        bgSideVCol = bgSideVCols[0];
         if (showRef) {
           bgSideRCol = cPtr++;
           set(0, bgSideRCol, `BG (${exp.refLabel})`);
         }
-        vSubCol = cPtr++;
-        const _vLbl = (exp.valLabel || 'Value').trim();
-        const _rLbl = (exp.refLabel || 'Ref').trim();
-        set(0, vSubCol, `${_vLbl}-BG`);
-        if (showRef) { rSubCol = cPtr++; set(0, rSubCol, `${_rLbl}-BG`); }
+        for (let vi = 0; vi < vCount; vi++) {
+          const subc = cPtr++;
+          vSubCols.push(subc);
+          set(0, subc, `${_vLbls[vi]}-BG`);
+        }
+        vSubCol = vSubCols[0];
+        if (showRef) { rSubCol = cPtr++; set(0, rSubCol, `${(exp.refLabel || 'Ref').trim()}-BG`); }
       } else if (hasBgCols) {
-        vSubCol = cPtr++;
-        const _vLbl = (exp.valLabel || 'Value').trim();
-        const _rLbl = (exp.refLabel || 'Ref').trim();
-        set(0, vSubCol, `${_vLbl}-BG`);
-        if (showRef) { rSubCol = cPtr++; set(0, rSubCol, `${_rLbl}-BG`); }
+        for (let vi = 0; vi < vCount; vi++) {
+          const subc = cPtr++;
+          vSubCols.push(subc);
+          set(0, subc, `${_vLbls[vi]}-BG`);
+        }
+        vSubCol = vSubCols[0];
+        if (showRef) { rSubCol = cPtr++; set(0, rSubCol, `${(exp.refLabel || 'Ref').trim()}-BG`); }
       } else if (exp.calcMode === 'delta_ct') {
         rowDerivedCol = cPtr++;
         set(0, rowDerivedCol, 'ΔCq');
@@ -3312,24 +3256,30 @@
           set(r, sampleCol, bgCount > 1 ? `BG_${bi + 1}` : 'BG');
           if (useTime && tLblForCol) set(r, timeCol, tLblForCol);
           if (fillDemo) {
-            const bv = exp.calcMode === 'subtract_bg'
-              ? Number((0.15 + demoOff * 0.01 + bi * 0.005).toFixed(3))
-              : Number((75 + demoOff * 1.4 + bi * 0.8).toFixed(2));
-            set(r, vStartCol, bv);
+            for (let vi = 0; vi < vCount; vi++) {
+              const bv = exp.calcMode === 'subtract_bg'
+                ? Number((0.15 + demoOff * 0.01 + bi * 0.005 + vi * 0.02).toFixed(3))
+                : Number((75 + demoOff * 1.4 + bi * 0.8 + vi * 3).toFixed(2));
+              set(r, vStartCols[vi], bv);
+            }
             if (showRef) set(r, rStartCol, Number((75 + demoOff * 1.4 + bi * 0.8).toFixed(2)));
           }
           r++;
         }
-        const _vl = colLetter(vStartCol);
-        const gBgV = bgCount > 1
-          ? `AVERAGE($${_vl}$${gBgStartR + 1}:$${_vl}$${gBgStartR + bgCount})`
-          : `$${_vl}$${gBgStartR + 1}`;
+        const gBgVs = vStartCols.map(sc => {
+          const _vl = colLetter(sc);
+          return bgCount > 1
+            ? `AVERAGE($${_vl}$${gBgStartR + 1}:$${_vl}$${gBgStartR + bgCount})`
+            : `$${_vl}$${gBgStartR + 1}`;
+        });
         const _rl = showRef ? colLetter(rStartCol) : '';
         const gBgR = showRef
           ? (bgCount > 1 ? `AVERAGE($${_rl}$${gBgStartR + 1}:$${_rl}$${gBgStartR + bgCount})` : `$${_rl}$${gBgStartR + 1}`)
           : '';
         (targetItems || []).forEach(it => {
-          set(it.r, vSubCol, `=IFERROR(${it.vA}-${gBgV},"")`);
+          for (let vi = 0; vi < vCount; vi++) {
+            set(it.r, vSubCols[vi], `=IFERROR(${it.vAs[vi]}-${gBgVs[vi]},"")`);
+          }
           if (showRef) set(it.r, rSubCol, `=IFERROR(${it.rA}-${gBgR},"")`);
         });
       };
@@ -3357,28 +3307,34 @@
         }
         if (fillDemo) {
           const jit = () => (Math.random() - 0.5) * 0.14;
-          for (let w = 0; w < techs; w++) {
-            if (exp.calcMode === 'direct') set(r, vStartCol + w, Math.max(1, Math.round((70 + gi * 22 + tIdx * 10) * (1 + jit()))));
-            else if (exp.calcMode === 'subtract_bg') set(r, vStartCol + w, Number((0.4 + tIdx * 0.22 + gi * 0.12 + jit() * 0.15).toFixed(3)));
-            else if (exp.calcMode === 'closure_rate') {
-              set(r, vStartCol + w, Number((1000 + jit() * 60).toFixed(1)));
-              set(r, rStartCol + w, Number((Math.max(50, 520 + gi * 140 - tIdx * 55) + jit() * 50).toFixed(1)));
-            } else if (exp.calcMode === 'delta_ct') {
-              set(r, rStartCol + w, Number((20.0 + jit()).toFixed(2)));
-              set(r, vStartCol + w, Number((23.0 + gi * 0.85 + tIdx * 0.18 + jit()).toFixed(2)));
-            } else {
-              set(r, rStartCol + w, Number((120 + jit() * 16).toFixed(2)));
-              set(r, vStartCol + w, Number((80 + (35 + gi * 14) * (1 - tIdx * 0.12) + jit() * 12).toFixed(2)));
+          for (let vi = 0; vi < vCount; vi++) {
+            const sc = vStartCols[vi];
+            for (let w = 0; w < techs; w++) {
+              if (exp.calcMode === 'direct') set(r, sc + w, Math.max(1, Math.round((70 + vi * 30 + gi * 22 + tIdx * 10) * (1 + jit()))));
+              else if (exp.calcMode === 'subtract_bg') set(r, sc + w, Number((0.4 + vi * 0.15 + tIdx * 0.22 + gi * 0.12 + jit() * 0.15).toFixed(3)));
+              else if (exp.calcMode === 'closure_rate') {
+                set(r, sc + w, Number((1000 + vi * 80 + jit() * 60).toFixed(1)));
+                if (vi === 0) set(r, rStartCol + w, Number((Math.max(50, 520 + gi * 140 - tIdx * 55) + jit() * 50).toFixed(1)));
+              } else if (exp.calcMode === 'delta_ct') {
+                if (vi === 0) set(r, rStartCol + w, Number((20.0 + jit()).toFixed(2)));
+                set(r, sc + w, Number((23.0 + vi * 1.1 + gi * 0.85 + tIdx * 0.18 + jit()).toFixed(2)));
+              } else {
+                if (vi === 0) set(r, rStartCol + w, Number((120 + jit() * 16).toFixed(2)));
+                set(r, sc + w, Number((80 + vi * 20 + (35 + gi * 14) * (1 - tIdx * 0.12) + jit() * 12).toFixed(2)));
+              }
             }
           }
         }
         if (techs > 1) {
-          set(r, vAvCol, `=IFERROR(AVERAGE(${cellAddr(r, vStartCol)}:${cellAddr(r, vStartCol + techs - 1)}),"")`);
+          for (let vi = 0; vi < vCount; vi++) {
+            set(r, vAvCols[vi], `=IFERROR(AVERAGE(${cellAddr(r, vStartCols[vi])}:${cellAddr(r, vStartCols[vi] + techs - 1)}),"")`);
+          }
           if (showRef) set(r, rAvCol, `=IFERROR(AVERAGE(${cellAddr(r, rStartCol)}:${cellAddr(r, rStartCol + techs - 1)}),"")`);
         }
-        const vA = cellAddr(r, vAvCol);
+        const vAs = vAvCols.map(ac => cellAddr(r, ac));
+        const vA = vAs[0];
         const rA = showRef ? cellAddr(r, rAvCol) : '';
-        const item = { r, vA, rA };
+        const item = { r, vA, vAs, rA };
         if (!showBg) {
           if (exp.calcMode === 'delta_ct') set(r, rowDerivedCol, showRef ? `=IFERROR(${vA}-${rA},"")` : `=IFERROR(${vA},"")`);
           else if (exp.calcMode === 'closure_rate') set(r, rowDerivedCol, showRef ? `=IFERROR((${vA}-${rA})/${vA},"")` : `=IFERROR(${vA},"")`);
@@ -3394,14 +3350,14 @@
       const repBoxes = [];
       if (useSideBgByDay) {
         // Always keep Day1 -> Day2 -> ... chronological layout (columns A~F stay fixed across all bgModes!)
-        const _setBgExprV = {};
+        const _setBgExprVs = {};
         const _setBgExprR = {};
-        let _sharedBgExprV = '';
+        let _sharedBgExprVs = [];
         let _sharedBgExprR = '';
         for (let tIdx = 0; tIdx < tCount; tIdx++) {
           const dayLbl = (exp.timeLabels[tIdx] !== undefined && exp.timeLabels[tIdx] !== null && String(exp.timeLabels[tIdx]).trim() !== '') ? String(exp.timeLabels[tIdx]).trim() : `Day ${tIdx + 1}`;
           const dayHdrC1 = repCol >= 0 ? repCol : sampleCol;
-          const dayHdrC2 = Math.max(bgSideVCol, bgSideRCol, vSubCol, rSubCol);
+          const dayHdrC2 = Math.max(...bgSideVCols, bgSideRCol, ...vSubCols, rSubCol);
           set(r, dayHdrC1, dayLbl);
           sideBgTimeRows.push({ r, c: dayHdrC1, tIdx });
           linkedSampleRows.push(r);
@@ -3417,58 +3373,72 @@
               set(repStartR, repCol, rep + 1);
               if (_blkH > 1) sideMerges.push({ r1: repStartR, c1: repCol, r2: repStartR + _blkH - 1, c2: repCol });
             }
-            repBoxes.push({ r1: repStartR, c1: repCol >= 0 ? repCol : sampleCol, r2: repStartR + _blkH - 1, c2: Math.max(bgSideVCol, bgSideRCol, vSubCol, rSubCol) });
+            repBoxes.push({ r1: repStartR, c1: repCol >= 0 ? repCol : sampleCol, r2: repStartR + _blkH - 1, c2: dayHdrC2 });
             const blockItems = [];
             groups.forEach((g, gi) => {
               const it = writeRawRow(rep, g, gi, tIdx);
               blockItems.push(it);
               sideBgGroupRows.push({ r: it.r, c: sampleCol, gi, repNum: rep + 1 });
             });
-            let bgExprV = '';
+            let bgExprVs = [];
             let bgExprR = '';
             if (needBgInput) {
               if (bgCount > groups.length) r += (bgCount - groups.length);
               const bEndR = repStartR + bgCount - 1;
-              bgExprV = bgCount > 1
-                ? `AVERAGE(${cellAddr(repStartR, bgSideVCol)}:${cellAddr(bEndR, bgSideVCol)})`
-                : cellAddr(repStartR, bgSideVCol);
+              bgExprVs = bgSideVCols.map(bc => bgCount > 1
+                ? `AVERAGE(${cellAddr(repStartR, bc)}:${cellAddr(bEndR, bc)})`
+                : cellAddr(repStartR, bc));
               bgExprR = showRef
                 ? (bgCount > 1
                   ? `AVERAGE(${cellAddr(repStartR, bgSideRCol)}:${cellAddr(bEndR, bgSideRCol)})`
                   : cellAddr(repStartR, bgSideRCol))
                 : '';
               for (let bi = 0; bi < bgCount; bi++) {
-                sideBgInputCells[`${repStartR + bi},${bgSideVCol}`] = true;
+                bgSideVCols.forEach(bc => { sideBgInputCells[`${repStartR + bi},${bc}`] = true; });
                 if (showRef) sideBgInputCells[`${repStartR + bi},${bgSideRCol}`] = true;
                 if (fillDemo) {
-                  const bv = exp.calcMode === 'subtract_bg'
-                    ? Number((0.15 + tIdx * 0.01 + rep * 0.008 + bi * 0.004).toFixed(4))
-                    : Number((75 + tIdx * 1.4 + bi * 0.8).toFixed(2));
-                  set(repStartR + bi, bgSideVCol, bv);
+                  bgSideVCols.forEach((bc, vi) => {
+                    const bv = exp.calcMode === 'subtract_bg'
+                      ? Number((0.15 + tIdx * 0.01 + rep * 0.008 + bi * 0.004 + vi * 0.02).toFixed(4))
+                      : Number((75 + tIdx * 1.4 + bi * 0.8 + vi * 3).toFixed(2));
+                    set(repStartR + bi, bc, bv);
+                  });
                   if (showRef) set(repStartR + bi, bgSideRCol, Number((75 + tIdx * 1.4 + bi * 0.8).toFixed(2)));
                 }
               }
               if (bgMode === 'per_set') {
-                _setBgExprV[rep] = bgExprV;
+                _setBgExprVs[rep] = bgExprVs;
                 _setBgExprR[rep] = bgExprR;
               } else if (bgMode === 'shared') {
-                _sharedBgExprV = bgExprV;
+                _sharedBgExprVs = bgExprVs;
                 _sharedBgExprR = bgExprR;
               }
             } else if (bgMode === 'per_set') {
-              bgExprV = _setBgExprV[rep] || '';
+              bgExprVs = _setBgExprVs[rep] || [];
               bgExprR = _setBgExprR[rep] || '';
             } else {
-              bgExprV = _sharedBgExprV;
+              bgExprVs = _sharedBgExprVs;
               bgExprR = _sharedBgExprR;
             }
             blockItems.forEach(it => {
-              set(it.r, vSubCol, `=IFERROR(${it.vA}-${bgExprV},"")`);
+              for (let vi = 0; vi < vCount; vi++) {
+                set(it.r, vSubCols[vi], `=IFERROR(${it.vAs[vi]}-${bgExprVs[vi] || '0'},"")`);
+              }
               if (showRef) set(it.r, rSubCol, `=IFERROR(${it.rA}-${bgExprR},"")`);
             });
           }
           if (tIdx < tCount - 1) r++; // clean 1-row separator between Day blocks
         }
+      } else if (exp.groupByGroup) {
+        if (!gelRawRows[0]) gelRawRows[0] = [];
+        groups.forEach((g, gi) => {
+          for (let rep = 0; rep < nRep; rep++) {
+            for (let tIdx = 0; tIdx < tCount; tIdx++) {
+              const it = writeRawRow(rep, g, gi, tIdx);
+              gelRawRows[0].push(it);
+            }
+          }
+        });
       } else for (let rep = 0; rep < nRep; rep++) {
         const gelIdx = isPerGel ? Math.min(gelCount - 1, Math.floor(rep / _effSpG)) : 0;
         if (!gelRawRows[gelIdx]) gelRawRows[gelIdx] = [];
@@ -3513,21 +3483,26 @@
       }
 
       // Shared average BG block: placed DIRECTLY BELOW all raw data rows in the same value columns
-      if (showBg && bgCount > 0 && !isPerGel && !isPerTimeBg && !useSideBgByDay) {
+      if (showBg && bgCount > 0 && (exp.groupByGroup || (!isPerGel && !isPerTimeBg)) && !useSideBgByDay) {
         const bgStartR = r;
         for (let bi = 0; bi < bgCount; bi++) {
-          set(r, sampleCol, `BG_${bi + 1}`);
+          set(r, sampleCol, bgCount > 1 ? `BG_${bi + 1}` : 'BG');
           if (fillDemo) {
-            const bv = exp.calcMode === 'subtract_bg' ? Number((0.15 + bi * 0.008).toFixed(3)) : Number((75 + bi * 1.4).toFixed(2));
-            set(r, vStartCol, bv);
+            for (let vi = 0; vi < vCount; vi++) {
+              const bv = exp.calcMode === 'subtract_bg' ? Number((0.15 + bi * 0.008 + vi * 0.02).toFixed(3)) : Number((75 + bi * 1.4 + vi * 3).toFixed(2));
+              set(r, vStartCols[vi], bv);
+            }
             if (showRef) set(r, rStartCol, Number((75 + bi * 1.4).toFixed(2)));
           }
           r++;
         }
-        const _gvl = colLetter(vStartCol);
-        bgVAddr = bgCount > 1
-          ? `AVERAGE($${_gvl}$${bgStartR + 1}:$${_gvl}$${bgStartR + bgCount})`
-          : `$${_gvl}$${bgStartR + 1}`;
+        for (let vi = 0; vi < vCount; vi++) {
+          const _gvl = colLetter(vStartCols[vi]);
+          bgVAddrs[vi] = bgCount > 1
+            ? `AVERAGE($${_gvl}$${bgStartR + 1}:$${_gvl}$${bgStartR + bgCount})`
+            : `$${_gvl}$${bgStartR + 1}`;
+        }
+        bgVAddr = bgVAddrs[0] || '';
         if (showRef) {
           const _grl = colLetter(rStartCol);
           bgRAddr = bgCount > 1
@@ -3535,7 +3510,9 @@
             : `$${_grl}$${bgStartR + 1}`;
         }
         (gelRawRows[0] || []).forEach(it => {
-          set(it.r, vSubCol, `=IFERROR(${it.vA}-${bgVAddr},"")`);
+          for (let vi = 0; vi < vCount; vi++) {
+            set(it.r, vSubCols[vi], `=IFERROR(${it.vAs[vi]}-${bgVAddrs[vi]},"")`);
+          }
           if (showRef) set(it.r, rSubCol, `=IFERROR(${it.rA}-${bgRAddr},"")`);
         });
       }
@@ -3555,195 +3532,239 @@
       const _defaultTrans = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!useTime);
       const _wantTransposed = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defaultTrans;
       if (_wantTransposed) {
-        // Transposed summary tables: columns = groups (or Group_Time when useTime), rows = 1..nRep + Average
-        const idxCol = sumCol0;
-        const gCol0 = sumCol0 + 1;
-        const colItems = [];
-        const nsColByTime = Array.from({ length: tCount }, () => ({}));
-        groups.forEach((g) => {
-          for (let tIdx = 0; tIdx < tCount; tIdx++) {
-            const tLabel = useTime ? String(exp.timeLabels[tIdx] ?? '').trim() : '';
-            const gc = gCol0 + colItems.length;
-            nsColByTime[tIdx][g] = gc;
-            colItems.push({ g, tIdx, tLabel, label: (useTime && tLabel) ? `${g}_${tLabel}` : (useTime ? `${g}_${tIdx + 1}` : g) });
-          }
-        });
-        const getTransRefAddr = (normMode, tIdx, g, rep) => {
-          const t0Map = nsColByTime[0] || nsColByTime[tIdx];
-          const curMap = nsColByTime[tIdx] || t0Map;
-          const fallbackC = curMap[g] ?? (gCol0 + ctrlIdx);
-          if (normMode === 't0_per_group') {
-            const rc = t0Map[g] !== undefined ? t0Map[g] : fallbackC;
-            return `$${colLetter(rc)}$${nsAvR + 1}`;
-          }
-          if (normMode === 't0_ctrl') {
-            const rc = t0Map[ctrlName] !== undefined ? t0Map[ctrlName] : (curMap[ctrlName] ?? fallbackC);
-            return `$${colLetter(rc)}$${nsAvR + 1}`;
-          }
-          if (normMode === 'paired_rep') {
-            const rc = curMap[ctrlName] !== undefined ? curMap[ctrlName] : fallbackC;
-            return `${colLetter(rc)}$${nsDataStartR + rep + 1}`;
-          }
-          const rc = curMap[ctrlName] !== undefined ? curMap[ctrlName] : fallbackC;
-          return `$${colLetter(rc)}$${nsAvR + 1}`;
-        };
+        // Side-by-side transposed summary tables (matches Xenograft.xlsx: G:J for Value 1, blank K, L:O for Value 2)
+        const stride = 1 + (groups.length * tCount) + 1; // idx + cols + 1 blank separator
+        const allTimeBlocks = [];
+        const multiTargets = [];
+        let maxColUsed = 14;
+        let maxRowUsed = r + 2;
 
-        const nsTitleR = 1;
-        const nsHdrR = 1;
-        set(nsTitleR, idxCol, 'Non-Standard');
-        colItems.forEach((ci, idx) => set(nsHdrR, gCol0 + idx, ci.label));
-        const nsDataStartR = 2;
-        for (let rep = 0; rep < nRep; rep++) {
-          const rr = nsDataStartR + rep;
-          set(rr, idxCol, rep + 1);
-          colItems.forEach((ci, idx) => {
-            const sr = rawRowsByTime[ci.tIdx][ci.g][rep];
-            let f = '';
-            if (exp.calcMode === 'direct') f = `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
-            else if (exp.calcMode === 'subtract_bg') f = (hasBgCols && vSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
-            else if (exp.calcMode === 'delta_ct' || exp.calcMode === 'closure_rate') f = `=IFERROR(${cellAddr(sr, rowDerivedCol)},"")`;
-            else if (!showRef) f = (hasBgCols && vSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
-            else f = (hasBgCols && vSubCol >= 0 && rSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)}/${cellAddr(sr, rSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)}/${cellAddr(sr, rAvCol)},"")`;
-            set(rr, gCol0 + idx, f);
+        for (let vi = 0; vi < vCount; vi++) {
+          const curVAvCol = vAvCols[vi];
+          const curVSubCol = hasBgCols ? vSubCols[vi] : -1;
+          const idxCol = sumCol0 + vi * stride;
+          const gCol0 = idxCol + 1;
+          const colItems = [];
+          const nsColByTime = Array.from({ length: tCount }, () => ({}));
+          groups.forEach((g) => {
+            for (let tIdx = 0; tIdx < tCount; tIdx++) {
+              const tLabel = useTime ? String(exp.timeLabels[tIdx] ?? '').trim() : '';
+              const gc = gCol0 + colItems.length;
+              nsColByTime[tIdx][g] = gc;
+              colItems.push({ g, tIdx, tLabel, label: (useTime && tLabel) ? `${g}_${tLabel}` : (useTime ? `${g}_${tIdx + 1}` : g) });
+            }
           });
-        }
-        const nsAvR = nsDataStartR + nRep;
-        set(nsAvR, idxCol, 'Average');
-        colItems.forEach((ci, idx) => {
-          const gc = gCol0 + idx;
-          set(nsAvR, gc, `=IFERROR(AVERAGE(${cellAddr(nsDataStartR, gc)}:${cellAddr(nsAvR - 1, gc)}),"")`);
-        });
+          const getTransRefAddr = (normMode, tIdx, g, rep) => {
+            const t0Map = nsColByTime[0] || nsColByTime[tIdx];
+            const curMap = nsColByTime[tIdx] || t0Map;
+            const fallbackC = curMap[g] ?? (gCol0 + ctrlIdx);
+            if (normMode === 't0_per_group') {
+              const rc = t0Map[g] !== undefined ? t0Map[g] : fallbackC;
+              return `$${colLetter(rc)}$${nsAvR + 1}`;
+            }
+            if (normMode === 't0_ctrl') {
+              const rc = t0Map[ctrlName] !== undefined ? t0Map[ctrlName] : (curMap[ctrlName] ?? fallbackC);
+              return `$${colLetter(rc)}$${nsAvR + 1}`;
+            }
+            if (normMode === 'paired_rep') {
+              const rc = curMap[ctrlName] !== undefined ? curMap[ctrlName] : fallbackC;
+              return `${colLetter(rc)}$${nsDataStartR + rep + 1}`;
+            }
+            const rc = curMap[ctrlName] !== undefined ? curMap[ctrlName] : fallbackC;
+            return `$${colLetter(rc)}$${nsAvR + 1}`;
+          };
 
-        const stTitleR = nsAvR + 2;
-        const stHdrR = stTitleR;
-        const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
-        set(stTitleR, idxCol, useTime ? stdTitleBase : 'Standard');
-        colItems.forEach((ci, idx) => set(stHdrR, gCol0 + idx, ci.label));
-        const stDataStartR = stHdrR + 1;
-        for (let rep = 0; rep < nRep; rep++) {
-          const rr = stDataStartR + rep;
-          set(rr, idxCol, rep + 1);
+          const nsTitleR = vCount > 1 ? 0 : 1;
+          const nsHdrR = 1;
+          set(nsTitleR, idxCol, 'Non-Standard');
+          if (vCount > 1) set(nsHdrR, idxCol, _vLbls[vi]);
+          colItems.forEach((ci, idx) => set(nsHdrR, gCol0 + idx, ci.label));
+          const nsDataStartR = 2;
+          for (let rep = 0; rep < nRep; rep++) {
+            const rr = nsDataStartR + rep;
+            set(rr, idxCol, rep + 1);
+            colItems.forEach((ci, idx) => {
+              const sr = rawRowsByTime[ci.tIdx][ci.g][rep];
+              let f = '';
+              if (exp.calcMode === 'direct') f = `=IFERROR(${cellAddr(sr, curVAvCol)},"")`;
+              else if (exp.calcMode === 'subtract_bg') f = (hasBgCols && curVSubCol >= 0) ? `=IFERROR(${cellAddr(sr, curVSubCol)},"")` : `=IFERROR(${cellAddr(sr, curVAvCol)},"")`;
+              else if (exp.calcMode === 'delta_ct' || exp.calcMode === 'closure_rate') f = `=IFERROR(${cellAddr(sr, rowDerivedCol)},"")`;
+              else if (!showRef) f = (hasBgCols && curVSubCol >= 0) ? `=IFERROR(${cellAddr(sr, curVSubCol)},"")` : `=IFERROR(${cellAddr(sr, curVAvCol)},"")`;
+              else f = (hasBgCols && curVSubCol >= 0 && rSubCol >= 0) ? `=IFERROR(${cellAddr(sr, curVSubCol)}/${cellAddr(sr, rSubCol)},"")` : `=IFERROR(${cellAddr(sr, curVAvCol)}/${cellAddr(sr, rAvCol)},"")`;
+              set(rr, gCol0 + idx, f);
+            });
+          }
+          const nsAvR = nsDataStartR + nRep;
+          set(nsAvR, idxCol, 'Average');
           colItems.forEach((ci, idx) => {
             const gc = gCol0 + idx;
-            const nsAddr = cellAddr(nsDataStartR + rep, gc);
-            const refAddr = getTransRefAddr(exp.normMode, ci.tIdx, ci.g, rep);
-            const f = exp.calcMode === 'delta_ct'
-              ? `=IFERROR(POWER(2,-(${nsAddr}-${refAddr})),"")`
-              : `=IFERROR(${nsAddr}/${refAddr},"")`;
-            set(rr, gc, f);
+            set(nsAvR, gc, `=IFERROR(AVERAGE(${cellAddr(nsDataStartR, gc)}:${cellAddr(nsAvR - 1, gc)}),"")`);
           });
-        }
-        const stAvR = stDataStartR + nRep;
-        set(stAvR, idxCol, 'Average');
-        colItems.forEach((ci, idx) => {
-          const gc = gCol0 + idx;
-          set(stAvR, gc, `=IFERROR(AVERAGE(${cellAddr(stDataStartR, gc)}:${cellAddr(stAvR - 1, gc)}),"")`);
-        });
 
-        const timeBlocks = [];
-        for (let tIdx = 0; tIdx < tCount; tIdx++) {
-          const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
-          timeBlocks.push({
-            tIdx, tLabel, hdrR: 1, sumCol0: idxCol, gCol0,
-            nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
-            nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
-            nsRowCount: nRep + 1, stRowCount: nRep + 1,
-            nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
-            groups, ctrlName, nRep, ctrlIdx,
-            colItems, colCount: colItems.length, nsColByTime, useTime,
-            nsColByG: nsColByTime[tIdx],
-            transposed: true
+          const stTitleR = vCount > 1 ? nsAvR + 2 : nsAvR + 2;
+          const stHdrR = vCount > 1 ? stTitleR + 1 : stTitleR;
+          const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
+          set(stTitleR, idxCol, stdTitleBase);
+          if (vCount > 1) set(stHdrR, idxCol, _vLbls[vi]);
+          colItems.forEach((ci, idx) => set(stHdrR, gCol0 + idx, ci.label));
+          const stDataStartR = stHdrR + 1;
+          for (let rep = 0; rep < nRep; rep++) {
+            const rr = stDataStartR + rep;
+            set(rr, idxCol, rep + 1);
+            colItems.forEach((ci, idx) => {
+              const gc = gCol0 + idx;
+              const nsAddr = cellAddr(nsDataStartR + rep, gc);
+              const refAddr = getTransRefAddr(exp.normMode, ci.tIdx, ci.g, rep);
+              const f = exp.calcMode === 'delta_ct'
+                ? `=IFERROR(POWER(2,-(${nsAddr}-${refAddr})),"")`
+                : `=IFERROR(${nsAddr}/${refAddr},"")`;
+              set(rr, gc, f);
+            });
+          }
+          const stAvR = stDataStartR + nRep;
+          set(stAvR, idxCol, 'Average');
+          colItems.forEach((ci, idx) => {
+            const gc = gCol0 + idx;
+            set(stAvR, gc, `=IFERROR(AVERAGE(${cellAddr(stDataStartR, gc)}:${cellAddr(stAvR - 1, gc)}),"")`);
           });
+
+          const tBlocksForV = [];
+          for (let tIdx = 0; tIdx < tCount; tIdx++) {
+            const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+            const blk = {
+              tIdx, tLabel, hdrR: 1, sumCol0: idxCol, gCol0,
+              nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
+              nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
+              nsRowCount: nRep + 1, stRowCount: nRep + 1,
+              nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
+              groups, ctrlName, nRep, ctrlIdx,
+              colItems, colCount: colItems.length, nsColByTime, useTime,
+              nsColByG: nsColByTime[tIdx],
+              transposed: true,
+              targetIdx: vi,
+              targetLabel: _vLbls[vi]
+            };
+            tBlocksForV.push(blk);
+            if (vi === 0) allTimeBlocks.push(blk);
+          }
+          multiTargets.push({ targetIdx: vi, targetLabel: _vLbls[vi], blocks: tBlocksForV });
+          maxColUsed = Math.max(maxColUsed, gCol0 + colItems.length + 1);
+          maxRowUsed = Math.max(maxRowUsed, stAvR + 3);
         }
-        const first = timeBlocks[0];
+        const first = allTimeBlocks[0];
         return {
           cells,
-          rows: Math.max(r + 2, stAvR + 3, bgCount + 4),
-          cols: Math.max(14, gCol0 + colItems.length + 1),
-          meta: { ...first, sumCol0: idxCol, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
+          rows: Math.max(maxRowUsed, bgCount + 4),
+          cols: maxColUsed,
+          meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocks, multiTargets: vCount > 1 ? multiTargets : undefined, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
         };
       }
 
-      // Pass 1: ONE unified 비표준 모델 table
-      const nonStdHdrR = 1;
-      set(nonStdHdrR, sumCol0, 'Non-Standard');
-      for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, sumCol0 + 1 + rep, `Rep ${rep + 1}`);
-      set(nonStdHdrR, nsAvCol, 'AV');
+      // Non-transposed summary tables: side-by-side blocks per Value (matching Xenograft.xlsx)
+      const ntStride = 1 + nRep + 1 + 1; // label + reps + AV + 1 blank separator
+      const allTimeBlocksNT = [];
+      const multiTargetsNT = [];
+      let sumRowPtr = 10;
+      let maxCols = 14;
+      let firstNsRowByTime = nsRowByTime;
 
-      let nsCurR = nonStdHdrR + 1;
-      groups.forEach((g) => {
-        for (let tIdx = 0; tIdx < tCount; tIdx++) {
-          const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
-          const rr = nsCurR++;
-          nsRowByTime[tIdx][g] = rr;
-          set(rr, sumCol0, useTime ? `${g}_${tLabel}` : g);
-          const rawRows = rawRowsByTime[tIdx];
-          for (let rep = 0; rep < nRep; rep++) {
-            const sr = rawRows[g][rep];
-            let f = '';
-            if (exp.calcMode === 'direct') f = `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
-            else if (exp.calcMode === 'subtract_bg') f = (hasBgCols && vSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
-            else if (exp.calcMode === 'delta_ct' || exp.calcMode === 'closure_rate') f = `=IFERROR(${cellAddr(sr, rowDerivedCol)},"")`;
-            else if (!showRef) f = (hasBgCols && vSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)},"")`;
-            else f = (hasBgCols && vSubCol >= 0 && rSubCol >= 0) ? `=IFERROR(${cellAddr(sr, vSubCol)}/${cellAddr(sr, rSubCol)},"")` : `=IFERROR(${cellAddr(sr, vAvCol)}/${cellAddr(sr, rAvCol)},"")`;
-            set(rr, sumCol0 + 1 + rep, f);
+      for (let vi = 0; vi < vCount; vi++) {
+        const curVAvCol = vAvCols[vi];
+        const curVSubCol = hasBgCols ? vSubCols[vi] : -1;
+        const curSumCol0 = sumCol0 + vi * ntStride;
+        const curNsAvCol = curSumCol0 + 1 + nRep;
+        const curStAvCol = curSumCol0 + 1 + nRep;
+        const curStTCol = curStAvCol + 1;
+        const curNsRowByTime = Array.from({ length: tCount }, () => ({}));
+        const curStRowByTime = Array.from({ length: tCount }, () => ({}));
+        if (vi === 0) firstNsRowByTime = curNsRowByTime;
+
+        const nonStdHdrR = 1;
+        set(nonStdHdrR, curSumCol0, vCount > 1 ? `Non-Standard (${_vLbls[vi]})` : 'Non-Standard');
+        for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, curSumCol0 + 1 + rep, `Rep ${rep + 1}`);
+        set(nonStdHdrR, curNsAvCol, 'AV');
+
+        let nsCurR = nonStdHdrR + 1;
+        groups.forEach((g) => {
+          for (let tIdx = 0; tIdx < tCount; tIdx++) {
+            const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+            const rr = nsCurR++;
+            curNsRowByTime[tIdx][g] = rr;
+            set(rr, curSumCol0, useTime ? `${g}_${tLabel}` : g);
+            const rawRows = rawRowsByTime[tIdx];
+            for (let rep = 0; rep < nRep; rep++) {
+              const sr = rawRows[g][rep];
+              let f = '';
+              if (exp.calcMode === 'direct') f = `=IFERROR(${cellAddr(sr, curVAvCol)},"")`;
+              else if (exp.calcMode === 'subtract_bg') f = (hasBgCols && curVSubCol >= 0) ? `=IFERROR(${cellAddr(sr, curVSubCol)},"")` : `=IFERROR(${cellAddr(sr, curVAvCol)},"")`;
+              else if (exp.calcMode === 'delta_ct' || exp.calcMode === 'closure_rate') f = `=IFERROR(${cellAddr(sr, rowDerivedCol)},"")`;
+              else if (!showRef) f = (hasBgCols && curVSubCol >= 0) ? `=IFERROR(${cellAddr(sr, curVSubCol)},"")` : `=IFERROR(${cellAddr(sr, curVAvCol)},"")`;
+              else f = (hasBgCols && curVSubCol >= 0 && rSubCol >= 0) ? `=IFERROR(${cellAddr(sr, curVSubCol)}/${cellAddr(sr, rSubCol)},"")` : `=IFERROR(${cellAddr(sr, curVAvCol)}/${cellAddr(sr, rAvCol)},"")`;
+              set(rr, curSumCol0 + 1 + rep, f);
+            }
+            const rng = `${cellAddr(rr, curSumCol0 + 1)}:${cellAddr(rr, curSumCol0 + nRep)}`;
+            set(rr, curNsAvCol, `=IFERROR(AVERAGE(${rng}),"")`);
           }
-          const rng = `${cellAddr(rr, sumCol0 + 1)}:${cellAddr(rr, sumCol0 + nRep)}`;
-          set(rr, nsAvCol, `=IFERROR(AVERAGE(${rng}),"")`);
-        }
-      });
-
-      // Pass 2: ONE unified 표준 모델 table right below (blank separator row)
-      const stdHdrR = nsCurR + 1;
-      const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
-      set(stdHdrR, sumCol0, stdTitleBase);
-      for (let rep = 0; rep < nRep; rep++) set(stdHdrR, sumCol0 + 1 + rep, `Rep ${rep + 1}`);
-      set(stdHdrR, stAvCol, 'AV');
-
-      let stCurR = stdHdrR + 1;
-      groups.forEach((g) => {
-        for (let tIdx = 0; tIdx < tCount; tIdx++) {
-          const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
-          const rr = stCurR++;
-          stRowByTime[tIdx][g] = rr;
-          const nsR = nsRowByTime[tIdx][g];
-          set(rr, sumCol0, useTime ? `${g}_${tLabel}` : g);
-          for (let rep = 0; rep < nRep; rep++) {
-            const va = cellAddr(nsR, sumCol0 + 1 + rep);
-            const refAddr = getStdRefAddr(exp.normMode, tIdx, g, rep, ctrlName, nsRowByTime, sumCol0, nsAvCol);
-            const f = exp.calcMode === 'delta_ct'
-              ? `=IFERROR(POWER(2,-(${va}-${refAddr})),"")`
-              : `=IFERROR(${va}/${refAddr},"")`;
-            set(rr, sumCol0 + 1 + rep, f);
-          }
-          const rng = `${cellAddr(rr, sumCol0 + 1)}:${cellAddr(rr, sumCol0 + nRep)}`;
-          set(rr, stAvCol, `=IFERROR(AVERAGE(${rng}),"")`);
-        }
-      });
-
-      let sumRowPtr = stCurR + 1;
-      let maxCols = Math.max(14, stAvCol + 2);
-      const timeBlocks = [];
-      for (let tIdx = 0; tIdx < tCount; tIdx++) {
-        const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
-        const rawRows = rawRowsByTime[tIdx];
-        timeBlocks.push({
-          tIdx, tLabel, hdrR: rawRows[groups[0]][0], sumCol0,
-          nonStdHdrR, stdHdrR, nsRowCount: totalSumRows, stRowCount: totalSumRows,
-          nsAvCol, nsSdCol, stAvCol, stSdCol, stTCol,
-          groups, ctrlName, nRep, ctrlIdx,
-          nsRowByG: nsRowByTime[tIdx],
-          stRowByG: stRowByTime[tIdx],
-          unified: true
         });
+
+        const stdHdrR = nsCurR + 1;
+        const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
+        set(stdHdrR, curSumCol0, vCount > 1 ? `${stdTitleBase} (${_vLbls[vi]})` : stdTitleBase);
+        for (let rep = 0; rep < nRep; rep++) set(stdHdrR, curSumCol0 + 1 + rep, `Rep ${rep + 1}`);
+        set(stdHdrR, curStAvCol, 'AV');
+
+        let stCurR = stdHdrR + 1;
+        groups.forEach((g) => {
+          for (let tIdx = 0; tIdx < tCount; tIdx++) {
+            const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+            const rr = stCurR++;
+            curStRowByTime[tIdx][g] = rr;
+            const nsR = curNsRowByTime[tIdx][g];
+            set(rr, curSumCol0, useTime ? `${g}_${tLabel}` : g);
+            for (let rep = 0; rep < nRep; rep++) {
+              const va = cellAddr(nsR, curSumCol0 + 1 + rep);
+              const refAddr = getStdRefAddr(exp.normMode, tIdx, g, rep, ctrlName, curNsRowByTime, curSumCol0, curNsAvCol);
+              const f = exp.calcMode === 'delta_ct'
+                ? `=IFERROR(POWER(2,-(${va}-${refAddr})),"")`
+                : `=IFERROR(${va}/${refAddr},"")`;
+              set(rr, curSumCol0 + 1 + rep, f);
+            }
+            const rng = `${cellAddr(rr, curSumCol0 + 1)}:${cellAddr(rr, curSumCol0 + nRep)}`;
+            set(rr, curStAvCol, `=IFERROR(AVERAGE(${rng}),"")`);
+          }
+        });
+
+        sumRowPtr = Math.max(sumRowPtr, stCurR + 1);
+        maxCols = Math.max(maxCols, curStAvCol + 2);
+        const tBlocksForV = [];
+        for (let tIdx = 0; tIdx < tCount; tIdx++) {
+          const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+          const rawRows = rawRowsByTime[tIdx];
+          const blk = {
+            tIdx, tLabel, hdrR: rawRows[groups[0]][0], sumCol0: curSumCol0,
+            nonStdHdrR, stdHdrR, nsRowCount: totalSumRows, stRowCount: totalSumRows,
+            nsAvCol: curNsAvCol, nsSdCol, stAvCol: curStAvCol, stSdCol, stTCol: curStTCol,
+            groups, ctrlName, nRep, ctrlIdx,
+            nsRowByG: curNsRowByTime[tIdx],
+            stRowByG: curStRowByTime[tIdx],
+            nsRows: groups.map(g => curNsRowByTime[tIdx][g]),
+            stRows: groups.map(g => curStRowByTime[tIdx][g]),
+            unified: true,
+            targetIdx: vi,
+            targetLabel: _vLbls[vi]
+          };
+          tBlocksForV.push(blk);
+          if (vi === 0) allTimeBlocksNT.push(blk);
+        }
+        multiTargetsNT.push({ targetIdx: vi, targetLabel: _vLbls[vi], blocks: tBlocksForV });
       }
 
-      const first = timeBlocks[0];
+      const first = allTimeBlocksNT[0];
       return {
         cells,
         rows: Math.max(r + 2, sumRowPtr + 2, bgCount + 4),
         cols: maxCols,
-        meta: { ...first, sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks, nsRowByTime, timeLayout: getTimeLayout(exp) }
+        meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocksNT, multiTargets: vCount > 1 ? multiTargetsNT : undefined, nsRowByTime: firstNsRowByTime, timeLayout: getTimeLayout(exp) }
       };
     }
 
@@ -4096,6 +4117,7 @@
             }
             return;
           }
+          if (snap.isQpcr || !snap.dataMap || !snap.bgOrdMap) return;
           const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
           const tCol = typeof m.timeCol === 'number' ? m.timeCol : -1;
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
@@ -7182,6 +7204,15 @@
       document.getElementById('inpTimeCount').value = exp.timeLabels.length;
 
 
+      const _gbgBtn = document.getElementById('btnToggleGroupByGroup');
+      if (_gbgBtn) {
+        const _gbgOn = !!exp.groupByGroup;
+        _gbgBtn.className = _gbgOn
+          ? 'px-2 py-0.5 rounded-md text-[11px] font-medium border border-indigo-600 bg-indigo-600 text-white shadow-xs transition cursor-pointer select-none'
+          : 'px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer select-none';
+        _gbgBtn.textContent = trText('Group별 모아보기');
+        _gbgBtn.setAttribute('aria-pressed', _gbgOn ? 'true' : 'false');
+      }
       const goWrap = document.getElementById('groupOrderWrap');
       if (goWrap) {
         const ordered = allGroups(exp);
@@ -9646,6 +9677,95 @@
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartScope').addEventListener('change', e => { state.chartScope = e.target.value; renderAnalysisAndChart(); });
 
+      const _btnToggleGbg = document.getElementById('btnToggleGroupByGroup');
+      if (_btnToggleGbg) {
+        _btnToggleGbg.addEventListener('click', () => {
+          state.current.groupByGroup = !state.current.groupByGroup;
+          rebuildAllSheets(state.current, false);
+          renderSetupForm();
+          if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+        });
+      }
+      const _btnResetFav = document.getElementById('btnResetFavPreset');
+      if (_btnResetFav) {
+        _btnResetFav.addEventListener('click', (ev) => {
+          const b = ev.currentTarget;
+          const curType = state.current.type;
+          const curSub = (state.activeTopCategory === 'compare' && state.current.subPreset) ? state.current.subPreset : '';
+          const saveKey = curSub ? `${curType}::${curSub}` : curType;
+          const pInfo = getPreset(curType);
+          const leafLabel = curSub ? document.querySelector(`[data-leaf="${curSub}"]`)?.textContent || curSub : '';
+          const pName = (pInfo ? pInfo.name : curType) + (leafLabel ? ` · ${leafLabel}` : '');
+          showConfirmModal(
+            trText('세팅 초기화'),
+            `<p>${trText('세팅을 초기화하시겠습니까?')}</p><p class="text-[11px] text-slate-400 mt-1"><strong>${escapeHtml(pName)}</strong></p>`,
+            () => {
+              const all = loadFavPresets();
+              delete all[saveKey];
+              if (!curSub) delete all[curType];
+              try { localStorage.setItem(FAV_PRESET_KEY, JSON.stringify(all)); } catch (_) {}
+              if (typeof syncFavPresetsToFirestore === 'function') syncFavPresetsToFirestore(all);
+              const d = pInfo ? pInfo.defaults : {};
+              const cur = state.current;
+              cur.calcMode = d.calcMode || cur.calcMode;
+              cur.valLabel = d.valLabel || 'Value';
+              cur.valLabels = Array.isArray(d.valLabels) && d.valLabels.length ? [...d.valLabels] : [cur.valLabel];
+              cur.refLabel = d.refLabel || '';
+              cur.bgCount = typeof d.bgCount === 'number' ? d.bgCount : 0;
+              cur.bgMode = d.bgMode || '';
+              cur.techCount = typeof d.techCount === 'number' ? d.techCount : 1;
+              cur.setsPerGel = typeof d.setsPerGel === 'number' ? d.setsPerGel : 1;
+              cur.repCount = typeof d.repCount === 'number' ? d.repCount : 3;
+              cur.ctrlGroups = Array.isArray(d.ctrlGroups) && d.ctrlGroups.length ? [...d.ctrlGroups] : ['Control 1'];
+              cur.expGroups = Array.isArray(d.expGroups) && d.expGroups.length ? [...d.expGroups] : ['Group 1'];
+              cur.groupOrder = Array.isArray(d.groupOrder) && d.groupOrder.length ? [...d.groupOrder] : undefined;
+              cur.groupByGroup = false;
+              cur.primaryCtrlIdx = typeof d.primaryCtrlIdx === 'number' ? d.primaryCtrlIdx : 0;
+              cur.useTime = !!d.useTime;
+              cur.timeLayout = d.timeLayout || 'by_group';
+              if (Array.isArray(d.timeLabels) && d.timeLabels.length) cur.timeLabels = [...d.timeLabels];
+              cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
+              delete cur.summaryTransposed;
+              const _LEAF_RESET_PATCH = {
+                expression: { expGroups: ['Exp 1'], repCount: 6 },
+                time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_time', normMode: 't0_per_group', summaryTransposed: false },
+                multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] },
+                proliferation_assay: { summaryTransposed: false },
+                sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
+                rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
+                colony_formation: { repCount: 3, bgCount: 0 },
+                xenograft: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] }
+              };
+              const pt = curSub && _LEAF_RESET_PATCH[curSub];
+              if (pt) {
+                if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
+                if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
+                if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
+                if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
+                if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
+                if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
+                if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
+                if (pt.normMode) cur.normMode = pt.normMode;
+                if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
+                if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
+                if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
+                if (pt.valLabel) cur.valLabel = pt.valLabel;
+                if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
+                if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
+              }
+              cur.sheets = {};
+              ensureSheets(cur, false);
+              renderPresetGrid();
+              renderSetupForm();
+              if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+              const sp = b.querySelector('span');
+              if (sp) { const prev = sp.textContent; sp.textContent = trText('초기화됨 ✓'); setTimeout(() => { sp.textContent = prev; }, 1200); }
+            },
+            trText('확인'),
+            true
+          );
+        });
+      }
       document.getElementById('btnSaveFavPreset').addEventListener('click', (ev) => {
         const b = ev.currentTarget;
         const curType = state.current.type;
