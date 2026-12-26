@@ -2971,30 +2971,38 @@
       set(0, 3, 'V=(L*W^2)/2');
       set(0, 4, 'weight(mg)');
 
-      // Raw data rows grouped by Group (KO_1..KO_6, WT_1..WT_6, TM_1..TM_6)
+      // Raw data rows: group-by-group (KO_1..KO_6, WT_1..WT_6...) OR rep-major (KO_1, WT_1, TM_1, KO_2...)
+      const useGbg = !!exp.groupByGroup;
       const rawRowsByG = {};
       groups.forEach(g => { rawRowsByG[g] = []; });
       let r = 1;
-      groups.forEach((g, gi) => {
-        for (let rep = 0; rep < nRep; rep++) {
-          if (rep === 0) linkedSampleRows.push(r);
-          set(r, 0, `${g}_${rep + 1}`);
-          rawRowsByG[g].push(r);
-          xenoInputCells[`${r},1`] = true; // L(mm)
-          xenoInputCells[`${r},2`] = true; // W(mm)
-          xenoInputCells[`${r},4`] = true; // weight(mg)
-          if (fillDemo) {
-            const baseL = gi === ctrlIdx ? 11.2 : 7.8;
-            const baseW = gi === ctrlIdx ? 9.3 : 5.8;
-            const baseWt = gi === ctrlIdx ? 460 : 100;
-            set(r, 1, Number((baseL + (Math.random() - 0.5) * 3.0).toFixed(3)));
-            set(r, 2, Number((baseW + (Math.random() - 0.5) * 2.2).toFixed(3)));
-            set(r, 4, Math.max(10, Math.round(baseWt + (Math.random() - 0.5) * baseWt * 0.6)));
-          }
-          set(r, 3, `=IFERROR(${cellAddr(r, 1)}*${cellAddr(r, 2)}^2/2,"")`);
-          r++;
+      const writeXenoRow = (g, gi, rep) => {
+        if (rep === 0) linkedSampleRows.push(r);
+        set(r, 0, `${g}_${rep + 1}`);
+        rawRowsByG[g].push(r);
+        xenoInputCells[`${r},1`] = true; // L(mm)
+        xenoInputCells[`${r},2`] = true; // W(mm)
+        xenoInputCells[`${r},4`] = true; // weight(mg)
+        if (fillDemo) {
+          const baseL = gi === ctrlIdx ? 11.2 : 7.8;
+          const baseW = gi === ctrlIdx ? 9.3 : 5.8;
+          const baseWt = gi === ctrlIdx ? 460 : 100;
+          set(r, 1, Number((baseL + (Math.random() - 0.5) * 3.0).toFixed(3)));
+          set(r, 2, Number((baseW + (Math.random() - 0.5) * 2.2).toFixed(3)));
+          set(r, 4, Math.max(10, Math.round(baseWt + (Math.random() - 0.5) * baseWt * 0.6)));
         }
-      });
+        set(r, 3, `=IFERROR(${cellAddr(r, 1)}*${cellAddr(r, 2)}^2/2,"")`);
+        r++;
+      };
+      if (useGbg) {
+        groups.forEach((g, gi) => {
+          for (let rep = 0; rep < nRep; rep++) writeXenoRow(g, gi, rep);
+        });
+      } else {
+        for (let rep = 0; rep < nRep; rep++) {
+          groups.forEach((g, gi) => writeXenoRow(g, gi, rep));
+        }
+      }
 
       // Side-by-side Summary Blocks: G..G+Glen for V(mm3), blank col, then weight(mg)
       const metrics = [
@@ -3085,7 +3093,8 @@
           ...first,
           xenograftMode: true,
           xenoInputCells,
-          groupByGroup: true,
+          groupByGroup: useGbg,
+          nRep,
           sampleCol: 0, timeCol: -1, vStartCol: 1, vStartCols: [1, 2, 4], vAvCol: -1, rStartCol: -1, rAvCol: -1, vSubCol: -1, rSubCol: -1, bgCol0: -1,
           techs: 1, showRef: false, showBg: false,
           linkedSampleRows, linkedTimeRows: [],
@@ -4379,20 +4388,45 @@
         state.current = restored.current;
         if (state.current.title && /^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(state.current.title).trim())) state.current.title = '';
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
-        if (state.current.type === 'ratio' && !state.current.subPreset) {
-          state.current.subPreset = 'expression';
-          state.current.expGroups = ['Exp 1'];
-          state.current.repCount = 6;
+        const _pRest = getPreset(state.current.type);
+        const _dRest = (_pRest && _pRest.defaults) ? _pRest.defaults : {};
+        if (state.current.type === 'ratio' && !state.current.subPreset) state.current.subPreset = 'expression';
+        if (state.current.type === 'single' && !state.current.subPreset) state.current.subPreset = 'proliferation_assay';
+        if (state.current.type === 'change' && !state.current.subPreset) state.current.subPreset = 'migration_assay';
+        // Always reset groupByGroup & setup to preset+leaf default first so unsaved toggles revert on F5!
+        state.current.groupByGroup = !!_dRest.groupByGroup;
+        const _INIT_LEAF_PATCHES = {
+          expression: { expGroups: ['Exp 1'], repCount: 6 },
+          time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
+          multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] },
+          proliferation_assay: { summaryTransposed: false },
+          sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
+          rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
+          colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true }
+        };
+        const _lp = state.current.subPreset && _INIT_LEAF_PATCHES[state.current.subPreset];
+        if (_lp) {
+          if (typeof _lp.groupByGroup === 'boolean') state.current.groupByGroup = _lp.groupByGroup;
+          if (typeof _lp.repCount === 'number') state.current.repCount = _lp.repCount;
+          if (Array.isArray(_lp.expGroups)) state.current.expGroups = [..._lp.expGroups];
+          if (typeof _lp.techCount === 'number') state.current.techCount = _lp.techCount;
+          if (typeof _lp.bgCount === 'number') state.current.bgCount = _lp.bgCount;
+          if (_lp.bgMode !== undefined) state.current.bgMode = _lp.bgMode;
+          if (typeof _lp.useTime === 'boolean') state.current.useTime = _lp.useTime;
+          if (_lp.timeLayout) state.current.timeLayout = _lp.timeLayout;
+          if (_lp.normMode) state.current.normMode = _lp.normMode;
+          if (Array.isArray(_lp.timeLabels)) state.current.timeLabels = [..._lp.timeLabels];
+          if (typeof _lp.setsPerGel === 'number') state.current.setsPerGel = _lp.setsPerGel;
+          if (typeof _lp.summaryTransposed === 'boolean') state.current.summaryTransposed = _lp.summaryTransposed;
         }
         const _allFavRest = loadFavPresets();
         const _restKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
         const _restFav = _allFavRest[_restKey] || _allFavRest[state.current.type];
         if (_restFav) {
           applyFavPresetToExp(state.current, _restFav);
-          const _pRest = getPreset(state.current.type);
-          if (_pRest && _pRest.defaults) state.current.calcMode = _pRest.defaults.calcMode;
-          rebuildAllSheets(state.current, false);
+          if (_dRest.calcMode) state.current.calcMode = _dRest.calcMode;
         }
+        rebuildAllSheets(state.current, false);
       } else {
         state.current = deepClone(t1);
         try {
@@ -6694,6 +6728,7 @@
             isCtrl: g === ctrlName,
             n: vals.length,
             nsVals, stVals,
+            nsValsRaw: nsVals, stValsRaw: stVals,
             nsMean: avg(nsVals), stMean: avg(stVals),
             stSD: s, stSEM: (Number.isFinite(s) && vals.length > 0) ? s / Math.sqrt(vals.length) : NaN
           };
@@ -7080,7 +7115,7 @@
           { id: 'proliferation_assay', name: 'Proliferation assay', patch: { summaryTransposed: false } },
           { id: 'sensitivity', name: 'sensitivity', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false } },
           { id: 'rescue_assay', name: 'Rescue assay', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' } },
-          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true } }
+          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true } }
         ],
         change: [
           { id: 'migration_assay', name: 'Migration assay' },
@@ -7149,6 +7184,7 @@
               if (pt.valLabel) cur.valLabel = pt.valLabel;
               if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
               if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
+              if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
             }
           }
         } else {
@@ -7326,6 +7362,7 @@
                 cur.bgMode = baseD.bgMode || '';
                 cur.timeLayout = baseD.timeLayout || 'by_group';
                 cur.expGroups = Array.isArray(baseD.expGroups) && baseD.expGroups.length ? [...baseD.expGroups] : ['Group 1'];
+                cur.groupByGroup = !!baseD.groupByGroup;
                 delete cur.summaryTransposed;
                 if (leafObj.patch) {
                   const pt = leafObj.patch;
@@ -7343,6 +7380,7 @@
                   if (pt.valLabel) cur.valLabel = pt.valLabel;
                   if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
                   if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
+              if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
                 }
                 const _leafFav = loadFavPresets()[`${activeSubId}::${leafId}`];
                 if (_leafFav) {
@@ -7585,7 +7623,7 @@
       const _refCntWrap = document.getElementById('inpRefCount')?.parentElement;
       if (_refCntWrap) _refCntWrap.classList.toggle('hidden', _isSpecialSetup);
       const _gbgBtnWrap = document.getElementById('btnToggleGroupByGroup');
-      if (_gbgBtnWrap) _gbgBtnWrap.classList.toggle('hidden', _isSpecialSetup);
+      if (_gbgBtnWrap) _gbgBtnWrap.classList.toggle('hidden', _isQpcrSetup);
 
       const _gbgBtn = document.getElementById('btnToggleGroupByGroup');
       if (_gbgBtn) {
@@ -10119,7 +10157,7 @@
                 proliferation_assay: { summaryTransposed: false },
                 sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
                 rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
-                colony_formation: { repCount: 3, bgCount: 0 },
+                colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
                 xenograft: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] }
               };
               const pt = curSub && _LEAF_RESET_PATCH[curSub];
@@ -10138,6 +10176,7 @@
                 if (pt.valLabel) cur.valLabel = pt.valLabel;
                 if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
                 if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
+              if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
               }
               cur.sheets = {};
               ensureSheets(cur, false);
