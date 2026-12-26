@@ -412,12 +412,12 @@
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
     <div class="w-full px-3 sm:px-6 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
-      <button id="btnBrandRefresh" type="button" onclick="window.location.reload()" class="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left" title="새로고침">
+      <a id="btnBrandRefresh" href="" onclick="if(!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0){ event.preventDefault(); window.location.reload(); }" onpointerdown="this.href = window.location.href;" class="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left no-underline" title="새로고침 (휠 클릭: 새 탭)">
         <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
           <i data-lucide="flask-conical" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
         </div>
         <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight whitespace-nowrap">LabSheet Studio</h1>
-      </button>
+      </a>
 
       <div class="relative shrink-0 order-3 w-full sm:order-none sm:w-auto sm:ml-1 flex items-center justify-between sm:block" id="workshopMenuWrap">
         <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
@@ -745,8 +745,29 @@
     </section>
 
     <!-- VIEW 2: EXCEL-LIKE SPREADSHEET & ANALYSIS -->
-    <section id="view-data" class="hidden space-y-4">
-      <!-- Cell Line & Time Switcher -->
+    <section id="view-data" class="hidden space-y-2.5">
+      <!-- Formula Bar + Interactive Excel Grid (directly below top bar) -->
+      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
+        <div class="px-3 py-1 bg-rose-50/70 border-b border-rose-100 text-[11px] text-rose-700 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
+          <span>붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.</span>
+        </div>
+
+        <!-- Formula Bar -->
+        <div class="flex items-center border-b border-slate-200 bg-white h-8">
+          <div id="fxAddr" class="w-16 h-full flex items-center justify-center text-xs font-mono-num font-semibold text-slate-700 border-r border-slate-200 bg-slate-50 shrink-0">A1</div>
+          <div class="w-9 h-full flex items-center justify-center text-xs italic font-serif font-bold text-indigo-600 border-r border-slate-200 shrink-0">fx</div>
+          <input id="fxInput" type="text" class="flex-1 h-full px-3 text-xs font-mono-num outline-none focus:bg-indigo-50/30" placeholder="값 또는 수식 입력 (예: =AVERAGE(B2:D2), =B2-C2, =POWER(2,-(B2-C2)))" />
+          <div id="selStatsBar" class="hidden md:flex items-center gap-3 px-3 text-[11px] font-mono-num text-slate-500 border-l border-slate-200 bg-slate-50 h-full shrink-0"></div>
+        </div>
+
+        <!-- Interactive Excel Grid -->
+        <div id="xlScroll" class="overflow-auto table-scroll max-h-[700px] relative bg-slate-100 xl-wrap" tabindex="0">
+          <table id="xlTable" class="xl-table"></table>
+        </div>
+      </div>
+
+      <!-- Cell Line & Experiment Info Bar (moved below Excel grid) -->
       <div class="bg-white border border-slate-200 rounded-xl px-4 py-2.5 space-y-2">
         <div class="flex flex-wrap items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 flex-1 min-w-[240px]">
@@ -784,53 +805,6 @@
             </div>
           </div>
           <div id="normHintData" class="text-[11px] text-indigo-700 font-medium"></div>
-        </div>
-      </div>
-
-      <!-- Excel Toolbar + Formula Bar -->
-      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-        <div class="px-3 py-1.5 bg-slate-100/90 border-b border-slate-200 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <button id="tbUndo" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="실행 취소 (Ctrl+Z)">
-            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
-          </button>
-          <button id="tbRedo" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="다시 실행 (Ctrl+Y)">
-            <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
-          </button>
-          <button id="tbBold" type="button" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-800 font-bold text-xs leading-none" title="굵게 (Ctrl+B)">B</button>
-          <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
-          <button id="tbClearSel" class="px-2 py-1 rounded hover:bg-rose-50 border border-transparent hover:border-rose-200 text-slate-700 hover:text-rose-600 flex items-center gap-1" title="선택 영역 지우기 (Delete)">
-            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>선택 삭제</span>
-          </button>
-          <button id="tbFillDown" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="아래로 채우기 (Ctrl+D)">
-            <i data-lucide="arrow-down-to-line" class="w-3.5 h-3.5"></i><span>아래 채우기</span>
-          </button>
-          <button id="tbFillRight" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1" title="오른쪽 채우기 (Ctrl+R)">
-            <i data-lucide="arrow-right-to-line" class="w-3.5 h-3.5"></i><span>우측 채우기</span>
-          </button>
-          <span class="w-px h-4 bg-slate-300 mx-0.5"></span>
-          <button id="tbAddRow" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1">
-            <i data-lucide="between-horizontal-start" class="w-3.5 h-3.5"></i><span>+행</span>
-          </button>
-          <button id="tbAddCol" class="px-2 py-1 rounded hover:bg-white border border-transparent hover:border-slate-300 text-slate-700 flex items-center gap-1">
-            <i data-lucide="between-vertical-start" class="w-3.5 h-3.5"></i><span>+열</span>
-          </button>
-        </div>
-        <div class="px-3 py-1 bg-rose-50/70 border-b border-rose-100 text-[11px] text-rose-700 flex items-center gap-1.5">
-          <span class="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
-          <span>붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.</span>
-        </div>
-
-        <!-- Formula Bar -->
-        <div class="flex items-center border-b border-slate-200 bg-white h-9">
-          <div id="fxAddr" class="w-16 h-full flex items-center justify-center text-xs font-mono-num font-semibold text-slate-700 border-r border-slate-200 bg-slate-50 shrink-0">A1</div>
-          <div class="w-9 h-full flex items-center justify-center text-xs italic font-serif font-bold text-indigo-600 border-r border-slate-200 shrink-0">fx</div>
-          <input id="fxInput" type="text" class="flex-1 h-full px-3 text-xs font-mono-num outline-none focus:bg-indigo-50/30" placeholder="값 또는 수식 입력 (예: =AVERAGE(B2:D2), =B2-C2, =POWER(2,-(B2-C2)))" />
-          <div id="selStatsBar" class="hidden md:flex items-center gap-3 px-3 text-[11px] font-mono-num text-slate-500 border-l border-slate-200 bg-slate-50 h-full shrink-0"></div>
-        </div>
-
-        <!-- Interactive Excel Grid -->
-        <div id="xlScroll" class="overflow-auto table-scroll max-h-[700px] relative bg-slate-100 xl-wrap" tabindex="0">
-          <table id="xlTable" class="xl-table"></table>
         </div>
       </div>
 
@@ -965,6 +939,14 @@
 
   <!-- Cell Context Menu (Decimal / Significant Digits) -->
   <div id="xlContextMenu" class="hidden fixed z-[90] bg-white border border-slate-200 rounded-lg shadow-xl py-1 min-w-[190px] text-xs text-slate-700 select-none">
+    <div id="cmRowActions" class="hidden border-b border-slate-100 mb-0.5 pb-0.5">
+      <button type="button" data-cm-action="ins-row-above" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">위에 행 추가</button>
+      <button type="button" data-cm-action="ins-row-below" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">아래에 행 추가</button>
+    </div>
+    <div id="cmColActions" class="hidden border-b border-slate-100 mb-0.5 pb-0.5">
+      <button type="button" data-cm-action="ins-col-left" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">왼쪽에 열 추가</button>
+      <button type="button" data-cm-action="ins-col-right" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">오른쪽에 열 추가</button>
+    </div>
     <button type="button" data-cm-action="paste" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">붙여넣기 (Ctrl+V)</button>
     <button type="button" data-cm-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">복사 (Ctrl+C)</button>
     <button type="button" data-cm-action="cut" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">잘라내기 (Ctrl+X)</button>
@@ -1081,9 +1063,45 @@
       </div>
         </div>
       </div>
+      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="trash-2" class="w-4 h-4 text-rose-500 shrink-0"></i>
+          <span class="font-semibold text-slate-700">휴지통</span>
+          <span id="lblTrashCountBadge" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-600 border border-rose-200">0</span>
+        </div>
+        <button id="btnOpenTrash" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-700 transition shrink-0">휴지통 열기</button>
+      </div>
       <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 bg-slate-50">
         <button id="btnSettingsReset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 transition">초기화</button>
         <button id="btnSettingsDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Trash Modal -->
+  <div id="trashModalOverlay" class="fixed inset-0 z-[55] bg-slate-900/50 hidden items-center justify-center p-4">
+    <div id="trashModalCard" class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[82vh]">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 shrink-0">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <i data-lucide="trash-2" class="w-4 h-4 text-rose-500"></i>
+          <span>휴지통</span>
+          <span id="trashModalCount" class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600">0</span>
+        </div>
+        <button id="trashModalClose" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="trashToolbar" class="px-5 py-2.5 border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 shrink-0 text-xs">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="btnTrashToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">전체 선택</button>
+          <button id="btnTrashRestoreSel" type="button" class="hidden px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">선택 복원</button>
+          <button id="btnTrashDeleteSel" type="button" class="hidden px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">선택 영구 삭제</button>
+        </div>
+        <button id="btnTrashEmptyAll" type="button" class="hidden px-2.5 py-1 rounded-md text-xs font-medium border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 transition">휴지통 비우기</button>
+      </div>
+      <div id="trashList" class="p-4 overflow-y-auto flex-1 space-y-1.5 text-xs min-h-[180px]"></div>
+      <div class="flex items-center justify-end px-5 py-3 border-t border-slate-200 bg-slate-50 shrink-0">
+        <button id="btnTrashDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">닫기</button>
       </div>
     </div>
   </div>
@@ -1526,6 +1544,23 @@
       '다운로드': { en: 'Download', ja: 'ダウンロード' },
       '백업': { en: 'Backup', ja: 'バックアップ' },
       '언어': { en: 'Language', ja: '言語' },
+      '휴지통': { en: 'Trash', ja: 'ゴミ箱' },
+      '휴지통 열기': { en: 'Open Trash', ja: 'ゴミ箱を開く' },
+      '휴지통 비우기': { en: 'Empty Trash', ja: 'ゴミ箱を空にする' },
+      '휴지통이 비어 있습니다.': { en: 'Trash is empty.', ja: 'ゴミ箱は空です。' },
+      '선택 복원': { en: 'Restore Selected', ja: '選択を復元' },
+      '선택 영구 삭제': { en: 'Delete Permanently', ja: '選択を完全に削除' },
+      '영구 삭제': { en: 'Delete Permanently', ja: '完全に削除' },
+      '영구 삭제 확인': { en: 'Confirm Permanent Deletion', ja: '完全削除の確認' },
+      '개 항목을 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.': { en: ' item(s) permanently? This action cannot be undone.', ja: '件を完全に削除しますか？この操作は取り消せません。' },
+      '삭제 일시': { en: 'Deleted', ja: '削除日時' },
+      '폴더': { en: 'Folder', ja: 'フォルダ' },
+      '파일': { en: 'File', ja: 'ファイル' },
+      '제목 없음': { en: 'Untitled', ja: '無題' },
+      '위에 행 추가': { en: 'Insert row above', ja: '上に行を挿入' },
+      '아래에 행 추가': { en: 'Insert row below', ja: '下に行を挿入' },
+      '왼쪽에 열 추가': { en: 'Insert column left', ja: '左に列を挿入' },
+      '오른쪽에 열 추가': { en: 'Insert column right', ja: '右に列を挿入' },
       '엑셀 다운로드': { en: 'Export Excel', ja: 'Excel出力' },
       '제작자의 공방': { en: "Creator's Studio", ja: '制作者の工房' },
       '비율 정량 (Target / Ref)': { en: 'Ratio (Target / Ref)', ja: '比率定量 (Target / Ref)' },
@@ -3017,6 +3052,7 @@
       const baseSumCol0 = 6; // Column G
       const multiTargets = [];
       const allTimeBlocks = [];
+      const sideMerges = [];
       let maxColUsed = 15;
       let maxRowUsed = r + 1;
 
@@ -3027,8 +3063,9 @@
         const nsTitleR = 0;
         const nsHdrR = 1;
         const nsDataStartR = 2;
-        set(nsTitleR, idxCol, 'Non-Standard');
-        set(nsHdrR, idxCol, mt.label);
+        set(nsTitleR, idxCol, mt.label);
+        if (groups.length > 0) sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: gCol0 + groups.length - 1 });
+        set(nsHdrR, idxCol, 'Non-Standard');
         groups.forEach((g, gi) => set(nsHdrR, gCol0 + gi, g));
         for (let rep = 0; rep < nRep; rep++) {
           const rr = nsDataStartR + rep;
@@ -3049,8 +3086,9 @@
         const stTitleR = nsAvR + 2;
         const stHdrR = stTitleR + 1;
         const stDataStartR = stHdrR + 1;
-        set(stTitleR, idxCol, 'Standard');
-        set(stHdrR, idxCol, mt.label);
+        set(stTitleR, idxCol, mt.label);
+        if (groups.length > 0) sideMerges.push({ r1: stTitleR, c1: idxCol, r2: stTitleR, c2: gCol0 + groups.length - 1 });
+        set(stHdrR, idxCol, 'Standard');
         groups.forEach((g, gi) => set(stHdrR, gCol0 + gi, g));
         const ctrlRefAddr = `$${colLetter(gCol0 + ctrlIdx)}$${nsAvR + 1}`;
         for (let rep = 0; rep < nRep; rep++) {
@@ -3102,6 +3140,7 @@
           sampleCol: 0, timeCol: -1, vStartCol: 1, vStartCols: [1, 2, 4], vAvCol: -1, rStartCol: -1, rAvCol: -1, vSubCol: -1, rSubCol: -1, bgCol0: -1,
           techs: 1, showRef: false, showBg: false,
           linkedSampleRows, linkedTimeRows: [],
+          sideMerges,
           timeBlocks: allTimeBlocks, multiTargets, nsRowByTime: []
         }
       };
@@ -3783,8 +3822,13 @@
 
           const nsTitleR = vCount > 1 ? 0 : 1;
           const nsHdrR = 1;
-          set(nsTitleR, idxCol, 'Non-Standard');
-          if (vCount > 1) set(nsHdrR, idxCol, _vLbls[vi]);
+          if (vCount > 1) {
+            set(nsTitleR, idxCol, _vLbls[vi]);
+            if (colItems.length > 0) sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: gCol0 + colItems.length - 1 });
+            set(nsHdrR, idxCol, 'Non-Standard');
+          } else {
+            set(nsTitleR, idxCol, 'Non-Standard');
+          }
           colItems.forEach((ci, idx) => set(nsHdrR, gCol0 + idx, ci.label));
           const nsDataStartR = 2;
           for (let rep = 0; rep < nRep; rep++) {
@@ -3811,8 +3855,13 @@
           const stTitleR = vCount > 1 ? nsAvR + 2 : nsAvR + 2;
           const stHdrR = vCount > 1 ? stTitleR + 1 : stTitleR;
           const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
-          set(stTitleR, idxCol, stdTitleBase);
-          if (vCount > 1) set(stHdrR, idxCol, _vLbls[vi]);
+          if (vCount > 1) {
+            set(stTitleR, idxCol, _vLbls[vi]);
+            if (colItems.length > 0) sideMerges.push({ r1: stTitleR, c1: idxCol, r2: stTitleR, c2: gCol0 + colItems.length - 1 });
+            set(stHdrR, idxCol, stdTitleBase);
+          } else {
+            set(stTitleR, idxCol, stdTitleBase);
+          }
           colItems.forEach((ci, idx) => set(stHdrR, gCol0 + idx, ci.label));
           const stDataStartR = stHdrR + 1;
           for (let rep = 0; rep < nRep; rep++) {
@@ -3886,8 +3935,13 @@
         const curStRowByTime = Array.from({ length: tCount }, () => ({}));
         if (vi === 0) firstNsRowByTime = curNsRowByTime;
 
+        const nsTitleR = 0;
         const nonStdHdrR = 1;
-        set(nonStdHdrR, curSumCol0, vCount > 1 ? `Non-Standard (${_vLbls[vi]})` : 'Non-Standard');
+        if (vCount > 1) {
+          set(nsTitleR, curSumCol0, _vLbls[vi]);
+          sideMerges.push({ r1: nsTitleR, c1: curSumCol0, r2: nsTitleR, c2: curNsAvCol });
+        }
+        set(nonStdHdrR, curSumCol0, 'Non-Standard');
         for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, curSumCol0 + 1 + rep, `Rep ${rep + 1}`);
         set(nonStdHdrR, curNsAvCol, 'AV');
 
@@ -3914,9 +3968,14 @@
           }
         });
 
-        const stdHdrR = nsCurR + 1;
+        const stTitleR = nsCurR + 1;
+        const stdHdrR = vCount > 1 ? stTitleR + 1 : stTitleR;
         const stdTitleBase = exp.calcMode === 'delta_ct' ? 'Standard (2^-ΔΔCq)' : 'Standard';
-        set(stdHdrR, curSumCol0, vCount > 1 ? `${stdTitleBase} (${_vLbls[vi]})` : stdTitleBase);
+        if (vCount > 1) {
+          set(stTitleR, curSumCol0, _vLbls[vi]);
+          sideMerges.push({ r1: stTitleR, c1: curSumCol0, r2: stTitleR, c2: curStAvCol });
+        }
+        set(stdHdrR, curSumCol0, stdTitleBase);
         for (let rep = 0; rep < nRep; rep++) set(stdHdrR, curSumCol0 + 1 + rep, `Rep ${rep + 1}`);
         set(stdHdrR, curStAvCol, 'AV');
 
@@ -3949,7 +4008,7 @@
           const rawRows = rawRowsByTime[tIdx];
           const blk = {
             tIdx, tLabel, hdrR: rawRows[groups[0]][0], sumCol0: curSumCol0,
-            nonStdHdrR, stdHdrR, nsRowCount: totalSumRows, stRowCount: totalSumRows,
+            nonStdHdrR, stdHdrR, nsTitleR: vCount > 1 ? nsTitleR : undefined, stTitleR: vCount > 1 ? stTitleR : undefined, nsRowCount: totalSumRows, stRowCount: totalSumRows,
             nsAvCol: curNsAvCol, nsSdCol, stAvCol: curStAvCol, stSdCol, stTCol: curStTCol,
             groups, ctrlName, nRep, ctrlIdx,
             nsRowByG: curNsRowByTime[tIdx],
@@ -4384,6 +4443,159 @@
       if (typeof saveFoldersToFirestore === 'function') saveFoldersToFirestore();
     }
 
+    const TRASH_STORAGE_KEY = 'labsheet_trash_v1';
+    function loadTrash() {
+      try {
+        const raw = localStorage.getItem(TRASH_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) { return []; }
+    }
+    function saveTrash() {
+      try { localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(state.trash || [])); } catch (_) {}
+      updateTrashBadge();
+    }
+    function updateTrashBadge() {
+      const n = Array.isArray(state.trash) ? state.trash.length : 0;
+      const b1 = document.getElementById('lblTrashCountBadge');
+      const b2 = document.getElementById('trashModalCount');
+      if (b1) b1.textContent = n;
+      if (b2) b2.textContent = n;
+    }
+    if (!Array.isArray(state.trash)) state.trash = loadTrash();
+    if (!Array.isArray(state.trashSelectedIds)) state.trashSelectedIds = [];
+    let _trashLastClickedIdx = -1;
+
+    function _fmtTrashDate(ts) {
+      if (!ts) return '';
+      try {
+        const d = new Date(ts);
+        const p = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+      } catch (_) { return ''; }
+    }
+
+    function renderTrashModal() {
+      const list = document.getElementById('trashList');
+      if (!list) return;
+      if (!Array.isArray(state.trash)) state.trash = loadTrash();
+      const validIds = new Set(state.trash.map(t => t.trashId));
+      state.trashSelectedIds = (state.trashSelectedIds || []).filter(id => validIds.has(id));
+      const selSet = new Set(state.trashSelectedIds);
+      const total = state.trash.length;
+      const selCount = selSet.size;
+      updateTrashBadge();
+
+      const btnAll = document.getElementById('btnTrashToggleAll');
+      const btnRes = document.getElementById('btnTrashRestoreSel');
+      const btnDel = document.getElementById('btnTrashDeleteSel');
+      const btnEmp = document.getElementById('btnTrashEmptyAll');
+      if (btnAll) {
+        btnAll.classList.toggle('hidden', total === 0);
+        btnAll.textContent = (total > 0 && selCount === total) ? trText('선택 해제') : trText('전체 선택');
+      }
+      if (btnRes) {
+        btnRes.classList.toggle('hidden', selCount === 0);
+        btnRes.textContent = `${trText('선택 복원')} (${selCount})`;
+      }
+      if (btnDel) {
+        btnDel.classList.toggle('hidden', selCount === 0);
+        btnDel.textContent = `${trText('선택 영구 삭제')} (${selCount})`;
+      }
+      if (btnEmp) {
+        btnEmp.classList.toggle('hidden', total === 0);
+        btnEmp.textContent = trText('휴지통 비우기');
+      }
+
+      if (total === 0) {
+        list.innerHTML = `<div class="py-12 text-center text-xs text-slate-400">${trText('휴지통이 비어 있습니다.')}</div>`;
+        return;
+      }
+
+      const sorted = [...state.trash].sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+      list.innerHTML = sorted.map((item, idx) => {
+        const checked = selSet.has(item.trashId);
+        const isFld = item.kind === 'folder';
+        const subInfo = isFld
+          ? `${trText('폴더')} · ${item.fileCount || 0} ${trText('파일')}`
+          : `${trText('파일')}`;
+        return `
+          <div data-trash-id="${escapeAttr(item.trashId)}" data-trash-idx="${idx}" class="trash-row flex items-center gap-3 px-3 py-2.5 rounded-lg border cursor-pointer select-none transition ${checked ? 'border-rose-400 bg-rose-50/70 ring-1 ring-rose-400/40' : 'border-slate-200 bg-white hover:bg-slate-50'}">
+            <input type="checkbox" class="trash-chk accent-rose-600 rounded cursor-pointer shrink-0" ${checked ? 'checked' : ''} />
+            <span class="shrink-0 text-sm">${isFld ? '📁' : '📄'}</span>
+            <div class="min-w-0 flex-1">
+              <div class="font-semibold text-slate-800 truncate">${escapeHtml(item.name || trText('제목 없음'))}</div>
+              <div class="text-[10.5px] text-slate-500">${subInfo} · ${trText('삭제 일시')}: ${_fmtTrashDate(item.deletedAt)}</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('.trash-row').forEach(row => {
+        row.addEventListener('click', (e) => {
+          const tid = row.dataset.trashId;
+          const idx = Number(row.dataset.trashIdx);
+          const isChk = e.target.classList.contains('trash-chk');
+          const multi = e.ctrlKey || e.metaKey || isChk;
+          if (e.shiftKey && _trashLastClickedIdx >= 0) {
+            const [s, en] = _trashLastClickedIdx < idx ? [_trashLastClickedIdx, idx] : [idx, _trashLastClickedIdx];
+            const set = new Set(state.trashSelectedIds);
+            for (let k = s; k <= en; k++) set.add(sorted[k].trashId);
+            state.trashSelectedIds = [...set];
+          } else if (multi) {
+            const set = new Set(state.trashSelectedIds);
+            if (set.has(tid)) set.delete(tid); else set.add(tid);
+            state.trashSelectedIds = [...set];
+          } else {
+            state.trashSelectedIds = selSet.size === 1 && selSet.has(tid) ? [] : [tid];
+          }
+          _trashLastClickedIdx = idx;
+          renderTrashModal();
+        });
+      });
+      if (getLang() !== 'ko') applyI18n(list);
+    }
+
+    function openTrashModal() {
+      state.trash = loadTrash();
+      state.trashSelectedIds = [];
+      _trashLastClickedIdx = -1;
+      const ov = document.getElementById('trashModalOverlay');
+      if (!ov) return;
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+      renderTrashModal();
+      if (window.lucide) lucide.createIcons();
+    }
+    function closeTrashModal() {
+      const ov = document.getElementById('trashModalOverlay');
+      if (!ov) return;
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+    function confirmPermanentDeleteTrash(targetIds) {
+      const ids = new Set(targetIds || []);
+      if (!ids.size) return;
+      const msg = `<p>${trText('선택한')} <strong>${ids.size}</strong>${trText('개 항목을 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.')}</p>`;
+      showConfirmModal(trText('영구 삭제 확인'), msg, () => {
+        const dropFileIds = [];
+        state.trash.forEach(item => {
+          if (!ids.has(item.trashId)) return;
+          if (item.kind === 'file' && item.data && item.data.id) dropFileIds.push(item.data.id);
+          if (item.kind === 'folder' && Array.isArray(item.files)) {
+            item.files.forEach(fx => { if (fx && fx.id) dropFileIds.push(fx.id); });
+          }
+        });
+        state.trash = state.trash.filter(item => !ids.has(item.trashId));
+        state.trashSelectedIds = [];
+        saveTrash();
+        if (typeof deleteExperimentsFromFirestore === 'function' && dropFileIds.length) {
+          deleteExperimentsFromFirestore(dropFileIds);
+        }
+        renderTrashModal();
+      }, trText('영구 삭제'), true);
+    }
+
     function loadInitialState() {
       let loaded = null;
       try {
@@ -4669,6 +4881,8 @@
             else cls += ' cell-section-hdr tint-hdr';
           } else if (blocks.some(b => r === b.nonStdHdrR && c >= b.sumCol0 && c <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.nsAvCol))) {
             cls += ' tint-ns';
+          } else if (blocks.some(b => (typeof b.nsTitleR === 'number' && r === b.nsTitleR && c === b.sumCol0) || (typeof b.stTitleR === 'number' && r === b.stTitleR && c === b.sumCol0))) {
+            cls += ' cell-section-hdr tint-hdr text-center font-bold';
           } else if (blocks.some(b => r === b.stdHdrR && c >= b.sumCol0 && c <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.stAvCol))) {
             cls += ' tint-st';
           } else if (blocks.some(b => c === b.sumCol0 && ((r > b.nonStdHdrR && r <= b.nonStdHdrR + (b.nsRowCount || (b.groups ? b.groups.length : 0))) || (r > b.stdHdrR && r <= b.stdHdrR + (b.stRowCount || (b.groups ? b.groups.length : 0)))))) {
@@ -4991,6 +5205,7 @@
 
       tbl.querySelectorAll('[data-colhdr]').forEach(th => {
         th.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
           if (e.target.closest('.xl-col-resize')) return;
           e.preventDefault();
           const c = Number(th.dataset.colhdr);
@@ -5054,6 +5269,7 @@
 
       tbl.querySelectorAll('[data-rowhdr]').forEach(td => {
         td.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
           e.preventDefault();
           const r = Number(td.dataset.rowhdr);
           const isCtrl = e.ctrlKey || e.metaKey;
@@ -5258,22 +5474,59 @@
           startInlineEdit(r, c);
         });
         tbl.addEventListener('contextmenu', (e) => {
+          const rowHdr = e.target.closest('[data-rowhdr]');
+          const colHdr = e.target.closest('[data-colhdr]');
           const td = e.target.closest('.xl-cell');
-          if (!td) return;
+          if (!rowHdr && !colHdr && !td) return;
           e.preventDefault();
-          const r = Number(td.dataset.r), c = Number(td.dataset.c);
-          const sel = getSelBounds();
-          const inside = r >= sel.r1 && r <= sel.r2 && c >= sel.c1 && c <= sel.c2;
-          if (!inside) {
-            gridState.active = { r, c };
-            gridState.anchor = { r, c };
-            gridState.focus = { r, c };
-            renderExcelGrid();
-          }
+          const sheetNow = getActiveSheet();
           const menu = document.getElementById('xlContextMenu');
+          const rowWrap = document.getElementById('cmRowActions');
+          const colWrap = document.getElementById('cmColActions');
+          if (rowWrap) rowWrap.classList.add('hidden');
+          if (colWrap) colWrap.classList.add('hidden');
+
+          if (rowHdr && sheetNow) {
+            const r = Number(rowHdr.dataset.rowhdr);
+            const sel = getSelBounds();
+            const isFullRowSel = sel.c1 === 0 && sel.c2 === sheetNow.cols - 1 && r >= sel.r1 && r <= sel.r2;
+            if (!isFullRowSel) {
+              gridState.extraCells = [];
+              gridState.active = { r, c: 0 };
+              gridState.anchor = { r, c: 0 };
+              gridState.focus = { r, c: sheetNow.cols - 1 };
+              updateGridSelectionOnly(sheetNow);
+            }
+            window._cmTargetRow = r;
+            if (rowWrap) rowWrap.classList.remove('hidden');
+          } else if (colHdr && sheetNow) {
+            const c = Number(colHdr.dataset.colhdr);
+            const sel = getSelBounds();
+            const isFullColSel = sel.r1 === 0 && sel.r2 === sheetNow.rows - 1 && c >= sel.c1 && c <= sel.c2;
+            if (!isFullColSel) {
+              gridState.extraCells = [];
+              gridState.active = { r: 0, c };
+              gridState.anchor = { r: 0, c };
+              gridState.focus = { r: sheetNow.rows - 1, c };
+              updateGridSelectionOnly(sheetNow);
+            }
+            window._cmTargetCol = c;
+            if (colWrap) colWrap.classList.remove('hidden');
+          } else if (td) {
+            const r = Number(td.dataset.r), c = Number(td.dataset.c);
+            const sel = getSelBounds();
+            const inside = r >= sel.r1 && r <= sel.r2 && c >= sel.c1 && c <= sel.c2;
+            if (!inside) {
+              gridState.extraCells = [];
+              gridState.active = { r, c };
+              gridState.anchor = { r, c };
+              gridState.focus = { r, c };
+              renderExcelGrid();
+            }
+          }
           if (menu) {
             menu.style.left = Math.min(window.innerWidth - 205, e.clientX) + 'px';
-            menu.style.top = Math.min(window.innerHeight - 210, e.clientY) + 'px';
+            menu.style.top = Math.min(window.innerHeight - 280, e.clientY) + 'px';
             menu.classList.remove('hidden');
           }
         });
@@ -5479,6 +5732,101 @@
         gridState.focus = pos;
       }
       renderExcelGrid();
+    }
+
+    function _shiftFormulaRefs(formula, axis, atIdx) {
+      if (typeof formula !== 'string' || !formula.startsWith('=')) return formula;
+      return formula.replace(/(\$?)([A-Z]{1,3})(\$?)(\d+)/g, (m, absC, colStr, absR, rowStr) => {
+        if (axis === 'row') {
+          const rIdx = parseInt(rowStr, 10) - 1;
+          return rIdx >= atIdx ? `${absC}${colStr}${absR}${rIdx + 2}` : m;
+        } else {
+          const cIdx = colIndexFromLetter(colStr);
+          return cIdx >= atIdx ? `${absC}${colLetter(cIdx + 1)}${absR}${rowStr}` : m;
+        }
+      });
+    }
+
+    function insertSheetRow(atR) {
+      const sheet = getActiveSheet();
+      if (!sheet) return;
+      pushUndo(sheet);
+      const nextCells = {};
+      Object.keys(sheet.cells || {}).forEach(k => {
+        const [rs, cs] = k.split(',').map(Number);
+        const val = sheet.cells[k];
+        const shiftedVal = _shiftFormulaRefs(val, 'row', atR);
+        nextCells[`${rs >= atR ? rs + 1 : rs},${cs}`] = shiftedVal;
+      });
+      sheet.cells = nextCells;
+      if (sheet.meta && sheet.meta.cellBold) {
+        const nb = {};
+        Object.keys(sheet.meta.cellBold).forEach(k => {
+          const [rs, cs] = k.split(',').map(Number);
+          nb[`${rs >= atR ? rs + 1 : rs},${cs}`] = sheet.meta.cellBold[k];
+        });
+        sheet.meta.cellBold = nb;
+      }
+      if (sheet.meta && sheet.meta.cellFormats) {
+        const nf = {};
+        Object.keys(sheet.meta.cellFormats).forEach(k => {
+          const [rs, cs] = k.split(',').map(Number);
+          nf[`${rs >= atR ? rs + 1 : rs},${cs}`] = sheet.meta.cellFormats[k];
+        });
+        sheet.meta.cellFormats = nf;
+      }
+      sheet.rows = (sheet.rows || 0) + 1;
+      gridState.extraCells = [];
+      gridState.active = { r: atR, c: 0 };
+      gridState.anchor = { r: atR, c: 0 };
+      gridState.focus = { r: atR, c: sheet.cols - 1 };
+      renderExcelGrid();
+      renderAnalysisAndChart();
+    }
+
+    function insertSheetCol(atC) {
+      const sheet = getActiveSheet();
+      if (!sheet) return;
+      pushUndo(sheet);
+      const nextCells = {};
+      Object.keys(sheet.cells || {}).forEach(k => {
+        const [rs, cs] = k.split(',').map(Number);
+        const val = sheet.cells[k];
+        const shiftedVal = _shiftFormulaRefs(val, 'col', atC);
+        nextCells[`${rs},${cs >= atC ? cs + 1 : cs}`] = shiftedVal;
+      });
+      sheet.cells = nextCells;
+      if (sheet.colWidths) {
+        const nw = {};
+        Object.keys(sheet.colWidths).forEach(k => {
+          const ci = Number(k);
+          nw[ci >= atC ? ci + 1 : ci] = sheet.colWidths[k];
+        });
+        sheet.colWidths = nw;
+      }
+      if (sheet.meta && sheet.meta.cellBold) {
+        const nb = {};
+        Object.keys(sheet.meta.cellBold).forEach(k => {
+          const [rs, cs] = k.split(',').map(Number);
+          nb[`${rs},${cs >= atC ? cs + 1 : cs}`] = sheet.meta.cellBold[k];
+        });
+        sheet.meta.cellBold = nb;
+      }
+      if (sheet.meta && sheet.meta.cellFormats) {
+        const nf = {};
+        Object.keys(sheet.meta.cellFormats).forEach(k => {
+          const [rs, cs] = k.split(',').map(Number);
+          nf[`${rs},${cs >= atC ? cs + 1 : cs}`] = sheet.meta.cellFormats[k];
+        });
+        sheet.meta.cellFormats = nf;
+      }
+      sheet.cols = (sheet.cols || 0) + 1;
+      gridState.extraCells = [];
+      gridState.active = { r: 0, c: atC };
+      gridState.anchor = { r: 0, c: atC };
+      gridState.focus = { r: sheet.rows - 1, c: atC };
+      renderExcelGrid();
+      renderAnalysisAndChart();
     }
 
     function toggleBoldSelected() {
@@ -7182,6 +7530,12 @@
       const _isDataTab = state.activeTab === 'data';
       document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_isDataTab);
       document.getElementById('btnExportCurrent')?.classList.toggle('hidden', !_isDataTab);
+      const _mainEl = document.querySelector('main');
+      if (_mainEl) {
+        _mainEl.classList.toggle('pt-1', _isDataTab);
+        _mainEl.classList.toggle('pb-4', _isDataTab);
+        _mainEl.classList.toggle('py-5', !_isDataTab);
+      }
       try {
         sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
         sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
@@ -7702,13 +8056,12 @@
               sh.meta.multiTargets[i].targetLabel = nextLbl;
               const b0 = sh.meta.multiTargets[i].blocks && sh.meta.multiTargets[i].blocks[0];
               if (b0 && !b0.qpcrPivotTarget) {
-                if (b0.transposed) {
-                  if (typeof b0.nonStdHdrR === 'number') sh.cells[`${b0.nonStdHdrR},${b0.sumCol0}`] = nextLbl;
-                  if (typeof b0.stdHdrR === 'number') sh.cells[`${b0.stdHdrR},${b0.sumCol0}`] = nextLbl;
-                } else {
-                  if (typeof b0.nonStdHdrR === 'number') sh.cells[`${b0.nonStdHdrR},${b0.sumCol0}`] = `Non-Standard (${nextLbl})`;
-                  if (typeof b0.stdHdrR === 'number') sh.cells[`${b0.stdHdrR},${b0.sumCol0}`] = `Standard (${nextLbl})`;
-                }
+                if (typeof b0.nsTitleR === 'number') sh.cells[`${b0.nsTitleR},${b0.sumCol0}`] = nextLbl;
+                else if (b0.transposed && typeof b0.nonStdHdrR === 'number') sh.cells[`${b0.nonStdHdrR},${b0.sumCol0}`] = nextLbl;
+                else if (typeof b0.nonStdHdrR === 'number') sh.cells[`${b0.nonStdHdrR},${b0.sumCol0}`] = `Non-Standard (${nextLbl})`;
+                if (typeof b0.stTitleR === 'number') sh.cells[`${b0.stTitleR},${b0.sumCol0}`] = nextLbl;
+                else if (b0.transposed && typeof b0.stdHdrR === 'number') sh.cells[`${b0.stdHdrR},${b0.sumCol0}`] = nextLbl;
+                else if (typeof b0.stdHdrR === 'number') sh.cells[`${b0.stdHdrR},${b0.sumCol0}`] = `Standard (${nextLbl})`;
               }
             }
             if (Array.isArray(sh.meta.vStartCols) && typeof sh.meta.vStartCols[i] === 'number' && !sh.meta.qpcrPivot && !sh.meta.xenograftMode) {
@@ -8270,7 +8623,7 @@
         if (state.libSort && state.libSort.by === by) {
           state.libSort.dir = state.libSort.dir === 'asc' ? 'desc' : 'asc';
         } else {
-          state.libSort = { by, dir: by === 'name' ? 'asc' : 'desc' };
+          state.libSort = { by, dir: 'desc' };
         }
         try { localStorage.setItem('labsheet_lib_sort_v1', JSON.stringify(state.libSort)); } catch (_) {}
         renderLibrary();
@@ -8445,14 +8798,45 @@
           });
           const dropFileIds = new Set(selSet);
           state.library.forEach(x => { if (x.folderId && dropFids.has(x.folderId)) dropFileIds.add(x.id); });
+          if (!Array.isArray(state.trash)) state.trash = loadTrash();
+          const _nowTs = Date.now();
+          const _movedFileIds = new Set();
+          selFldSet.forEach(fid => {
+            const fldObj = state.libFolders.find(f => f.id === fid);
+            if (!fldObj) return;
+            const subIds = new Set([fid, ...getDescendantFolderIds(fid)]);
+            const subFolders = state.libFolders.filter(f => subIds.has(f.id));
+            const subFiles = state.library.filter(x => x.folderId && subIds.has(x.folderId));
+            subFiles.forEach(fx => _movedFileIds.add(fx.id));
+            state.trash.push({
+              trashId: 'tr_' + _nowTs + '_' + Math.random().toString(36).slice(2, 7),
+              kind: 'folder',
+              name: fldObj.name || 'Folder',
+              deletedAt: _nowTs,
+              data: fldObj,
+              folders: subFolders,
+              files: subFiles,
+              fileCount: subFiles.length
+            });
+          });
+          selSet.forEach(id => {
+            if (_movedFileIds.has(id)) return;
+            const fx = state.library.find(x => x.id === id);
+            if (!fx) return;
+            state.trash.push({
+              trashId: 'tr_' + _nowTs + '_' + Math.random().toString(36).slice(2, 7),
+              kind: 'file',
+              name: fx.title || fx.name || '제목 없음',
+              deletedAt: _nowTs,
+              data: fx
+            });
+          });
+          saveTrash();
           state.libFolders = state.libFolders.filter(f => !dropFids.has(f.id));
           state.library = state.library.filter(x => !dropFileIds.has(x.id));
           state.libSelectedIds = [];
           state.libSelectedFolderIds = [];
           saveLibrary();
-          if (typeof deleteExperimentsFromFirestore === 'function' && dropFileIds.size) {
-            deleteExperimentsFromFirestore([...dropFileIds]);
-          }
           document.getElementById('libCountBadge').textContent = state.library.length;
           renderLibrary();
         }, '삭제', true);
@@ -9788,6 +10172,14 @@
 
       const _cm = document.getElementById('xlContextMenu');
       if (_cm) {
+        const _bindIns = (act, fn) => {
+          const el = _cm.querySelector(`[data-cm-action="${act}"]`);
+          if (el) el.addEventListener('click', (e) => { e.stopPropagation(); _cm.classList.add('hidden'); fn(); });
+        };
+        _bindIns('ins-row-above', () => insertSheetRow(Math.max(0, Number(window._cmTargetRow ?? gridState.active.r))));
+        _bindIns('ins-row-below', () => insertSheetRow(Math.max(0, Number(window._cmTargetRow ?? gridState.active.r)) + 1));
+        _bindIns('ins-col-left', () => insertSheetCol(Math.max(0, Number(window._cmTargetCol ?? gridState.active.c))));
+        _bindIns('ins-col-right', () => insertSheetCol(Math.max(0, Number(window._cmTargetCol ?? gridState.active.c)) + 1));
         const _cpBtn = _cm.querySelector('[data-cm-action="copy"]');
         if (_cpBtn) _cpBtn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -10046,16 +10438,7 @@
         }
       });
 
-      // Toolbar buttons
-      document.getElementById('tbUndo').addEventListener('click', doUndo);
-      document.getElementById('tbRedo').addEventListener('click', doRedo);
-      const _tbBold = document.getElementById('tbBold'); if (_tbBold) _tbBold.addEventListener('click', toggleBoldSelected);
-
-      document.getElementById('tbClearSel').addEventListener('click', clearSelectedCells);
-      document.getElementById('tbFillDown').addEventListener('click', () => fillDirection('down'));
-      document.getElementById('tbFillRight').addEventListener('click', () => fillDirection('right'));
-      document.getElementById('tbAddRow').addEventListener('click', () => { getActiveSheet().rows += 1; renderExcelGrid(); });
-      document.getElementById('tbAddCol').addEventListener('click', () => { getActiveSheet().cols += 1; renderExcelGrid(); });
+      // Toolbar buttons removed (actions available via keyboard shortcuts & context menu)
 
       // Tabs & Setup bindings
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => { if (state.activeTab === 'data') syncConfigFromSheet(state.current, getActiveSheet()); state.activeTab = btn.dataset.tab; renderAll(); }));
@@ -10655,6 +11038,58 @@
       if (_setClose) _setClose.addEventListener('click', closeSettingsModal);
       const _setDone = document.getElementById('btnSettingsDone');
       if (_setDone) _setDone.addEventListener('click', closeSettingsModal);
+      document.getElementById('btnOpenTrash')?.addEventListener('click', () => { closeSettingsModal(); openTrashModal(); });
+      document.getElementById('trashModalClose')?.addEventListener('click', closeTrashModal);
+      document.getElementById('btnTrashDone')?.addEventListener('click', closeTrashModal);
+      document.getElementById('trashModalOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'trashModalOverlay') closeTrashModal(); });
+      document.getElementById('btnTrashToggleAll')?.addEventListener('click', () => {
+        const total = (state.trash || []).length;
+        if (total > 0 && state.trashSelectedIds.length === total) state.trashSelectedIds = [];
+        else state.trashSelectedIds = (state.trash || []).map(t => t.trashId);
+        renderTrashModal();
+      });
+      document.getElementById('btnTrashRestoreSel')?.addEventListener('click', () => {
+        const selIds = new Set(state.trashSelectedIds || []);
+        if (!selIds.size) return;
+        const existFids = new Set(state.libFolders.map(f => f.id));
+        const existIds = new Set(state.library.map(x => x.id));
+        state.trash.forEach(item => {
+          if (!selIds.has(item.trashId)) return;
+          if (item.kind === 'folder') {
+            (item.folders || []).forEach(f => { if (f && f.id && !existFids.has(f.id)) { state.libFolders.push(f); existFids.add(f.id); } });
+            (item.files || []).forEach(fx => { if (fx && fx.id && !existIds.has(fx.id)) { state.library.push(fx); existIds.add(fx.id); } });
+          } else if (item.kind === 'file' && item.data && item.data.id && !existIds.has(item.data.id)) {
+            if (item.data.folderId && !existFids.has(item.data.folderId)) item.data.folderId = null;
+            state.library.push(item.data);
+            existIds.add(item.data.id);
+          }
+        });
+        state.trash = state.trash.filter(item => !selIds.has(item.trashId));
+        state.trashSelectedIds = [];
+        saveTrash();
+        saveLibrary();
+        document.getElementById('libCountBadge').textContent = state.library.length;
+        renderLibrary();
+        renderTrashModal();
+      });
+      document.getElementById('btnTrashDeleteSel')?.addEventListener('click', () => {
+        confirmPermanentDeleteTrash(state.trashSelectedIds || []);
+      });
+      document.getElementById('btnTrashEmptyAll')?.addEventListener('click', () => {
+        confirmPermanentDeleteTrash((state.trash || []).map(t => t.trashId));
+      });
+      document.addEventListener('keydown', (e) => {
+        const ov = document.getElementById('trashModalOverlay');
+        if (!ov || ov.classList.contains('hidden')) return;
+        const confirmOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+        if (confirmOpen) return;
+        if (e.key === 'Escape') { e.preventDefault(); closeTrashModal(); }
+        else if (e.key === 'Delete' && state.trashSelectedIds && state.trashSelectedIds.length) {
+          e.preventDefault();
+          confirmPermanentDeleteTrash(state.trashSelectedIds);
+        }
+      });
+      updateTrashBadge();
       if (_setOv) _setOv.addEventListener('click', e => { if (e.target === _setOv) closeSettingsModal(); });
       document.querySelectorAll('.theme-opt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
