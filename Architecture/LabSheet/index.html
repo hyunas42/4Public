@@ -169,8 +169,6 @@
     .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; }
     .xl-cell.xl-freeze-c1 { position: sticky; left: 88px; z-index: 11; box-shadow: 2px 0 0 #cbd5e1; }
     .xl-cell.xl-freeze-r0.xl-freeze-c0, .xl-cell.xl-freeze-r0.xl-freeze-c1 { z-index: 16; }
-    .xl-cell.xl-freeze-r10 { position: sticky; top: 24px; z-index: 13; box-shadow: 0 2px 0 #cbd5e1; }
-    .xl-cell.xl-freeze-r10.xl-freeze-c0 { z-index: 17; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
     .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
     .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
@@ -3795,10 +3793,12 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           library: state.library,
+          folders: Array.isArray(state.libFolders) ? state.libFolders : [],
           currentId: state.current ? state.current.id : null
         }));
       } catch (e) {}
       if (typeof scheduleFirestoreSync === 'function') scheduleFirestoreSync();
+      if (typeof saveFoldersToFirestore === 'function') saveFoldersToFirestore();
     }
 
     function loadInitialState() {
@@ -3814,10 +3814,28 @@
       } else {
         state.library = [];
       }
-      // Always start on the first preset (측정값 상대비교) unless user saved a custom favorite
-      state.current = deepClone(t1);
+      state.libFolders = (loaded && Array.isArray(loaded.folders)) ? loaded.folders : [];
+      state.libActiveFolder = 'ALL';
+      try {
+        const vm = localStorage.getItem('labsheet_lib_view_v1');
+        state.libViewMode = vm === 'list' ? 'list' : 'grid';
+      } catch (_) { state.libViewMode = 'grid'; }
+      // New tab starts on first preset; refresh (F5) restores exact last viewed page, experiment, and cell values
+      let restored = null;
+      try {
+        const rawCur = sessionStorage.getItem('labsheet_current_exp_v1');
+        if (rawCur) restored = JSON.parse(rawCur);
+      } catch (_) {}
+      if (restored && restored.current && typeof restored.current === 'object') {
+        state.current = restored.current;
+        if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
+      } else {
+        state.current = deepClone(t1);
+      }
       ensureSheets(state.current, false);
-      state.activeCellLine = state.current.cellLines[0];
+      state.activeCellLine = (restored && restored.activeCellLine && state.current.cellLines.includes(restored.activeCellLine))
+        ? restored.activeCellLine
+        : state.current.cellLines[0];
       try {
         const savedTab = sessionStorage.getItem('labsheet_active_tab_v1');
         if (savedTab === 'setup' || savedTab === 'data' || savedTab === 'library') {
@@ -4060,7 +4078,6 @@
           const _isMultiCol = _mg && _mg.cs > 1;
           const _isBsaGrid = !!(sheet.meta && sheet.meta.bsaMode);
           if (r === 0 && !_isBsaGrid) cls += ' xl-freeze-r0';
-          if (r === 9 && _isBsaGrid) cls += ' xl-freeze-r10';
           const _isFrzTd = !_isMultiCol && c < _xSplit;
           const _isLastFrzTd = _isFrzTd && c === _xSplit - 1;
           if (_isFrzTd) cls += ' xl-freeze-c0';
@@ -4082,7 +4099,6 @@
           if (_isFrzTd) {
             _styleParts.push(`left:${_freezeLefts[c]}px`);
             if (r === 0 && !(sheet.meta && sheet.meta.bsaMode)) _styleParts.push('z-index:16');
-            if (r === 9 && sheet.meta && sheet.meta.bsaMode) _styleParts.push('z-index:17');
             if (_isLastFrzTd) _styleParts.push('box-shadow:2px 0 0 #cbd5e1');
           }
           const _cst = sheet.meta && sheet.meta.styles ? sheet.meta.styles[`${r},${c}`] : null;
@@ -4168,7 +4184,7 @@
         const ed = document.querySelector('.xl-editor');
         if (ed) ed.value = el.value;
       }
-      try { el.focus(); el.setSelectionRange(_formulaPickState.end, _formulaPickState.end); } catch (_) {}
+      try { el.focus({ preventScroll: true }); el.setSelectionRange(_formulaPickState.end, _formulaPickState.end); } catch (_) {}
       highlightFormulaRefRange(r1, c1, r2, c2);
     }
 
@@ -4253,7 +4269,7 @@
         gridState.focus = { r: sheet.rows - 1, c: sheet.cols - 1 };
         gridState.active = { r: 0, c: 0 };
         renderExcelGrid();
-        document.getElementById('xlScroll').focus();
+        try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
       });
 
       tbl.querySelectorAll('[data-resizecol]').forEach(handle => {
@@ -4334,7 +4350,7 @@
             gridState.anchor = { r: 0, c };
             gridState.focus = { r: sheet.rows - 1, c };
             updateGridSelectionOnly(sheet);
-            document.getElementById('xlScroll').focus();
+            try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
             return;
           }
           gridState.extraCells = [];
@@ -4348,7 +4364,7 @@
           }
           _colDragState = { active: true, startC: gridState.anchor.c };
           updateGridSelectionOnly(sheet);
-          document.getElementById('xlScroll').focus();
+          try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
           const onOver = (ev) => {
             if (!_colDragState.active) return;
             const hit = ev.target.closest('[data-colhdr]');
@@ -4396,7 +4412,7 @@
             gridState.anchor = { r, c: 0 };
             gridState.focus = { r, c: sheet.cols - 1 };
             updateGridSelectionOnly(sheet);
-            document.getElementById('xlScroll').focus();
+            try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
             return;
           }
           gridState.extraCells = [];
@@ -4410,7 +4426,7 @@
           }
           let _rowDragActive = true;
           updateGridSelectionOnly(sheet);
-          document.getElementById('xlScroll').focus();
+          try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
           const onRowOver = (ev) => {
             if (!_rowDragActive) return;
             const hit = ev.target.closest('[data-rowhdr]');
@@ -4505,7 +4521,7 @@
             gridState.focus = { r: lastPt.r, c: lastPt.c };
             gridState.dragging = false;
             updateGridSelectionOnly(getActiveSheet());
-            document.getElementById('xlScroll').focus();
+            try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
             return;
           }
           gridState.active = { r, c };
@@ -4528,7 +4544,7 @@
             gridState.dragging = true;
           }
           updateGridSelectionOnly(getActiveSheet());
-          document.getElementById('xlScroll').focus();
+          try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
         });
         tbl.addEventListener('mouseover', (e) => {
           const td = e.target.closest('.xl-cell');
@@ -6224,7 +6240,14 @@
           (active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900');
       });
       ['setup', 'data', 'library'].forEach(id => document.getElementById('view-' + id).classList.toggle('hidden', state.activeTab !== id));
-      try { sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab); } catch (_) {}
+      try {
+        sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
+        sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
+          current: state.current,
+          activeCellLine: state.activeCellLine,
+          activeTopCategory: state.activeTopCategory || null
+        }));
+      } catch (_) {}
       renderStrip();
       renderPresetGrid();
       renderSetupForm();
@@ -6792,25 +6815,113 @@
 
     function renderLibrary() {
       if (typeof updateLibraryAuthUI === 'function' && !updateLibraryAuthUI()) return;
-      const allCLs = new Set();
-      state.library.forEach(item => (item.cellLines || []).forEach(cl => allCLs.add(cl)));
+      if (!Array.isArray(state.libFolders)) state.libFolders = [];
+      if (!state.libActiveFolder) state.libActiveFolder = 'ALL';
+      if (state.libViewMode !== 'list') state.libViewMode = 'grid';
+
+      const folderIds = new Set(state.libFolders.map(f => f.id));
+      if (state.libActiveFolder !== 'ALL' && state.libActiveFolder !== 'UNFILED' && !folderIds.has(state.libActiveFolder)) {
+        state.libActiveFolder = 'ALL';
+      }
+
       const validIds = new Set(state.library.map(x => x.id));
       state.libSelectedIds = (state.libSelectedIds || []).filter(id => validIds.has(id));
       const selSet = new Set(state.libSelectedIds);
 
-      const list = state.libFilterCL === 'ALL' ? state.library : state.library.filter(x => (x.cellLines || []).includes(state.libFilterCL));
+      const list = state.libActiveFolder === 'ALL'
+        ? state.library
+        : (state.libActiveFolder === 'UNFILED'
+          ? state.library.filter(x => !x.folderId || !folderIds.has(x.folderId))
+          : state.library.filter(x => x.folderId === state.libActiveFolder));
+
+      const unfiledCnt = state.library.filter(x => !x.folderId || !folderIds.has(x.folderId)).length;
       const allVisibleSelected = list.length > 0 && list.every(x => selSet.has(x.id));
 
       const fBar = document.getElementById('libCellFilterBar');
-      fBar.innerHTML = ['ALL', ...allCLs].map(cl => `
-        <button data-fcl="${escapeAttr(cl)}" class="fcl-btn px-3 py-1 rounded-full text-xs font-medium border transition ${state.libFilterCL === cl ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">${cl === 'ALL' ? '저장된 실험 Data' : escapeHtml(cl)}</button>
-      `).join('') + (list.length ? `
-        <div class="ml-auto flex items-center gap-1.5 flex-wrap">
-          <button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>
+      const folderPill = (fid, label, cnt, showActions = false) => {
+        const active = state.libActiveFolder === fid;
+        return `
+          <div class="inline-flex items-center rounded-full border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+            <button type="button" data-fid="${escapeAttr(fid)}" class="lib-folder-btn px-3 py-1 text-xs font-medium inline-flex items-center gap-1">
+              <span>${label}</span>
+              <span class="text-[10px] opacity-70 font-mono-num">${cnt}</span>
+            </button>
+            ${showActions && active ? `
+              <button type="button" data-frename="${escapeAttr(fid)}" class="pr-1 pl-0.5 py-1 text-[10px] opacity-80 hover:opacity-100" title="폴더 이름 변경">✎</button>
+              <button type="button" data-fdel="${escapeAttr(fid)}" class="pr-2.5 pl-0.5 py-1 text-[10px] opacity-80 hover:text-rose-300" title="폴더 삭제">✕</button>
+            ` : ''}
+          </div>
+        `;
+      };
+
+      fBar.innerHTML = [
+        folderPill('ALL', '저장된 실험 Data', state.library.length),
+        ...(state.libFolders.length ? [folderPill('UNFILED', '미분류', unfiledCnt)] : []),
+        ...state.libFolders.map(f => {
+          const cnt = state.library.filter(x => x.folderId === f.id).length;
+          return folderPill(f.id, `📁 ${escapeHtml(f.name)}`, cnt, true);
+        }),
+        `<button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-full text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/60 hover:bg-indigo-100 transition">+ 폴더</button>`,
+        `<div class="ml-auto flex items-center gap-1.5 flex-wrap">
+          <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-medium">
+            <button id="btnLibViewGrid" type="button" class="px-2.5 py-1 rounded-md transition ${state.libViewMode === 'grid' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}" title="크게 보기 (카드)">크게 보기</button>
+            <button id="btnLibViewList" type="button" class="px-2.5 py-1 rounded-md transition ${state.libViewMode === 'list' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}" title="리스트로 제목만 보기">리스트</button>
+          </div>
+          ${list.length ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
           ${selSet.size > 0 ? `<button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">선택 항목 삭제 (${selSet.size})</button>` : ''}
-        </div>
-      ` : '');
-      fBar.querySelectorAll('.fcl-btn').forEach(btn => btn.addEventListener('click', () => { state.libFilterCL = btn.dataset.fcl; renderLibrary(); }));
+        </div>`
+      ].join('');
+
+      fBar.querySelectorAll('.lib-folder-btn').forEach(btn => btn.addEventListener('click', () => {
+        state.libActiveFolder = btn.dataset.fid;
+        renderLibrary();
+      }));
+
+      document.getElementById('btnLibNewFolder')?.addEventListener('click', () => {
+        const name = (window.prompt('새 폴더 이름을 입력하세요:', '') || '').trim();
+        if (!name) return;
+        const fid = 'fld_' + uid();
+        state.libFolders.push({ id: fid, name });
+        state.libActiveFolder = fid;
+        saveLibrary();
+        renderLibrary();
+      });
+
+      fBar.querySelectorAll('[data-frename]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const f = state.libFolders.find(x => x.id === btn.dataset.frename);
+        if (!f) return;
+        const next = (window.prompt('폴더 이름 변경:', f.name) || '').trim();
+        if (!next) return;
+        f.name = next;
+        saveLibrary();
+        renderLibrary();
+      }));
+
+      fBar.querySelectorAll('[data-fdel]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const fid = btn.dataset.fdel;
+        const f = state.libFolders.find(x => x.id === fid);
+        if (!f) return;
+        showConfirmModal('폴더 삭제', `<p><strong>${escapeHtml(f.name)}</strong> 폴더를 삭제할까요?</p><p class="text-[11px] text-slate-400">폴더 안의 실험 파일은 삭제되지 않고 <strong>미분류</strong>로 이동됩니다.</p>`, () => {
+          state.library.forEach(x => { if (x.folderId === fid) delete x.folderId; });
+          state.libFolders = state.libFolders.filter(x => x.id !== fid);
+          if (state.libActiveFolder === fid) state.libActiveFolder = 'ALL';
+          saveLibrary();
+          renderLibrary();
+        }, '삭제', true);
+      }));
+
+      document.getElementById('btnLibViewGrid')?.addEventListener('click', () => {
+        state.libViewMode = 'grid';
+        try { localStorage.setItem('labsheet_lib_view_v1', 'grid'); } catch (_) {}
+        renderLibrary();
+      });
+      document.getElementById('btnLibViewList')?.addEventListener('click', () => {
+        state.libViewMode = 'list';
+        try { localStorage.setItem('labsheet_lib_view_v1', 'list'); } catch (_) {}
+        renderLibrary();
+      });
 
       const toggleAllBtn = document.getElementById('btnLibToggleAll');
       if (toggleAllBtn) toggleAllBtn.addEventListener('click', () => {
@@ -6847,37 +6958,79 @@
       });
 
       const wrap = document.getElementById('libraryList');
+      const isList = state.libViewMode === 'list';
+      wrap.className = isList
+        ? 'flex flex-col gap-1.5'
+        : 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4';
+
       if (!list.length) {
         wrap.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-xl p-8 text-center text-xs text-slate-500">저장된 실험이 없습니다.</div>`;
         if (getLang() !== 'ko') { applyI18n(fBar); applyI18n(wrap); }
         return;
       }
-      wrap.innerHTML = list.map(item => {
-        const p = getPreset(item.type);
-        const cur = state.current && state.current.id === item.id;
-        const checked = selSet.has(item.id);
-        return `
-          <div class="bg-white border rounded-xl p-4 flex flex-col gap-3 transition ${checked ? 'border-rose-400 bg-rose-50/30 ring-2 ring-rose-500/10' : (cur ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200')}">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-1">
-                <div class="flex items-center gap-2 min-w-0">
-                  <input type="checkbox" class="lib-chk w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer" data-id="${item.id}" ${checked ? 'checked' : ''} />
-                  <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${p.badgeClass}">${p.short}</span>
+
+      const folderSelectHtml = (item) => {
+        if (!state.libFolders.length) return '';
+        const curFid = (item.folderId && folderIds.has(item.folderId)) ? item.folderId : '';
+        return `<select data-movesel="${item.id}" class="lib-folder-sel px-1.5 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] text-slate-700 max-w-[110px] cursor-pointer" title="폴더 이동">
+          <option value="" ${curFid === '' ? 'selected' : ''}>미분류</option>
+          ${state.libFolders.map(f => `<option value="${escapeAttr(f.id)}" ${curFid === f.id ? 'selected' : ''}>${escapeHtml(f.name)}</option>`).join('')}
+        </select>`;
+      };
+
+      if (isList) {
+        wrap.innerHTML = list.map(item => {
+          const cur = state.current && state.current.id === item.id;
+          const checked = selSet.has(item.id);
+          return `
+            <div class="bg-white border rounded-lg px-3 py-2 flex items-center gap-2.5 transition ${checked ? 'border-rose-400 bg-rose-50/30' : (cur ? 'border-indigo-400 bg-indigo-50/20' : 'border-slate-200 hover:bg-slate-50/60')}">
+              <input type="checkbox" class="lib-chk w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer shrink-0" data-id="${item.id}" ${checked ? 'checked' : ''} />
+              <button type="button" data-act="open" data-id="${item.id}" class="lib-act flex-1 min-w-0 text-left text-xs font-semibold text-slate-900 hover:text-indigo-700 truncate">${escapeHtml(item.title)}</button>
+              <span class="hidden sm:inline text-[10px] text-slate-400 font-mono-num shrink-0">${item.date || ''}</span>
+              ${folderSelectHtml(item)}
+              <button type="button" data-act="excel" data-id="${item.id}" class="lib-act p-1 rounded text-emerald-700 hover:bg-emerald-50 shrink-0" title="다운로드"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
+              <button type="button" data-act="del" data-id="${item.id}" class="lib-act p-1 rounded text-rose-600 hover:bg-rose-50 shrink-0" title="삭제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
+            </div>
+          `;
+        }).join('');
+      } else {
+        wrap.innerHTML = list.map(item => {
+          const p = getPreset(item.type);
+          const cur = state.current && state.current.id === item.id;
+          const checked = selSet.has(item.id);
+          return `
+            <div class="bg-white border rounded-xl p-4 flex flex-col gap-3 transition ${checked ? 'border-rose-400 bg-rose-50/30 ring-2 ring-rose-500/10' : (cur ? 'border-indigo-400 ring-2 ring-indigo-500/10' : 'border-slate-200')}">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <input type="checkbox" class="lib-chk w-4 h-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500 cursor-pointer" data-id="${item.id}" ${checked ? 'checked' : ''} />
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${p.badgeClass}">${p.short}</span>
+                    ${folderSelectHtml(item)}
+                  </div>
+                  <span class="text-[10px] text-slate-400 font-mono-num shrink-0">${item.date || ''}</span>
                 </div>
-                <span class="text-[10px] text-slate-400 font-mono-num">${item.date || ''}</span>
+                <h4 class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.title)}</h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(item.target || '')}${item.repCount ? ` · n=${item.repCount}` : ''}</p>
               </div>
-              <h4 class="text-sm font-semibold text-slate-900 truncate">${escapeHtml(item.title)}</h4>
-              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml((item.cellLines || []).join(', '))} · ${escapeHtml(item.target)} · n=${item.repCount}</p>
+              <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 mt-auto">
+                <button data-act="open" data-id="${item.id}" class="lib-act flex-1 py-1.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100">열기</button>
+                <button type="button" data-act="excel" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100" title="다운로드"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
+                <button type="button" data-act="dup" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200" title="복제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
+                <button type="button" data-act="del" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100" title="삭제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
+              </div>
             </div>
-            <div class="flex items-center gap-1.5 pt-2 border-t border-slate-100 mt-auto">
-              <button data-act="open" data-id="${item.id}" class="lib-act flex-1 py-1.5 rounded-md text-xs font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100">열기</button>
-              <button type="button" data-act="excel" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-emerald-50 text-emerald-700 hover:bg-emerald-100" title="다운로드"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg></button>
-              <button type="button" data-act="dup" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200" title="복제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>
-              <button type="button" data-act="del" data-id="${item.id}" class="lib-act px-2.5 py-1.5 rounded-md text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100" title="삭제"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg></button>
-            </div>
-          </div>
-        `;
-      }).join('');
+          `;
+        }).join('');
+      }
+
+      wrap.querySelectorAll('.lib-folder-sel').forEach(sel => sel.addEventListener('change', () => {
+        const found = state.library.find(x => x.id === sel.dataset.movesel);
+        if (!found) return;
+        if (sel.value) found.folderId = sel.value; else delete found.folderId;
+        saveLibrary();
+        renderLibrary();
+      }));
+
       wrap.querySelectorAll('.lib-chk').forEach(chk => chk.addEventListener('change', () => {
         const id = chk.dataset.id;
         const next = new Set(state.libSelectedIds);
@@ -6885,6 +7038,7 @@
         state.libSelectedIds = [...next];
         renderLibrary();
       }));
+
       wrap.querySelectorAll('.lib-act').forEach(btn => btn.addEventListener('click', () => {
         const found = state.library.find(x => x.id === btn.dataset.id); if (!found) return;
         const a = btn.dataset.act;
@@ -8078,7 +8232,7 @@
           syncConfigFromSheet(state.current, sheet, { r: gridState.active.r, c: gridState.active.c });
           moveActive(1, 0, false);
           renderAnalysisAndChart();
-          xlScroll.focus();
+          try { xlScroll.focus({ preventScroll: true }); } catch (_) { xlScroll.focus(); }
         }
       });
 
@@ -8695,8 +8849,14 @@
       if (!fbReady || !fbAuth || !fbUser) return false;
       const last = getLastUserActivity();
       if (last > 0 && (Date.now() - last) > IDLE_TIMEOUT_MS) {
-        try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
+        try {
+          localStorage.removeItem(LAST_ACTIVITY_KEY);
+          sessionStorage.removeItem('labsheet_local_bypass_v1');
+        } catch (_) {}
+        fbLocalBypass = false;
         fbAuth.signOut().then(() => {
+          fbUser = null;
+          updateLibraryAuthUI();
           setAuthMsg('10분 이상 미사용으로 자동 로그아웃되었습니다.', true);
         }).catch(() => {});
         return true;
@@ -8704,17 +8864,31 @@
       return false;
     }
 
+    window.addEventListener('beforeunload', () => {
+      try {
+        sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
+        sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
+          current: state.current,
+          activeCellLine: state.activeCellLine,
+          activeTopCategory: state.activeTopCategory || null
+        }));
+      } catch (_) {}
+    });
+
     function startIdleLogoutMonitor() {
       if (idleCheckTimer) return;
-      ['pointerdown', 'keydown', 'input', 'scroll', 'touchstart'].forEach(evt => {
+      ['pointerdown', 'keydown', 'input', 'touchstart'].forEach(evt => {
         document.addEventListener(evt, () => {
-          if (fbUser) recordUserActivity(false);
+          if (!fbUser) return;
+          if (checkIdleLogout()) return; // Check expiration FIRST before resetting timer
+          recordUserActivity(false);
         }, { passive: true, capture: true });
       });
+      window.addEventListener('focus', checkIdleLogout);
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden) checkIdleLogout();
       });
-      idleCheckTimer = setInterval(checkIdleLogout, 15000);
+      idleCheckTimer = setInterval(checkIdleLogout, 10000);
     }
 
     let fbAuthResolved = false;
@@ -8939,6 +9113,17 @@
       }
     }
 
+    async function saveFoldersToFirestore() {
+      if (!fbReady || !fbDb || !fbUser) return;
+      try {
+        await fbDb.collection('users').doc(fbUser.uid).set({
+          libFolders: Array.isArray(state.libFolders) ? state.libFolders : []
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Firestore folders save error:', err);
+      }
+    }
+
     async function loadLibraryFromFirestore() {
       if (!fbReady || !fbDb || !fbUser) return;
       setCloudStatus('동기화 중...');
@@ -8969,6 +9154,9 @@
           if (profData && profData.favPresets && typeof profData.favPresets === 'object') {
             localStorage.setItem(FAV_PRESET_KEY, JSON.stringify(profData.favPresets));
             if (typeof renderSetupForm === 'function') renderSetupForm();
+          }
+          if (profData && Array.isArray(profData.libFolders)) {
+            state.libFolders = profData.libFolders;
           }
         } catch (_) {}
         setCloudStatus('동기화됨');
