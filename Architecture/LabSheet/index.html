@@ -202,6 +202,66 @@
     .animate-toast { animation: fadeInUp 0.18s ease-out; }
     .sig-star { font-weight: 700; font-size: 11px; }
     .tab-btn { white-space: nowrap; }
+
+    :root {
+      --xl-font: Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      --xl-size: 12px;
+    }
+    .xl-cell { font-family: var(--xl-font) !important; font-size: var(--xl-size) !important; }
+    html.theme-dark body { background: #0f172a !important; color: #e2e8f0 !important; }
+    html.theme-dark header { background: #1e293b !important; border-color: #334155 !important; }
+    html.theme-dark .bg-white { background-color: #1e293b !important; color: #e2e8f0; }
+    html.theme-dark .bg-slate-50, html.theme-dark .bg-slate-50\/70, html.theme-dark .bg-slate-50\/60 { background-color: #0f172a !important; }
+    html.theme-dark .bg-slate-100 { background-color: #334155 !important; }
+    html.theme-dark .border-slate-100, html.theme-dark .border-slate-200, html.theme-dark .border-slate-300 { border-color: #334155 !important; }
+    html.theme-dark .text-slate-900, html.theme-dark .text-slate-800 { color: #f1f5f9 !important; }
+    html.theme-dark .text-slate-700, html.theme-dark .text-slate-600 { color: #cbd5e1 !important; }
+    html.theme-dark .text-slate-500, html.theme-dark .text-slate-400 { color: #94a3b8 !important; }
+    html.theme-dark input, html.theme-dark select, html.theme-dark textarea {
+      background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important;
+    }
+    html.theme-dark .xl-scroll { background: #ffffff !important; border-color: #475569 !important; }
+    html.theme-dark input.xl-editor, html.theme-dark textarea.xl-editor, html.theme-dark .xl-scroll .xl-editor {
+      background-color: #ffffff !important; color: #0f172a !important; border-color: #2563eb !important;
+    }
+    html.theme-dark .xl-col-hdr, html.theme-dark .xl-row-hdr, html.theme-dark .xl-corner {
+      background: #f1f5f9 !important; color: #334155 !important; border-color: #cbd5e1 !important;
+    }
+    html.theme-dark #xlContextMenu { background: #1e293b !important; border-color: #475569 !important; color: #e2e8f0 !important; }
+    html.theme-dark #settingsModalCard { background: #1e293b !important; color: #e2e8f0 !important; border-color: #475569 !important; }
+    /* Dark-mode readability for toolbar, selected tabs, badges, and soft pastel panels */
+    html.theme-dark .bg-slate-100\/90, html.theme-dark .bg-slate-100\/80, html.theme-dark .bg-slate-200 { background-color: #1e293b !important; }
+    html.theme-dark .bg-slate-100\/90 button, html.theme-dark .bg-slate-100\/90 button span, html.theme-dark .bg-slate-100\/90 button svg {
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark .bg-slate-100\/90 button:hover { background-color: #334155 !important; border-color: #475569 !important; }
+    html.theme-dark .bg-slate-300 { background-color: #475569 !important; }
+    html.theme-dark .bg-indigo-50, html.theme-dark .bg-indigo-50\/50, html.theme-dark .bg-indigo-50\/60, html.theme-dark .bg-indigo-50\/70, html.theme-dark .bg-indigo-50\/80, html.theme-dark .bg-indigo-50\/90 {
+      background-color: #1e1b4b !important; border-color: #6366f1 !important;
+    }
+    html.theme-dark .preset-card { background-color: #0f172a !important; border-color: #334155 !important; }
+    html.theme-dark .preset-card:hover { background-color: #1e293b !important; border-color: #475569 !important; }
+    html.theme-dark .preset-card.border-indigo-500 { background-color: #1e1b4b !important; border-color: #6366f1 !important; }
+    html.theme-dark .bg-indigo-100 { background-color: #312e81 !important; border-color: #4f46e5 !important; }
+    html.theme-dark .text-indigo-700, html.theme-dark .text-indigo-800, html.theme-dark .text-indigo-900 { color: #c7d2fe !important; }
+    html.theme-dark .bg-rose-50, html.theme-dark .bg-rose-50\/70 { background-color: #4c0519 !important; border-color: #881337 !important; }
+    html.theme-dark .text-rose-700, html.theme-dark .text-rose-600 { color: #fda4af !important; }
+    html.theme-dark .bg-emerald-50, html.theme-dark .bg-emerald-50\/70 { background-color: #052e16 !important; border-color: #166534 !important; }
+    html.theme-dark .text-emerald-700, html.theme-dark .text-emerald-800, html.theme-dark .text-emerald-900 { color: #86efac !important; }
+    html.theme-dark .bg-amber-50, html.theme-dark .bg-orange-50 { background-color: #451a03 !important; border-color: #92400e !important; }
+    html.theme-dark .text-amber-700, html.theme-dark .text-orange-700 { color: #fcd34d !important; }
+    html.theme-dark .bg-sky-50 { background-color: #082f49 !important; border-color: #0369a1 !important; }
+    html.theme-dark .text-sky-700 { color: #7dd3fc !important; }
+    html.theme-dark .border-indigo-200, html.theme-dark .border-indigo-300 { border-color: #4f46e5 !important; }
+    html.theme-dark .border-rose-100, html.theme-dark .border-rose-200 { border-color: #881337 !important; }
+    html.theme-dark .hover\:bg-white:hover { background-color: #334155 !important; color: #f8fafc !important; }
+    html.theme-dark .hover\:bg-slate-50:hover, html.theme-dark .hover\:bg-slate-100:hover { background-color: #334155 !important; }
+    html.theme-dark .theme-opt-btn:not(.bg-indigo-600) { background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #475569 !important; }
+    html.theme-dark #btnSettings, html.theme-dark #btnToggleTranspose { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
+    html.theme-dark #btnToggleTranspose.bg-indigo-50 { background-color: #312e81 !important; color: #e0e7ff !important; border-color: #6366f1 !important; }
+    html.theme-dark .xl-cell, html.theme-dark .xl-cell span, html.theme-dark .xl-cell div { color: #0f172a; }
+    html.theme-dark .xl-cell.xl-linked-global { color: #dc2626 !important; }
+    html.theme-dark .xl-cell.is-err { color: #dc2626 !important; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -259,8 +319,8 @@
           <button type="button" data-lang="en" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">EN</button>
           <button type="button" data-lang="ja" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">日</button>
         </div>
-        <button id="btnSaveExp" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">
-          <i data-lucide="bookmark-plus" class="w-3.5 h-3.5"></i>저장
+        <button id="btnSettings" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">설정</span>
         </button>
         <button id="btnExportCurrent" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition whitespace-nowrap">
           <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
@@ -680,6 +740,73 @@
     </div>
   </div>
 
+  <div id="settingsModalOverlay" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
+    <div id="settingsModalCard" class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <i data-lucide="settings" class="w-4 h-4 text-indigo-600"></i>
+          <span>설정</span>
+        </div>
+        <button id="settingsModalClose" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">화면 테마</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-theme-opt="light" class="theme-opt-btn flex items-center justify-center gap-1.5 py-2 rounded-lg border border-slate-200 font-semibold transition">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i><span>라이트</span>
+            </button>
+            <button type="button" data-theme-opt="dark" class="theme-opt-btn flex items-center justify-center gap-1.5 py-2 rounded-lg border border-slate-200 font-semibold transition">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i><span>다크</span>
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="selSettingFont" class="block font-semibold text-slate-700 mb-1.5">글씨체</label>
+            <select id="selSettingFont" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800">
+              <option value="Arial">Arial</option>
+              <option value="Calibri">Calibri</option>
+              <option value="Helvetica">Helvetica</option>
+              <option value="Malgun Gothic">Malgun Gothic</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Consolas">Consolas</option>
+            </select>
+          </div>
+          <div>
+            <label for="selSettingFontSize" class="block font-semibold text-slate-700 mb-1.5">글씨 크기</label>
+            <select id="selSettingFontSize" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-800">
+              <option value="9">9 pt</option>
+              <option value="10">10 pt</option>
+              <option value="11">11 pt</option>
+              <option value="12">12 pt</option>
+              <option value="14">14 pt</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">기본 이미지 다운로드</label>
+          <div class="flex items-center gap-4 px-3 py-2.5 rounded-lg border border-slate-200 bg-slate-50">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium">
+              <input id="chkSettingExportChart" type="checkbox" class="accent-indigo-600 rounded cursor-pointer" />
+              <span>Chart</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium">
+              <input id="chkSettingExportStats" type="checkbox" class="accent-indigo-600 rounded cursor-pointer" />
+              <span>t test</span>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 bg-slate-50">
+        <button id="btnSettingsReset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 transition">초기화</button>
+        <button id="btnSettingsDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. 100% GENERIC WET-LAB PRESETS (Zero personal names/files/values)
@@ -707,7 +834,7 @@
           valLabel: 'Value', refLabel: '', calcMode: 'subtract_bg', normMode: 't0_per_group',
           setsPerGel: 1, bgCount: 2, bgMode: 'per_time', techCount: 3,
           useTime: true, timeLayout: 'by_time',
-          timeLabels: ['Day1', 'Day2', 'Day3', 'Day4'],
+          timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'],
           ctrlGroups: ['WT'], expGroups: ['KO', 'MT'],
           groupOrder: ['KO', 'WT', 'MT'], primaryCtrlIdx: 0,
           repCount: 4,
@@ -722,7 +849,8 @@
           title: '', cellLines: ['Cell Line A'], target: 'Wound healing',
           valLabel: 'Before', refLabel: 'After', calcMode: 'closure_rate', normMode: 'ctrl_avg',
           bgCount: 0, techCount: 3, useTime: false, timeLabels: ['0h', '12h', '24h'],
-          ctrlGroups: ['Control 1'], expGroups: ['Group 1'], repCount: 3,
+          ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
+          groupOrder: ['Control 1', 'Group 1', 'Group 2'], primaryCtrlIdx: 0, repCount: 3,
           ttestTails: 2, ttestType: 2
         }
       },
@@ -794,6 +922,15 @@
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
       '이미지 다운로드': { en: 'Include Images', ja: '画像ダウンロード' },
+      '설정': { en: 'Settings', ja: '設定' },
+      '화면 테마': { en: 'Theme', ja: 'テーマ' },
+      '라이트': { en: 'Light', ja: 'ライト' },
+      '다크': { en: 'Dark', ja: 'ダーク' },
+      '글씨체': { en: 'Font Family', ja: 'フォント' },
+      '글씨 크기': { en: 'Font Size', ja: '文字サイズ' },
+      '기본 이미지 다운로드': { en: 'Default Image Export', ja: 'デフォルト画像出力' },
+      '초기화': { en: 'Reset', ja: 'リセット' },
+      '닫기': { en: 'Close', ja: '閉じる' },
       '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
       '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
@@ -2174,7 +2311,7 @@
       if (useSideBgByDay) {
         // Day-first order: section header row (Day1, Day2, ...) + all reps underneath, no Time column!
         for (let tIdx = 0; tIdx < tCount; tIdx++) {
-          const dayLbl = exp.timeLabels[tIdx] || `Day${tIdx + 1}`;
+          const dayLbl = (exp.timeLabels[tIdx] !== undefined && exp.timeLabels[tIdx] !== null && String(exp.timeLabels[tIdx]).trim() !== '') ? String(exp.timeLabels[tIdx]).trim() : `Day ${tIdx + 1}`;
           const dayHdrC1 = repCol >= 0 ? repCol : sampleCol;
           const dayHdrC2 = Math.max(bgSideVCol, bgSideRCol, vSubCol, rSubCol);
           set(r, dayHdrC1, dayLbl);
@@ -2307,7 +2444,7 @@
       const stRowByTime = Array.from({ length: tCount }, () => ({}));
       const totalSumRows = groups.length * tCount;
 
-      const _defaultTrans = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg');
+      const _defaultTrans = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!useTime);
       const _wantTransposed = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defaultTrans;
       if (_wantTransposed) {
         // Transposed summary tables: columns = groups (or Group_Time when useTime), rows = 1..nRep + Average
@@ -2317,10 +2454,10 @@
         const nsColByTime = Array.from({ length: tCount }, () => ({}));
         groups.forEach((g) => {
           for (let tIdx = 0; tIdx < tCount; tIdx++) {
-            const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
+            const tLabel = useTime ? String(exp.timeLabels[tIdx] ?? '').trim() : '';
             const gc = gCol0 + colItems.length;
             nsColByTime[tIdx][g] = gc;
-            colItems.push({ g, tIdx, tLabel, label: useTime ? `${g}_${tLabel}` : g });
+            colItems.push({ g, tIdx, tLabel, label: (useTime && tLabel) ? `${g}_${tLabel}` : (useTime ? `${g}_${tIdx + 1}` : g) });
           }
         });
         const getTransRefAddr = (normMode, tIdx, g, rep) => {
@@ -2766,14 +2903,18 @@
             return;
           }
           const dataMap = {};
+          const rawOrdMap = {};
           const bgOrdMap = {};
-          let bgOrd = 0;
+          const _dayRowSet = new Set(Array.isArray(m.sideBgTimeRows) ? m.sideBgTimeRows.map(p => p.r) : []);
+          let bgOrd = 0, rawOrd = 0;
           for (let r = 1; r < (sh.rows || 200); r++) {
+            if (_dayRowSet.has(r)) continue;
             const sLbl = String(sh.cells[`${r},${sCol}`] || '').trim();
-            if (!sLbl || sLbl.startsWith('BG_AV')) continue;
+            if (!sLbl || sLbl.startsWith('BG_AV') || /^Set\s+\d+/i.test(sLbl)) continue;
             const tLbl = tCol >= 0 ? String(sh.cells[`${r},${tCol}`] || '').trim() : '';
             const isBg = /^BG/i.test(sLbl);
             const curBgIdx = isBg ? bgOrd++ : -1;
+            const curRawIdx = isBg ? -1 : rawOrd++;
             for (let w = 0; w < techs; w++) {
               if (vStart >= 0) {
                 const v = sh.cells[`${r},${vStart + w}`];
@@ -2783,6 +2924,7 @@
                     if (w === 0) bgOrdMap[`${curBgIdx}|V`] = v;
                   } else {
                     dataMap[`RAW|${sLbl}|${tLbl}|V|${w}`] = v;
+                    rawOrdMap[`${curRawIdx}|V|${w}`] = v;
                   }
                 }
               }
@@ -2794,6 +2936,7 @@
                     if (w === 0) bgOrdMap[`${curBgIdx}|R`] = rv;
                   } else {
                     dataMap[`RAW|${sLbl}|${tLbl}|R|${w}`] = rv;
+                    rawOrdMap[`${curRawIdx}|R|${w}`] = rv;
                   }
                 }
               }
@@ -2810,7 +2953,7 @@
               sideBgVals.push(v !== undefined && v !== null && v !== '' ? v : null);
             });
           }
-          snapshots[cl] = { dataMap, bgOrdMap, sideBgVals };
+          snapshots[cl] = { dataMap, rawOrdMap, bgOrdMap, sideBgVals };
         });
       }
 
@@ -2850,22 +2993,27 @@
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
-          let bgOrd = 0;
+          const _dayRowSetR = new Set(Array.isArray(m.sideBgTimeRows) ? m.sideBgTimeRows.map(p => p.r) : []);
+          let bgOrd = 0, rawOrd = 0;
           for (let r = 1; r < (sh.rows || 200); r++) {
+            if (_dayRowSetR.has(r)) continue;
             const sLbl = String(sh.cells[`${r},${sCol}`] || '').trim();
-            if (!sLbl || sLbl.startsWith('BG_AV')) continue;
+            if (!sLbl || sLbl.startsWith('BG_AV') || /^Set\s+\d+/i.test(sLbl)) continue;
             const tLbl = tCol >= 0 ? String(sh.cells[`${r},${tCol}`] || '').trim() : '';
             const isBg = /^BG/i.test(sLbl);
             const curBgIdx = isBg ? bgOrd++ : -1;
+            const curRawIdx = isBg ? -1 : rawOrd++;
             for (let w = 0; w < techs; w++) {
               if (vStart >= 0) {
                 const key = isBg ? `BG|${sLbl}|V|${w}` : `RAW|${sLbl}|${tLbl}|V|${w}`;
-                const val = snap.dataMap[key] !== undefined ? snap.dataMap[key] : (isBg && w === 0 ? snap.bgOrdMap[`${curBgIdx}|V`] : undefined);
+                const ordVal = isBg ? (w === 0 ? snap.bgOrdMap[`${curBgIdx}|V`] : undefined) : (snap.rawOrdMap ? snap.rawOrdMap[`${curRawIdx}|V|${w}`] : undefined);
+                const val = ordVal !== undefined ? ordVal : snap.dataMap[key];
                 if (val !== undefined) sh.cells[`${r},${vStart + w}`] = val;
               }
               if (rStart >= 0) {
                 const key = isBg ? `BG|${sLbl}|R|${w}` : `RAW|${sLbl}|${tLbl}|R|${w}`;
-                const val = snap.dataMap[key] !== undefined ? snap.dataMap[key] : (isBg && w === 0 ? snap.bgOrdMap[`${curBgIdx}|R`] : undefined);
+                const ordVal = isBg ? (w === 0 ? snap.bgOrdMap[`${curBgIdx}|R`] : undefined) : (snap.rawOrdMap ? snap.rawOrdMap[`${curRawIdx}|R|${w}`] : undefined);
+                const val = ordVal !== undefined ? ordVal : snap.dataMap[key];
                 if (val !== undefined) sh.cells[`${r},${rStart + w}`] = val;
               }
             }
@@ -2902,17 +3050,16 @@
         if (raw) loaded = JSON.parse(raw);
       } catch (e) {}
 
+      const t1 = createExpFromPreset('ratio', false);
       if (loaded && Array.isArray(loaded.library) && loaded.library.length > 0) {
         state.library = loaded.library;
-        state.current = deepClone(state.library.find(x => x.id === loaded.currentId) || state.library[0]);
       } else {
-        // 100% clean generic starter templates — zero user-specific names or values
-        const t1 = createExpFromPreset('ratio', false);
         const t2 = createExpFromPreset('qpcr', false);
-        const t3 = createExpFromPreset('proliferation', false);
+        const t3 = createExpFromPreset('single', false);
         state.library = [t1, t2, t3];
-        state.current = deepClone(t1);
       }
+      // Always start on the first preset (측정값 상대비교) unless user saved a custom favorite
+      state.current = deepClone(t1);
       ensureSheets(state.current, false);
       state.activeCellLine = state.current.cellLines[0];
       renderAll();
@@ -3510,6 +3657,10 @@
       inp.addEventListener('mousedown', (e) => { e.stopPropagation(); });
       inp.addEventListener('click', (e) => { e.stopPropagation(); });
       inp.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'a') {
+          e.stopPropagation();
+          return;
+        }
         if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') { e.preventDefault(); finish(true, e.shiftKey ? 'up' : 'down'); }
         else if (e.key === 'Tab') { e.preventDefault(); finish(true, e.shiftKey ? 'tab-left' : 'tab-right'); }
@@ -4071,7 +4222,7 @@
           sh.meta.sideBgGroupRows.forEach(pt => {
             if (pt.gi === gi) {
               const k = `${pt.r},${pt.c}`;
-              sh.cells[k] = `${newName}_${pt.repNum}`;
+              sh.cells[k] = newName;
               sh.meta.changedKeys[k] = true;
             }
           });
@@ -4116,20 +4267,33 @@
         const blk = blocks[tIdx];
         if (blk) {
           blk.tLabel = cleanNew;
-          groups.forEach(g => {
-            const nsR = blk.nsRowByG && blk.nsRowByG[g];
-            const stR = blk.stRowByG && blk.stRowByG[g];
-            if (nsR !== undefined) {
-              const k = `${nsR},${blk.sumCol0}`;
-              sh.cells[k] = `${g}_${cleanNew}`;
-              sh.meta.changedKeys[k] = true;
-            }
-            if (stR !== undefined) {
-              const k = `${stR},${blk.sumCol0}`;
-              sh.cells[k] = `${g}_${cleanNew}`;
-              sh.meta.changedKeys[k] = true;
-            }
-          });
+          if (blk.transposed) {
+            groups.forEach((g, gi) => {
+              const gc = (blk.nsColByG && blk.nsColByG[g] !== undefined) ? blk.nsColByG[g] : ((blk.gCol0 ?? (blk.sumCol0 + 1)) + gi);
+              const lbl = cleanNew ? `${g}_${cleanNew}` : `${g}_${tIdx + 1}`;
+              const kNs = `${blk.nonStdHdrR},${gc}`;
+              const kSt = `${blk.stdHdrR},${gc}`;
+              sh.cells[kNs] = lbl;
+              sh.cells[kSt] = lbl;
+              sh.meta.changedKeys[kNs] = true;
+              sh.meta.changedKeys[kSt] = true;
+            });
+          } else {
+            groups.forEach(g => {
+              const nsR = blk.nsRowByG && blk.nsRowByG[g];
+              const stR = blk.stRowByG && blk.stRowByG[g];
+              if (nsR !== undefined) {
+                const k = `${nsR},${blk.sumCol0}`;
+                sh.cells[k] = cleanNew ? `${g}_${cleanNew}` : `${g}_${tIdx + 1}`;
+                sh.meta.changedKeys[k] = true;
+              }
+              if (stR !== undefined) {
+                const k = `${stR},${blk.sumCol0}`;
+                sh.cells[k] = cleanNew ? `${g}_${cleanNew}` : `${g}_${tIdx + 1}`;
+                sh.meta.changedKeys[k] = true;
+              }
+            });
+          }
         }
         // Update ALL raw Time column cells matching oldLabel or this tIdx row position
         if (m.useSideBgByDay && Array.isArray(m.sideBgTimeRows) && m.sideBgTimeRows.length) {
@@ -4281,9 +4445,33 @@
         }
       }
 
+      // 0.4) In Day-first side-BG mode, handle Day banner edits & Group edits directly
+      if (m.useSideBgByDay && editedPos) {
+        const dtHit = Array.isArray(m.sideBgTimeRows) ? m.sideBgTimeRows.find(p => p.r === editedPos.r && p.c === editedPos.c) : null;
+        if (dtHit) {
+          const newT = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
+          const oldT = (exp.timeLabels && exp.timeLabels[dtHit.tIdx] !== undefined) ? String(exp.timeLabels[dtHit.tIdx]) : '';
+          if (newT !== oldT) renameTimeEverywhere(exp, dtHit.tIdx, oldT, newT);
+          renderStrip(); renderDataHeader(); if (typeof renderSetupForm === 'function') renderSetupForm();
+          return true;
+        }
+        const dgHit = Array.isArray(m.sideBgGroupRows) ? m.sideBgGroupRows.find(p => p.r === editedPos.r && p.c === editedPos.c) : null;
+        if (dgHit) {
+          const rawG = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
+          const cleanG = rawG.replace(/_\d+$/, '').trim() || rawG;
+          const groups = allGroups(exp);
+          const oldG = groups[dgHit.gi];
+          if (cleanG && oldG && cleanG !== oldG) {
+            renameGroupEverywhere(exp, dgHit.gi, oldG, cleanG);
+            renderStrip(); renderDataHeader(); if (typeof renderSetupForm === 'function') renderSetupForm();
+            return true;
+          }
+          return false;
+        }
+      }
       // 0.5) Sync Sample / Group name edited directly in raw Sample column
       const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
-      if (editedPos && editedPos.c === sCol && editedPos.r >= 1) {
+      if (editedPos && !m.useSideBgByDay && editedPos.c === sCol && editedPos.r >= 1) {
         const raw = String(sheet.cells[`${editedPos.r},${sCol}`] || '').trim();
         if (raw && !raw.startsWith('=') && !/^BG[_ ]/i.test(raw) && !/^Set\s+\d+/i.test(raw)) {
           const mGrp = raw.match(/^(.*?)_(\d+)$/);
@@ -4328,9 +4516,39 @@
         }
       }
 
-      // 1) Sync group names edited directly in summary tables (Non-Std or Std)
+      // 1) Sync group names ONLY when the user actually edited a summary-table group label cell
       const first = blocks[0];
-      if (first && Array.isArray(first.groups)) {
+      const _isSummaryLabelEdit = (editedPos && first) ? blocks.some(blk => {
+        if (blk.transposed) {
+          const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
+          const gColEnd = gCol0 + (blk.colCount || (blk.groups ? blk.groups.length : 1)) - 1;
+          return (editedPos.r === blk.nonStdHdrR || editedPos.r === blk.stdHdrR) && editedPos.c >= gCol0 && editedPos.c <= gColEnd;
+        }
+        return editedPos.c === blk.sumCol0 && (editedPos.r > blk.nonStdHdrR && editedPos.r <= blk.stdHdrR + (blk.stRowCount || 20));
+      }) : false;
+      if (_isSummaryLabelEdit && first && Array.isArray(first.groups)) {
+        const stripAnyTimeSuffix = (val, tIdx) => {
+          let s = String(val || '').trim();
+          if (!exp.useTime) return s;
+          const cands = [
+            ...(Array.isArray(exp.timeLabels) ? exp.timeLabels.map(t => String(t ?? '').trim()) : []),
+            String((blocks[tIdx] && blocks[tIdx].tLabel) || '').trim(),
+            `T${tIdx + 1}`,
+            String(tIdx + 1)
+          ].filter(Boolean);
+          for (let pass = 0; pass < 4; pass++) {
+            let cut = false;
+            for (const lbl of cands) {
+              const suf = `_${lbl}`;
+              if (s.endsWith(suf) && s.length > suf.length) {
+                s = s.slice(0, -suf.length).trim();
+                cut = true;
+              }
+            }
+            if (!cut) break;
+          }
+          return s;
+        };
         const gCount = Math.min(first.groups.length, exp.ctrlGroups.length + exp.expGroups.length);
         for (let gi = 0; gi < gCount; gi++) {
           const _orderedG = allGroups(exp);
@@ -4340,41 +4558,21 @@
             const blk = blocks[ti];
             if (blk.transposed) {
               const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
-              const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
               const gc = (blk.nsColByG && blk.nsColByG[oldName] !== undefined) ? blk.nsColByG[oldName] : (gCol0 + gi);
-              const stripTS = (val) => {
-                let s = String(val || '').trim();
-                if (exp.useTime && tLabel) {
-                  const suf = `_${tLabel}`;
-                  if (s.endsWith(suf) && s.length > suf.length) s = s.slice(0, -suf.length).trim();
-                }
-                return s;
-              };
-              const kNs = `${blk.nonStdHdrR},${gc}`;
-              const kSt = `${blk.stdHdrR},${gc}`;
-              const vNs = sheet.cells[kNs] != null ? stripTS(sheet.cells[kNs]) : '';
-              const vSt = sheet.cells[kSt] != null ? stripTS(sheet.cells[kSt]) : '';
-              if (vNs && !vNs.startsWith('=') && vNs !== oldName) { detected = vNs; break; }
-              if (vSt && !vSt.startsWith('=') && vSt !== oldName) { detected = vSt; break; }
+              if (editedPos.c !== gc) continue;
+              if (editedPos.r !== blk.nonStdHdrR && editedPos.r !== blk.stdHdrR) continue;
+              const rawVal = sheet.cells[`${editedPos.r},${gc}`];
+              const cleanVal = rawVal != null ? stripAnyTimeSuffix(rawVal, ti) : '';
+              if (cleanVal && !cleanVal.startsWith('=') && cleanVal !== oldName) { detected = cleanVal; break; }
               continue;
             }
-            const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
             const nsR = (blk.nsRowByG && blk.nsRowByG[oldName] !== undefined) ? blk.nsRowByG[oldName] : (blk.nonStdHdrR + 1 + gi);
             const stR = (blk.stRowByG && blk.stRowByG[oldName] !== undefined) ? blk.stRowByG[oldName] : (blk.stdHdrR + 1 + gi);
-            const kNs = `${nsR},${blk.sumCol0}`;
-            const kSt = `${stR},${blk.sumCol0}`;
-            const stripTimeSuffix = (val) => {
-              let s = String(val || '').trim();
-              if (exp.useTime && tLabel) {
-                const suf = `_${tLabel}`;
-                if (s.endsWith(suf) && s.length > suf.length) s = s.slice(0, -suf.length).trim();
-              }
-              return s;
-            };
-            const vNs = sheet.cells[kNs] != null ? stripTimeSuffix(sheet.cells[kNs]) : '';
-            const vSt = sheet.cells[kSt] != null ? stripTimeSuffix(sheet.cells[kSt]) : '';
-            if (vNs && !vNs.startsWith('=') && vNs !== oldName) { detected = vNs; break; }
-            if (vSt && !vSt.startsWith('=') && vSt !== oldName) { detected = vSt; break; }
+            if (editedPos.c !== blk.sumCol0) continue;
+            if (editedPos.r !== nsR && editedPos.r !== stR) continue;
+            const rawVal = sheet.cells[`${editedPos.r},${blk.sumCol0}`];
+            const cleanVal = rawVal != null ? stripAnyTimeSuffix(rawVal, ti) : '';
+            if (cleanVal && !cleanVal.startsWith('=') && cleanVal !== oldName) { detected = cleanVal; break; }
           }
           if (detected && detected !== oldName) {
             if (renameGroupEverywhere(exp, gi, oldName, detected)) changed = true;
@@ -5356,7 +5554,7 @@
       const btTr = document.getElementById('btnToggleTranspose');
       if (btTr) {
         btTr.classList.toggle('hidden', isQpcrDH);
-        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg');
+        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
         const _isT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
         btTr.classList.toggle('bg-indigo-50', _isT);
         btTr.classList.toggle('border-indigo-300', _isT);
@@ -5507,7 +5705,8 @@
       const scale = 2;
       const padX = 18, padY = 16;
       const rowH = 28, hdrH = 30, titleH = 24, gapY = 16;
-      const fontFamily = 'Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+      const _sFont = (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial';
+      const fontFamily = `"${_sFont}", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
       const meas = document.createElement('canvas').getContext('2d');
 
       const colWidthsPerSec = sections.map(sec => {
@@ -5857,15 +6056,17 @@
 
           ws['!ref'] = `A1:${cellAddr(Math.max(maxR, 1), Math.max(maxC, 1))}`;
           const colWidths = [];
+          const _fScale = ((typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10) / 10;
           const visualLen = (s) => {
             let len = 0;
             const str = String(s ?? '');
-            for (let i = 0; i < str.length; i++) len += str.charCodeAt(i) > 127 ? 1.55 : 0.95;
-            return len;
+            for (let i = 0; i < str.length; i++) len += str.charCodeAt(i) > 127 ? 1.95 : 1.15;
+            return len * _fScale;
           };
           const cfMeta = (sheet.meta && sheet.meta.cellFormats) || {};
           for (let cc = 0; cc <= maxC; cc++) {
-            let maxW = 2.5;
+            let maxW = 0;
+            let hasAny = false;
             for (let rr = 0; rr <= maxR; rr++) {
               const cell = ws[cellAddr(rr, cc)];
               if (!cell) continue;
@@ -5879,13 +6080,16 @@
               } else {
                 disp = String(rawV ?? '');
               }
+              if (disp.trim() !== '') hasAny = true;
               const w = visualLen(disp);
               if (w > maxW) maxW = w;
             }
-            colWidths.push({ wch: Math.min(36, Math.max(2.5, Number(maxW.toFixed(1)))) });
+            const padded = hasAny ? (maxW + 2.8) : 3.5;
+            colWidths.push({ wch: Math.min(42, Math.max(hasAny ? 5.5 : 3.5, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
-          ws['!rows'] = Array.from({ length: maxR + 1 }, () => ({ hpt: 12.5 }));
+          // Leave row heights unset so Excel applies native auto-fit matching double-click row border
+          delete ws['!rows'];
 
           const sn = safeSheetName(`${cl}_${(exp.title || '').slice(0, 14)}`, used);
           XLSX.utils.book_append_sheet(wb, ws, sn);
@@ -5910,7 +6114,7 @@
               const cfMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellFormats) || {};
               for (let rr = ref.s.r; rr <= ref.e.r; rr++) {
                 const rowObj = ews.getRow(rr + 1);
-                rowObj.height = 12.5;
+                // Leave rowObj.height unset (no customHeight) so Excel auto-fits row height natively on open
                 for (let cc = ref.s.c; cc <= ref.e.c; cc++) {
                   const sc = sws[cellAddr(rr, cc)];
                   if (!sc) continue;
@@ -5961,6 +6165,8 @@
                   const isStatValStr = typeof sc.v === 'string' && (/^-?\d+(?:\.\d+)?\s*\(/.test(rawStr) || /^F\(/.test(rawStr) || rawStr === '—' || rawStr === 'ns' || /^\*+$/.test(rawStr));
                   const isValCell = !!(sc.f || sc.t === 'n' || isStatValStr);
                   let isRedHdr = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrLinkedCells && srcSheet.meta.qpcrLinkedCells[`${rr},${cc}`]);
+                  if (srcSheet && srcSheet.meta && srcSheet.meta.useSideBgByDay && Array.isArray(srcSheet.meta.sideBgTimeRows) && srcSheet.meta.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) isRedHdr = true;
+                  if (srcSheet && srcSheet.meta && typeof srcSheet.meta.timeCol === 'number' && srcSheet.meta.timeCol >= 0 && rr >= 1 && cc === srcSheet.meta.timeCol && cellHasContent) isRedHdr = true;
                   if (srcSheet && srcSheet.meta) {
                     const mm = srcSheet.meta;
                     const tchs = Math.max(1, Number(mm.techs || (srcExp && srcExp.techCount)) || 1);
@@ -5994,8 +6200,8 @@
                   const cbMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellBold) || {};
                   const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : !isValCell;
                   ec.font = {
-                    size: 10,
-                    name: 'Arial',
+                    size: (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10,
+                    name: (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial',
                     bold: boldFlag,
                     color: isRedHdr ? { argb: 'FFDC2626' } : { argb: 'FF0F172A' }
                   };
@@ -6037,22 +6243,57 @@
                 });
               }
               if (sws.__meta) {
-                const baseCol = sws.__meta.statCol0 ?? 2;
-                let imgRow = sws.__meta.outR ?? (ref.e.r + 2);
-                if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
-                  const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
-                  ews.addImage(cid, {
-                    tl: { col: baseCol, row: imgRow },
-                    ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
-                  });
-                  imgRow += Math.ceil(sws.__meta.chartImg.height / 16.7) + 2;
-                }
-                if (sws.__meta.statsImg && sws.__meta.statsImg.base64) {
-                  const sid = ewb.addImage({ base64: sws.__meta.statsImg.base64, extension: 'png' });
-                  ews.addImage(sid, {
-                    tl: { col: baseCol, row: imgRow },
-                    ext: { width: sws.__meta.statsImg.width, height: sws.__meta.statsImg.height }
-                  });
+                const hasChart = !!(sws.__meta.chartImg && sws.__meta.chartImg.base64);
+                const hasStats = !!(sws.__meta.statsImg && sws.__meta.statsImg.base64);
+                const isShortTable = ref.e.r <= 22;
+                if (hasChart || hasStats) {
+                  if (isShortTable) {
+                    // Compact sheet: side-by-side horizontally starting at Column C (col 2), 1 blank row below all tables
+                    const imgRow = ref.e.r + 2;
+                    let curCol = 2;
+                    if (hasChart) {
+                      const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
+                      ews.addImage(cid, {
+                        tl: { col: curCol, row: imgRow },
+                        ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
+                      });
+                      // Advance columns past full chart width + 24px margin using actual column widths
+                      const needPx = sws.__meta.chartImg.width + 24;
+                      let accPx = 0;
+                      while (accPx < needPx) {
+                        const colW = ews.getColumn(curCol + 1).width || 8.43;
+                        accPx += colW * 7.5 + 5;
+                        curCol++;
+                      }
+                    }
+                    if (hasStats) {
+                      const sid = ewb.addImage({ base64: sws.__meta.statsImg.base64, extension: 'png' });
+                      ews.addImage(sid, {
+                        tl: { col: curCol, row: imgRow },
+                        ext: { width: sws.__meta.statsImg.width, height: sws.__meta.statsImg.height }
+                      });
+                    }
+                  } else {
+                    // Tall sheet: stacked vertically directly below the right-side summary model
+                    const baseCol = sws.__meta.statCol0 ?? 2;
+                    let imgRow = sws.__meta.outR ?? (ref.e.r + 2);
+                    if (hasChart) {
+                      const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
+                      ews.addImage(cid, {
+                        tl: { col: baseCol, row: imgRow },
+                        ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
+                      });
+                      // Use 19.2px/row (14.4pt Excel auto-fit baseline) + 1 blank row so images never overlap
+                      imgRow += Math.ceil(sws.__meta.chartImg.height / 19.2) + 1;
+                    }
+                    if (hasStats) {
+                      const sid = ewb.addImage({ base64: sws.__meta.statsImg.base64, extension: 'png' });
+                      ews.addImage(sid, {
+                        tl: { col: baseCol, row: imgRow },
+                        ext: { width: sws.__meta.statsImg.width, height: sws.__meta.statsImg.height }
+                      });
+                    }
+                  }
                 }
               }
             });
@@ -6629,7 +6870,7 @@
       const _bttEl = document.getElementById('btnToggleTranspose');
       if (_bttEl) _bttEl.addEventListener('click', () => {
         const exp = state.current;
-        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg');
+        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
         const curT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
         exp.summaryTransposed = !curT;
         rebuildAllSheets(exp, false);
@@ -6725,7 +6966,8 @@
       document.getElementById('chkUseTime').addEventListener('change', e => {
         state.current.useTime = e.target.checked;
         if (e.target.checked) {
-          if (state.current.timeLabels.length < 2) state.current.timeLabels = ['0h', '2h', '4h', '6h'];
+          if (state.current.timeLabels.length < 2) state.current.timeLabels = ['Day 1', 'Day 2', 'Day 3', 'Day 4'];
+          state.current.summaryTransposed = true;
           if (!state.current.normMode || state.current.normMode === 'ctrl_avg' || state.current.normMode === 'per_time_ctrl') {
             state.current.normMode = 't0_per_group';
           }
@@ -6775,7 +7017,7 @@
         renderAll();
         toast('저장된 세팅 적용');
       });
-      document.getElementById('btnSaveExp').addEventListener('click', () => {
+      const _bSaveTop = document.getElementById('btnSaveExp'); if (_bSaveTop) _bSaveTop.addEventListener('click', () => {
         const copy = deepClone(state.current);
         const idx = state.library.findIndex(x => x.id === copy.id);
         if (idx >= 0) state.library[idx] = copy; else state.library.unshift(copy);
@@ -6939,12 +7181,135 @@
         });
       }
 
+      const _btnSet = document.getElementById('btnSettings');
+      const _setOv = document.getElementById('settingsModalOverlay');
+      const openSettingsModal = () => {
+        applySettings(false);
+        if (_setOv) { _setOv.classList.remove('hidden'); _setOv.classList.add('flex'); }
+        if (window.lucide) window.lucide.createIcons();
+      };
+      const closeSettingsModal = () => {
+        if (_setOv) { _setOv.classList.add('hidden'); _setOv.classList.remove('flex'); }
+      };
+      if (_btnSet) _btnSet.addEventListener('click', openSettingsModal);
+      const _setClose = document.getElementById('settingsModalClose');
+      if (_setClose) _setClose.addEventListener('click', closeSettingsModal);
+      const _setDone = document.getElementById('btnSettingsDone');
+      if (_setDone) _setDone.addEventListener('click', closeSettingsModal);
+      if (_setOv) _setOv.addEventListener('click', e => { if (e.target === _setOv) closeSettingsModal(); });
+      document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          appSettings.theme = btn.dataset.themeOpt === 'dark' ? 'dark' : 'light';
+          saveSettings();
+          applySettings(false);
+        });
+      });
+      const _selF = document.getElementById('selSettingFont');
+      if (_selF) _selF.addEventListener('change', (e) => {
+        appSettings.fontFamily = e.target.value;
+        saveSettings();
+        applySettings(false);
+      });
+      const _selFS = document.getElementById('selSettingFontSize');
+      if (_selFS) _selFS.addEventListener('change', (e) => {
+        appSettings.fontSize = Number(e.target.value) || 10;
+        saveSettings();
+        applySettings(false);
+      });
+      const _chkSC = document.getElementById('chkSettingExportChart');
+      if (_chkSC) _chkSC.addEventListener('change', (e) => {
+        appSettings.exportChartImg = !!e.target.checked;
+        saveSettings();
+        applySettings(true);
+      });
+      const _chkSS = document.getElementById('chkSettingExportStats');
+      if (_chkSS) _chkSS.addEventListener('change', (e) => {
+        appSettings.exportStatsImg = !!e.target.checked;
+        saveSettings();
+        applySettings(true);
+      });
+      const _btnSetRst = document.getElementById('btnSettingsReset');
+      if (_btnSetRst) _btnSetRst.addEventListener('click', () => {
+        appSettings = { ...DEFAULT_SETTINGS };
+        saveSettings();
+        applySettings(true);
+      });
+
       document.getElementById('modalClose').addEventListener('click', closeModal);
       document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        const _mo = document.getElementById('modalOverlay');
+        if (_mo && !_mo.classList.contains('hidden')) closeModal();
+        const _so = document.getElementById('settingsModalOverlay');
+        if (_so && !_so.classList.contains('hidden')) { _so.classList.add('hidden'); _so.classList.remove('flex'); }
+        const _cm = document.getElementById('xlContextMenu');
+        if (_cm && !_cm.classList.contains('hidden')) _cm.classList.add('hidden');
+        const _ws = document.getElementById('workshopDropdown');
+        if (_ws && !_ws.classList.contains('hidden')) _ws.classList.add('hidden');
+        const _pm = document.getElementById('xlPasteOverlay');
+        if (_pm) _pm.remove();
+      });
+    }
+
+    const SETTINGS_KEY = 'labsheet_settings_v1';
+    const DEFAULT_SETTINGS = { theme: 'light', fontFamily: 'Arial', fontSize: 10, exportChartImg: true, exportStatsImg: true };
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) return { ...DEFAULT_SETTINGS };
+        const parsed = JSON.parse(raw);
+        return {
+          theme: parsed.theme === 'dark' ? 'dark' : 'light',
+          fontFamily: typeof parsed.fontFamily === 'string' && parsed.fontFamily ? parsed.fontFamily : 'Arial',
+          fontSize: [9, 10, 11, 12, 14].includes(Number(parsed.fontSize)) ? Number(parsed.fontSize) : 10,
+          exportChartImg: parsed.exportChartImg !== false,
+          exportStatsImg: parsed.exportStatsImg !== false
+        };
+      } catch (_) {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+    let appSettings = loadSettings();
+    function saveSettings() {
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(appSettings)); } catch (_) {}
+    }
+    function applySettings(syncToolbar = true) {
+      document.documentElement.classList.toggle('theme-dark', appSettings.theme === 'dark');
+      const cssFont = `"${appSettings.fontFamily}", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
+      document.documentElement.style.setProperty('--xl-font', cssFont);
+      document.documentElement.style.setProperty('--xl-size', `${Math.round(appSettings.fontSize * 1.2)}px`);
+      if (syncToolbar) {
+        state.exportChartImg = appSettings.exportChartImg !== false;
+        state.exportStatsImg = appSettings.exportStatsImg !== false;
+        const cc = document.getElementById('chkExportChart');
+        const cs = document.getElementById('chkExportStats');
+        if (cc) cc.checked = state.exportChartImg;
+        if (cs) cs.checked = state.exportStatsImg;
+      }
+      document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+        const active = btn.dataset.themeOpt === appSettings.theme;
+        btn.classList.toggle('bg-indigo-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-indigo-600', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-slate-700', !active);
+      });
+      const sf = document.getElementById('selSettingFont');
+      const ss = document.getElementById('selSettingFontSize');
+      const sc = document.getElementById('chkSettingExportChart');
+      const st = document.getElementById('chkSettingExportStats');
+      if (sf) sf.value = appSettings.fontFamily;
+      if (ss) ss.value = String(appSettings.fontSize);
+      if (sc) sc.checked = appSettings.exportChartImg !== false;
+      if (st) st.checked = appSettings.exportStatsImg !== false;
     }
 
     bindEvents();
     loadInitialState();
+    applySettings(true);
   </script>
+
+
 </body>
 </html>
