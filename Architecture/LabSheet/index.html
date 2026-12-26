@@ -333,6 +333,47 @@
       background: rgba(99, 102, 241, 0.14);
       border-radius: 6px;
     }
+    html.theme-dark #deleteAccountModalOverlay .text-slate-700,
+    html.theme-dark #deleteAccountModalOverlay .text-slate-900 {
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark #deleteAccountModalOverlay #lblDelConfirmPhrase {
+      background-color: #0f172a !important;
+      border-color: #64748b !important;
+      color: #f8fafc !important;
+    }
+    html.theme-dark #deleteAccountModalOverlay .bg-rose-50,
+    html.theme-dark #deleteAccountModalOverlay .bg-rose-50\/70 {
+      background-color: rgba(136, 19, 55, 0.35) !important;
+      border-color: rgba(251, 113, 133, 0.45) !important;
+    }
+    html.theme-dark #deleteAccountModalOverlay .text-rose-800,
+    html.theme-dark #deleteAccountModalOverlay .text-rose-700,
+    html.theme-dark #deleteAccountModalOverlay .text-rose-600 {
+      color: #fecdd3 !important;
+    }
+    html.theme-dark #deleteAccountModalOverlay .bg-slate-50 {
+      background-color: #0f172a !important;
+      border-color: #334155 !important;
+    }
+    html.theme-dark #deleteAccountModalOverlay input {
+      background-color: #0f172a !important;
+      border-color: #64748b !important;
+      color: #f8fafc !important;
+    }
+    html.theme-dark #deleteAccountModalOverlay .text-amber-700 {
+      color: #fcd34d !important;
+    }
+    html.theme-dark #settingAccountWrap .text-slate-700 {
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark #settingAccountWrap .text-slate-500 {
+      color: #cbd5e1 !important;
+    }
+    html.theme-dark #libraryList.lib-workspace-box {
+      background-color: rgba(15, 23, 42, 0.45) !important;
+      border-color: #475569 !important;
+    }
     .lib-drag-badge {
       position: fixed;
       top: 72px;
@@ -1120,12 +1161,12 @@
         </button>
       </div>
       <div class="p-5 space-y-3.5 text-xs">
-        <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 leading-relaxed space-y-1">
+        <div class="p-3 rounded-lg bg-rose-50 border border-rose-300 text-rose-900 leading-relaxed space-y-1">
           <p class="font-semibold">계정을 삭제하면 되돌릴 수 없습니다.</p>
           <p>클라우드에 저장된 모든 실험 데이터와 계정 정보가 영구적으로 삭제됩니다. 필요하면 먼저 <strong>백업(JSON)</strong> 또는 Excel 다운로드를 받아 두세요.</p>
         </div>
         <div class="space-y-1.5">
-          <p class="text-slate-700">계속하려면 아래 문구를 정확히 따라 입력하세요.</p>
+          <p class="text-slate-900 font-semibold">계속하려면 아래 문구를 정확히 따라 입력하세요.</p>
           <div class="px-3 py-2 rounded-lg bg-slate-100 border border-slate-200 font-bold text-slate-900 text-center select-all" id="lblDelConfirmPhrase">계정 삭제에 동의합니다</div>
           <input id="inpDelConfirmPhrase" type="text" placeholder="위 문구를 그대로 입력하세요" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500/30" />
         </div>
@@ -1721,7 +1762,7 @@
         normMode: exp.normMode,
         ctrlGroups: [...(exp.ctrlGroups || [])],
         expGroups: [...(exp.expGroups || [])],
-        groupOrder: Array.isArray(exp.groupOrder) ? [...exp.groupOrder] : undefined,
+        ...(Array.isArray(exp.groupOrder) ? { groupOrder: [...exp.groupOrder] } : {}),
         primaryCtrlIdx: exp.primaryCtrlIdx,
         repCount: exp.repCount,
         setsPerGel: exp.setsPerGel || 1,
@@ -3861,7 +3902,40 @@
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
       } else {
         state.current = deepClone(t1);
-        const _initFav = loadFavPresets()[state.current.type];
+        try {
+          const rawLast = localStorage.getItem('labsheet_last_mode_v1');
+          if (rawLast) {
+            const lm = JSON.parse(rawLast);
+            if (lm && lm.topCat) state.activeTopCategory = lm.topCat;
+            if (lm && lm.type) {
+              const pLast = getPreset(lm.type);
+              if (pLast && pLast.defaults) {
+                const d = pLast.defaults;
+                state.current.type = lm.type;
+                state.current.calcMode = d.calcMode;
+                state.current.valLabel = d.valLabel;
+                state.current.valLabels = Array.isArray(d.valLabels) && d.valLabels.length ? [...d.valLabels] : [d.valLabel];
+                state.current.refLabel = d.refLabel;
+                state.current.refCount = lm.type === 'single' ? 0 : 1;
+                state.current.bgCount = d.bgCount;
+                state.current.bgMode = d.bgMode || '';
+                state.current.techCount = d.techCount;
+                if (typeof d.repCount === 'number') state.current.repCount = d.repCount;
+                if (typeof d.useTime === 'boolean') state.current.useTime = d.useTime;
+                if (d.normMode) state.current.normMode = d.normMode;
+                if (lm.subPreset) state.current.subPreset = lm.subPreset;
+                if (lm.type === 'bsa') {
+                  const _rd = String(state.current.date || todayISO()).replace(/[^0-9]/g, '');
+                  const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
+                  state.current.title = `${_ym}_BSA`;
+                }
+              }
+            }
+          }
+        } catch (_) {}
+        const _allFavInit = loadFavPresets();
+        const _initKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
+        const _initFav = _allFavInit[_initKey] || _allFavInit[state.current.type];
         if (_initFav) applyFavPresetToExp(state.current, _initFav);
       }
       ensureSheets(state.current, false);
@@ -6305,9 +6379,9 @@
         'dna': '<svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/></svg>'
       };
       const topCats = [
+        { id: 'compare', name: '측정값 비교', desc: '상대 · 직접 · 변화율', icon: 'bar-chart-3', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
         { id: 'bsa', name: 'BSA 정량', desc: 'Standard Curve', icon: 'flask-conical', badge: 'bg-amber-50 text-amber-700 border-amber-200' },
-        { id: 'qpcr', name: 'qPCR 계산', desc: '', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
-        { id: 'compare', name: '측정값 비교', desc: '상대 · 직접 · 변화율', icon: 'bar-chart-3', badge: 'bg-indigo-50 text-indigo-700 border-indigo-200' }
+        { id: 'qpcr', name: 'qPCR 계산', desc: '', icon: 'dna', badge: 'bg-emerald-50 text-emerald-700 border-emerald-200' }
       ];
 
       const LEAF_PRESETS = {
@@ -6371,6 +6445,13 @@
         if (_savedFav) {
           applyFavPresetToExp(cur, _savedFav);
         }
+        try {
+          localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+            topCat: state.activeTopCategory || 'compare',
+            type: cur.type,
+            subPreset: cur.subPreset || ''
+          }));
+        } catch (_) {}
         rebuildAllSheets(cur, false);
         renderPresetGrid();
         renderSetupForm();
@@ -6472,6 +6553,13 @@
                 }
                 const _leafFav = loadFavPresets()[`${activeSubId}::${leafId}`];
                 if (_leafFav) applyFavPresetToExp(cur, _leafFav);
+                try {
+                  localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+                    topCat: state.activeTopCategory || 'compare',
+                    type: cur.type,
+                    subPreset: cur.subPreset || ''
+                  }));
+                } catch (_) {}
                 rebuildAllSheets(cur, false);
                 renderPresetGrid();
                 renderSetupForm();
@@ -7278,7 +7366,7 @@
 
       // Grid container (compact 5-col PC Explorer style, no list view)
       const wrap = document.getElementById('libraryList');
-      wrap.className = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 select-none min-h-[140px] content-start';
+      wrap.className = 'lib-workspace-box grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 select-none min-h-[280px] content-start bg-slate-50/70 border-2 border-dashed border-slate-300 rounded-2xl p-3.5 transition';
 
       if (!totalVisible) {
         wrap.innerHTML = `<div class="col-span-full bg-white border border-dashed border-slate-300 rounded-xl p-10 text-center text-xs text-slate-400">이 폴더가 비어 있습니다.</div>`;
@@ -7298,7 +7386,6 @@
             </div>
             <div class="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition shrink-0">
               <button type="button" data-frename="${escapeAttr(f.id)}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:bg-white hover:text-indigo-700" title="이름 변경">✎</button>
-              <button type="button" data-fdel="${escapeAttr(f.id)}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:bg-white hover:text-rose-600" title="폴더 삭제">✕</button>
             </div>
           </div>
         `;
@@ -7338,6 +7425,7 @@
           state.libActiveFolder = fid;
           state.libSelectedIds = [];
           state.libSelectedFolderIds = [];
+          try { history.pushState({ libFolder: fid }, ''); } catch (_) {}
           renderLibrary();
         });
       });
@@ -7521,6 +7609,47 @@
       // Rubber-band / marquee drag selection starting from empty grid space
       if (!window._libMarqueeBound) {
         window._libMarqueeBound = true;
+        window.libGoUpFolder = () => {
+          if (!state.libActiveFolder || state.libActiveFolder === 'ALL') return false;
+          const curF = (state.libFolders || []).find(f => f.id === state.libActiveFolder);
+          const nextFid = (curF && curF.parentId && (state.libFolders || []).some(f => f.id === curF.parentId))
+            ? curF.parentId
+            : 'ALL';
+          state.libActiveFolder = nextFid;
+          state.libSelectedIds = [];
+          state.libSelectedFolderIds = [];
+          renderLibrary();
+          return true;
+        };
+        window.addEventListener('popstate', () => {
+          if (state.activeTab === 'library' && state.libActiveFolder && state.libActiveFolder !== 'ALL') {
+            window.libGoUpFolder();
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (state.activeTab !== 'library') return;
+          const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+          if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+          const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+          if (modalOpen) return;
+          if (e.key === 'Escape') {
+            const hasSel = (state.libSelectedIds && state.libSelectedIds.length) || (state.libSelectedFolderIds && state.libSelectedFolderIds.length);
+            if (hasSel) {
+              e.preventDefault();
+              state.libSelectedIds = [];
+              state.libSelectedFolderIds = [];
+              renderLibrary();
+            } else if (state.libActiveFolder && state.libActiveFolder !== 'ALL') {
+              e.preventDefault();
+              window.libGoUpFolder();
+            }
+          } else if (e.key === 'Backspace') {
+            if (state.libActiveFolder && state.libActiveFolder !== 'ALL') {
+              e.preventDefault();
+              window.libGoUpFolder();
+            }
+          }
+        });
         document.addEventListener('pointerdown', (e) => {
           if (e.button !== 0 || state.activeTab !== 'library') return;
           const listEl = document.getElementById('libraryList');
@@ -7591,6 +7720,13 @@
               state.libSelectedIds = [...m.nextF];
               state.libSelectedFolderIds = [...m.nextD];
               renderLibrary();
+            } else if (!m.active && !m.addMode) {
+              const hadSel = (state.libSelectedIds && state.libSelectedIds.length) || (state.libSelectedFolderIds && state.libSelectedFolderIds.length);
+              if (hadSel) {
+                state.libSelectedIds = [];
+                state.libSelectedFolderIds = [];
+                renderLibrary();
+              }
             }
           }
         });
@@ -9651,8 +9787,9 @@
     async function syncFavPresetsToFirestore(allFavs) {
       if (!fbReady || !fbDb || !fbUser) return;
       try {
+        const cleanFavs = JSON.parse(JSON.stringify(allFavs || loadFavPresets() || {}));
         await fbDb.collection('users').doc(fbUser.uid).set({
-          favPresets: allFavs || loadFavPresets(),
+          favPresets: cleanFavs,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
       } catch (err) {
@@ -9736,6 +9873,14 @@
           const profData = profDoc.exists ? profDoc.data() : null;
           if (profData && profData.favPresets && typeof profData.favPresets === 'object') {
             localStorage.setItem(FAV_PRESET_KEY, JSON.stringify(profData.favPresets));
+            if (state.current) {
+              const _k = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
+              const _cf = profData.favPresets[_k] || profData.favPresets[state.current.type];
+              if (_cf) {
+                applyFavPresetToExp(state.current, _cf);
+                if (typeof rebuildAllSheets === 'function') rebuildAllSheets(state.current, false);
+              }
+            }
             if (typeof renderSetupForm === 'function') renderSetupForm();
           }
           if (profData && Array.isArray(profData.libFolders)) {
