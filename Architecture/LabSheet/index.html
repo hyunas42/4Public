@@ -461,10 +461,19 @@
       </nav>
 
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto sm:ml-0">
+        <button id="btnSaveExpData" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition whitespace-nowrap">
+          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">저장</span>
+        </button>
+        <button id="btnExportCurrent" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition whitespace-nowrap">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">다운로드</span>
+          <span class="sm:hidden">.xlsx</span>
+        </button>
         <div id="backupMenuWrap" class="relative shrink-0">
           <button id="btnBackupMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap" aria-expanded="false" aria-haspopup="true">
             <i data-lucide="archive" class="w-3.5 h-3.5"></i>
-            <span class="hidden sm:inline">Backup</span>
+            <span class="hidden sm:inline">백업</span>
             <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
           </button>
           <div id="backupDropdown" class="hidden absolute right-0 top-full mt-1.5 w-44 bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
@@ -477,18 +486,8 @@
             </label>
           </div>
         </div>
-        <div id="langToggle" class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[11px] font-semibold" role="group" aria-label="Language">
-          <button type="button" data-lang="ko" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">한</button>
-          <button type="button" data-lang="en" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">EN</button>
-          <button type="button" data-lang="ja" class="lang-btn px-1.5 sm:px-2 py-1 rounded-md transition">日</button>
-        </div>
         <button id="btnSettings" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">설정</span>
-        </button>
-        <button id="btnExportCurrent" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition whitespace-nowrap">
-          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-          <span class="hidden sm:inline">엑셀 다운로드</span>
-          <span class="sm:hidden">.xlsx</span>
         </button>
       </div>
     </div>
@@ -754,9 +753,6 @@
             <label class="text-[11px] font-semibold text-slate-500 shrink-0" for="inpDataTitle">실험 제목:</label>
             <input id="inpDataTitle" type="text" placeholder="실험 제목 입력 (엑셀 파일명)" class="flex-1 min-w-[180px] max-w-md px-2.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
           </div>
-          <button id="btnSaveExpData" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition flex items-center gap-1.5 shadow-sm shrink-0">
-            <i data-lucide="save" class="w-3.5 h-3.5"></i><span>실험 Data 저장</span>
-          </button>
         </div>
         <div id="dataSubBar" class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-slate-100">
           <div class="flex items-center gap-3 flex-wrap">
@@ -1029,6 +1025,14 @@
             <button type="button" data-theme-opt="dark" class="theme-opt-btn flex items-center justify-center gap-1.5 py-2 rounded-lg border border-slate-200 font-semibold transition">
               <i data-lucide="moon" class="w-3.5 h-3.5"></i><span>다크</span>
             </button>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1.5">언어</label>
+          <div id="langToggle" class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-semibold" role="group" aria-label="Language">
+            <button type="button" data-lang="ko" class="lang-btn px-2 py-1.5 rounded-md transition text-center">한</button>
+            <button type="button" data-lang="en" class="lang-btn px-2 py-1.5 rounded-md transition text-center">EN</button>
+            <button type="button" data-lang="ja" class="lang-btn px-2 py-1.5 rounded-md transition text-center">日</button>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -1518,6 +1522,10 @@
       '시트 편집 · 분석': { en: 'Sheet & Analysis', ja: 'シート編集・分析' },
       '실험 관리': { en: 'Library', ja: '実験管理' },
       '저장': { en: 'Save', ja: '保存' },
+      '저장됨 ✓': { en: 'Saved ✓', ja: '保存済み ✓' },
+      '다운로드': { en: 'Download', ja: 'ダウンロード' },
+      '백업': { en: 'Backup', ja: 'バックアップ' },
+      '언어': { en: 'Language', ja: '言語' },
       '엑셀 다운로드': { en: 'Export Excel', ja: 'Excel出力' },
       '제작자의 공방': { en: "Creator's Studio", ja: '制作者の工房' },
       '비율 정량 (Target / Ref)': { en: 'Ratio (Target / Ref)', ja: '比率定量 (Target / Ref)' },
@@ -1801,7 +1809,7 @@
       // Update lang switcher buttons
       document.querySelectorAll('#langToggle .lang-btn').forEach(btn => {
         const active = btn.dataset.lang === lang;
-        btn.className = 'lang-btn px-1.5 sm:px-2 py-1 rounded-md transition ' +
+        btn.className = 'lang-btn px-2 py-1.5 rounded-md transition text-center ' +
           (active ? 'bg-indigo-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900');
       });
 
@@ -4648,7 +4656,10 @@
           const _extraSet = (Array.isArray(gridState.extraCells) && gridState.extraCells.length > 0)
             ? new Set(gridState.extraCells.map(p => `${p.r},${p.c}`))
             : null;
-          const blocks = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
+          const _baseBlocks = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
+          const blocks = (sheet.meta && Array.isArray(sheet.meta.multiTargets) && sheet.meta.multiTargets.length > 1)
+            ? [..._baseBlocks, ...sheet.meta.multiTargets.flatMap(mt => Array.isArray(mt.blocks) ? mt.blocks : [])]
+            : _baseBlocks;
           const isBlockHdr = blocks.some(b => c === b.sumCol0 && (r === b.nonStdHdrR || r === b.stdHdrR));
           const hasVal = raw !== undefined && raw !== null && String(raw).trim() !== '';
           if (hasVal) cls += ' has-val-border';
@@ -5898,6 +5909,42 @@
           sh.meta.changedKeys[kNs] = true;
           sh.meta.changedKeys[kSt] = true;
         });
+        // Also rename group headers inside ALL multiTargets summary blocks (Target 2, 3, ... + Xenograft + qPCR!)
+        if (Array.isArray(sh.meta.multiTargets)) {
+          sh.meta.multiTargets.forEach(mt => {
+            if (!Array.isArray(mt.blocks)) return;
+            mt.blocks.forEach((mb, mti) => {
+              if (Array.isArray(mb.groups) && gi < mb.groups.length) mb.groups[gi] = newName;
+              if (gi === mb.ctrlIdx || mb.ctrlName === oldName) mb.ctrlName = newName;
+              if (mb.qpcrPivotTarget && typeof mb.prismHdrR === 'number' && typeof mb.prismCol0 === 'number') {
+                const kP = `${mb.prismHdrR},${mb.prismCol0 + 1 + gi}`;
+                sh.cells[kP] = newName;
+                sh.meta.changedKeys[kP] = true;
+              } else if (mb.transposed) {
+                const gCol0 = mb.gCol0 ?? (mb.sumCol0 + 1);
+                const tLabel = exp.useTime ? (exp.timeLabels[mti] || mb.tLabel || `T${mti + 1}`) : '';
+                const dLbl = exp.useTime ? `${newName}_${tLabel}` : newName;
+                const gc = (mb.nsColByG && mb.nsColByG[oldName] !== undefined) ? mb.nsColByG[oldName] : (gCol0 + gi);
+                if (mb.nsColByG && oldName !== newName) { delete mb.nsColByG[oldName]; mb.nsColByG[newName] = gc; }
+                const kNs = `${mb.nonStdHdrR},${gc}`;
+                const kSt = `${mb.stdHdrR},${gc}`;
+                sh.cells[kNs] = dLbl;
+                sh.cells[kSt] = dLbl;
+                sh.meta.changedKeys[kNs] = true;
+                sh.meta.changedKeys[kSt] = true;
+              } else if (Array.isArray(mb.nsRows) && Array.isArray(mb.stRows) && gi < mb.nsRows.length) {
+                const tLabel = exp.useTime ? (exp.timeLabels[mti] || mb.tLabel || `T${mti + 1}`) : '';
+                const dLbl = exp.useTime ? `${newName}_${tLabel}` : newName;
+                const kNs = `${mb.nsRows[gi]},${mb.sumCol0}`;
+                const kSt = `${mb.stRows[gi]},${mb.sumCol0}`;
+                sh.cells[kNs] = dLbl;
+                sh.cells[kSt] = dLbl;
+                sh.meta.changedKeys[kNs] = true;
+                sh.meta.changedKeys[kSt] = true;
+              }
+            });
+          });
+        }
         if (sh.meta.useSideBgByDay && Array.isArray(sh.meta.sideBgGroupRows) && sh.meta.sideBgGroupRows.length) {
           sh.meta.sideBgGroupRows.forEach(pt => {
             if (pt.gi === gi) {
@@ -6731,6 +6778,12 @@
           state.chartTargetFilter = 'all';
         }
       }
+      if (_multiTList && exp.calcMode !== 'xenograft' && Array.isArray(exp.valLabels)) {
+        _multiTList = _multiTList.map((mt, mi) => ({
+          ...mt,
+          targetLabel: (exp.valLabels[mi] && String(exp.valLabels[mi]).trim()) ? String(exp.valLabels[mi]).trim() : mt.targetLabel
+        }));
+      }
       const _targetFilter = _multiTList ? (state.chartTargetFilter || 'all') : 'all';
 
       const _extractTargetRows = (mt) => {
@@ -6981,7 +7034,7 @@
 
       // Chart (user-selectable bar / line)
       const _BAR_DEFAULT_LEAVES = new Set(['expression', 'multi_target', 'rescue_assay', 'colony_formation', 'migration_assay', 'scratch_assay']);
-      const _defaultChartType = _BAR_DEFAULT_LEAVES.has(String(exp.subPreset || '').toLowerCase()) ? 'bar' : 'line';
+      const _defaultChartType = (_BAR_DEFAULT_LEAVES.has(String(exp.subPreset || '').toLowerCase()) || exp.calcMode === 'delta_ct') ? 'bar' : 'line';
       const _sheetChartType = (exp.chartTypes && (exp.chartTypes[state.activeCellLine] === 'bar' || exp.chartTypes[state.activeCellLine] === 'line'))
         ? exp.chartTypes[state.activeCellLine]
         : _defaultChartType;
@@ -7126,6 +7179,9 @@
           (active ? 'bg-white text-indigo-700 shadow-xs' : 'text-slate-600 hover:text-slate-900');
       });
       ['setup', 'data', 'library'].forEach(id => document.getElementById('view-' + id).classList.toggle('hidden', state.activeTab !== id));
+      const _isDataTab = state.activeTab === 'data';
+      document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_isDataTab);
+      document.getElementById('btnExportCurrent')?.classList.toggle('hidden', !_isDataTab);
       try {
         sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
         sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
@@ -7630,8 +7686,40 @@
           if (i === 0) {
             exp._prevValLabel = prev;
             exp.valLabel = inp.value;
-            syncLabelHeadersInPlace(exp);
           }
+          const nextLbl = String(inp.value || '').trim() || `Target ${i + 1}`;
+          Object.values(exp.sheets || {}).forEach(sh => {
+            if (!sh || !sh.meta || !sh.cells) return;
+            if (Array.isArray(sh.meta.targetMeta) && sh.meta.targetMeta[i]) {
+              const tm = sh.meta.targetMeta[i];
+              tm.tName = nextLbl;
+              if (typeof tm.rawStartR === 'number') sh.cells[`${tm.rawStartR},0`] = nextLbl;
+              if (typeof tm.prismHdrR === 'number' && typeof tm.prismCol0 === 'number') {
+                sh.cells[`${tm.prismHdrR},${tm.prismCol0}`] = sh.meta.targetMeta.length > 1 ? `[${nextLbl}] Prism` : 'Prism';
+              }
+            }
+            if (Array.isArray(sh.meta.multiTargets) && sh.meta.multiTargets[i]) {
+              sh.meta.multiTargets[i].targetLabel = nextLbl;
+              const b0 = sh.meta.multiTargets[i].blocks && sh.meta.multiTargets[i].blocks[0];
+              if (b0 && !b0.qpcrPivotTarget) {
+                if (b0.transposed) {
+                  if (typeof b0.nonStdHdrR === 'number') sh.cells[`${b0.nonStdHdrR},${b0.sumCol0}`] = nextLbl;
+                  if (typeof b0.stdHdrR === 'number') sh.cells[`${b0.stdHdrR},${b0.sumCol0}`] = nextLbl;
+                } else {
+                  if (typeof b0.nonStdHdrR === 'number') sh.cells[`${b0.nonStdHdrR},${b0.sumCol0}`] = `Non-Standard (${nextLbl})`;
+                  if (typeof b0.stdHdrR === 'number') sh.cells[`${b0.stdHdrR},${b0.sumCol0}`] = `Standard (${nextLbl})`;
+                }
+              }
+            }
+            if (Array.isArray(sh.meta.vStartCols) && typeof sh.meta.vStartCols[i] === 'number' && !sh.meta.qpcrPivot && !sh.meta.xenograftMode) {
+              const techs = Math.max(1, Number(sh.meta.techs) || 1);
+              for (let w = 0; w < techs; w++) {
+                sh.cells[`0,${sh.meta.vStartCols[i] + w}`] = techs > 1 ? `${nextLbl}_${w + 1}` : nextLbl;
+              }
+            }
+          });
+          if (i === 0) syncLabelHeadersInPlace(exp);
+          if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
           renderStrip();
         }));
       }
@@ -8651,7 +8739,7 @@
           if (state.activeTab !== 'library') return;
           const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
           if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
-          const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden');
+          const modalOpen = !document.getElementById('modalOverlay')?.classList.contains('hidden') || !document.getElementById('settingsModalOverlay')?.classList.contains('hidden');
           if (modalOpen) return;
           if (e.key === 'Escape') {
             const hasSel = (state.libSelectedIds && state.libSelectedIds.length) || (state.libSelectedFolderIds && state.libSelectedFolderIds.length);
@@ -8668,6 +8756,12 @@
             if (state.libActiveFolder && state.libActiveFolder !== 'ALL') {
               e.preventDefault();
               window.libGoUpFolder();
+            }
+          } else if (e.key === 'Delete') {
+            const hasSel = (state.libSelectedIds && state.libSelectedIds.length) || (state.libSelectedFolderIds && state.libSelectedFolderIds.length);
+            if (hasSel) {
+              e.preventDefault();
+              document.getElementById('btnLibBulkDel')?.click();
             }
           }
         });
@@ -9235,7 +9329,10 @@
                   }
                   let fillArgb = null;
                   if (srcSheet && srcSheet.meta) {
-                    const blks = Array.isArray(srcSheet.meta.timeBlocks) ? srcSheet.meta.timeBlocks : [];
+                    const _exBaseBlks = Array.isArray(srcSheet.meta.timeBlocks) ? srcSheet.meta.timeBlocks : [];
+                    const blks = (Array.isArray(srcSheet.meta.multiTargets) && srcSheet.meta.multiTargets.length > 1)
+                      ? [..._exBaseBlks, ...srcSheet.meta.multiTargets.flatMap(mt => Array.isArray(mt.blocks) ? mt.blocks : [])]
+                      : _exBaseBlks;
                     if (rr === 0 && cellHasContent) fillArgb = 'FFE0E7FF';
                     else if (blks.some(b => rr === b.nonStdHdrR && cc >= b.sumCol0 && cc <= b.nsAvCol)) fillArgb = 'FFE0F2FE';
                     else if (blks.some(b => rr === b.nonStdHdrR && cc >= b.sumCol0 && cc <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.nsAvCol))) fillArgb = 'FFE0F2FE';
@@ -11137,7 +11234,7 @@
       btn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700');
       btn.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
       setTimeout(() => {
-        if (span) span.textContent = prev || '실험 Data 저장';
+        if (span) span.textContent = prev || trText('저장');
         btn.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
         btn.classList.add('bg-indigo-600', 'hover:bg-indigo-700');
       }, 1600);
