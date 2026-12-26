@@ -625,11 +625,11 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1" for="inpCtrlCount">Ctrl 그룹</label>
+                <label class="block text-xs font-medium text-slate-700 mb-1" for="inpCtrlCount">Ctrl Group</label>
                 <input id="inpCtrlCount" type="number" min="1" max="5" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
               </div>
               <div>
-                <label class="block text-xs font-medium text-slate-700 mb-1" for="inpExpCount">Exp 그룹</label>
+                <label class="block text-xs font-medium text-slate-700 mb-1" for="inpExpCount">Exp Group</label>
                 <input id="inpExpCount" type="number" min="1" max="12" class="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg font-mono-num" />
               </div>
               <div>
@@ -705,7 +705,7 @@
 
             <div class="space-y-3">
               <div class="flex items-center justify-between gap-2">
-                <label class="block text-xs font-medium text-slate-700">측정 단백질 / 값</label>
+                <label class="block text-xs font-medium text-slate-700">Target / Value</label>
                 <div class="flex items-center gap-1.5">
                   <label class="text-[11px] text-slate-500" for="inpValCount">개수</label>
                   <input id="inpValCount" type="number" min="1" max="8" value="1" class="w-14 px-2 py-1 text-xs border border-slate-300 rounded-md font-mono-num text-center" />
@@ -716,7 +716,7 @@
               </div>
               <div class="space-y-2">
                 <div class="flex items-center justify-between gap-2">
-                  <label class="block text-xs font-medium text-slate-700" for="inpRefLabel">보정 / 대조 항목</label>
+                  <label class="block text-xs font-medium text-slate-700" for="inpRefLabel">Reference / Control</label>
                   <div class="flex items-center gap-1.5">
                     <label class="text-[11px] text-slate-500" for="inpRefCount">개수</label>
                     <input id="inpRefCount" type="number" min="0" max="4" value="1" class="w-14 px-2 py-1 text-xs border border-slate-300 rounded-md font-mono-num text-center" />
@@ -827,7 +827,7 @@
         </div>
 
         <!-- Interactive Excel Grid -->
-        <div id="xlScroll" class="overflow-auto table-scroll max-h-[430px] relative bg-slate-100 xl-wrap" tabindex="0">
+        <div id="xlScroll" class="overflow-auto table-scroll max-h-[700px] relative bg-slate-100 xl-wrap" tabindex="0">
           <table id="xlTable" class="xl-table"></table>
         </div>
       </div>
@@ -2878,8 +2878,135 @@
       };
     }
 
+    function shiftFormulaRows(formula, deltaR) {
+      if (typeof formula !== 'string' || !formula.startsWith('=') || !deltaR) return formula;
+      let out = '';
+      let inStr = false;
+      let buf = '';
+      const flush = () => {
+        if (!buf) return;
+        // Shift cell references while preserving function names (e.g. LOG10, TTEST)
+        out += buf.replace(/(^|[^A-Za-z0-9_])(\$?[A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(])/g, (m, pre, col, absR, rowStr) => {
+          const rNum = parseInt(rowStr, 10);
+          if (!Number.isFinite(rNum) || rNum <= 0) return m;
+          return `${pre}${col}${absR}${rNum + deltaR}`;
+        });
+        buf = '';
+      };
+      for (let i = 0; i < formula.length; i++) {
+        const ch = formula[i];
+        if (ch === '"') {
+          if (!inStr) { flush(); inStr = true; out += ch; }
+          else { out += ch; if (formula[i + 1] === '"') { out += '"'; i++; } else inStr = false; }
+        } else if (inStr) {
+          out += ch;
+        } else {
+          buf += ch;
+        }
+      }
+      flush();
+      return out;
+    }
+
     function buildSheetFromConfig(exp, cellLine, fillDemo = false) {
       if (exp.calcMode === 'bsa_std') return buildBsaSheet(exp, cellLine, fillDemo);
+      const _vLbls = (typeof getValLabels === 'function' ? getValLabels(exp) : [exp.valLabel || 'Value']).map((s, idx) => String(s || '').trim() || `Value ${idx + 1}`);
+      if (!exp._singleTargetPass && exp.calcMode !== 'delta_ct' && _vLbls.length > 1) {
+        const combinedCells = {};
+        const combinedStyles = {};
+        const combinedMerges = [];
+        const combinedRepBoxes = [];
+        const combinedTimeBlocks = [];
+        const combinedSideBgInputs = {};
+        const multiTargets = [];
+        let offsetR = 0;
+        let maxCols = 1;
+        let firstMeta = null;
+
+        _vLbls.forEach((tName, tIdx) => {
+          const subExp = { ...exp, valLabel: tName, valLabels: [tName], _singleTargetPass: true };
+          const sub = buildSheetFromConfig(subExp, cellLine, fillDemo);
+          const sm = sub.meta || {};
+          if (!firstMeta) firstMeta = sm;
+          if (sub.cols > maxCols) maxCols = sub.cols;
+
+          // Target banner row
+          const bannerR = offsetR;
+          combinedCells[`${bannerR},0`] = `Target ${tIdx + 1}: ${tName}`;
+          combinedStyles[`${bannerR},0`] = { bg: '#e0e7ff', bold: true, color: '#312e81', align: 'left' };
+          if (sub.cols > 1) {
+            combinedMerges.push({ r1: bannerR, c1: 0, r2: bannerR, c2: Math.min(sub.cols - 1, 7) });
+          }
+
+          const dR = offsetR + 1;
+          // Shift cells + formulas
+          Object.keys(sub.cells || {}).forEach(k => {
+            const [rs, cs] = k.split(',').map(Number);
+            const raw = sub.cells[k];
+            combinedCells[`${rs + dR},${cs}`] = (typeof raw === 'string' && raw.startsWith('='))
+              ? shiftFormulaRows(raw, dR)
+              : raw;
+          });
+          // Shift styles
+          if (sm.styles) {
+            Object.keys(sm.styles).forEach(k => {
+              const [rs, cs] = k.split(',').map(Number);
+              combinedStyles[`${rs + dR},${cs}`] = sm.styles[k];
+            });
+          }
+          // Shift merges
+          if (Array.isArray(sub.merges)) {
+            sub.merges.forEach(mg => combinedMerges.push({ r1: mg.r1 + dR, c1: mg.c1, r2: mg.r2 + dR, c2: mg.c2 }));
+          }
+          if (Array.isArray(sm.sideMerges)) {
+            sm.sideMerges.forEach(mg => combinedMerges.push({ r1: mg.r1 + dR, c1: mg.c1, r2: mg.r2 + dR, c2: mg.c2 }));
+          }
+          if (Array.isArray(sm.repBoxes)) {
+            sm.repBoxes.forEach(bx => combinedRepBoxes.push({ r1: bx.r1 + dR, c1: bx.c1, r2: bx.r2 + dR, c2: bx.c2 }));
+          }
+          if (sm.sideBgInputCells) {
+            Object.keys(sm.sideBgInputCells).forEach(k => {
+              const [rs, cs] = k.split(',').map(Number);
+              combinedSideBgInputs[`${rs + dR},${cs}`] = true;
+            });
+          }
+          // Shift summary blocks & record per-target metadata for Chart/Prism
+          const shiftedBlocks = (sm.timeBlocks || []).map(b => {
+            const sb = { ...b, targetIdx: tIdx, targetLabel: tName };
+            ['nonStdHdrR', 'stdHdrR', 'nsStartR', 'stStartR', 'nsAvR', 'stAvR', 'ttestHdrR', 'ttestStartR', 'anovaHdrR'].forEach(key => {
+              if (typeof sb[key] === 'number') sb[key] += dR;
+            });
+            if (Array.isArray(sb.nsRows)) sb.nsRows = sb.nsRows.map(rr => rr + dR);
+            if (Array.isArray(sb.stRows)) sb.stRows = sb.stRows.map(rr => rr + dR);
+            return sb;
+          });
+          combinedTimeBlocks.push(...shiftedBlocks);
+          multiTargets.push({
+            targetIdx: tIdx,
+            targetLabel: tName,
+            rowStart: dR,
+            rowEnd: dR + (sub.rows || 1) - 1,
+            blocks: shiftedBlocks
+          });
+          offsetR = dR + (sub.rows || 1) + 2;
+        });
+
+        return {
+          cells: combinedCells,
+          rows: Math.max(offsetR, 10),
+          cols: maxCols,
+          merges: combinedMerges,
+          meta: {
+            ...(firstMeta || {}),
+            styles: combinedStyles,
+            sideMerges: combinedMerges,
+            repBoxes: combinedRepBoxes,
+            sideBgInputCells: combinedSideBgInputs,
+            timeBlocks: combinedTimeBlocks,
+            multiTargets
+          }
+        };
+      }
       const groups = allGroups(exp);
       const pCtrlIdx = Math.min(exp.primaryCtrlIdx || 0, Math.max(0, exp.ctrlGroups.length - 1));
       const ctrlName = exp.ctrlGroups[pCtrlIdx] || exp.ctrlGroups[0];
@@ -6150,12 +6277,12 @@
       const _xlScr = document.getElementById('xlScroll');
       if (exp.calcMode === 'bsa_std') {
         if (_acGrid) _acGrid.classList.add('hidden');
-        if (_xlScr) { _xlScr.classList.remove('max-h-[430px]'); _xlScr.classList.add('max-h-[680px]'); }
+        if (_xlScr) { _xlScr.classList.remove('max-h-[700px]'); _xlScr.classList.add('max-h-[820px]'); }
         if (state.chartInstance) { try { state.chartInstance.destroy(); } catch (_) {} state.chartInstance = null; }
         return;
       }
       if (_acGrid) _acGrid.classList.remove('hidden');
-      if (_xlScr) { _xlScr.classList.add('max-h-[430px]'); _xlScr.classList.remove('max-h-[680px]'); }
+      if (_xlScr) { _xlScr.classList.add('max-h-[700px]'); _xlScr.classList.remove('max-h-[820px]'); }
       syncConfigFromSheet(exp, getActiveSheet());
       const isQpcr = exp.calcMode === 'delta_ct';
       const groups = allGroups(exp);
@@ -6437,13 +6564,13 @@
             borderWidth: activeChartType === 'line' ? 2.5 : 0,
             borderRadius: activeChartType === 'bar' ? 5 : 0,
             pointRadius: activeChartType === 'line' ? 4 : 0,
-            tension: 0.25,
+            tension: 0,
             spanGaps: true
           };
         });
         notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
         document.getElementById('chartSubtitle').textContent = `${trText('전체 Cell Line 비교')} (${trText(isStdMetric ? '표준' : '비표준')})`;
-        chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: groups, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
+        chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: groups, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
       } else if (exp.useTime) {
         const datasets = groups.map((g, gi) => {
           const color = COLORS[gi % COLORS.length];
@@ -6460,13 +6587,60 @@
             borderWidth: activeChartType === 'line' ? 2.5 : 0,
             borderRadius: activeChartType === 'bar' ? 5 : 0,
             pointRadius: activeChartType === 'line' ? 4 : 0,
-            tension: 0.25,
+            tension: 0,
             spanGaps: true
           };
         });
         notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
         document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('조건/시점별 추이')}`;
-        chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true } } } });
+        chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
+      } else if ((() => { const _s = getSheet(exp, state.activeCellLine); return _s && _s.meta && Array.isArray(_s.meta.multiTargets) && _s.meta.multiTargets.length > 1; })()) {
+        const sheet = getSheet(exp, state.activeCellLine);
+        const _mts = sheet.meta.multiTargets;
+        const datasets = _mts.map((mt, mi) => {
+          const color = COLORS[mi % COLORS.length];
+          const b0 = mt.blocks && mt.blocks[0];
+          const vals = groups.map((g, gi) => {
+            if (!b0) return activeChartType === 'line' ? null : 0;
+            let v = NaN;
+            if (b0.transposed && typeof b0.stAvR === 'number' && typeof b0.nsAvR === 'number') {
+              const avR = isStdMetric ? b0.stAvR : b0.nsAvR;
+              const col = (b0.gCol0 || (b0.sumCol0 + 1)) + gi;
+              v = toNum(evalCell(sheet, avR, col));
+            } else {
+              const rList = isStdMetric ? b0.stRows : b0.nsRows;
+              const avC = isStdMetric ? b0.stAvCol : b0.nsAvCol;
+              if (Array.isArray(rList) && typeof rList[gi] === 'number' && typeof avC === 'number') {
+                v = toNum(evalCell(sheet, rList[gi], avC));
+              }
+            }
+            return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
+          });
+          return {
+            label: mt.targetLabel,
+            data: vals,
+            borderColor: color,
+            backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
+            borderWidth: activeChartType === 'line' ? 2.5 : 0,
+            borderRadius: activeChartType === 'bar' ? 5 : 0,
+            pointRadius: activeChartType === 'line' ? 4 : 0,
+            tension: 0,
+            spanGaps: true
+          };
+        });
+        notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
+        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'} (${_mts.map(m => m.targetLabel).join(', ')})`;
+        chartInstance = new Chart(canvas, {
+          type: activeChartType,
+          data: { labels: groups, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
       } else {
         const data = rows.map(rw => { const v = isStdMetric ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0); });
         notice.classList.toggle('hidden', rows.some(rw => rw.n > 0));
@@ -6483,11 +6657,11 @@
               borderWidth: activeChartType === 'line' ? 2.5 : 0,
               borderRadius: activeChartType === 'bar' ? 6 : 0,
               pointRadius: activeChartType === 'line' ? 5 : 0,
-              tension: 0.25,
+              tension: 0,
               maxBarThickness: 56
             }]
           },
-          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { beginAtZero: true } } }
         });
       }
     }
@@ -6542,17 +6716,16 @@
 
       const LEAF_PRESETS = {
         ratio: [
-          { id: 'expression', name: 'Expression' },
-          { id: 'time_point', name: 'Time point', patch: { useTime: true, normMode: 't0_per_group', timeLabels: ['0h', '24h', '48h'] } },
-          { id: 'multi_target', name: 'Multi target', patch: { valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] } },
-          { id: 'rescue_assay', name: 'Rescue assay' }
+          { id: 'expression', name: 'Expression', patch: { expGroups: ['Exp 1'], repCount: 6 } },
+          { id: 'time_point', name: 'Time point', patch: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_time', normMode: 't0_per_group', summaryTransposed: false } },
+          { id: 'multi_target', name: 'Multi target', patch: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] } }
         ],
         single: [
-          { id: 'proliferation_assay', name: 'Proliferation assay' },
-          { id: 'sensitivity', name: 'sensitivity' },
-          { id: 'rescue_assay', name: 'Rescue assay' },
-          { id: 'colony_formation', name: 'colony formation' },
-          { id: 'xenograft', name: 'xenograft' }
+          { id: 'proliferation_assay', name: 'Proliferation assay', patch: { summaryTransposed: false } },
+          { id: 'sensitivity', name: 'sensitivity', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false } },
+          { id: 'rescue_assay', name: 'Rescue assay', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' } },
+          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, bgCount: 0 } },
+          { id: 'xenograft', name: 'xenograft', patch: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] } }
         ],
         change: [
           { id: 'migration_assay', name: 'Migration assay' },
@@ -6590,26 +6763,60 @@
           cur.timeLabels = [...d.timeLabels];
         }
         cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
+        delete cur.summaryTransposed;
+        // Always ensure a valid lowest-level leaf is selected for compare sub-categories
+        let _leafName = '';
+        if (nextType === 'ratio' || nextType === 'single' || nextType === 'change') {
+          const _baseLeaves = LEAF_PRESETS[nextType] || [];
+          const _custLeaves = Array.isArray(loadCustomLeaves()[nextType]) ? loadCustomLeaves()[nextType] : [];
+          const _allLeaves = [..._baseLeaves, ..._custLeaves];
+          let _pickedLeaf = _allLeaves.find(x => x.id === cur.subPreset);
+          if (!_pickedLeaf && _allLeaves.length) {
+            _pickedLeaf = _allLeaves[0];
+            cur.subPreset = _pickedLeaf.id;
+          }
+          if (_pickedLeaf) {
+            _leafName = _pickedLeaf.name;
+            if (_pickedLeaf.patch) {
+              const pt = _pickedLeaf.patch;
+              if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
+              if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
+              if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
+              if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
+              if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
+              if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
+              if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
+              if (pt.normMode) cur.normMode = pt.normMode;
+              if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
+              if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
+              if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
+              if (pt.valLabel) cur.valLabel = pt.valLabel;
+              if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
+              if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
+            }
+          }
+        } else {
+          cur.subPreset = '';
+        }
+        const _favAllMap = loadFavPresets();
+        const _savedFav = (cur.subPreset && _favAllMap[`${nextType}::${cur.subPreset}`]) || _favAllMap[nextType];
+        if (_savedFav) {
+          applyFavPresetToExp(cur, _savedFav);
+          // Protect target type and calcMode from stale favPreset overrides
+          cur.type = nextType;
+          cur.calcMode = d.calcMode;
+        }
+        // Set title to YYMMDD_<lowest-level displayed item>
         const _rd = String(cur.date || todayISO()).replace(/[^0-9]/g, '');
         const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
         let _autoLabel = (p && p.short) ? p.short : nextType;
         if (nextType === 'bsa') _autoLabel = 'BSA';
         else if (nextType === 'qpcr') _autoLabel = 'qPCR';
-        else if (cur.subPreset && LEAF_PRESETS[nextType]) {
-          const _lf = LEAF_PRESETS[nextType].find(x => x.id === cur.subPreset);
-          const _cust = (loadCustomLeaves()[nextType] || []).find(x => x.id === cur.subPreset);
-          if (_lf) _autoLabel = _lf.name;
-          else if (_cust) _autoLabel = _cust.name;
-        }
+        else if (_leafName) _autoLabel = _leafName;
         cur.title = `${_ym}_${_autoLabel}`;
         const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
         const btEl = document.getElementById('inpBsaTitle'); if (btEl) btEl.value = cur.title;
         const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
-        const _favAllMap = loadFavPresets();
-        const _savedFav = (cur.subPreset && _favAllMap[`${nextType}::${cur.subPreset}`]) || _favAllMap[nextType];
-        if (_savedFav) {
-          applyFavPresetToExp(cur, _savedFav);
-        }
         try {
           localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
             topCat: state.activeTopCategory || 'compare',
@@ -6646,13 +6853,12 @@
         } else if (cat === 'qpcr') {
           applyPresetId('qpcr');
         } else if (cat === 'compare') {
-          if (curMode === 'bsa_std' || curMode === 'delta_ct') applyPresetId('ratio');
-          else {
-            const _cym2 = String(state.current.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
-            state.current.title = `${_cym2}_${getExpDefaultLabel(state.current)}`;
-            const _it2 = document.getElementById('inpTitle'); if (_it2) _it2.value = state.current.title;
-            const _dt2 = document.getElementById('inpDataTitle'); if (_dt2) _dt2.value = state.current.title;
-            renderPresetGrid();
+          const liveMode = state.current && state.current.calcMode;
+          if (liveMode === 'bsa_std' || liveMode === 'delta_ct' || (state.current.type !== 'ratio' && state.current.type !== 'single' && state.current.type !== 'change')) {
+            state.current.subPreset = 'expression';
+            applyPresetId('ratio');
+          } else {
+            applyPresetId(state.current.type);
           }
         }
       }));
@@ -6755,15 +6961,37 @@
                 cur.valLabel = baseD.valLabel;
                 cur.valLabels = Array.isArray(baseD.valLabels) && baseD.valLabels.length ? [...baseD.valLabels] : [baseD.valLabel];
                 cur.normMode = baseD.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
+                cur.setsPerGel = typeof baseD.setsPerGel === 'number' ? baseD.setsPerGel : 1;
+                cur.repCount = typeof baseD.repCount === 'number' ? baseD.repCount : 3;
+                cur.techCount = typeof baseD.techCount === 'number' ? baseD.techCount : 1;
+                cur.bgCount = typeof baseD.bgCount === 'number' ? baseD.bgCount : 0;
+                cur.bgMode = baseD.bgMode || '';
+                cur.timeLayout = baseD.timeLayout || 'by_group';
+                cur.expGroups = Array.isArray(baseD.expGroups) && baseD.expGroups.length ? [...baseD.expGroups] : ['Group 1'];
+                delete cur.summaryTransposed;
                 if (leafObj.patch) {
-                  if (typeof leafObj.patch.useTime === 'boolean') cur.useTime = leafObj.patch.useTime;
-                  if (leafObj.patch.normMode) cur.normMode = leafObj.patch.normMode;
-                  if (Array.isArray(leafObj.patch.timeLabels)) cur.timeLabels = [...leafObj.patch.timeLabels];
-                  if (leafObj.patch.valLabel) cur.valLabel = leafObj.patch.valLabel;
-                  if (Array.isArray(leafObj.patch.valLabels)) cur.valLabels = [...leafObj.patch.valLabels];
+                  const pt = leafObj.patch;
+                  if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
+                  if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
+                  if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
+                  if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
+                  if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
+                  if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
+                  if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
+                  if (pt.normMode) cur.normMode = pt.normMode;
+                  if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
+                  if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
+                  if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
+                  if (pt.valLabel) cur.valLabel = pt.valLabel;
+                  if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
+                  if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
                 }
                 const _leafFav = loadFavPresets()[`${activeSubId}::${leafId}`];
-                if (_leafFav) applyFavPresetToExp(cur, _leafFav);
+                if (_leafFav) {
+                  applyFavPresetToExp(cur, _leafFav);
+                  cur.type = activeSubId;
+                  cur.calcMode = baseD.calcMode;
+                }
                 const _lym = String(cur.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
                 cur.title = `${_lym}_${leafObj.name}`;
                 const _itL = document.getElementById('inpTitle'); if (_itL) _itL.value = cur.title;
@@ -7179,22 +7407,7 @@
       });
       // Top timepoint buttons removed; all timepoints are unified in the analysis tables.
       const tWrapEl = document.getElementById('dataTargetWrap');
-      const vLabelsDH = getValLabels(exp);
-      if (tWrapEl) {
-        if (exp.calcMode !== 'delta_ct' && vLabelsDH.length > 1) {
-          tWrapEl.classList.remove('hidden');
-          document.getElementById('dataTargetTabs').innerHTML = vLabelsDH.map((lbl, ti) => `
-            <button type="button" data-ti="${ti}" class="tgt-tab-btn px-2.5 py-1 rounded-md text-xs font-medium transition ${ti === (state.activeTargetIdx || 0) ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${escapeHtml(lbl)}</button>
-          `).join('');
-          tWrapEl.querySelectorAll('.tgt-tab-btn').forEach(btn => btn.addEventListener('click', () => {
-            state.activeTargetIdx = Number(btn.dataset.ti);
-            exp.valLabel = vLabelsDH[state.activeTargetIdx];
-            renderDataHeader(); renderExcelGrid(); renderAnalysisAndChart();
-          }));
-        } else {
-          tWrapEl.classList.add('hidden');
-        }
-      }
+      if (tWrapEl) tWrapEl.classList.add('hidden');
       document.getElementById('selChartMetric').value = state.chartMetric;
       document.getElementById('selChartScope').value = state.chartScope;
       const isBsaDH = exp.calcMode === 'bsa_std';
