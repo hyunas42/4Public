@@ -843,26 +843,22 @@
       <!-- Analysis Preview: Chart + Calculated Stats -->
       <div id="analysisChartGrid" class="grid grid-cols-1 xl:grid-cols-12 gap-5">
         <div class="xl:col-span-5 bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col">
-          <div class="flex items-center justify-between mb-3 gap-2">
-            <div>
+          <div class="flex flex-col gap-2 mb-3">
+            <div class="min-w-0">
               <h3 class="text-sm font-semibold text-slate-900">시각화 미리보기</h3>
-              <p id="chartSubtitle" class="text-[11px] text-slate-500"></p>
+              <p id="chartSubtitle" class="text-[11px] text-slate-500 truncate min-h-[16px]"></p>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap justify-end">
-              <div id="chartTypeToggle" class="inline-flex items-center bg-slate-100 p-0.5 rounded-md border border-slate-200 text-[11px] font-medium" role="group" aria-label="Chart Type">
-                <button type="button" data-ctype="bar" class="ctype-btn px-2 py-0.5 rounded transition">막대</button>
-                <button type="button" data-ctype="line" class="ctype-btn px-2 py-0.5 rounded transition">꺾은선</button>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div id="chartTypeToggle" class="inline-flex items-center bg-slate-100 p-0.5 rounded-md border border-slate-200 text-[11px] font-medium shrink-0" role="group" aria-label="Chart Type">
+                <button type="button" data-ctype="bar" class="ctype-btn px-2.5 py-0.5 rounded transition whitespace-nowrap">막대</button>
+                <button type="button" data-ctype="line" class="ctype-btn px-2.5 py-0.5 rounded transition whitespace-nowrap">꺾은선</button>
               </div>
-              <select id="selChartScope" class="px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50">
-                <option value="single">현재 Cell Line</option>
-                <option value="all_cl">전체 Cell Line</option>
-              </select>
-              <select id="selChartTarget" class="hidden px-2 py-1 text-xs border border-indigo-200 rounded-md bg-indigo-50/70 text-indigo-900 font-medium" aria-label="항목 선택">
-                <option value="all">전체</option>
-              </select>
-              <select id="selChartMetric" class="px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50">
+              <select id="selChartMetric" class="w-32 px-2 py-1 text-xs border border-slate-200 rounded-md bg-slate-50 shrink-0">
                 <option value="std">Standard</option>
                 <option value="nonstd">Non-Standard</option>
+              </select>
+              <select id="selChartTarget" class="hidden w-32 px-2 py-1 text-xs border border-indigo-200 rounded-md bg-indigo-50/70 text-indigo-900 font-medium shrink-0" aria-label="항목 선택">
+                <option value="all">전체</option>
               </select>
             </div>
           </div>
@@ -1722,6 +1718,8 @@
       'Xenograft': { en: 'Xenograft', ja: 'Xenograft' },
       '전체': { en: 'All', ja: '全体' },
       '항목 선택': { en: 'Select Target', ja: '項目選択' },
+      '이름순': { en: 'Name', ja: '名前順' },
+      '생성일순': { en: 'Date', ja: '作成日順' },
       '저장된 세팅 적용': { en: 'Preset loaded', ja: '保存設定を適用しました' },
       '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
       '되돌릴 작업이 없습니다.': { en: 'Nothing to undo.', ja: '元に戻す操作がありません。' },
@@ -3332,6 +3330,27 @@
             sampleCol: 1, timeCol: -1, vStartCol: 2, vAvCol: -1, rStartCol: -1, rAvCol: -1, vSubCol: -1, rSubCol: -1, bgCol0: -1,
             techs: 1, showRef: true, showBg: false,
             linkedSampleRows: [], linkedTimeRows: [],
+            multiTargets: targetMeta.map((tm, ti) => {
+              const blk = {
+                ...qBlk,
+                targetIdx: ti,
+                targetLabel: tm.tName,
+                transposed: true,
+                gCol0: tm.prismCol0 + 1,
+                prismCol0: tm.prismCol0,
+                prismHdrR: tm.prismHdrR,
+                nsDataStartR: tm.prismHdrR + 1,
+                stDataStartR: tm.prismHdrR + 1,
+                nsAvR: tm.nsDataStartR,
+                stAvR: tm.compDataStartR,
+                nsAvCol: relAvgCol,
+                stAvCol: compAvgCol,
+                qpcrPivotTarget: true,
+                qpcrRelStartR: tm.nsDataStartR,
+                qpcrCompStartR: tm.compDataStartR
+              };
+              return { targetIdx: ti, targetLabel: tm.tName, blocks: [blk] };
+            }),
             timeBlocks: [qBlk], nsRowByTime: []
           }
         };
@@ -4396,7 +4415,7 @@
         // Always reset groupByGroup & setup to preset+leaf default first so unsaved toggles revert on F5!
         state.current.groupByGroup = !!_dRest.groupByGroup;
         const _INIT_LEAF_PATCHES = {
-          expression: { expGroups: ['Exp 1'], repCount: 6 },
+          expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
           time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
           multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] },
           proliferation_assay: { summaryTransposed: false },
@@ -4421,7 +4440,7 @@
         }
         const _allFavRest = loadFavPresets();
         const _restKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
-        const _restFav = _allFavRest[_restKey] || _allFavRest[state.current.type];
+        const _restFav = _allFavRest[_restKey];
         if (_restFav) {
           applyFavPresetToExp(state.current, _restFav);
           if (_dRest.calcMode) state.current.calcMode = _dRest.calcMode;
@@ -4467,7 +4486,7 @@
         }
         const _allFavInit = loadFavPresets();
         const _initKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
-        const _initFav = _allFavInit[_initKey] || _allFavInit[state.current.type];
+        const _initFav = _allFavInit[_initKey];
         if (_initFav) applyFavPresetToExp(state.current, _initFav);
       }
       ensureSheets(state.current, false);
@@ -6697,7 +6716,14 @@
         return groups.map((g, gi) => {
           const nsVals = [];
           const stVals = [];
-          if (b0.transposed && typeof b0.nsDataStartR === 'number' && typeof b0.stDataStartR === 'number') {
+          if (b0.qpcrPivotTarget) {
+            for (let rep = 0; rep < b0.nRep; rep++) {
+              const nv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.nsCol0 + rep));
+              const sv = toNum(evalCell(_curSheetMT, b0.prismHdrR + 1 + rep, b0.prismCol0 + 1 + gi));
+              if (Number.isFinite(nv)) nsVals.push(nv);
+              if (Number.isFinite(sv)) stVals.push(sv);
+            }
+          } else if (b0.transposed && typeof b0.nsDataStartR === 'number' && typeof b0.stDataStartR === 'number') {
             const col = (b0.gCol0 ?? (b0.sumCol0 + 1)) + gi;
             for (let rep = 0; rep < b0.nRep; rep++) {
               const nv = toNum(evalCell(_curSheetMT, b0.nsDataStartR + rep, col));
@@ -6942,7 +6968,8 @@
       const notice = document.getElementById('chartEmptyNotice');
       if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
-      if (state.chartScope === 'all_cl' && exp.cellLines.length > 1) {
+      state.chartScope = 'single';
+      if (false) {
         const datasets = exp.cellLines.map((cl, ci) => {
           const st = extractStatsFromSheet(exp, cl, state.activeTimeIdx);
           const color = COLORS[ci % COLORS.length];
@@ -6994,7 +7021,11 @@
           const vals = groups.map((g, gi) => {
             if (!b0) return activeChartType === 'line' ? null : 0;
             let v = NaN;
-            if (b0.transposed && typeof b0.stAvR === 'number' && typeof b0.nsAvR === 'number') {
+            if (b0.qpcrPivotTarget) {
+              v = isStdMetric
+                ? toNum(evalCell(sheet, b0.qpcrCompStartR + gi, b0.stAvCol))
+                : toNum(evalCell(sheet, b0.qpcrRelStartR + gi, b0.nsAvCol));
+            } else if (b0.transposed && typeof b0.stAvR === 'number' && typeof b0.nsAvR === 'number') {
               const avR = isStdMetric ? b0.stAvR : b0.nsAvR;
               const col = (b0.gCol0 || (b0.sumCol0 + 1)) + gi;
               v = toNum(evalCell(sheet, avR, col));
@@ -7107,7 +7138,7 @@
 
       const LEAF_PRESETS = {
         ratio: [
-          { id: 'expression', name: 'Expression', patch: { expGroups: ['Exp 1'], repCount: 6 } },
+          { id: 'expression', name: 'Expression', patch: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false } },
           { id: 'time_point', name: 'Time point', patch: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false } },
           { id: 'multi_target', name: 'Multi target', patch: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] } }
         ],
@@ -7141,8 +7172,8 @@
         cur.bgCount = d.bgCount;
         cur.bgMode = d.bgMode || '';
         cur.techCount = d.techCount;
-        if (typeof d.setsPerGel === 'number') cur.setsPerGel = d.setsPerGel;
-        if (typeof d.repCount === 'number') cur.repCount = d.repCount;
+        cur.setsPerGel = typeof d.setsPerGel === 'number' ? d.setsPerGel : 1;
+        cur.repCount = typeof d.repCount === 'number' ? d.repCount : 3;
         if (Array.isArray(d.ctrlGroups) && d.ctrlGroups.length) cur.ctrlGroups = [...d.ctrlGroups];
         if (Array.isArray(d.expGroups) && d.expGroups.length) cur.expGroups = [...d.expGroups];
         if (Array.isArray(d.groupOrder) && d.groupOrder.length) cur.groupOrder = [...d.groupOrder];
@@ -7191,7 +7222,8 @@
           cur.subPreset = '';
         }
         const _favAllMap = loadFavPresets();
-        const _savedFav = (cur.subPreset && _favAllMap[`${nextType}::${cur.subPreset}`]) || _favAllMap[nextType];
+        const _favKey = cur.subPreset ? `${nextType}::${cur.subPreset}` : nextType;
+        const _savedFav = _favAllMap[_favKey];
         if (_savedFav) {
           applyFavPresetToExp(cur, _savedFav);
           // Protect target type and calcMode from stale favPreset overrides
@@ -7252,7 +7284,11 @@
             state.current.subPreset = 'expression';
             applyPresetId('ratio');
           } else {
-            applyPresetId(state.current.type);
+            const _curType = state.current.type;
+            if (!state.current.subPreset && LEAF_PRESETS[_curType] && LEAF_PRESETS[_curType][0]) {
+              state.current.subPreset = LEAF_PRESETS[_curType][0].id;
+            }
+            applyPresetId(_curType);
           }
         }
       }));
@@ -7861,7 +7897,7 @@
       const tWrapEl = document.getElementById('dataTargetWrap');
       if (tWrapEl) tWrapEl.classList.add('hidden');
       document.getElementById('selChartMetric').value = state.chartMetric;
-      document.getElementById('selChartScope').value = state.chartScope;
+      const _scsEl = document.getElementById('selChartScope'); if (_scsEl) _scsEl.value = 'single';
       const isBsaDH = exp.calcMode === 'bsa_std';
       const isQpcrDH = exp.calcMode === 'delta_ct' || isBsaDH;
       const clWrap = document.getElementById('dataCellLineWrap');
@@ -7957,12 +7993,37 @@
       const isRootFile = (x) => !x.folderId || !folderMap.has(x.folderId);
       const childFolders = state.libFolders.filter(f => (f.parentId || null) === activeFid && folderMap.has(f.parentId || '') === (activeFid !== null));
       // Normalize orphan subfolders to root
-      const visibleFolders = activeFid === null
+      if (!state.libSort || typeof state.libSort !== 'object') {
+        try {
+          const _rs = JSON.parse(localStorage.getItem('labsheet_lib_sort_v1') || 'null');
+          state.libSort = (_rs && (_rs.by === 'name' || _rs.by === 'date')) ? _rs : { by: 'date', dir: 'desc' };
+        } catch (_) {
+          state.libSort = { by: 'date', dir: 'desc' };
+        }
+      }
+      const _sBy = state.libSort.by || 'date';
+      const _sDir = state.libSort.dir === 'asc' ? 1 : -1;
+      const _cmpName = (a, b) => String(a || '').localeCompare(String(b || ''), undefined, { numeric: true, sensitivity: 'base' }) * _sDir;
+      const _toTs = (obj) => {
+        if (typeof obj.createdAt === 'number') return obj.createdAt;
+        if (obj.createdAt) { const t = Date.parse(obj.createdAt); if (Number.isFinite(t)) return t; }
+        if (obj.date) { const t = Date.parse(obj.date); if (Number.isFinite(t)) return t; }
+        if (obj.id && typeof obj.id === 'string') {
+          const m = obj.id.match(/^(\d{10,})/);
+          if (m) return Number(m[1]);
+        }
+        return 0;
+      };
+      const visibleFolders = (activeFid === null
         ? state.libFolders.filter(f => !f.parentId || !folderMap.has(f.parentId))
-        : state.libFolders.filter(f => f.parentId === activeFid);
-      const visibleFiles = activeFid === null
+        : state.libFolders.filter(f => f.parentId === activeFid))
+        .slice()
+        .sort((a, b) => _sBy === 'name' ? _cmpName(a.name, b.name) : (_toTs(a) - _toTs(b)) * _sDir);
+      const visibleFiles = (activeFid === null
         ? state.library.filter(isRootFile)
-        : state.library.filter(x => x.folderId === activeFid);
+        : state.library.filter(x => x.folderId === activeFid))
+        .slice()
+        .sort((a, b) => _sBy === 'name' ? _cmpName(a.title, b.title) : (_toTs(a) - _toTs(b)) * _sDir);
 
       const totalVisible = visibleFolders.length + visibleFiles.length;
       const allVisibleSelected = totalVisible > 0
@@ -8060,6 +8121,10 @@
       fBar.innerHTML = `
         <div class="flex items-center gap-2 min-w-0">${breadcrumbHtml}</div>
         <div class="ml-auto flex items-center gap-1.5 flex-wrap">
+          <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
+            <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+            <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+          </div>
           <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
           ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
           ${totalSelected > 0 ? `
@@ -8070,6 +8135,17 @@
         </div>
       `;
 
+      const _toggleLibSort = (by) => {
+        if (state.libSort && state.libSort.by === by) {
+          state.libSort.dir = state.libSort.dir === 'asc' ? 'desc' : 'asc';
+        } else {
+          state.libSort = { by, dir: by === 'name' ? 'asc' : 'desc' };
+        }
+        try { localStorage.setItem('labsheet_lib_sort_v1', JSON.stringify(state.libSort)); } catch (_) {}
+        renderLibrary();
+      };
+      document.getElementById('btnLibSortName')?.addEventListener('click', () => _toggleLibSort('name'));
+      document.getElementById('btnLibSortDate')?.addEventListener('click', () => _toggleLibSort('date'));
       fBar.querySelectorAll('.lib-nav-btn').forEach(btn => {
         const fid = btn.dataset.navfid;
         btn.addEventListener('click', () => {
@@ -10099,7 +10175,7 @@
       const _selCT = document.getElementById('selChartTarget');
       if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
-      document.getElementById('selChartScope').addEventListener('change', e => { state.chartScope = e.target.value; renderAnalysisAndChart(); });
+      const _scsEvt = document.getElementById('selChartScope'); if (_scsEvt) _scsEvt.addEventListener('change', e => { state.chartScope = 'single'; renderAnalysisAndChart(); });
 
       const _btnToggleGbg = document.getElementById('btnToggleGroupByGroup');
       if (_btnToggleGbg) {
@@ -10151,7 +10227,7 @@
               cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
               delete cur.summaryTransposed;
               const _LEAF_RESET_PATCH = {
-                expression: { expGroups: ['Exp 1'], repCount: 6 },
+                expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
                 time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_time', normMode: 't0_per_group', summaryTransposed: false },
                 multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1', 'Target 2'] },
                 proliferation_assay: { summaryTransposed: false },
