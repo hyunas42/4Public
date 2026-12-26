@@ -1055,7 +1055,9 @@
               <input id="chkSettingExportStats" type="checkbox" class="accent-indigo-600 rounded cursor-pointer" />
               <span>t test</span>
             </label>
-            <div id="settingAccountWrap" class="hidden pt-2 border-t border-slate-200">
+          </div>
+        </div>
+        <div id="settingAccountWrap" class="hidden pt-3 border-t border-slate-200">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
               <p class="font-semibold text-slate-700">계정 관리</p>
@@ -1063,8 +1065,6 @@
             </div>
             <button id="btnDeleteAccountOpen" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition shrink-0">회원탈퇴</button>
           </div>
-        </div>
-      </div>
         </div>
       </div>
       <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
@@ -1077,7 +1077,7 @@
       </div>
       <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 bg-slate-50">
         <button id="btnSettingsReset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 transition">초기화</button>
-        <button id="btnSettingsDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">닫기</button>
+        <button id="btnSettingsDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">확인</button>
       </div>
     </div>
   </div>
@@ -4583,7 +4583,12 @@
     function confirmPermanentDeleteTrash(targetIds) {
       const ids = new Set(targetIds || []);
       if (!ids.size) return;
-      const msg = `<p>${trText('선택한')} <strong>${ids.size}</strong>${trText('개 항목을 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.')}</p>`;
+      const _lg = getLang();
+      const msg = _lg === 'en'
+        ? `<p>Permanently delete <strong>${ids.size}</strong> selected item(s)? This action cannot be undone.</p>`
+        : (_lg === 'ja'
+          ? `<p>選択した<strong>${ids.size}</strong>件を完全に削除しますか？この操作は取り消せません。</p>`
+          : `<p>선택한 <strong>${ids.size}</strong>개 항목을 영구 삭제할까요? 이 작업은 되돌릴 수 없습니다.</p>`);
       showConfirmModal(trText('영구 삭제 확인'), msg, () => {
         const dropFileIds = [];
         state.trash.forEach(item => {
@@ -4646,7 +4651,11 @@
           proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
           sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
           rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
-          colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true }
+          colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
+            migration_assay: { groupByGroup: true },
+            scratch_assay: { groupByGroup: true },
+            migration_assay: { groupByGroup: true },
+            scratch_assay: { groupByGroup: true }
         };
         const _lp = state.current.subPreset && _INIT_LEAF_PATCHES[state.current.subPreset];
         if (_lp) {
@@ -7676,8 +7685,8 @@
           { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true } }
         ],
         change: [
-          { id: 'migration_assay', name: 'Migration assay' },
-          { id: 'scratch_assay', name: 'Scratch assay' }
+          { id: 'migration_assay', name: 'Migration assay', patch: { groupByGroup: true } },
+          { id: 'scratch_assay', name: 'Scratch assay', patch: { groupByGroup: true } }
         ]
       };
       let activeTopCat = state.activeTopCategory || (
@@ -10447,7 +10456,8 @@
         else if (key === 'ArrowLeft') { e.preventDefault(); moveActive(0, -1, e.shiftKey); }
         else if (key === 'ArrowRight') { e.preventDefault(); moveActive(0, 1, e.shiftKey); }
         else if (key === 'Tab') { e.preventDefault(); moveTabCell(e.shiftKey); }
-        else if (key === 'Enter' || key === 'F2') { e.preventDefault(); startInlineEdit(gridState.active.r, gridState.active.c); }
+        else if (key === 'Enter') { e.preventDefault(); moveActive(e.shiftKey ? -1 : 1, 0, false); }
+        else if (key === 'F2') { e.preventDefault(); startInlineEdit(gridState.active.r, gridState.active.c); }
         else if (ctrl && (key.toLowerCase() === 'c' || key.toLowerCase() === 'x')) {
           const selTxt = window.getSelection ? String(window.getSelection()) : '';
           if (selTxt && selTxt.trim()) return;
@@ -10595,12 +10605,12 @@
           if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
           if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
           state.setupDraft = null;
-          rebuildAllSheets(state.current, true);
+          rebuildAllSheets(state.current, false);
           state.savedDataExp = _cloneExp(state.current);
           renderAll();
           toast(trText('설정이 반영되었습니다.'));
         } else {
-          rebuildAllSheets(state.current, true);
+          rebuildAllSheets(state.current, false);
           state.savedDataExp = _cloneExp(state.current);
           renderAll();
           toast(trText('현재 설정으로 시트를 다시 반영했습니다.'));
@@ -10699,7 +10709,14 @@
         const it = document.getElementById('inpTitle');
         if (it) it.value = e.target.value;
       });
-      document.querySelectorAll('#langToggle .lang-btn').forEach(btn => btn.addEventListener('click', () => setLang(btn.dataset.lang)));
+      document.querySelectorAll('#langToggle .lang-btn').forEach(btn => btn.addEventListener('click', () => {
+        if (window._settingsDraft) {
+          window._settingsDraft.lang = btn.dataset.lang;
+          if (typeof window._syncSettingsModalUI === 'function') window._syncSettingsModalUI();
+        } else {
+          setLang(btn.dataset.lang);
+        }
+      }));
       document.querySelectorAll('#chartTypeToggle .ctype-btn').forEach(btn => btn.addEventListener('click', () => {
         if (!state.current.chartTypes || typeof state.current.chartTypes !== 'object') state.current.chartTypes = {};
         state.current.chartTypes[state.activeCellLine] = btn.dataset.ctype;
@@ -11194,19 +11211,65 @@
 
       const _btnSet = document.getElementById('btnSettings');
       const _setOv = document.getElementById('settingsModalOverlay');
+      window._settingsDraft = null;
+      window._syncSettingsModalUI = () => {
+        const d = window._settingsDraft;
+        if (!d) return;
+        document.querySelectorAll('.theme-opt-btn').forEach(btn => {
+          const active = btn.dataset.themeOpt === d.theme;
+          btn.className = 'theme-opt-btn flex items-center justify-center gap-1.5 py-2 rounded-lg border font-semibold transition ' +
+            (active ? 'border-indigo-500 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-500/30' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50');
+        });
+        document.querySelectorAll('#langToggle .lang-btn').forEach(btn => {
+          const active = btn.dataset.lang === d.lang;
+          btn.className = 'lang-btn px-2 py-1.5 rounded-md transition text-center ' +
+            (active ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900');
+        });
+        const sf = document.getElementById('selSettingFont'); if (sf) sf.value = d.fontFamily;
+        const sfs = document.getElementById('selSettingFontSize'); if (sfs) sfs.value = String(d.fontSize);
+        const sc = document.getElementById('chkSettingExportChart'); if (sc) sc.checked = !!d.exportChartImg;
+        const ss = document.getElementById('chkSettingExportStats'); if (ss) ss.checked = !!d.exportStatsImg;
+      };
       const openSettingsModal = () => {
-        applySettings(false);
+        window._settingsDraft = { ...appSettings, lang: getLang() };
+        window._syncSettingsModalUI();
         if (_setOv) { _setOv.classList.remove('hidden'); _setOv.classList.add('flex'); }
         if (window.lucide) window.lucide.createIcons();
       };
       const closeSettingsModal = () => {
+        window._settingsDraft = null;
         if (_setOv) { _setOv.classList.add('hidden'); _setOv.classList.remove('flex'); }
+      };
+      const commitSettingsModal = () => {
+        const d = window._settingsDraft;
+        if (d) {
+          const nextLang = d.lang;
+          appSettings.theme = d.theme;
+          appSettings.fontFamily = d.fontFamily;
+          appSettings.fontSize = d.fontSize;
+          appSettings.exportChartImg = !!d.exportChartImg;
+          appSettings.exportStatsImg = !!d.exportStatsImg;
+          saveSettings();
+          applySettings(true);
+          if (nextLang && nextLang !== getLang()) setLang(nextLang);
+        }
+        closeSettingsModal();
       };
       if (_btnSet) _btnSet.addEventListener('click', openSettingsModal);
       const _setClose = document.getElementById('settingsModalClose');
       if (_setClose) _setClose.addEventListener('click', closeSettingsModal);
       const _setDone = document.getElementById('btnSettingsDone');
-      if (_setDone) _setDone.addEventListener('click', closeSettingsModal);
+      if (_setDone) _setDone.addEventListener('click', commitSettingsModal);
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        if (!_setOv || _setOv.classList.contains('hidden')) return;
+        const _mo = document.getElementById('modalOverlay');
+        if (_mo && !_mo.classList.contains('hidden')) return;
+        const _tr = document.getElementById('trashModalOverlay');
+        if (_tr && !_tr.classList.contains('hidden')) return;
+        e.preventDefault();
+        commitSettingsModal();
+      });
       document.getElementById('btnOpenTrash')?.addEventListener('click', () => { closeSettingsModal(); openTrashModal(); });
       document.getElementById('trashModalClose')?.addEventListener('click', closeTrashModal);
       document.getElementById('btnTrashDone')?.addEventListener('click', closeTrashModal);
@@ -11262,40 +11325,35 @@
       if (_setOv) _setOv.addEventListener('click', e => { if (e.target === _setOv) closeSettingsModal(); });
       document.querySelectorAll('.theme-opt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          appSettings.theme = btn.dataset.themeOpt === 'dark' ? 'dark' : 'light';
-          saveSettings();
-          applySettings(false);
+          if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
+          window._settingsDraft.theme = btn.dataset.themeOpt === 'dark' ? 'dark' : 'light';
+          window._syncSettingsModalUI();
         });
       });
       const _selF = document.getElementById('selSettingFont');
       if (_selF) _selF.addEventListener('change', (e) => {
-        appSettings.fontFamily = e.target.value;
-        saveSettings();
-        applySettings(false);
+        if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
+        window._settingsDraft.fontFamily = e.target.value;
       });
       const _selFS = document.getElementById('selSettingFontSize');
       if (_selFS) _selFS.addEventListener('change', (e) => {
-        appSettings.fontSize = Number(e.target.value) || 10;
-        saveSettings();
-        applySettings(false);
+        if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
+        window._settingsDraft.fontSize = Number(e.target.value) || 10;
       });
       const _chkSC = document.getElementById('chkSettingExportChart');
       if (_chkSC) _chkSC.addEventListener('change', (e) => {
-        appSettings.exportChartImg = !!e.target.checked;
-        saveSettings();
-        applySettings(true);
+        if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
+        window._settingsDraft.exportChartImg = !!e.target.checked;
       });
       const _chkSS = document.getElementById('chkSettingExportStats');
       if (_chkSS) _chkSS.addEventListener('change', (e) => {
-        appSettings.exportStatsImg = !!e.target.checked;
-        saveSettings();
-        applySettings(true);
+        if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
+        window._settingsDraft.exportStatsImg = !!e.target.checked;
       });
       const _btnSetRst = document.getElementById('btnSettingsReset');
       if (_btnSetRst) _btnSetRst.addEventListener('click', () => {
-        appSettings = { ...DEFAULT_SETTINGS };
-        saveSettings();
-        applySettings(true);
+        window._settingsDraft = { ...DEFAULT_SETTINGS, lang: 'ko' };
+        window._syncSettingsModalUI();
       });
 
       document.getElementById('modalClose').addEventListener('click', closeModal);
