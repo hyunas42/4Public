@@ -177,17 +177,24 @@
     .xl-cell.xl-bold-on { font-weight: 700 !important; }
     .xl-cell.xl-bold-off { font-weight: 400 !important; }
     .xl-cell.has-val-border { border: 1px solid #0f172a; }
-    .xl-cell.tint-hdr { background: #e0e7ff; }
-    .xl-cell.tint-ns { background: #e0f2fe; }
-    .xl-cell.tint-st { background: #dcfce7; }
-    .xl-cell.tint-grp { background: #f1f5f9; }
-    .xl-cell.tint-bg { background: #e2e8f0; }
-    .xl-cell.tint-input { background: #fef9c3; }
-    .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
-    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 22; background-color: #f1f5f9 !important; border-right: 2px solid #64748b !important; border-bottom: 1.5px solid #94a3b8 !important; opacity: 1 !important; }
     .xl-cell.xl-freeze-r0 { position: sticky; top: 26px; z-index: 12; background-color: #ffffff; background-clip: padding-box; border-bottom: 2px solid #64748b !important; box-shadow: 0 1px 0 #94a3b8; opacity: 1 !important; }
     .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; background-color: #ffffff; background-clip: padding-box; border-right: 2px solid #64748b !important; box-shadow: 1px 0 0 #94a3b8; opacity: 1 !important; }
     .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 13; background-color: #ffffff; background-clip: padding-box; border-right: 2px solid #64748b !important; border-bottom: 2px solid #64748b !important; box-shadow: 1px 1px 0 #94a3b8; opacity: 1 !important; }
+    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 22; background-color: #f1f5f9 !important; border-right: 2px solid #64748b !important; border-bottom: 1.5px solid #94a3b8 !important; opacity: 1 !important; }
+    .xl-cell.tint-hdr { background-color: #e0e7ff; }
+    .xl-cell.tint-ns { background-color: #e0f2fe; }
+    .xl-cell.tint-st { background-color: #dcfce7; }
+    .xl-cell.tint-grp { background-color: #f1f5f9; }
+    .xl-cell.tint-bg { background-color: #e2e8f0; }
+    .xl-cell.tint-input { background-color: #fef9c3; }
+    .xl-cell.tint-day { background-color: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
+    .xl-cell.xl-freeze-r0.tint-hdr, .xl-cell.xl-freeze-c0.tint-hdr { background-color: #e0e7ff; }
+    .xl-cell.xl-freeze-r0.tint-ns, .xl-cell.xl-freeze-c0.tint-ns { background-color: #e0f2fe; }
+    .xl-cell.xl-freeze-r0.tint-st, .xl-cell.xl-freeze-c0.tint-st { background-color: #dcfce7; }
+    .xl-cell.xl-freeze-r0.tint-grp, .xl-cell.xl-freeze-c0.tint-grp { background-color: #f1f5f9; }
+    .xl-cell.xl-freeze-r0.tint-bg, .xl-cell.xl-freeze-c0.tint-bg { background-color: #e2e8f0; }
+    .xl-cell.xl-freeze-r0.tint-input, .xl-cell.xl-freeze-c0.tint-input { background-color: #fef9c3; }
+    .xl-cell.xl-freeze-r0.tint-day, .xl-cell.xl-freeze-c0.tint-day { background-color: #e6f4ea; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
     .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
     .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
@@ -261,8 +268,10 @@
       forced-color-adjust: none !important;
     }
     html.theme-dark .xl-scroll, html.theme-dark .xl-scroll table { background: #ffffff !important; border-color: #475569 !important; }
-    html.theme-dark .xl-scroll tbody td.xl-cell {
+    html.theme-dark .xl-scroll tbody td.xl-cell:not(.tint-hdr):not(.tint-ns):not(.tint-st):not(.tint-grp):not(.tint-bg):not(.tint-input):not(.tint-day):not(.cell-bg-row):not(.cell-section-hdr) {
       background-color: #ffffff;
+    }
+    html.theme-dark .xl-scroll tbody td.xl-cell {
       color: #0f172a;
     }
     .xl-cell.xl-ref-pick {
@@ -5433,7 +5442,7 @@
           if (sheet.meta) {
             const mm = sheet.meta;
             const tchs = Math.max(1, Number(mm.techs || state.current.techCount) || 1);
-            if (r === 0 && !mm.qpcrPivot) {
+            if (r === 0 && !mm.qpcrPivot && !mm.xenograftMode) {
               const _vColsHdr = (Array.isArray(mm.vStartCols) && mm.vStartCols.length) ? mm.vStartCols : (typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 ? [mm.vStartCol] : []);
               const inV = _vColsHdr.some(vc => c >= vc && c < vc + tchs);
               const inR = typeof mm.rStartCol === 'number' && mm.rStartCol >= 0 && (c >= mm.rStartCol && c < mm.rStartCol + tchs);
