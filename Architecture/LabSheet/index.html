@@ -947,6 +947,10 @@
               <select id="selChartTarget" class="hidden w-32 px-2 py-1 text-xs border border-indigo-200 rounded-md bg-indigo-50/70 text-indigo-900 font-medium shrink-0" aria-label="항목 선택">
                 <option value="all">전체</option>
               </select>
+              <div id="chartAxisToggle" class="hidden inline-flex items-center bg-slate-100 p-0.5 rounded-md border border-slate-200 text-[11px] font-medium shrink-0" role="group" aria-label="Chart Grouping">
+                <button type="button" data-caxis="default" class="caxis-btn px-2 py-0.5 rounded transition whitespace-nowrap">기본</button>
+                <button type="button" data-caxis="group" class="caxis-btn px-2 py-0.5 rounded transition whitespace-nowrap">Group별</button>
+              </div>
             </div>
           </div>
           <div class="relative h-64 w-full">
@@ -1540,6 +1544,9 @@
       'Group별 입력': { en: 'By Group', ja: 'Group別入力' },
       'Rep별 보기': { en: 'By Rep', ja: 'Rep別表示' },
       'Group별 보기': { en: 'By Group', ja: 'Group別表示' },
+      '기본': { en: 'Default', ja: '標準' },
+      'Group별': { en: 'By Group', ja: 'Group別' },
+      'Group별 비교': { en: 'By Group', ja: 'Group別比較' },
       'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
       '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
@@ -8186,81 +8193,156 @@
       if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
       state.chartScope = 'single';
-      if (exp.useTime) {
-        const datasets = groups.map((g, gi) => {
-          const color = COLORS[gi % COLORS.length];
-          return {
-            label: g,
-            data: exp.timeLabels.map((_, ti) => {
-              const st = extractStatsFromSheet(exp, state.activeCellLine, ti);
-              const rw = st.rows[gi];
-              const v = rw ? (isStdMetric ? rw.stMean : rw.nsMean) : NaN;
-              return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
-            }),
-            borderColor: color,
-            backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
-            borderWidth: activeChartType === 'line' ? 2.5 : 0,
-            borderRadius: activeChartType === 'bar' ? 5 : 0,
-            pointRadius: activeChartType === 'line' ? 4 : 0,
-            tension: 0,
-            spanGaps: true
-          };
+      const _canGroupToggle = !!(exp.useTime || (_multiTList && _multiTList.length > 1));
+      const _axisWrap = document.getElementById('chartAxisToggle');
+      if (_axisWrap) {
+        _axisWrap.classList.toggle('hidden', !_canGroupToggle);
+        const _curAxis = state.chartGroupAxis === 'group' ? 'group' : 'default';
+        _axisWrap.querySelectorAll('.caxis-btn').forEach(btn => {
+          const act = btn.dataset.caxis === _curAxis;
+          btn.className = 'caxis-btn px-2 py-0.5 rounded transition whitespace-nowrap ' +
+            (act ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900');
+          btn.textContent = trText(btn.dataset.caxis === 'group' ? 'Group별' : '기본');
         });
-        notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('조건/시점별 추이')}`;
-        chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
+      }
+      const _isGroupAxis = _canGroupToggle && state.chartGroupAxis === 'group';
+
+      if (exp.useTime) {
+        if (_isGroupAxis) {
+          const datasets = exp.timeLabels.map((tl, ti) => {
+            const color = COLORS[ti % COLORS.length];
+            const st = extractStatsFromSheet(exp, state.activeCellLine, ti);
+            return {
+              label: tl,
+              data: groups.map((_, gi) => {
+                const rw = st.rows[gi];
+                const v = rw ? (isStdMetric ? rw.stMean : rw.nsMean) : NaN;
+                return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
+              }),
+              borderColor: color,
+              backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
+              borderWidth: activeChartType === 'line' ? 2.5 : 0,
+              borderRadius: activeChartType === 'bar' ? 5 : 0,
+              pointRadius: activeChartType === 'line' ? 4 : 0,
+              tension: 0,
+              spanGaps: true
+            };
+          });
+          notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
+          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('Group별 비교')}`;
+          chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: groups, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { beginAtZero: true } } } });
+        } else {
+          const datasets = groups.map((g, gi) => {
+            const color = COLORS[gi % COLORS.length];
+            return {
+              label: g,
+              data: exp.timeLabels.map((_, ti) => {
+                const st = extractStatsFromSheet(exp, state.activeCellLine, ti);
+                const rw = st.rows[gi];
+                const v = rw ? (isStdMetric ? rw.stMean : rw.nsMean) : NaN;
+                return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
+              }),
+              borderColor: color,
+              backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
+              borderWidth: activeChartType === 'line' ? 2.5 : 0,
+              borderRadius: activeChartType === 'bar' ? 5 : 0,
+              pointRadius: activeChartType === 'line' ? 4 : 0,
+              tension: 0,
+              spanGaps: true
+            };
+          });
+          notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
+          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('조건/시점별 추이')}`;
+          chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
+        }
       } else if (_multiTList && _multiTList.length > 1) {
         const sheet = getSheet(exp, state.activeCellLine);
         const _allMts = _multiTList;
         const _mts = (_targetFilter !== 'all' && _allMts[Number(_targetFilter)]) ? [_allMts[Number(_targetFilter)]] : _allMts;
-        const datasets = _mts.map((mt, mi) => {
-          const color = COLORS[mi % COLORS.length];
+        const _getMtVal = (mt, gi) => {
           const b0 = mt.blocks && mt.blocks[0];
-          const vals = groups.map((g, gi) => {
-            if (!b0) return activeChartType === 'line' ? null : 0;
-            let v = NaN;
-            if (b0.qpcrPivotTarget) {
-              v = isStdMetric
-                ? toNum(evalCell(sheet, b0.qpcrCompStartR + gi, b0.stAvCol))
-                : toNum(evalCell(sheet, b0.qpcrRelStartR + gi, b0.nsAvCol));
-            } else if (b0.transposed && typeof b0.stAvR === 'number' && typeof b0.nsAvR === 'number') {
-              const avR = isStdMetric ? b0.stAvR : b0.nsAvR;
-              const col = (b0.gCol0 || (b0.sumCol0 + 1)) + gi;
-              v = toNum(evalCell(sheet, avR, col));
-            } else {
-              const rList = isStdMetric ? b0.stRows : b0.nsRows;
-              const avC = isStdMetric ? b0.stAvCol : b0.nsAvCol;
-              if (Array.isArray(rList) && typeof rList[gi] === 'number' && typeof avC === 'number') {
-                v = toNum(evalCell(sheet, rList[gi], avC));
-              }
+          if (!b0) return NaN;
+          if (b0.qpcrPivotTarget) {
+            return isStdMetric
+              ? toNum(evalCell(sheet, b0.qpcrCompStartR + gi, b0.stAvCol))
+              : toNum(evalCell(sheet, b0.qpcrRelStartR + gi, b0.nsAvCol));
+          } else if (b0.transposed && typeof b0.stAvR === 'number' && typeof b0.nsAvR === 'number') {
+            const avR = isStdMetric ? b0.stAvR : b0.nsAvR;
+            const col = (b0.gCol0 || (b0.sumCol0 + 1)) + gi;
+            return toNum(evalCell(sheet, avR, col));
+          } else {
+            const rList = isStdMetric ? b0.stRows : b0.nsRows;
+            const avC = isStdMetric ? b0.stAvCol : b0.nsAvCol;
+            if (Array.isArray(rList) && typeof rList[gi] === 'number' && typeof avC === 'number') {
+              return toNum(evalCell(sheet, rList[gi], avC));
             }
-            return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
-          });
-          return {
-            label: mt.targetLabel,
-            data: vals,
-            borderColor: color,
-            backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
-            borderWidth: activeChartType === 'line' ? 2.5 : 0,
-            borderRadius: activeChartType === 'bar' ? 5 : 0,
-            pointRadius: activeChartType === 'line' ? 4 : 0,
-            tension: 0,
-            spanGaps: true
-          };
-        });
-        notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'} (${_mts.map(m => m.targetLabel).join(', ')})`;
-        chartInstance = new Chart(canvas, {
-          type: activeChartType,
-          data: { labels: groups, datasets },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
-            scales: { y: { beginAtZero: true } }
           }
-        });
+          return NaN;
+        };
+        if (_isGroupAxis) {
+          const datasets = groups.map((g, gi) => {
+            const color = COLORS[gi % COLORS.length];
+            return {
+              label: g,
+              data: _mts.map(mt => {
+                const v = _getMtVal(mt, gi);
+                return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
+              }),
+              borderColor: color,
+              backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
+              borderWidth: activeChartType === 'line' ? 2.5 : 0,
+              borderRadius: activeChartType === 'bar' ? 5 : 0,
+              pointRadius: activeChartType === 'line' ? 4 : 0,
+              tension: 0,
+              spanGaps: true
+            };
+          });
+          notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
+          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('Group별 비교')} (${isStdMetric ? 'Standard' : 'Non-Standard'})`;
+          chartInstance = new Chart(canvas, {
+            type: activeChartType,
+            data: { labels: _mts.map(m => m.targetLabel), datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
+              scales: { y: { beginAtZero: true } }
+            }
+          });
+        } else {
+          const datasets = _mts.map((mt, mi) => {
+            const color = COLORS[mi % COLORS.length];
+            const vals = groups.map((_, gi) => {
+              const v = _getMtVal(mt, gi);
+              return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
+            });
+            return {
+              label: mt.targetLabel,
+              data: vals,
+              borderColor: color,
+              backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
+              borderWidth: activeChartType === 'line' ? 2.5 : 0,
+              borderRadius: activeChartType === 'bar' ? 5 : 0,
+              pointRadius: activeChartType === 'line' ? 4 : 0,
+              tension: 0,
+              spanGaps: true
+            };
+          });
+          notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
+          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'} (${_mts.map(m => m.targetLabel).join(', ')})`;
+          chartInstance = new Chart(canvas, {
+            type: activeChartType,
+            data: { labels: groups, datasets },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              interaction: { mode: 'index', intersect: false },
+              plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
+              scales: { y: { beginAtZero: true } }
+            }
+          });
+        }
       } else {
         const data = rows.map(rw => { const v = isStdMetric ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0); });
         notice.classList.toggle('hidden', rows.some(rw => rw.n > 0));
@@ -8696,24 +8778,21 @@
       const content = lang === 'en' ? `
         <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
           <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>1. Reference Ratio (BG subtracted)</strong><br/><span class="font-mono-num text-indigo-700">(Target − BG) ÷ (Loading Ctrl − BG)</span><br/>Subtracts background from both target and loading control, then calculates the relative ratio. Standard for Western blot and dual-channel assays.</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2. Value Comparison (BG subtracted)</strong><br/><span class="font-mono-num text-indigo-700">Value − BG</span><br/>Subtracts blank/background from each measured value and compares directly. Used for OD, viability, proliferation, and dose assays.</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>3. Direct Value Comparison</strong><br/><span class="font-mono-num text-indigo-700">Value</span><br/>Uses raw values without subtracting background. Suitable for colony/cell counts or pre-normalized data.</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>4. Before / After Change Rate</strong><br/><span class="font-mono-num text-indigo-700">(Before − After) ÷ Before</span><br/>Measures relative reduction/closure between initial and final readings (e.g., scratch/wound healing).</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>5. qPCR Method (2⁻ΔΔCq)</strong><br/><span class="font-mono-num text-indigo-700">ΔCq = Target Cq − HKG Cq → 2^(−ΔCq) / Ctrl</span><br/>Converts Cq difference vs. housekeeping gene into relative fold expression using the ΔΔCq method.</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-1. Direct Value Comparison (BG optional)</strong><br/><span class="font-mono-num text-indigo-700">Value − BG</span><br/>Subtracts blank/background from each measured value and compares directly. Used for OD, viability, proliferation, and dose assays.</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-2. Direct Value Comparison (BG = 0)</strong><br/><span class="font-mono-num text-indigo-700">Value</span><br/>Uses raw values without subtracting background. Suitable for colony/cell counts or pre-normalized data.</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>3. Before / After Change Rate</strong><br/><span class="font-mono-num text-indigo-700">(Before − After) ÷ Before</span><br/>Measures relative reduction/closure between initial and final readings (e.g., scratch/wound healing).</div>
         </div>` : (lang === 'ja' ? `
         <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
           <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>1. 対照補正比率 (BG除外)</strong><br/><span class="font-mono-num text-indigo-700">(Target − BG) ÷ (Loading Ctrl − BG)</span><br/>測定値と Loading Ctrl の両方からバックグラウンドを引き、比率を求めます。Western blot などに使用します。</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2. 測定値比較 (BG除外)</strong><br/><span class="font-mono-num text-indigo-700">Value − BG</span><br/>各測定値から Blank/BG のみを差し引いて直接比較します。OD・増殖・薬剤感受性試験などに使用します。</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>3. 測定値そのまま比較</strong><br/><span class="font-mono-num text-indigo-700">Value</span><br/>BG 差し引きなしで入力値をそのまま比較します。コロニー数・細胞数カウントなどに適しています。</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>4. 前後変化率比較</strong><br/><span class="font-mono-num text-indigo-700">(Before − After) ÷ Before</span><br/>初期値と最終値の減少・閉鎖割合を計算します。Scratch/Wound healing などに使用します。</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>5. qPCR 計算方法 (2⁻ΔΔCq)</strong><br/><span class="font-mono-num text-indigo-700">ΔCq = Target Cq − HKG Cq → 2^(−ΔCq) / Ctrl</span><br/>ハウスキーピング遺伝子との Cq 差から相対発現量を算出する ΔΔCq 法です。</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-1. 測定値直接比較 (BG 選択)</strong><br/><span class="font-mono-num text-indigo-700">Value − BG</span><br/>各測定値から Blank/BG のみを差し引いて直接比較します。OD・増殖・薬剤感受性試験などに使用します。</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-2. 測定値直接比較 (BG = 0)</strong><br/><span class="font-mono-num text-indigo-700">Value</span><br/>BG 差し引きなしで入力値をそのまま比較します。コロニー数・細胞数カウントなどに適しています。</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>3. 前後変化率比較</strong><br/><span class="font-mono-num text-indigo-700">(Before − After) ÷ Before</span><br/>初期値と最終値の減少・閉鎖割合を計算します。Scratch/Wound healing などに使用します。</div>
         </div>` : `
         <div class="space-y-2.5 text-xs text-slate-700 leading-relaxed">
           <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>1. 측정값 상대비교</strong><br/><span class="font-mono-num text-indigo-700">(측정값 − BG) ÷ (Loading Ctrl − BG)</span><br/>측정값과 Loading Ctrl에서 각각 Background(BG)를 뺀 뒤, Loading Ctrl 대비 비율로 계산합니다. Western blot 등 보정 기준이 있는 실험에 쓰입니다.</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2. 측정값 직접비교 (BG 선택)</strong><br/><span class="font-mono-num text-indigo-700">측정값 − BG</span><br/>각 측정값에서 Blank/Background만 빼고 값 자체를 비교합니다. OD, 세포 증식, 약물 반응성(Viability) 등에 쓰입니다.</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-1. 측정값 직접비교 (BG = 0)</strong><br/><span class="font-mono-num text-indigo-700">측정값</span><br/>BG를 빼지 않고 입력한 숫자를 그대로 비교합니다. 콜로니/세포 수 카운트나 이미 BG가 제거된 데이터에 적합합니다.</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-1. 측정값 직접비교 (BG 선택)</strong><br/><span class="font-mono-num text-indigo-700">측정값 − BG</span><br/>각 측정값에서 Blank/Background만 빼고 값 자체를 비교합니다. OD, 세포 증식, 약물 반응성(Viability) 등에 쓰입니다.</div>
+          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>2-2. 측정값 직접비교 (BG = 0)</strong><br/><span class="font-mono-num text-indigo-700">측정값</span><br/>BG를 빼지 않고 입력한 숫자를 그대로 비교합니다. 콜로니/세포 수 카운트나 이미 BG가 제거된 데이터에 적합합니다.</div>
           <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>3. 전후 변화율 비교</strong><br/><span class="font-mono-num text-indigo-700">(전 − 후) ÷ 전</span><br/>처음(Before)과 나중(After)의 변화 비율을 계산합니다. Scratch / Wound healing 등에 쓰입니다.</div>
-          <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200"><strong>4. qPCR 계산 (2⁻ΔΔCq)</strong><br/><span class="font-mono-num text-indigo-700">ΔCq = Target Cq − HKG Cq → 2^(−ΔCq) / Ctrl</span><br/>각 샘플의 Target Cq에서 기준 유전자(HKG) Cq를 빼 ΔCq를 구한 뒤, 대조군 대비 상대 발현량(2⁻ΔΔCq)으로 환산합니다.</div>
         </div>`);
       const title = lang === 'en' ? 'Calculation Methods' : (lang === 'ja' ? '計算方式の説明' : '계산 방식 상세 설명');
       const okLbl = lang === 'en' ? 'Close' : (lang === 'ja' ? '閉じる' : '닫기');
@@ -12076,6 +12155,12 @@
       const _selCT = document.getElementById('selChartTarget');
       if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
+      document.querySelectorAll('#chartAxisToggle .caxis-btn').forEach(btn => btn.addEventListener('click', () => {
+        const next = btn.dataset.caxis === 'group' ? 'group' : 'default';
+        if ((state.chartGroupAxis || 'default') === next) return;
+        state.chartGroupAxis = next;
+        renderAnalysisAndChart();
+      }));
 
       window._syncDataTopBarOffset = () => {
         const hdr = document.querySelector('header');
