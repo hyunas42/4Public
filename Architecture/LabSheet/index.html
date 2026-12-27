@@ -1471,6 +1471,9 @@
       });
     }
     const I18N_MAP = {
+      '오프라인 (로컬 저장됨)': { en: 'Offline (saved locally)', ja: 'オフライン（ローカル保存）' },
+      '오프라인 대기 중': { en: 'Offline — pending sync', ja: 'オフライン（同期待ち）' },
+      '연결 복구 — 자동 동기화 완료': { en: 'Back online — auto-synced', ja: '再接続 — 自動同期完了' },
       '로그인 자동 해제': { en: 'Auto Sign-Out', ja: '自動ログアウト' },
       '자동 해제 시간 (5분~24시간)': { en: 'Idle timeout (5 min–24 hr)', ja: '自動解除時間（5分〜24時間）' },
       '이 기기에만 별도로 저장됩니다.': { en: 'Saved separately on this device only.', ja: 'この端末ごとに個別に保存されます。' },
@@ -2039,12 +2042,25 @@
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     };
+    const isValidISODate = (iso) => {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+      const [y, m, d] = iso.split('-').map(Number);
+      if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+      const dt = new Date(y, m - 1, d);
+      return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+    };
     const normalizeDateISO = (v) => {
       const raw = String(v || '').trim();
-      if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+      if (isValidISODate(raw)) return raw;
       const digits = raw.replace(/[^0-9]/g, '');
-      if (digits.length === 8) return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
-      if (digits.length === 6) return `20${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 6)}`;
+      if (digits.length === 8) {
+        const cand = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+        if (isValidISODate(cand)) return cand;
+      }
+      if (digits.length === 6) {
+        const cand = `20${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 6)}`;
+        if (isValidISODate(cand)) return cand;
+      }
       return todayISO();
     };
     const deepClone = (o) => JSON.parse(JSON.stringify(o));
@@ -8174,6 +8190,7 @@
         const cur = state.current;
         cur.type = nextType;
         cur.calcMode = d.calcMode;
+        cur.date = todayISO();
         cur.valLabel = d.valLabel;
         cur.valLabels = Array.isArray(d.valLabels) && d.valLabels.length ? [...d.valLabels] : [d.valLabel];
         cur.refLabel = d.refLabel;
@@ -8356,7 +8373,8 @@
                   allC[activeSubId].push({ id: cid, name });
                   saveCustomLeaves(allC);
                   state.current.subPreset = cid;
-                  const _cym = String(state.current.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
+                  state.current.date = todayISO();
+                  const _cym = String(state.current.date).replace(/[^0-9]/g, '').slice(2);
                   state.current.title = `${_cym}_${name}`;
                   const _itC = document.getElementById('inpTitle'); if (_itC) _itC.value = state.current.title;
                   const _dtC = document.getElementById('inpDataTitle'); if (_dtC) _dtC.value = state.current.title;
@@ -8383,6 +8401,7 @@
                 if (!leafObj) return;
                 const cur = state.current;
                 cur.subPreset = leafId;
+                cur.date = todayISO();
                 const baseD = getPreset(activeSubId).defaults;
                 cur.useTime = !!baseD.useTime;
                 cur.valLabel = baseD.valLabel;
@@ -12701,7 +12720,11 @@
 
     let _syncSpinStartAt = 0;
     let _syncSpinStopTimer = null;
-    function _setHeaderSyncSpin(spinning, isErr = false) {
+    function isBrowserOffline() {
+      return typeof navigator !== 'undefined' && navigator.onLine === false;
+    }
+
+    function _setHeaderSyncSpin(spinning, isErr = false, isOffline = false) {
       const btn = document.getElementById('btnHeaderSync');
       const ico = document.getElementById('icoHeaderSync');
       if (!btn || !ico) return;
@@ -12710,7 +12733,7 @@
         _syncSpinStartAt = Date.now();
         ico.classList.add('animate-spin-ccw');
         btn.classList.add('is-syncing', 'text-indigo-600', 'border-indigo-300', 'bg-indigo-50');
-        btn.classList.remove('text-rose-600', 'border-rose-300');
+        btn.classList.remove('text-rose-600', 'border-rose-300', 'text-amber-600', 'border-amber-300', 'bg-amber-50');
         btn.title = trText('동기화 중...');
       } else {
         const elapsed = Date.now() - _syncSpinStartAt;
@@ -12719,9 +12742,19 @@
           _syncSpinStopTimer = null;
           ico.classList.remove('animate-spin-ccw');
           btn.classList.remove('is-syncing', 'text-indigo-600', 'border-indigo-300', 'bg-indigo-50');
-          btn.classList.toggle('text-rose-600', !!isErr);
-          btn.classList.toggle('border-rose-300', !!isErr);
-          btn.title = trText(isErr ? '동기화 오류' : '지금 동기화');
+          btn.classList.toggle('text-rose-600', !!isErr && !isOffline);
+          btn.classList.toggle('border-rose-300', !!isErr && !isOffline);
+          btn.classList.toggle('text-amber-600', !!isOffline);
+          btn.classList.toggle('border-amber-300', !!isOffline);
+          btn.classList.toggle('bg-amber-50', !!isOffline);
+          if (isOffline) {
+            const pend = (typeof getOfflinePendingCount === 'function') ? getOfflinePendingCount() : 0;
+            btn.title = pend > 0
+              ? `${trText('오프라인 대기 중')} (${pend})`
+              : trText('오프라인 (로컬 저장됨)');
+          } else {
+            btn.title = trText(isErr ? '동기화 오류' : '지금 동기화');
+          }
         };
         if (_syncSpinStopTimer) clearTimeout(_syncSpinStopTimer);
         if (wait > 0) _syncSpinStopTimer = setTimeout(stopNow, wait);
@@ -12730,8 +12763,10 @@
     }
 
     function setCloudStatus(text, isErr = false) {
-      const isSyncing = !isErr && String(text || '').includes('동기화 중');
-      _setHeaderSyncSpin(isSyncing, isErr);
+      const s = String(text || '');
+      const isOffline = s.includes('오프라인') || isBrowserOffline();
+      const isSyncing = !isErr && !isOffline && s.includes('동기화 중');
+      _setHeaderSyncSpin(isSyncing, isErr, isOffline);
     }
 
     function setAuthMsg(text, isErr = true) {
@@ -12821,11 +12856,60 @@
     let fbFolderSyncTimer = null;
     let fbUnsubExps = null;
     let fbUnsubProf = null;
+    const OFFLINE_QUEUE_KEY_PREFIX = 'labsheet_offline_queue_v1:';
     let fbDirtyExpIds = new Set();
+    let fbDeletedExpIds = new Set();
     let fbDirtyFolderIds = new Set();
     let fbDeletedFolderIds = new Set();
+    let fbDirtyFavs = false;
+    let _offlineFlushInFlight = false;
     let fbLastServerPullAt = 0;
     let fbHasExpFolderMeta = false;
+
+    function getOfflineQueueKey(uidOrNull = undefined) {
+      const u = uidOrNull !== undefined ? uidOrNull : (activeLibraryUid || (fbUser && fbUser.uid) || null);
+      return OFFLINE_QUEUE_KEY_PREFIX + (u ? String(u) : 'local');
+    }
+
+    function getOfflinePendingCount() {
+      return fbDirtyExpIds.size + fbDeletedExpIds.size + fbDirtyFolderIds.size + fbDeletedFolderIds.size + (fbDirtyFavs ? 1 : 0);
+    }
+
+    function persistOfflineQueue(uidOrNull = undefined) {
+      try {
+        const key = getOfflineQueueKey(uidOrNull);
+        if (getOfflinePendingCount() === 0) {
+          localStorage.removeItem(key);
+          return;
+        }
+        localStorage.setItem(key, JSON.stringify({
+          dirtyExpIds: [...fbDirtyExpIds],
+          deletedExpIds: [...fbDeletedExpIds],
+          dirtyFolderIds: [...fbDirtyFolderIds],
+          deletedFolderIds: [...fbDeletedFolderIds],
+          dirtyFavs: !!fbDirtyFavs
+        }));
+      } catch (_) {}
+    }
+
+    function loadOfflineQueueForScope(uidOrNull) {
+      fbDirtyExpIds.clear();
+      fbDeletedExpIds.clear();
+      fbDirtyFolderIds.clear();
+      fbDeletedFolderIds.clear();
+      fbDirtyFavs = false;
+      try {
+        const raw = localStorage.getItem(getOfflineQueueKey(uidOrNull));
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || typeof p !== 'object') return;
+        if (Array.isArray(p.dirtyExpIds)) p.dirtyExpIds.forEach(id => { if (id) fbDirtyExpIds.add(String(id)); });
+        if (Array.isArray(p.deletedExpIds)) p.deletedExpIds.forEach(id => { if (id) fbDeletedExpIds.add(String(id)); });
+        if (Array.isArray(p.dirtyFolderIds)) p.dirtyFolderIds.forEach(id => { if (id) fbDirtyFolderIds.add(String(id)); });
+        if (Array.isArray(p.deletedFolderIds)) p.deletedFolderIds.forEach(id => { if (id) fbDeletedFolderIds.add(String(id)); });
+        fbDirtyFavs = !!p.dirtyFavs;
+      } catch (_) {}
+    }
 
     function _parseFolderMetaDoc(raw) {
       if (!raw || typeof raw !== 'object') return null;
@@ -13012,9 +13096,7 @@
       window._libScopeInitialized = true;
       if (fbSyncTimer) { clearTimeout(fbSyncTimer); fbSyncTimer = null; }
       if (fbFolderSyncTimer) { clearTimeout(fbFolderSyncTimer); fbFolderSyncTimer = null; }
-      fbDirtyExpIds.clear();
-      fbDirtyFolderIds.clear();
-      fbDeletedFolderIds.clear();
+      loadOfflineQueueForScope(nextUid);
       fbHasExpFolderMeta = false;
       fbLastServerPullAt = 0;
       activeLibraryUid = nextUid;
@@ -13169,11 +13251,24 @@
     function scheduleFirestoreSync(dirtyIds = null, immediate = false) {
       if (!fbReady || !fbDb || !fbUser) return;
       if (Array.isArray(dirtyIds)) {
-        dirtyIds.forEach(id => { if (id) fbDirtyExpIds.add(String(id)); });
+        dirtyIds.forEach(id => {
+          if (!id) return;
+          const sid = String(id);
+          fbDirtyExpIds.add(sid);
+          fbDeletedExpIds.delete(sid);
+        });
       } else {
-        (state.library || []).forEach(exp => { if (exp && exp.id) fbDirtyExpIds.add(String(exp.id)); });
+        (state.library || []).forEach(exp => {
+          if (exp && exp.id) {
+            const sid = String(exp.id);
+            fbDirtyExpIds.add(sid);
+            fbDeletedExpIds.delete(sid);
+          }
+        });
       }
+      persistOfflineQueue();
       if (!fbDirtyExpIds.size) return;
+      if (isBrowserOffline()) { setCloudStatus('오프라인'); return; }
       if (fbSyncTimer) clearTimeout(fbSyncTimer);
       setCloudStatus('동기화 중...');
       fbSyncTimer = setTimeout(() => { fbSyncTimer = null; syncLibraryToFirestore(); }, immediate ? 40 : 180);
@@ -13181,19 +13276,30 @@
 
     async function syncFavPresetsToFirestore(allFavs) {
       if (!fbReady || !fbDb || !fbUser) return;
+      if (isBrowserOffline()) {
+        fbDirtyFavs = true;
+        persistOfflineQueue();
+        setCloudStatus('오프라인');
+        return;
+      }
       try {
         const cleanFavs = JSON.parse(JSON.stringify(allFavs || loadFavPresets() || {}));
         await fbDb.collection('users').doc(fbUser.uid).set({
           favPresets: cleanFavs,
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
+        fbDirtyFavs = false;
+        persistOfflineQueue();
       } catch (err) {
+        fbDirtyFavs = true;
+        persistOfflineQueue();
         console.warn('Fav presets sync error:', err);
       }
     }
 
     async function syncLibraryToFirestore() {
       if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
+      if (isBrowserOffline()) { setCloudStatus('오프라인'); return { ok: false, offline: true, error: 'offline' }; }
       const targetIds = fbDirtyExpIds.size > 0
         ? [...fbDirtyExpIds]
         : (state.library || []).filter(e => e && e.id).map(e => String(e.id));
@@ -13235,39 +13341,52 @@
           }
         }
         _persistLocalLibrarySnapshot();
+        persistOfflineQueue();
         if (firstErr) {
           console.warn('Firestore sync partial error:', firstErr);
-          setCloudStatus('동기화 오류', true);
+          setCloudStatus(isBrowserOffline() ? '오프라인' : '동기화 오류', !isBrowserOffline());
           return { ok: false, error: (firstErr && (firstErr.code || firstErr.message)) || 'sync-error' };
         }
         setCloudStatus('동기화됨');
         return { ok: true };
       } catch (err) {
+        persistOfflineQueue();
         console.warn('Firestore sync error:', err);
-        setCloudStatus('동기화 오류', true);
+        setCloudStatus(isBrowserOffline() ? '오프라인' : '동기화 오류', !isBrowserOffline());
         return { ok: false, error: (err && (err.code || err.message)) || 'sync-error' };
       }
     }
 
     async function deleteExperimentsFromFirestore(ids) {
       if (!fbReady || !fbDb || !fbUser || !Array.isArray(ids) || !ids.length) return { ok: true };
+      const normIds = [...new Set(ids.filter(Boolean).map(String))];
+      normIds.forEach(sid => {
+        fbDirtyExpIds.delete(sid);
+        fbDeletedExpIds.add(sid);
+      });
+      persistOfflineQueue();
+      if (isBrowserOffline()) {
+        setCloudStatus('오프라인');
+        return { ok: false, offline: true, error: 'offline' };
+      }
       setCloudStatus('동기화 중...');
       try {
         const col = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
         const CHUNK = 400;
-        for (let i = 0; i < ids.length; i += CHUNK) {
+        for (let i = 0; i < normIds.length; i += CHUNK) {
+          const slice = normIds.slice(i, i + CHUNK);
           const batch = fbDb.batch();
-          ids.slice(i, i + CHUNK).forEach(id => {
-            fbDirtyExpIds.delete(String(id));
-            batch.delete(col.doc(String(id)));
-          });
+          slice.forEach(id => batch.delete(col.doc(id)));
           await batch.commit();
+          slice.forEach(id => fbDeletedExpIds.delete(id));
         }
+        persistOfflineQueue();
         setCloudStatus('동기화됨');
         return { ok: true };
       } catch (err) {
+        persistOfflineQueue();
         console.warn('Firestore delete error:', err);
-        setCloudStatus('동기화 오류', true);
+        setCloudStatus(isBrowserOffline() ? '오프라인' : '동기화 오류', !isBrowserOffline());
         return { ok: false, error: (err && (err.code || err.message)) || 'delete-error' };
       }
     }
@@ -13275,6 +13394,7 @@
     async function flushFoldersToFirestore() {
       if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
       if (fbFolderSyncTimer) { clearTimeout(fbFolderSyncTimer); fbFolderSyncTimer = null; }
+      if (isBrowserOffline()) { setCloudStatus('오프라인'); return { ok: false, offline: true, error: 'offline' }; }
       const userRef = fbDb.collection('users').doc(fbUser.uid);
       try {
         const now = Date.now();
@@ -13328,11 +13448,13 @@
         userRef.set({ ...folderBase, foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
         writeIds.forEach(id => fbDirtyFolderIds.delete(id));
         delIds.forEach(id => fbDeletedFolderIds.delete(id));
+        persistOfflineQueue();
         setCloudStatus('동기화됨');
         return { ok: true };
       } catch (err) {
+        persistOfflineQueue();
         console.warn('Firestore folders save error:', err);
-        setCloudStatus('동기화 오류', true);
+        setCloudStatus(isBrowserOffline() ? '오프라인' : '동기화 오류', !isBrowserOffline());
         const errCode = (err && (err.code || err.message)) || 'folder-save-error';
         if (typeof flashSaveBtnDone === 'function') {
           flashSaveBtnDone(`${trText('동기화 오류')} (${errCode})`, true);
@@ -13346,6 +13468,8 @@
       if (Array.isArray(dirtyFids)) dirtyFids.forEach(id => { if (id) fbDirtyFolderIds.add(String(id)); });
       else (state.libFolders || []).forEach(f => { if (f && f.id) fbDirtyFolderIds.add(String(f.id)); });
       if (Array.isArray(deletedFids)) deletedFids.forEach(id => { if (id) fbDeletedFolderIds.add(String(id)); });
+      persistOfflineQueue();
+      if (isBrowserOffline()) { setCloudStatus('오프라인'); return; }
       if (fbFolderSyncTimer) clearTimeout(fbFolderSyncTimer);
       setCloudStatus('동기화 중...');
       fbFolderSyncTimer = setTimeout(() => {
@@ -13356,6 +13480,7 @@
 
     async function loadLibraryFromFirestore(force = false) {
       if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
+      if (isBrowserOffline()) { setCloudStatus('오프라인'); return { ok: false, offline: true, error: 'offline' }; }
       const targetUid = fbUser.uid;
       if (activeLibraryUid !== targetUid) loadLibraryForScope(targetUid, true);
       const now = Date.now();
@@ -13448,17 +13573,69 @@
       }
     }
 
+    async function flushOfflineSyncQueue(opts = {}) {
+      const { pullAfter = true, showNotice = false } = opts;
+      if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
+      if (isBrowserOffline()) { setCloudStatus('오프라인'); return { ok: false, offline: true, error: 'offline' }; }
+      if (_offlineFlushInFlight) return { ok: true, skipped: true };
+      const hadPending = getOfflinePendingCount() > 0;
+      _offlineFlushInFlight = true;
+      let errMsg = null;
+      try {
+        if (fbDeletedExpIds.size > 0) {
+          const rd = await deleteExperimentsFromFirestore([...fbDeletedExpIds]);
+          if (rd && !rd.ok) errMsg = rd.error;
+        }
+        if (fbDirtyExpIds.size > 0) {
+          const r1 = await syncLibraryToFirestore();
+          if (r1 && !r1.ok && !errMsg) errMsg = r1.error;
+        }
+        if (fbDirtyFolderIds.size > 0 || fbDeletedFolderIds.size > 0 || fbFolderSyncTimer) {
+          const r2 = await flushFoldersToFirestore();
+          if (r2 && !r2.ok && !errMsg) errMsg = r2.error;
+        }
+        if (fbDirtyFavs) {
+          await syncFavPresetsToFirestore(loadFavPresets());
+        }
+        if (!fbUnsubExps || !fbUnsubProf) startFirestoreRealtimeListeners();
+        if (pullAfter) {
+          const r3 = await loadLibraryFromFirestore(false);
+          if (r3 && !r3.ok && !r3.offline && !errMsg) errMsg = r3.error;
+        }
+        if (showNotice && hadPending && !errMsg && typeof flashSaveBtnDone === 'function') {
+          flashSaveBtnDone(trText('연결 복구 — 자동 동기화 완료'), false);
+        }
+        return errMsg ? { ok: false, error: errMsg } : { ok: true, flushed: hadPending };
+      } finally {
+        _offlineFlushInFlight = false;
+      }
+    }
+
     async function forceFullCloudSync() {
       if (!fbReady || !fbDb || !fbUser) return;
+      if (isBrowserOffline()) {
+        setCloudStatus('오프라인');
+        if (typeof flashSaveBtnDone === 'function') {
+          flashSaveBtnDone(trText('오프라인 (로컬 저장됨)'), false);
+        }
+        return;
+      }
       setCloudStatus('동기화 중...');
       let errMsg = null;
+      if (fbDeletedExpIds.size > 0) {
+        const rd = await deleteExperimentsFromFirestore([...fbDeletedExpIds]);
+        if (rd && !rd.ok) errMsg = rd.error;
+      }
       if (fbDirtyExpIds.size > 0) {
         const r1 = await syncLibraryToFirestore();
-        if (r1 && !r1.ok) errMsg = r1.error;
+        if (r1 && !r1.ok && !errMsg) errMsg = r1.error;
       }
       if (fbDirtyFolderIds.size > 0 || fbDeletedFolderIds.size > 0 || fbFolderSyncTimer || (Array.isArray(state.libFolders) && state.libFolders.length > 0)) {
         const r2 = await flushFoldersToFirestore();
         if (r2 && !r2.ok && !errMsg) errMsg = r2.error;
+      }
+      if (fbDirtyFavs) {
+        await syncFavPresetsToFirestore(loadFavPresets());
       }
       startFirestoreRealtimeListeners();
       const r3 = await loadLibraryFromFirestore(true);
@@ -13471,18 +13648,25 @@
 
     if (!window._fbVisibilitySyncBound) {
       window._fbVisibilitySyncBound = true;
-      const _triggerResumeSync = () => {
+      const _triggerResumeSync = (showNotice = false) => {
         if (!fbReady || !fbDb || !fbUser) return;
-        if (!fbUnsubExps || !fbUnsubProf) startFirestoreRealtimeListeners();
-        loadLibraryFromFirestore(false);
+        if (isBrowserOffline()) { setCloudStatus('오프라인'); return; }
+        flushOfflineSyncQueue({ pullAfter: true, showNotice: !!showNotice });
       };
-      document.addEventListener('visibilitychange', () => { if (!document.hidden) _triggerResumeSync(); });
-      window.addEventListener('focus', _triggerResumeSync);
-      window.addEventListener('pageshow', _triggerResumeSync);
-      window.addEventListener('online', _triggerResumeSync);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) _triggerResumeSync(false); });
+      window.addEventListener('focus', () => _triggerResumeSync(false));
+      window.addEventListener('pageshow', () => _triggerResumeSync(false));
+      window.addEventListener('online', () => _triggerResumeSync(true));
+      window.addEventListener('offline', () => {
+        if (fbReady && fbUser) setCloudStatus('오프라인');
+      });
       // Silent background self-heal while viewing library tab on mobile networks
       setInterval(() => {
-        if (document.hidden || !fbReady || !fbDb || !fbUser) return;
+        if (document.hidden || !fbReady || !fbDb || !fbUser || isBrowserOffline()) return;
+        if (getOfflinePendingCount() > 0 && !fbSyncTimer && !fbFolderSyncTimer) {
+          flushOfflineSyncQueue({ pullAfter: state.activeTab === 'library', showNotice: false });
+          return;
+        }
         if (state.activeTab !== 'library') return;
         if (!fbUnsubExps || !fbUnsubProf) {
           startFirestoreRealtimeListeners();
@@ -13544,11 +13728,13 @@
               const _lm = document.getElementById('loginModalOverlay');
               if (_lm) { _lm.classList.add('hidden'); _lm.classList.remove('flex'); }
               saveCurrentExpToLibrary(true);
-              loadLibraryFromFirestore(true).finally(() => {
+              flushOfflineSyncQueue({ pullAfter: false, showNotice: false }).then(() => loadLibraryFromFirestore(true)).finally(() => {
                 if (fbReady && fbDb && fbUser) startFirestoreRealtimeListeners();
               });
+            } else if (isBrowserOffline()) {
+              setCloudStatus('오프라인');
             } else {
-              loadLibraryFromFirestore(true).finally(() => {
+              flushOfflineSyncQueue({ pullAfter: false, showNotice: getOfflinePendingCount() > 0 }).then(() => loadLibraryFromFirestore(true)).finally(() => {
                 if (fbReady && fbDb && fbUser) startFirestoreRealtimeListeners();
               });
             }
