@@ -9835,6 +9835,14 @@
           const nowTs = Date.now();
           found.title = clean;
           found.updatedAt = nowTs;
+          if (state.savedDataExp && String(state.savedDataExp.id) === String(found.id)) {
+            state.savedDataExp.title = clean;
+            state.savedDataExp.updatedAt = nowTs;
+          }
+          if (state.setupDraft && String(state.setupDraft.id) === String(found.id)) {
+            state.setupDraft.title = clean;
+            state.setupDraft.updatedAt = nowTs;
+          }
           if (state.current && String(state.current.id) === String(found.id)) {
             state.current.title = clean;
             state.current.updatedAt = nowTs;
@@ -14128,6 +14136,13 @@
         state.current.createdAt = nowTs;
         state.current.updatedAt = nowTs;
         state.library.unshift(copy);
+      }
+      state.savedDataExp = deepClone(state.current);
+      if (state.setupDraft) {
+        state.setupDraft.id = state.current.id;
+        state.setupDraft.title = finalTitle;
+        state.setupDraft.updatedAt = nowTs;
+        if (state.current.folderId) state.setupDraft.folderId = state.current.folderId;
       }
       try {
         sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
