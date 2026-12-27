@@ -6271,11 +6271,13 @@
       inp.addEventListener('paste', (e) => {
         const cd = e.clipboardData || window.clipboardData;
         const txt = cd ? (cd.getData('text/plain') || cd.getData('text') || '') : '';
+        const valuesOnly = !!(window._xlPasteValuesNext && (Date.now() - window._xlPasteValuesNext) < 500);
+        window._xlPasteValuesNext = 0;
         if (txt && (txt.includes('\t') || txt.includes('\n') || txt.includes('\r'))) {
           e.preventDefault();
           e.stopPropagation();
           finish(false);
-          pasteTsvAtActive(txt);
+          pasteTsvAtActive(txt, { valuesOnly });
         }
       });
       inp.addEventListener('input', () => { document.getElementById('fxInput').value = inp.value; });
@@ -6583,7 +6585,15 @@
             const rr = startR + dr, cc = startC + dc;
             if (rr >= maxR) maxR = rr + 1;
             if (cc >= maxC) maxC = cc + 1;
-            const t = v.trim();
+            let t = v.trim();
+            if (valuesOnly && t.startsWith('=')) {
+              const prevCell = sheet.cells[`${rr},${cc}`];
+              sheet.cells[`${rr},${cc}`] = t;
+              const ev = evalCell(sheet, rr, cc);
+              if (prevCell === undefined) delete sheet.cells[`${rr},${cc}`];
+              else sheet.cells[`${rr},${cc}`] = prevCell;
+              t = (ev === undefined || ev === null) ? '' : String(ev).trim();
+            }
             if (t === '') delete sheet.cells[`${rr},${cc}`];
             else {
               sheet.cells[`${rr},${cc}`] = t;
@@ -11119,13 +11129,14 @@
           for (let c = sel.c1; c <= sel.c2; c++) {
             const raw = sh.cells[`${r},${c}`];
             const hasVal = !(raw === undefined || raw === null || raw === '');
-            const isF = hasVal && typeof raw === 'string' && raw.startsWith('=');
+            const rawStr = !hasVal ? '' : String(raw);
+            const isF = hasVal && rawStr.trim().startsWith('=');
+            const cleanRaw = isF ? rawStr.trim() : rawStr;
             const ev = isF ? evalCell(sh, r, c) : raw;
             const valStr = (!hasVal || ev === undefined || ev === null) ? '' : String(ev);
-            const rawStr = !hasVal ? '' : String(raw);
-            rowItems.push({ raw: hasVal ? raw : '', val: valStr, isFormula: isF });
+            rowItems.push({ raw: hasVal ? cleanRaw : '', val: valStr, isFormula: isF });
             evalCols.push(valStr);
-            rawCols.push(rawStr);
+            rawCols.push(hasVal ? cleanRaw : '');
           }
           rows.push(rowItems);
           evalLines.push(evalCols.join('\t'));
@@ -11137,8 +11148,8 @@
           r1: sel.r1, c1: sel.c1, r2: sel.r2, c2: sel.c2,
           rows, evalTsv, rawTsv, isCut: !!isCut, sheetKey: state.activeCellLine
         };
-        window._lastCopiedTSV = evalTsv;
-        return evalTsv;
+        window._lastCopiedTSV = rawTsv;
+        return rawTsv;
       }
       function getSelectionTSV() {
         return captureSelectionClip(false);
@@ -11328,7 +11339,7 @@
           } catch (_) {}
           // If internal clip exists and clipboard read is blocked, paste internal clip directly
           if (window._xlClip && window._xlClip.rows && window._xlClip.rows.length) {
-            pasteTsvAtActive(window._xlClip.evalTsv, { valuesOnly });
+            pasteTsvAtActive(valuesOnly ? window._xlClip.evalTsv : window._xlClip.rawTsv, { valuesOnly });
             return;
           }
           // Iframe fallback: show a tiny focused paste box so Excel Ctrl+V always works
