@@ -2784,142 +2784,140 @@
       const CONC_LBL = '#ddd6fe';  // Conc (ug/ul) Col A label
       const CONC_VAL = '#ede9fe';  // Conc (ug/ul) value cells
 
-      // Regression & parameter panel placed RIGHT BESIDE BSA standard curve table
-      const regCol = stdLen + 2; // 1 blank spacer column after last std data col
+      // Regression & parameter panel placed directly beside BSA standard curve (compact, no spacer column)
+      const regCol = stdLen + 1;
       const regValCol = regCol + 1;
       const regValL = colLetter(regValCol);
 
-      // Header row (Row 1)
+      // Header row (Row 1): date | BSA (y = ax + b) merged | a (기울기) | SLOPE
       const _rawD = String(exp.date || todayISO()).replace(/[^0-9]/g, '');
       const _yymmdd = _rawD.length === 8 ? _rawD.slice(2) : (_rawD.length === 6 ? _rawD : _rawD);
-      set(0, 0, 'Protein 정량'); st(0, 0, { bold: true, align: 'center', bg: HDR_TOP });
-      set(0, 1, _yymmdd); st(0, 1, { bold: true, align: 'center', bg: '#e0e7ff' });
+      set(0, 0, _yymmdd); st(0, 0, { bold: true, align: 'center', bg: HDR_TOP });
+      set(0, 1, 'BSA (y = ax + b)'); st(0, 1, { bold: true, align: 'center', bg: HDR_SEC });
+      merges.push({ s: { r: 0, c: 1 }, e: { r: 0, c: stdLen } });
 
-      // Left Block: BSA Standard Curve (Rows 3..7, Label in Col A, Values in Col B..)
-      set(2, 0, 'BSA (y = ax + b)'); st(2, 0, { bold: true, align: 'center', bg: HDR_SEC });
-      merges.push({ s: { r: 2, c: 0 }, e: { r: 2, c: stdLen } });
+      // Left Block: BSA Standard Curve (Rows 2..5, Label in Col A, Values in Col B..)
+      set(1, 0, 'BSA(ug/200ul)'); st(1, 0, { bold: true, align: 'center', bg: '#dbeafe' });
+      stdConcs.forEach((v, i) => { set(1, 1 + i, v); st(1, 1 + i, { bold: true, align: 'center', bg: '#e0f2fe' }); });
 
-      set(3, 0, 'Conc (ug/assay)'); st(3, 0, { bold: true, align: 'center', bg: '#dbeafe' });
-      stdConcs.forEach((v, i) => { set(3, 1 + i, v); st(3, 1 + i, { bold: true, align: 'center', bg: '#e0f2fe' }); });
-
-      set(4, 0, 'OD(raw)'); st(4, 0, { bold: true, align: 'center', bg: Y_LBL });
+      set(2, 0, 'OD(raw)'); st(2, 0, { bold: true, align: 'center', bg: Y_LBL });
       stdConcs.forEach((_, i) => {
-        if (fillDemo) set(4, 1 + i, demoStdOD[i]);
-        st(4, 1 + i, { align: 'center', bg: Y_BG });
+        if (fillDemo) set(2, 1 + i, demoStdOD[i]);
+        st(2, 1 + i, { align: 'center', bg: Y_BG });
       });
 
-      set(5, 0, 'Conc (x)'); st(5, 0, { bold: true, align: 'center', bg: NUM_LBL });
+      set(3, 0, 'Conc(ug/200ul)'); st(3, 0, { bold: true, align: 'center', bg: NUM_LBL });
       stdConcs.forEach((_, i) => {
         const col = colLetter(1 + i);
-        set(5, 1 + i, `=${col}4`);
-        st(5, 1 + i, { align: 'center', bg: '#f1f5f9' });
+        set(3, 1 + i, `=${col}2`);
+        st(3, 1 + i, { align: 'center', bg: '#f1f5f9' });
       });
 
-      set(6, 0, 'OD(-BG)'); st(6, 0, { bold: true, align: 'center', bg: CALC_LBL });
+      set(4, 0, 'OD(-BG)'); st(4, 0, { bold: true, align: 'center', bg: CALC_LBL });
       stdConcs.forEach((_, i) => {
         const col = colLetter(1 + i);
-        set(6, 1 + i, `=IF(${col}5="","",ROUND(${col}5-$B$5,4))`);
-        st(6, 1 + i, { align: 'center', bg: '#f1f5f9' });
+        set(4, 1 + i, `=IF(${col}3="","",ROUND(${col}3-$B$3,4))`);
+        st(4, 1 + i, { align: 'center', bg: '#f1f5f9' });
       });
 
-      // Right Block (side-by-side): Linear Regression & Parameters (Rows 4..8)
-      set(3, regCol, 'a (기울기)'); st(3, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
-      set(3, regValCol, bsaAuto ? `=IFERROR(SLOPE(B7:${lastStdCol}7,B6:${lastStdCol}6),"")` : (exp.bsaSlope !== '' && exp.bsaSlope !== undefined ? Number(exp.bsaSlope) : ''));
-      st(3, regValCol, { bold: true, align: 'center', bg: bsaAuto ? '#ecfdf5' : Y_BG });
+      // Right Block (compact, side-by-side): Linear Regression & Parameters (Rows 1..5)
+      set(0, regCol, 'a (기울기)'); st(0, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
+      set(0, regValCol, bsaAuto ? `=IFERROR(SLOPE(B5:${lastStdCol}5,B4:${lastStdCol}4),"")` : (exp.bsaSlope !== '' && exp.bsaSlope !== undefined ? Number(exp.bsaSlope) : ''));
+      st(0, regValCol, { bold: true, align: 'center', bg: bsaAuto ? '#ecfdf5' : Y_BG });
 
-      set(4, regCol, 'b (절편)'); st(4, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
-      set(4, regValCol, bsaAuto ? `=IFERROR(INTERCEPT(B7:${lastStdCol}7,B6:${lastStdCol}6),"")` : (exp.bsaIntercept !== '' && exp.bsaIntercept !== undefined ? Number(exp.bsaIntercept) : ''));
-      st(4, regValCol, { bold: true, align: 'center', bg: bsaAuto ? '#ecfdf5' : Y_BG });
+      set(1, regCol, 'b (절편)'); st(1, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
+      set(1, regValCol, bsaAuto ? `=IFERROR(INTERCEPT(B5:${lastStdCol}5,B4:${lastStdCol}4),"")` : (exp.bsaIntercept !== '' && exp.bsaIntercept !== undefined ? Number(exp.bsaIntercept) : ''));
+      st(1, regValCol, { bold: true, align: 'center', bg: bsaAuto ? '#ecfdf5' : Y_BG });
 
-      set(5, regCol, 'R²'); st(5, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
-      set(5, regValCol, `=IFERROR(RSQ(B7:${lastStdCol}7,B6:${lastStdCol}6),"")`);
-      st(5, regValCol, { bold: true, align: 'center', bg: '#ecfdf5' });
+      set(2, regCol, 'R²'); st(2, regCol, { bold: true, align: 'center', bg: '#d1fae5' });
+      set(2, regValCol, `=IFERROR(RSQ(B5:${lastStdCol}5,B4:${lastStdCol}4),"")`);
+      st(2, regValCol, { bold: true, align: 'center', bg: '#ecfdf5' });
 
-      set(6, regCol, 's(ug/ul)'); st(6, regCol, { bold: true, align: 'center', bg: PARAM_LBL });
-      set(6, regValCol, 1); st(6, regValCol, { bold: true, align: 'center', bg: Y_BG });
+      set(3, regCol, 's(ug/ul)'); st(3, regCol, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(3, regValCol, 1); st(3, regValCol, { bold: true, align: 'center', bg: Y_BG });
 
-      set(7, regCol, 'Divide by'); st(7, regCol, { bold: true, align: 'center', bg: PARAM_LBL });
-      set(7, regValCol, 4); st(7, regValCol, { bold: true, align: 'center', bg: Y_BG });
+      set(4, regCol, 'Divide by'); st(4, regCol, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(4, regValCol, 4); st(4, regValCol, { bold: true, align: 'center', bg: Y_BG });
 
-      // Sample Quantification Block (Rows 10..13)
-      set(9, 0, 'Number'); st(9, 0, { bold: true, align: 'center', bg: NUM_LBL });
-      set(10, 0, 'Samples'); st(10, 0, { bold: true, align: 'center', bg: PARAM_LBL });
-      set(11, 0, 'OD(raw)'); st(11, 0, { bold: true, align: 'center', bg: Y_LBL });
-      set(12, 0, 'OD(-BG)'); st(12, 0, { bold: true, align: 'center', bg: CALC_LBL });
+      // Sample Quantification Block (Rows 6..9)
+      set(5, 0, 'Number'); st(5, 0, { bold: true, align: 'center', bg: NUM_LBL });
+      set(6, 0, 'Samples'); st(6, 0, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(7, 0, 'OD(raw)'); st(7, 0, { bold: true, align: 'center', bg: Y_LBL });
+      set(8, 0, 'OD(-BG)'); st(8, 0, { bold: true, align: 'center', bg: CALC_LBL });
 
-      // Input Prep Table (Rows 15..20, ALL bold for bench pipetting readability)
-      set(14, 0, 'Number'); st(14, 0, { bold: true, align: 'center', bg: NUM_LBL });
-      set(15, 0, 'Input samples'); st(15, 0, { bold: true, align: 'center', bg: PARAM_LBL });
-      set(16, 0, 'Input (n ug)'); st(16, 0, { bold: true, align: 'center', bg: G_LBL });
-      set(17, 0, '4X S.B (ul)'); st(17, 0, { bold: true, align: 'center', bg: '#ffffff' });
-      set(18, 0, 'Lysis buffer (ul)'); st(18, 0, { bold: true, align: 'center', bg: G_LBL });
-      set(19, 0, 'total (ul)'); st(19, 0, { bold: true, align: 'center', bg: CALC_LBL });
+      // Input Prep Table (Rows 11..16, ALL bold for bench pipetting readability)
+      set(10, 0, 'Number'); st(10, 0, { bold: true, align: 'center', bg: NUM_LBL });
+      set(11, 0, 'Input samples'); st(11, 0, { bold: true, align: 'center', bg: PARAM_LBL });
+      set(12, 0, 'Input (n ug)'); st(12, 0, { bold: true, align: 'center', bg: G_LBL });
+      set(13, 0, '4X S.B (ul)'); st(13, 0, { bold: true, align: 'center', bg: '#ffffff' });
+      set(14, 0, 'Lysis buffer (ul)'); st(14, 0, { bold: true, align: 'center', bg: G_LBL });
+      set(15, 0, 'total (ul)'); st(15, 0, { bold: true, align: 'center', bg: CALC_LBL });
 
-      // Loading Volume Lookup Table (Rows 22..37: Row 22 = Samples, Row 23 = Conc (ug/ul))
+      // Loading Volume Lookup Table (Rows 18..33: Row 18 = Samples, Row 19 = Conc (ug/ul))
       const loadAmts = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 200, 300, 400, 500];
-      set(21, 0, 'Samples'); st(21, 0, { bold: true, align: 'center', bg: HDR_TOP });
-      set(22, 0, 'Conc (ug/ul)'); st(22, 0, { bold: true, align: 'center', bg: CONC_LBL });
+      set(17, 0, 'Samples'); st(17, 0, { bold: true, align: 'center', bg: HDR_TOP });
+      set(18, 0, 'Conc (ug/ul)'); st(18, 0, { bold: true, align: 'center', bg: CONC_LBL });
       loadAmts.forEach((amt, ai) => {
         const isHigh = amt >= 100;
         const lblBg = isHigh ? (ai % 2 === 0 ? '#cbd5e1' : '#e2e8f0') : (ai % 2 === 0 ? '#e2e8f0' : '#f1f5f9');
-        set(23 + ai, 0, `Vol (ul/${amt}ug)`);
-        st(23 + ai, 0, { bold: true, align: 'center', bg: lblBg });
+        set(19 + ai, 0, `Vol (ul/${amt}ug)`);
+        st(19 + ai, 0, { bold: true, align: 'center', bg: lblBg });
       });
 
-      const aRef = `$${regValL}$4`;
-      const bRef = `$${regValL}$5`;
-      const sRef = `$${regValL}$7`;
-      const dRef = `$${regValL}$8`;
+      const aRef = `$${regValL}$1`;
+      const bRef = `$${regValL}$2`;
+      const sRef = `$${regValL}$4`;
+      const dRef = `$${regValL}$5`;
 
       for (let i = 0; i < N; i++) {
         const c = 1 + i;
         const col = colLetter(c);
         const prevCol = colLetter(c - 1);
 
-        // Sample Quantification Block (Rows 10..13)
-        set(9, c, i + 1); st(9, c, { align: 'center', bold: true, bg: '#f1f5f9' });
-        set(10, c, `Sample ${i + 1}`); st(10, c, { align: 'center', bg: Y_BG });
-        if (fillDemo && i < demoSampleOD.length) set(11, c, demoSampleOD[i]);
-        st(11, c, { align: 'center', bg: Y_BG });
-        set(12, c, `=IF(${col}12="","",ROUND(${col}12-$B$5,4))`); st(12, c, { align: 'center', bg: '#f8fafc' });
+        // Sample Quantification Block (Rows 6..9)
+        set(5, c, i + 1); st(5, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        set(6, c, `Sample ${i + 1}`); st(6, c, { align: 'center', bg: Y_BG });
+        if (fillDemo && i < demoSampleOD.length) set(7, c, demoSampleOD[i]);
+        st(7, c, { align: 'center', bg: Y_BG });
+        set(8, c, `=IF(${col}8="","",ROUND(${col}8-$B$3,4))`); st(8, c, { align: 'center', bg: '#f8fafc' });
 
-        // Input Prep Block (Rows 16..20, ALL bold for bench readability)
-        set(14, c, i + 1); st(14, c, { align: 'center', bold: true, bg: '#f1f5f9' });
-        set(15, c, `=${col}11`); st(15, c, { align: 'center', bold: true, bg: '#e0f2fe' });
-        set(16, c, `=IF(OR(${col}23="",${col}23=0),"",ROUND(${col}20*${sRef}/${col}23,2))`); st(16, c, { align: 'center', bold: true, bg: G_BG });
-        set(17, c, `=IF(${col}20="","",ROUND(${col}20/4,2))`); st(17, c, { align: 'center', bold: true, bg: '#ffffff' });
-        set(18, c, `=IF(${col}17="","",ROUND(${col}20-${col}17-${col}18,2))`); st(18, c, { align: 'center', bold: true, bg: G_BG });
+        // Input Prep Block (Rows 11..16, ALL bold for bench readability)
+        set(10, c, i + 1); st(10, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+        set(11, c, `=${col}7`); st(11, c, { align: 'center', bold: true, bg: '#e0f2fe' });
+        set(12, c, `=IF(OR(${col}19="",${col}19=0),"",ROUND(${col}16*${sRef}/${col}19,2))`); st(12, c, { align: 'center', bold: true, bg: G_BG });
+        set(13, c, `=IF(${col}16="","",ROUND(${col}16/4,2))`); st(13, c, { align: 'center', bold: true, bg: '#ffffff' });
+        set(14, c, `=IF(${col}13="","",ROUND(${col}16-${col}13-${col}14,2))`); st(14, c, { align: 'center', bold: true, bg: G_BG });
         if (i === 0) {
-          set(19, c, 100);
-          st(19, c, { align: 'center', bold: true, bg: Y_BG });
+          set(15, c, 100);
+          st(15, c, { align: 'center', bold: true, bg: Y_BG });
         } else {
-          set(19, c, `=${prevCol}20`);
-          st(19, c, { align: 'center', bold: true, bg: '#f1f5f9' });
+          set(15, c, `=${prevCol}16`);
+          st(15, c, { align: 'center', bold: true, bg: '#f1f5f9' });
         }
 
-        // Loading Volume Lookup (Row 22 = Samples, Row 23 = Conc (ug/ul))
-        set(21, c, `=${col}11`); st(21, c, { align: 'center', bold: true, bg: '#e0e7ff' });
-        set(22, c, `=IF(OR(${col}13="",${aRef}="",${dRef}=0),"",ROUND((${col}13-${bRef})/${aRef}/${dRef},2))`);
-        st(22, c, { bold: true, align: 'center', bg: CONC_VAL });
+        // Loading Volume Lookup (Row 18 = Samples, Row 19 = Conc (ug/ul))
+        set(17, c, `=${col}7`); st(17, c, { align: 'center', bold: true, bg: '#e0e7ff' });
+        set(18, c, `=IF(OR(${col}9="",${aRef}="",${dRef}=0),"",ROUND((${col}9-${bRef})/${aRef}/${dRef},2))`);
+        st(18, c, { bold: true, align: 'center', bg: CONC_VAL });
         loadAmts.forEach((amt, ai) => {
-          set(23 + ai, c, `=IF(OR(${col}23="",${col}23=0),"",ROUND(${amt}/${col}23,2))`);
-          st(23 + ai, c, { align: 'center', bg: ai % 2 === 0 ? '#f8fafc' : '#ffffff' });
+          set(19 + ai, c, `=IF(OR(${col}19="",${col}19=0),"",ROUND(${amt}/${col}19,2))`);
+          st(19 + ai, c, { align: 'center', bg: ai % 2 === 0 ? '#f8fafc' : '#ffffff' });
         });
       }
 
       const bsaInputCells = {};
-      stdConcs.forEach((_, i) => { bsaInputCells[`4,${1 + i}`] = true; });
-      if (!bsaAuto) { bsaInputCells[`3,${regValCol}`] = true; bsaInputCells[`4,${regValCol}`] = true; }
-      bsaInputCells[`6,${regValCol}`] = true;
-      bsaInputCells[`7,${regValCol}`] = true;
-      bsaInputCells['19,1'] = true; // First sample total only (subsequent samples chain from left)
+      stdConcs.forEach((_, i) => { bsaInputCells[`2,${1 + i}`] = true; });
+      if (!bsaAuto) { bsaInputCells[`0,${regValCol}`] = true; bsaInputCells[`1,${regValCol}`] = true; }
+      bsaInputCells[`3,${regValCol}`] = true;
+      bsaInputCells[`4,${regValCol}`] = true;
+      bsaInputCells['15,1'] = true; // First sample total only (subsequent samples chain from left)
       for (let i = 0; i < N; i++) {
-        bsaInputCells[`10,${1 + i}`] = true;
-        bsaInputCells[`11,${1 + i}`] = true;
+        bsaInputCells[`6,${1 + i}`] = true;
+        bsaInputCells[`7,${1 + i}`] = true;
       }
 
       return {
-        rows: 38,
+        rows: 33,
         cols: Math.max(regValCol + 1, 1 + N),
         cells,
         merges,
@@ -2928,19 +2926,19 @@
           bsaInputCells,
           bsaCoords: {
             stdStartCol: 1,
-            stdXRow: 5,
-            stdYRow: 6,
+            stdXRow: 3,
+            stdYRow: 4,
             regValCol,
-            aRow: 3,
-            bRow: 4,
-            r2Row: 5,
-            divRow: 7,
+            aRow: 0,
+            bRow: 1,
+            r2Row: 2,
+            divRow: 4,
             sampleStartCol: 1,
-            sampleNameRow: 10,
-            sampleOdBgRow: 12,
-            sampleInputUlRow: 16,
-            sampleLysisRow: 18,
-            sampleConcUlRow: 22
+            sampleNameRow: 6,
+            sampleOdBgRow: 8,
+            sampleInputUlRow: 12,
+            sampleLysisRow: 14,
+            sampleConcUlRow: 18
           },
           bsaSpacerCol: -1,
           stdCount: stdLen,
@@ -3991,7 +3989,7 @@
           cells,
           rows: Math.max(r + 2, maxRowUsed, bgCount + 4),
           cols: maxColUsed,
-          meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vStartCols, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, groupByGroup: !!exp.groupByGroup, nRep, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocks, multiTargets: vCount > 1 ? multiTargets : undefined, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
+          meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideVCols, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vStartCols, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, groupByGroup: !!exp.groupByGroup, nRep, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocks, multiTargets: vCount > 1 ? multiTargets : undefined, nsRowByTime: [], timeLayout: getTimeLayout(exp) }
         };
       }
 
@@ -4112,7 +4110,7 @@
         cells,
         rows: Math.max(r + 2, sumRowPtr + 2, bgCount + 4),
         cols: maxCols,
-        meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vStartCols, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, groupByGroup: !!exp.groupByGroup, nRep, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocksNT, multiTargets: vCount > 1 ? multiTargetsNT : undefined, nsRowByTime: firstNsRowByTime, timeLayout: getTimeLayout(exp) }
+        meta: { ...first, sumCol0: first.sumCol0, bgCol0, bgSideVCol, bgSideVCols, bgSideRCol, useSideBgByDay, sideBgGroupRows, sideBgTimeRows, sideBgInputCells, sideMerges, repBoxes, repCol, sampleCol, timeCol, vStartCol, vStartCols, vAvCol, rStartCol, rAvCol, vSubCol, rSubCol, techs, showRef, showBg, bgMode, groupByGroup: !!exp.groupByGroup, nRep, linkedSampleRows, linkedTimeRows, timeBlocks: allTimeBlocksNT, multiTargets: vCount > 1 ? multiTargetsNT : undefined, nsRowByTime: firstNsRowByTime, timeLayout: getTimeLayout(exp) }
       };
     }
 
@@ -4581,17 +4579,38 @@
           }
 
           const sideBgMap = {};
+          const sideBgByCoord = {};
           _collectSideBgKeysBySemantic(sh, m).forEach(({ cellKey, semKey }) => {
             const v = sh.cells[cellKey];
             if (v !== undefined && v !== null && v !== '' && !(typeof v === 'string' && v.startsWith('='))) {
               sideBgMap[semKey] = v;
+              sideBgByCoord[cellKey] = v;
             }
           });
+          const bgByCoord = {};
+          if (m.useSideBgByDay !== true) {
+            const _bgSCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
+            Object.keys(sh.cells).forEach(k => {
+              const [rr, cc] = k.split(',').map(Number);
+              if (!Number.isFinite(rr) || !Number.isFinite(cc) || rr < 1) return;
+              const _lbl = String(sh.cells[`${rr},${_bgSCol}`] || '').trim();
+              if (!/^BG(?:_\d+)?$/i.test(_lbl)) return;
+              const _inV = vColsArr.some(vc => typeof vc === 'number' && vc >= 0 && cc >= vc && cc < vc + techs);
+              const _inR = rStart >= 0 && cc >= rStart && cc < rStart + techs;
+              if (!_inV && !_inR) return;
+              const _bv = sh.cells[k];
+              if (_bv !== undefined && _bv !== null && _bv !== '' && !(typeof _bv === 'string' && _bv.startsWith('='))) {
+                bgByCoord[k] = _bv;
+              }
+            });
+          }
 
           snapshots[cl] = {
             dataMap,
             bgMap,
+            bgByCoord,
             sideBgMap,
+            sideBgByCoord,
             oldGroups: (seenGroups.length > 0 && seenGroups.some(g => !oldGroups.includes(g))) ? seenGroups : (oldGroups.length ? oldGroups : seenGroups),
             oldHasTime
           };
@@ -4706,6 +4725,7 @@
                     if (val === undefined) val = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|I:${vi}|W:${w}`];
                     if (val === undefined) val = snap.bgMap[`FLAT:${_curFlatBgR}|N:${tBase}|W:${w}`];
                     if (val === undefined) val = snap.bgMap[`FLAT:${_curFlatBgR}|I:${vi}|W:${w}`];
+                    if (val === undefined && snap.bgByCoord) val = snap.bgByCoord[`${r},${vc + w}`];
                     if (val !== undefined) sh.cells[`${r},${vc + w}`] = val;
                   });
                   if (rStart >= 0) {
@@ -4713,6 +4733,7 @@
                     if (rVal === undefined && tLbl) rVal = snap.bgMap[`T:${tLbl}|BI:${bgBiR}|R|W:${w}`];
                     if (rVal === undefined) rVal = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|R|W:${w}`];
                     if (rVal === undefined) rVal = snap.bgMap[`FLAT:${_curFlatBgR}|R|W:${w}`];
+                    if (rVal === undefined && snap.bgByCoord) rVal = snap.bgByCoord[`${r},${rStart + w}`];
                     if (rVal !== undefined) sh.cells[`${r},${rStart + w}`] = rVal;
                   }
                 }
@@ -4760,7 +4781,8 @@
 
           if (snap.sideBgMap && m.sideBgInputCells) {
             _collectSideBgKeysBySemantic(sh, m).forEach(({ cellKey, semKey }) => {
-              const val = snap.sideBgMap[semKey];
+              let val = snap.sideBgMap[semKey];
+              if (val === undefined && snap.sideBgByCoord) val = snap.sideBgByCoord[cellKey];
               if (val !== undefined) sh.cells[cellKey] = val;
             });
           }
