@@ -1443,6 +1443,11 @@
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
       '평균 (AV)': { en: 'Average (AV)', ja: '平均 (AV)' },
+      '선택 해제': { en: 'Deselect', ja: '選択解除' },
+      '이동': { en: 'Move', ja: '移動' },
+      '선택 항목 이동': { en: 'Move Selected Items', ja: '選択項目の移動' },
+      '이동할 폴더를 선택하세요.': { en: 'Select a destination folder.', ja: '移動先フォルダを選択してください。' },
+      '최상위 (전체)': { en: 'Root (All)', ja: 'ルート（全体）' },
       'qPCR 결과 행·열 전환': { en: 'Transpose qPCR Model', ja: 'qPCRモデル行列入替' },
       '이미지 다운로드': { en: 'Include Images', ja: '画像ダウンロード' },
       '설정': { en: 'Settings', ja: '設定' },
@@ -9293,6 +9298,8 @@
           <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
           ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
           ${totalSelected > 0 ? `
+            <button id="btnLibClearSel" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">${trText('선택 해제')}</button>
+            <button id="btnLibBulkMove" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">${trText('이동')} (${totalSelected})</button>
             <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">${trText('선택 복사')} (${totalSelected})</button>
             <button id="btnLibBulkExcel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">${trText('선택 저장')} (${totalSelected})</button>
             <button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">${trText('선택 삭제')} (${totalSelected})</button>
@@ -9466,6 +9473,72 @@
         }
       });
 
+      document.getElementById('btnLibClearSel')?.addEventListener('click', () => {
+        state.libSelectedIds = [];
+        state.libSelectedFolderIds = [];
+        renderLibrary();
+      });
+
+      document.getElementById('btnLibBulkMove')?.addEventListener('click', () => {
+        const forbidden = new Set();
+        selFldSet.forEach(fid => {
+          forbidden.add(fid);
+          getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
+        });
+        const getFolderPath = (fid) => {
+          const parts = [];
+          let cur = folderMap.get(fid);
+          let guard = 0;
+          while (cur && guard++ < 20) {
+            parts.unshift(cur.name || 'Folder');
+            cur = cur.parentId ? folderMap.get(cur.parentId) : null;
+          }
+          return parts.join(' / ');
+        };
+        const destFolders = (state.libFolders || [])
+          .filter(f => !forbidden.has(f.id))
+          .sort((a, b) => getFolderPath(a.id).localeCompare(getFolderPath(b.id), undefined, { numeric: true }));
+        const curFid = (state.libActiveFolder && state.libActiveFolder !== 'ALL') ? state.libActiveFolder : null;
+        const optsHtml = [
+          `<button type="button" data-dest-fid="" class="w-full text-left px-3 py-2 rounded-lg text-xs border transition flex items-center gap-2 ${curFid === null ? 'border-slate-200 bg-slate-50 text-slate-400' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-800'}"><span>${escapeHtml(trText('최상위 (전체)'))}</span></button>`,
+          ...destFolders.map(f => {
+            const isCur = curFid === f.id;
+            return `<button type="button" data-dest-fid="${escapeAttr(f.id)}" class="w-full text-left px-3 py-2 rounded-lg text-xs border transition flex items-center gap-2 ${isCur ? 'border-slate-200 bg-slate-50 text-slate-400' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-800'}"><span class="truncate">${escapeHtml(getFolderPath(f.id))}</span></button>`;
+          })
+        ].join('');
+        const bodyHtml = `<p class="text-xs text-slate-500 mb-2">${escapeHtml(trText('이동할 폴더를 선택하세요.'))}</p><div class="max-h-60 overflow-y-auto space-y-1.5 pr-1" id="libMoveDestList">${optsHtml}</div>`;
+        showConfirmModal(trText('선택 항목 이동'), bodyHtml, () => {}, trText('닫기'), false);
+        const destWrap = document.getElementById('libMoveDestList');
+        const confirmBtn = document.getElementById('modalConfirm');
+        if (confirmBtn) confirmBtn.classList.add('hidden');
+        if (destWrap) {
+          destWrap.querySelectorAll('button[data-dest-fid]').forEach(db => {
+            db.addEventListener('click', () => {
+              const targetFid = db.dataset.destFid || null;
+              state.library.forEach(x => {
+                if (!selSet.has(x.id)) return;
+                if (targetFid) x.folderId = targetFid;
+                else delete x.folderId;
+              });
+              state.libFolders.forEach(f => {
+                if (!selFldSet.has(f.id)) return;
+                if (targetFid) f.parentId = targetFid;
+                else delete f.parentId;
+              });
+              state.libSelectedIds = [];
+              state.libSelectedFolderIds = [];
+              if (confirmBtn) confirmBtn.classList.remove('hidden');
+              document.getElementById('modalOverlay')?.classList.add('hidden');
+              saveLibrary();
+              renderLibrary();
+            });
+          });
+        }
+        const restoreBtn = () => { if (confirmBtn) confirmBtn.classList.remove('hidden'); };
+        document.getElementById('modalCancel')?.addEventListener('click', restoreBtn, { once: true });
+        document.getElementById('modalClose')?.addEventListener('click', restoreBtn, { once: true });
+      });
+
       document.getElementById('btnLibBulkDel')?.addEventListener('click', () => {
         const parts = [];
         if (selFldSet.size > 0) parts.push(`폴더 ${selFldSet.size}개(하위 포함)`);
@@ -9570,13 +9643,29 @@
 
       wrap.innerHTML = folderCardsHtml + fileCardsHtml;
 
-      // Folder single-click select, double-click enter
+      // Folder: single-tap open in touch/app (when no selection active), desktop single-click select + double-click enter
+      const _openLibFolder = (fid) => {
+        state.libActiveFolder = fid;
+        state.libSelectedIds = [];
+        state.libSelectedFolderIds = [];
+        try { history.pushState({ appView: 'library', libFolder: fid }, ''); } catch (_) {}
+        renderLibrary();
+      };
+      const _hasLibSelection = () => ((state.libSelectedIds && state.libSelectedIds.length) || 0) + ((state.libSelectedFolderIds && state.libSelectedFolderIds.length) || 0) > 0;
+      const _isTouchEnv = () => {
+        if (window._lastLibPtrType === 'touch') return true;
+        return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+      };
       wrap.querySelectorAll('.lib-folder-card').forEach(el => {
         const fid = el.dataset.id;
         attachDropZone(el, fid);
         el.addEventListener('click', (e) => {
           if (window._libSuppressClick) { window._libSuppressClick = false; return; }
           if (e.target.closest('button')) return;
+          if (_isTouchEnv() && !_hasLibSelection()) {
+            _openLibFolder(fid);
+            return;
+          }
           const next = new Set(state.libSelectedFolderIds);
           if (next.has(fid)) next.delete(fid); else next.add(fid);
           state.libSelectedFolderIds = [...next];
@@ -9584,11 +9673,7 @@
         });
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
-          state.libActiveFolder = fid;
-          state.libSelectedIds = [];
-          state.libSelectedFolderIds = [];
-          try { history.pushState({ libFolder: fid }, ''); } catch (_) {}
-          renderLibrary();
+          _openLibFolder(fid);
         });
       });
 
@@ -9639,12 +9724,29 @@
         }, '삭제', true);
       }));
 
-      // File single-click select, double-click open
+      // File: single-tap open in touch/app (when no selection active), desktop single-click select + double-click open
+      const _openLibFile = (id) => {
+        const found = state.library.find(x => x.id === id);
+        if (!found) return;
+        if (typeof window._pushAppTabHistory === 'function') window._pushAppTabHistory('library');
+        state.current = deepClone(found);
+        ensureSheets(state.current, false);
+        state.setupDraft = null;
+        state.savedDataExp = deepClone(state.current);
+        state.activeCellLine = state.current.cellLines[0];
+        state.activeTimeIdx = 0;
+        state.activeTab = 'data';
+        renderAll();
+      };
       wrap.querySelectorAll('.lib-file-card').forEach(el => {
         const id = el.dataset.id;
         el.addEventListener('click', (e) => {
           if (window._libSuppressClick) { window._libSuppressClick = false; return; }
           if (e.target.closest('button')) return;
+          if (_isTouchEnv() && !_hasLibSelection()) {
+            _openLibFile(id);
+            return;
+          }
           const next = new Set(state.libSelectedIds);
           if (next.has(id)) next.delete(id); else next.add(id);
           state.libSelectedIds = [...next];
@@ -9652,16 +9754,7 @@
         });
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
-          const found = state.library.find(x => x.id === id);
-          if (!found) return;
-          state.current = deepClone(found);
-          ensureSheets(state.current, false);
-          state.setupDraft = null;
-          state.savedDataExp = deepClone(state.current);
-          state.activeCellLine = state.current.cellLines[0];
-          state.activeTimeIdx = 0;
-          state.activeTab = 'data';
-          renderAll();
+          _openLibFile(id);
         });
       });
 
@@ -9730,7 +9823,8 @@
       // Hold-to-multi-select (220ms press pulse!) + drag across cards
       wrap.querySelectorAll('.lib-item').forEach(el => {
         el.addEventListener('pointerdown', (e) => {
-          if (e.button !== 0) return;
+          window._lastLibPtrType = e.pointerType || 'mouse';
+          if (e.pointerType === 'mouse' && e.button !== 0) return;
           if (e.target.closest('button, input, select, a')) return;
           const kind = el.dataset.kind;
           const id = el.dataset.id;
@@ -9742,11 +9836,14 @@
           window._libHoldDraftD = new Set(state.libSelectedFolderIds);
           const curChecked = kind === 'folder' ? window._libHoldDraftD.has(id) : window._libHoldDraftF.has(id);
           window._libHoldMode = !curChecked;
+          const _holdMs = e.pointerType === 'touch' ? 280 : 220;
 
           window._libHoldTimer = setTimeout(() => {
             window._libHoldActive = true;
             window._libSuppressClick = true;
+            window._libHoldLastEl = el;
             el.setAttribute('draggable', 'false');
+            if (navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
             if (kind === 'folder') {
               if (window._libHoldMode) window._libHoldDraftD.add(id); else window._libHoldDraftD.delete(id);
             } else {
@@ -9756,7 +9853,7 @@
             applyItemVisual(el, window._libHoldMode);
             const cnt = window._libHoldDraftF.size + window._libHoldDraftD.size;
             showDragBadge(`${window._libHoldMode ? '다중 선택 중' : '선택 해제 중'} · ${cnt}개`);
-          }, 220);
+          }, _holdMs);
         });
         el.addEventListener('pointermove', (e) => {
           if (!window._libHoldActive && window._libHoldTimer) {
@@ -9797,9 +9894,102 @@
           renderLibrary();
           return true;
         };
+        window._appTabHistory = [];
+        window._pushAppTabHistory = (fromTab) => {
+          if (!fromTab) return;
+          const h = window._appTabHistory;
+          if (h[h.length - 1] !== fromTab) h.push(fromTab);
+          if (h.length > 20) h.shift();
+          try { history.pushState({ appNav: true, tab: state.activeTab }, ''); } catch (_) {}
+        };
+        try { history.replaceState({ appRoot: true }, ''); history.pushState({ appNav: true, tab: state.activeTab || 'setup' }, ''); } catch (_) {}
         window.addEventListener('popstate', () => {
-          if (state.activeTab === 'library' && state.libActiveFolder && state.libActiveFolder !== 'ALL') {
-            window.libGoUpFolder();
+          // 1) Close open modal/popover first
+          const modalIds = ['delAccountModalOverlay', 'modalOverlay', 'trashModalOverlay', 'settingsModalOverlay', 'loginModal', 'signupModal', 'normDropdownMenu', 'workshopDropdown'];
+          for (const mid of modalIds) {
+            const mel = document.getElementById(mid);
+            if (mel && !mel.classList.contains('hidden')) {
+              mel.classList.add('hidden');
+              try { history.pushState({ appNav: true, tab: state.activeTab }, ''); } catch (_) {}
+              return;
+            }
+          }
+          // 2) Clear active selection in library before leaving folder
+          if (state.activeTab === 'library') {
+            const hasSel = (state.libSelectedIds && state.libSelectedIds.length) || (state.libSelectedFolderIds && state.libSelectedFolderIds.length);
+            if (hasSel) {
+              state.libSelectedIds = [];
+              state.libSelectedFolderIds = [];
+              renderLibrary();
+              try { history.pushState({ appNav: true, tab: 'library' }, ''); } catch (_) {}
+              return;
+            }
+            if (state.libActiveFolder && state.libActiveFolder !== 'ALL') {
+              window.libGoUpFolder();
+              try { history.pushState({ appNav: true, tab: 'library' }, ''); } catch (_) {}
+              return;
+            }
+          }
+          // 3) Return to previous tab inside the app
+          if (window._appTabHistory && window._appTabHistory.length > 0) {
+            const prevTab = window._appTabHistory.pop();
+            if (prevTab && prevTab !== state.activeTab) {
+              state.activeTab = prevTab;
+              renderAll();
+              try { history.pushState({ appNav: true, tab: state.activeTab }, ''); } catch (_) {}
+              return;
+            }
+          }
+          // 4) Keep user inside the app instead of exiting on back press
+          if (state.activeTab !== 'setup') {
+            state.activeTab = 'setup';
+            renderAll();
+          }
+          try { history.pushState({ appNav: true, tab: state.activeTab }, ''); } catch (_) {}
+        });
+        // Clear selection when tapping empty space inside #libraryList (works for both touch & mouse)
+        document.addEventListener('click', (e) => {
+          if (state.activeTab !== 'library') return;
+          const listEl = document.getElementById('libraryList');
+          if (!listEl || !listEl.contains(e.target)) return;
+          if (e.target.closest('.lib-item, button, input, select, a')) return;
+          const hadSel = (state.libSelectedIds && state.libSelectedIds.length) || (state.libSelectedFolderIds && state.libSelectedFolderIds.length);
+          if (hadSel) {
+            state.libSelectedIds = [];
+            state.libSelectedFolderIds = [];
+            renderLibrary();
+          }
+        });
+        // Touch-drag multi-select via elementFromPoint (pointerenter doesn't fire on touch screens)
+        document.addEventListener('touchmove', (e) => {
+          if (!window._libHoldActive || !e.touches || !e.touches.length) return;
+          e.preventDefault();
+          const t = e.touches[0];
+          const hitEl = document.elementFromPoint(t.clientX, t.clientY)?.closest('#libraryList .lib-item');
+          if (!hitEl || hitEl === window._libHoldLastEl) return;
+          window._libHoldLastEl = hitEl;
+          const kind = hitEl.dataset.kind;
+          const id = hitEl.dataset.id;
+          if (kind === 'folder') {
+            if (window._libHoldMode) window._libHoldDraftD.add(id); else window._libHoldDraftD.delete(id);
+          } else {
+            if (window._libHoldMode) window._libHoldDraftF.add(id); else window._libHoldDraftF.delete(id);
+          }
+          hitEl.classList.add('lib-hold-pulse');
+          applyItemVisual(hitEl, window._libHoldMode);
+          const cnt = window._libHoldDraftF.size + window._libHoldDraftD.size;
+          showDragBadge(`${window._libHoldMode ? '다중 선택 중' : '선택 해제 중'} · ${cnt}개`);
+        }, { passive: false });
+        document.addEventListener('pointercancel', () => {
+          clearTimeout(window._libHoldTimer);
+          window._libHoldTimer = null;
+          window._libHoldLastEl = null;
+          if (window._libHoldActive) {
+            window._libHoldActive = false;
+            removeDragBadge();
+            state.libSelectedIds = [...(window._libHoldDraftF || [])];
+            state.libSelectedFolderIds = [...(window._libHoldDraftD || [])];
+            renderLibrary();
           }
         });
         document.addEventListener('keydown', (e) => {
@@ -9833,6 +10023,8 @@
           }
         });
         document.addEventListener('pointerdown', (e) => {
+          window._lastLibPtrType = e.pointerType || 'mouse';
+          if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
           if (e.button !== 0 || state.activeTab !== 'library') return;
           const listEl = document.getElementById('libraryList');
           if (!listEl || !listEl.contains(e.target)) return;
@@ -9846,6 +10038,23 @@
           };
         });
         document.addEventListener('pointermove', (e) => {
+          if (window._libHoldActive && e.pointerType !== 'touch') {
+            const hitEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('#libraryList .lib-item');
+            if (hitEl && hitEl !== window._libHoldLastEl) {
+              window._libHoldLastEl = hitEl;
+              const kind = hitEl.dataset.kind;
+              const id = hitEl.dataset.id;
+              if (kind === 'folder') {
+                if (window._libHoldMode) window._libHoldDraftD.add(id); else window._libHoldDraftD.delete(id);
+              } else {
+                if (window._libHoldMode) window._libHoldDraftF.add(id); else window._libHoldDraftF.delete(id);
+              }
+              hitEl.classList.add('lib-hold-pulse');
+              applyItemVisual(hitEl, window._libHoldMode);
+              const cnt = window._libHoldDraftF.size + window._libHoldDraftD.size;
+              showDragBadge(`${window._libHoldMode ? '다중 선택 중' : '선택 해제 중'} · ${cnt}개`);
+            }
+          }
           const m = window._libMarq;
           if (!m) return;
           if (!m.active && Math.hypot(e.clientX - m.x0, e.clientY - m.y0) > 6) {
@@ -11198,6 +11407,9 @@
           }
         } else if (prevTab === 'library' && nextTab === 'data' && state.savedDataExp) {
           state.current = _cloneExp(state.savedDataExp);
+        }
+        if (typeof window._pushAppTabHistory === 'function' && state.activeTab && state.activeTab !== nextTab) {
+          window._pushAppTabHistory(state.activeTab);
         }
         state.activeTab = nextTab;
         renderAll();
