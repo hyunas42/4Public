@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light" />
   <meta name="supported-color-schemes" content="light" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="./manifest.json" />
   <title>LabSheet Studio — 범용 Wet-Lab 스프레드시트 &amp; Excel 생성기</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -11976,7 +11978,9 @@
       const wsDrop = document.getElementById('workshopDropdown');
       const wsWrap = document.getElementById('workshopMenuWrap');
       const WS_CACHE_KEY = 'labsheet_workshop_cache_v2';
-      const WS_TTL_MS = 10 * 60 * 1000;
+      const WS_ERR_KEY = 'labsheet_workshop_err_ts_v1';
+      const WS_TTL_MS = 6 * 60 * 60 * 1000;
+      const WS_ERR_COOLDOWN_MS = 15 * 60 * 1000;
       let wsFetching = false;
       let wsLoaded = false;
 
@@ -12032,7 +12036,16 @@
               }
             }
           }
+          const lastErrTs = parseInt(localStorage.getItem(WS_ERR_KEY) || '0', 10);
+          if (lastErrTs > 0 && Date.now() - lastErrTs < WS_ERR_COOLDOWN_MS) {
+            wsFetching = false;
+            return;
+          }
         } catch (e) {}
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          wsFetching = false;
+          return;
+        }
 
         try {
           const res = await fetch(apiBase);
@@ -12071,7 +12084,10 @@
           groups.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
           if (direct.length || groups.length) {
             renderWorkshopCache(direct, groups);
-            try { localStorage.setItem(WS_CACHE_KEY, JSON.stringify({ ts: Date.now(), direct, groups })); } catch (e) {}
+            try {
+              localStorage.setItem(WS_CACHE_KEY, JSON.stringify({ ts: Date.now(), direct, groups }));
+              localStorage.removeItem(WS_ERR_KEY);
+            } catch (e) {}
           }
           wsLoaded = true;
         } catch (err) {
@@ -13167,14 +13183,31 @@
     }
 
     let fbReconnectTimer = null;
+    let fbReconnectAttempts = 0;
     let fbLastSnapshotAt = 0;
+    const LAST_PULL_KEY_PREFIX = 'labsheet_last_pull_ts_v1:';
+    const PULL_MIN_COOLDOWN_MS = 15000;
+    let _fbPullInFlight = null;
+
+    function _getPersistedLastPullAt(uid) {
+      try {
+        const n = parseInt(localStorage.getItem(LAST_PULL_KEY_PREFIX + String(uid || '')) || '0', 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+      } catch (_) { return 0; }
+    }
+    function _setPersistedLastPullAt(uid, ts) {
+      try { localStorage.setItem(LAST_PULL_KEY_PREFIX + String(uid || ''), String(ts)); } catch (_) {}
+    }
 
     function _scheduleListenerReconnect() {
-      if (fbReconnectTimer || !fbReady || !fbDb || !fbUser) return;
+      if (fbReconnectTimer || !fbReady || !fbDb || !fbUser || isBrowserOffline()) return;
+      const baseMs = Math.min(120000, 5000 * Math.pow(2, fbReconnectAttempts));
+      const jitterMs = Math.floor(Math.random() * 2000);
+      fbReconnectAttempts = Math.min(fbReconnectAttempts + 1, 6);
       fbReconnectTimer = setTimeout(() => {
         fbReconnectTimer = null;
-        if (fbReady && fbDb && fbUser) startFirestoreRealtimeListeners();
-      }, 3000);
+        if (fbReady && fbDb && fbUser && !isBrowserOffline()) startFirestoreRealtimeListeners();
+      }, baseMs + jitterMs);
     }
 
     function stopFirestoreRealtimeListeners() {
@@ -13195,6 +13228,7 @@
             if (!fbUser || fbUser.uid !== uidStr) return;
             if (snap.metadata && snap.metadata.hasPendingWrites) return;
             fbLastSnapshotAt = Date.now();
+            fbReconnectAttempts = 0;
             let folderMetaData = null;
             const cloudItems = [];
             snap.forEach(doc => {
@@ -13231,6 +13265,7 @@
             if (!fbUser || fbUser.uid !== uidStr || !profDoc.exists) return;
             if (profDoc.metadata && profDoc.metadata.hasPendingWrites) return;
             fbLastSnapshotAt = Date.now();
+            fbReconnectAttempts = 0;
             // Never let legacy users/{uid} overwrite primary experiments/__labsheet_folders__
             _applyProfileData(profDoc.data(), true, !fbHasExpFolderMeta);
             _persistLocalLibrarySnapshot();
@@ -13478,14 +13513,21 @@
       }, immediate ? 40 : 150);
     }
 
-    async function loadLibraryFromFirestore(force = false) {
+    async function loadLibraryFromFirestore(force = false, manual = false) {
       if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
       if (isBrowserOffline()) { setCloudStatus('오프라인'); return { ok: false, offline: true, error: 'offline' }; }
       const targetUid = fbUser.uid;
       if (activeLibraryUid !== targetUid) loadLibraryForScope(targetUid, true);
       const now = Date.now();
-      if (!force && (now - fbLastServerPullAt) < 1500) return { ok: true, skipped: true };
+      const lastPull = Math.max(fbLastServerPullAt, _getPersistedLastPullAt(targetUid));
+      if (!manual && (now - lastPull) < (force ? 10000 : PULL_MIN_COOLDOWN_MS)) {
+        return { ok: true, skipped: true };
+      }
+      if (_fbPullInFlight) return _fbPullInFlight;
       fbLastServerPullAt = now;
+      _setPersistedLastPullAt(targetUid, now);
+      _fbPullInFlight = (async () => {
+      try {
       setCloudStatus('동기화 중...');
       try {
         const expCol = fbDb.collection('users').doc(targetUid).collection('experiments');
@@ -13567,10 +13609,15 @@
         return { ok: true };
       } catch (err) {
         console.warn('Firestore load error:', err);
-        setCloudStatus('동기화 오류', true);
+        setCloudStatus(isBrowserOffline() ? '오프라인' : '동기화 오류', !isBrowserOffline());
         renderLibrary();
         return { ok: false, error: (err && (err.code || err.message)) || 'load-error' };
       }
+      } finally {
+        _fbPullInFlight = null;
+      }
+      })();
+      return _fbPullInFlight;
     }
 
     async function flushOfflineSyncQueue(opts = {}) {
@@ -13638,7 +13685,7 @@
         await syncFavPresetsToFirestore(loadFavPresets());
       }
       startFirestoreRealtimeListeners();
-      const r3 = await loadLibraryFromFirestore(true);
+      const r3 = await loadLibraryFromFirestore(true, true);
       if (r3 && !r3.ok && !errMsg) errMsg = r3.error;
       if (typeof flashSaveBtnDone === 'function') {
         if (errMsg) flashSaveBtnDone(`${trText('동기화 오류')} (${errMsg})`, true);
@@ -13670,10 +13717,10 @@
         if (state.activeTab !== 'library') return;
         if (!fbUnsubExps || !fbUnsubProf) {
           startFirestoreRealtimeListeners();
-        } else if ((Date.now() - fbLastSnapshotAt) > 10000 && !fbSyncTimer && !fbFolderSyncTimer) {
+        } else if ((Date.now() - fbLastSnapshotAt) > 300000 && !fbSyncTimer && !fbFolderSyncTimer) {
           loadLibraryFromFirestore(false);
         }
-      }, 10000);
+      }, 60000);
     }
 
     function initFirebaseFromConfig(cfg) {
@@ -14259,6 +14306,12 @@
     loadInitialState();
     applySettings(true);
     initFirebaseFromConfig(getActiveFirebaseConfig());
+
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
   </script>
 
 </body>
