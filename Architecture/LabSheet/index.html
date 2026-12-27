@@ -740,10 +740,16 @@
 
           </div>
 
-          <button id="btnGoToData" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
-            <span>시트 생성</span>
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </button>
+          <div class="grid grid-cols-2 gap-2.5 w-full">
+            <button id="btnApplySetupFromTab" type="button" class="w-full py-3 rounded-xl border border-indigo-300 bg-white hover:bg-indigo-50 text-indigo-700 text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              <span>설정 반영</span>
+            </button>
+            <button id="btnGoToData" type="button" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
+              <span>시트 생성</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
         </div>
       </div>
     </section>
@@ -777,12 +783,11 @@
             <div id="dataNormWrap" class="flex items-center gap-1.5 pl-2.5 border-l border-slate-200 flex-wrap">
               <span class="text-[11px] font-semibold text-slate-500">정규화 기준:</span>
               <select id="selDataNormMode" class="px-2 py-0.5 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-medium">
-                <option value="ctrl_avg">(기본값 1) Control 평균 = 1 (모든 값 ÷ Ctrl 평균)</option>
-                <option value="t0_per_group">(기본값 2) 각 그룹 처음(0h) = 1 (그룹별 값 ÷ 자기 0h)</option>
-                <option value="t0_ctrl">처음(0h) Control = 1 (모든 값 ÷ Ctrl 0h)</option>
-                <option value="paired_rep">같은 Rep끼리 비교 (Rep_i ÷ Ctrl_i)</option>
+                <option value="ctrl_avg">1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)</option>
+                <option value="t0_per_group">2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)</option>
+                <option value="t0_ctrl">3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)</option>
+                <option value="paired_rep">4. Each biological rep. control_AV (Rep i ÷ Ctrl i)</option>
               </select>
-              <button id="btnNormInfo" type="button" class="w-4 h-4 rounded-full border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-[10px] font-bold inline-flex items-center justify-center transition shrink-0" title="정규화 기준 설명" aria-label="정규화 기준 설명">i</button>
               <button id="btnToggleTranspose" type="button" class="px-2 py-0.5 text-[11px] font-medium rounded-md border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 transition flex items-center gap-1" title="비표준/표준 모델 표의 행·열을 전환합니다">
                 <i data-lucide="arrow-left-right" class="w-3 h-3"></i><span>모델 행·열 전환</span>
               </button>
@@ -1415,6 +1420,10 @@
       '클라우드 저장됨': { en: 'Saved to Cloud', ja: 'クラウド保存済み' },
       '클라우드에 저장됨': { en: 'Saved to cloud', ja: 'クラウドに保存されました' },
       '로컬에 저장됨': { en: 'Saved locally', ja: 'ローカルに保存されました' },
+      '1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)': { en: '1. (Default 1) Control group 1st control AV (All data ÷ control group 1st Control_AV)', ja: '1. (既定1) Control group 1st control AV (全データ ÷ control group 1st Control_AV)' },
+      '2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)': { en: '2. (Default 2) Each group 1st control_AV (Each group data ÷ same group 1st Control_AV)', ja: '2. (既定2) Each group 1st control_AV (グループ別データ ÷ 同group 1st Control_AV)' },
+      '3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)': { en: '3. Each condition 1st control_AV (Each condition data ÷ Ctrl 0h AV)', ja: '3. Each condition 1st control_AV (条件別データ ÷ Ctrl 0h AV)' },
+      '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)': { en: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)', ja: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)' },
       '로컬 저장됨 ✓': { en: 'Saved Locally ✓', ja: 'ローカル保存済み ✓' },
       '현재 로그인되어 있지 않습니다. 계정 클라우드에 저장할지, 이 브라우저에만 로컬 저장할지 선택해 주세요.': { en: 'You are not signed in. Choose whether to save to your cloud account or locally in this browser.', ja: '現在ログインしていません。クラウドアカウントに保存するか、このブラウザにローカル保存するか選択してください。' },
       '회원탈퇴 확인': { en: 'Confirm Account Deletion', ja: '退会確認' },
@@ -4069,29 +4078,29 @@
       const lang = typeof getLang === 'function' ? getLang() : 'ko';
       const MAP = {
         ctrl_avg: {
-          ko: '기준 Control 평균을 1로 두고, 모든 그룹의 값을 그 평균으로 나눕니다',
-          en: 'Sets baseline Control mean = 1; divides every value by that mean',
-          ja: '基準Control平均を1とし、全ての値をその平均で割ります'
+          ko: '모든 data ÷ control group 1st Control_AV',
+          en: 'All data ÷ control group 1st Control_AV',
+          ja: '全データ ÷ control group 1st Control_AV'
         },
         per_time_ctrl: {
-          ko: '각 시점의 Control 평균을 1로 두고, 같은 시점의 값끼리 비교합니다',
-          en: 'Sets each timepoint Control mean = 1; compares within the same timepoint',
-          ja: '各時点のControl平均を1とし、同時点の値同士を比較します'
+          ko: '조건별 data ÷ Ctrl 0h AV',
+          en: 'Each condition data ÷ Ctrl 0h AV',
+          ja: '条件別データ ÷ Ctrl 0h AV'
         },
         t0_ctrl: {
-          ko: '첫 시점(0h) Control 평균을 1로 두고, 모든 시점·그룹을 그 값으로 나눕니다',
-          en: 'Sets initial (0h) Control mean = 1; divides all timepoints and groups by it',
-          ja: '初期(0h)Control平均を1とし、全時点・群をその値で割ります'
+          ko: '조건별 data ÷ Ctrl 0h AV',
+          en: 'Each condition data ÷ Ctrl 0h AV',
+          ja: '条件別データ ÷ Ctrl 0h AV'
         },
         t0_per_group: {
-          ko: '각 그룹의 첫 시점(0h) 평균(AV)을 1로 두고, 각 그룹의 시간 변화만 봅니다 (Rep i ÷ 같은 그룹 0h AV)',
-          en: 'Sets each group initial (0h) mean (AV) = 1; tracks change within each group (Rep i ÷ group 0h AV)',
-          ja: '各群の初期(0h)平均(AV)を1とし、各群の時間変化のみを比較します (Rep i ÷ 同群0h AV)'
+          ko: '그룹별 data ÷ 동일 group 1st Control_AV',
+          en: 'Each group data ÷ same group 1st Control_AV',
+          ja: 'グループ別データ ÷ 同group 1st Control_AV'
         },
         paired_rep: {
-          ko: '같은 Rep 번호끼리(Rep 1은 Ctrl Rep 1로, Rep 2는 Ctrl Rep 2로) 나눕니다',
-          en: 'Pairs matching replicates (Rep i ÷ Ctrl Rep i)',
-          ja: '同じRep番号同士(Rep i ÷ Ctrl Rep i)で割ります'
+          ko: 'Rep i ÷ Ctrl i',
+          en: 'Rep i ÷ Ctrl i',
+          ja: 'Rep i ÷ Ctrl i'
         }
       };
       const entry = MAP[normMode] || MAP.ctrl_avg;
@@ -4280,8 +4289,22 @@
         return raw;
       };
       const _parseSampleRep = (sLbl) => {
-        const m = String(sLbl || '').match(/^(.+)_(\d+)$/);
+        const m = String(sLbl || '').trim().match(/^(.+)_(\d+)$/);
         return m ? { grp: m[1].trim(), rep: Number(m[2]) } : { grp: String(sLbl || '').trim(), rep: 1 };
+      };
+      const _inferLegacyVCols = (sh, m, sCol, techs) => {
+        if (Array.isArray(m.vStartCols) && m.vStartCols.length) return m.vStartCols;
+        if (typeof m.vStartCol === 'number' && m.vStartCol >= 0) return [m.vStartCol];
+        const cols = [];
+        for (let c = sCol + 1; c < (sh.cols || 20); c++) {
+          const h = String((sh.cells && sh.cells[`0,${c}`]) || '').trim();
+          if (!h || /^(time|rep|group|non-standard|standard|bg|loading)/i.test(h)) continue;
+          if (h.endsWith('_AV') || h.endsWith('-BG') || h === 'ΔCq' || h === '(Be-Af)/Be') break;
+          cols.push(c);
+          if (techs > 1) c += (techs - 1);
+          break;
+        }
+        return cols;
       };
       const _buildDayRowMap = (sh, m) => {
         const map = new Map();
@@ -4354,7 +4377,7 @@
           const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
           const tCol = typeof m.timeCol === 'number' ? m.timeCol : -1;
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
-          const vColsArr = (Array.isArray(m.vStartCols) && m.vStartCols.length) ? m.vStartCols : (vStart >= 0 ? [vStart] : []);
+          const vColsArr = _inferLegacyVCols(sh, m, sCol, techs);
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
           if (m.xenograftMode && m.xenoInputCells) {
@@ -4487,7 +4510,7 @@
             dataMap,
             bgMap,
             sideBgMap,
-            oldGroups: oldGroups.length ? oldGroups : seenGroups,
+            oldGroups: seenGroups.length ? seenGroups : oldGroups,
             oldHasTime
           };
         });
@@ -4539,7 +4562,7 @@
           const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
           const tCol = typeof m.timeCol === 'number' ? m.timeCol : -1;
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
-          const vColsArrR = (Array.isArray(m.vStartCols) && m.vStartCols.length) ? m.vStartCols : (vStart >= 0 ? [vStart] : []);
+          const vColsArrR = _inferLegacyVCols(sh, m, sCol, techs);
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
           const dayRowMapR = _buildDayRowMap(sh, m);
@@ -7297,11 +7320,11 @@
       const wrap = document.getElementById('resultTableWrap');
 
       const NORM_LABELS = {
-        t0_per_group: '각 그룹 0h = 1 (Ctrl=1, Drug=1)',
-        t0_ctrl: '기준 Ctrl 0h = 1',
-        per_time_ctrl: '각 시점별 Ctrl = 1',
-        ctrl_avg: '단일 Ctrl 평균 = 1',
-        paired_rep: '짝지음 (Rep_i / Ctrl_i)'
+        ctrl_avg: '1. Control group 1st control AV',
+        t0_per_group: '2. Each group 1st control_AV',
+        t0_ctrl: '3. Each condition 1st control_AV',
+        per_time_ctrl: 'Each condition 1st control_AV',
+        paired_rep: '4. Each biological rep. control_AV'
       };
       const isStdMetric = state.chartMetric === 'std';
       const getVals = (rw) => rw ? (isStdMetric ? rw.stValsRaw : rw.nsValsRaw) || [] : [];
@@ -10830,31 +10853,6 @@
         renderAll();
       }));
 
-      document.getElementById('btnNormInfo')?.addEventListener('click', () => {
-        const lang = getLang();
-        const title = lang === 'en' ? 'Normalization Modes' : (lang === 'ja' ? '正規化基準の説明' : '정규화 기준 설명');
-        const closeLbl = lang === 'en' ? 'Close' : (lang === 'ja' ? '閉じる' : '닫기');
-        const body = lang === 'en' ? `
-          <div class="space-y-2 text-xs text-slate-700 leading-relaxed">
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>1. Control avg = 1</strong><br/>Divides every value by the Control group average (All ÷ Ctrl AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>2. Within-group 0h = 1</strong><br/>Sets each group's first timepoint (0h) average to 1 to compare each group's change over time (Rep i ÷ same group 0h AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>3. Control 0h = 1</strong><br/>Divides every value by the Control group's 0h average (All ÷ Ctrl 0h AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>4. Paired Rep</strong><br/>Compares each replicate directly to the matching Control replicate (Rep i ÷ Ctrl i)</div>
-          </div>` : (lang === 'ja' ? `
-          <div class="space-y-2 text-xs text-slate-700 leading-relaxed">
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>1. Control 平均 = 1</strong><br/>すべての値を Control 群の平均で割ります (すべての値 ÷ Ctrl AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>2. 各グループ初回(0h) = 1</strong><br/>各グループの最初の時点(0h)平均を 1 とし、時間変化のみを比較します (Rep i ÷ 同群 0h AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>3. 初回(0h) Control = 1</strong><br/>すべての値を Control 群の 0h 平均で割ります (すべての値 ÷ Ctrl 0h AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>4. 同 Rep 比較</strong><br/>同じ Rep 同士を直接比較します (Rep i ÷ Ctrl i)</div>
-          </div>` : `
-          <div class="space-y-2 text-xs text-slate-700 leading-relaxed">
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>1. (기본값 1) Control 평균 = 1</strong><br/>모든 값을 Control 그룹 평균으로 나눕니다 (모든 값 ÷ Ctrl AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>2. (기본값 2) 각 그룹 처음(0h) = 1</strong><br/>각 그룹의 첫 시점(0h) 평균(AV)을 1로 두고, 각 그룹의 시간 변화만 봅니다 (Rep i ÷ 같은 그룹 0h AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>3. 처음(0h) Control = 1</strong><br/>모든 값을 Control 그룹의 0h 평균으로 나눕니다 (모든 값 ÷ Ctrl 0h AV)</div>
-            <div class="p-2 rounded-lg bg-slate-50 border border-slate-200"><strong>4. 같은 Rep끼리 비교</strong><br/>동일한 Rep 번호의 Control 값으로 나눕니다 (Rep i ÷ Ctrl i)</div>
-          </div>`);
-        showModal(title, body, [{ label: closeLbl, cls: 'bg-indigo-600 text-white px-4', onClick: closeModal }]);
-      });
       document.getElementById('btnApplySetup')?.addEventListener('click', () => {
         pushUndo();
         if (state.setupDraft) {
@@ -10884,6 +10882,34 @@
           toast(trText('현재 설정으로 시트를 다시 반영했습니다.'));
           try { document.getElementById('xlScroll')?.focus({ preventScroll: true }); } catch (_) {}
         }
+      });
+
+      document.getElementById('btnApplySetupFromTab')?.addEventListener('click', () => {
+        if (state.savedDataExp) {
+          const draft = _cloneExp(state.current);
+          const keepId = state.savedDataExp.id;
+          const keepSheets = state.savedDataExp.sheets;
+          const keepTitle = (draft.title && String(draft.title).trim()) ? draft.title : state.savedDataExp.title;
+          const keepChartTypes = state.savedDataExp.chartTypes || draft.chartTypes;
+          state.current = _cloneExp(state.savedDataExp);
+          Object.assign(state.current, draft, {
+            id: keepId,
+            sheets: keepSheets,
+            title: keepTitle,
+            chartTypes: keepChartTypes
+          });
+        }
+        if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
+        if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
+        pushUndo();
+        state.setupDraft = null;
+        rebuildAllSheets(state.current, false);
+        state.savedDataExp = _cloneExp(state.current);
+        state.activeTab = 'data';
+        renderAll();
+        toast(trText('설정이 반영되었습니다.'));
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        try { document.getElementById('xlScroll')?.focus({ preventScroll: true }); } catch (_) {}
       });
 
       document.getElementById('btnGoToData').addEventListener('click', () => {
