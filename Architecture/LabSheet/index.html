@@ -477,17 +477,17 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-    <div class="relative w-full px-3 sm:px-6 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
-      <a id="btnBrandRefresh" href="" onclick="if(!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0){ event.preventDefault(); window.location.reload(); }" onpointerdown="this.href = window.location.href;" class="order-1 sm:order-none flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left no-underline" title="새로고침 (휠 클릭: 새 탭)">
-        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i data-lucide="flask-conical" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+    <div class="relative w-full px-2.5 sm:px-6 py-1 sm:py-0 sm:h-12 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-1.5 gap-y-0.5 sm:gap-2.5">
+      <a id="btnBrandRefresh" href="" onclick="if(!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0){ event.preventDefault(); window.location.reload(); }" onpointerdown="this.href = window.location.href;" class="order-1 sm:order-none flex items-center gap-1.5 sm:gap-2 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left no-underline" title="새로고침 (휠 클릭: 새 탭)">
+        <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="flask-conical" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
         </div>
-        <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight whitespace-nowrap">LabSheet Studio</h1>
+        <h1 class="text-[13px] sm:text-sm font-bold text-slate-900 tracking-tight whitespace-nowrap">LabSheet Studio</h1>
       </a>
 
       <div class="relative shrink-0 order-2 ml-auto sm:order-none sm:ml-1 flex items-center" id="workshopMenuWrap">
-        <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
-          <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+        <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
+          <i data-lucide="compass" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
           <span>제작자의 공방</span>
           <i data-lucide="chevron-down" class="w-3 h-3"></i>
         </button>
@@ -507,48 +507,48 @@
         </div>
       </div>
 
-      <div id="headerMobileBtnsRow" class="order-3 w-full flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 sm:flex-nowrap sm:order-none sm:w-auto sm:pt-0 sm:border-t-0 sm:contents">
-        <div class="flex items-center gap-1.5 shrink-0 sm:contents">
-          <button id="btnHeaderLogout" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800 text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0" title="로그아웃">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+      <div id="headerMobileBtnsRow" class="order-3 w-full flex flex-wrap items-center gap-1 pt-0.5 border-t border-slate-100 sm:flex-nowrap sm:order-none sm:w-auto sm:pt-0 sm:border-t-0 sm:contents">
+        <div class="flex items-center gap-1 shrink-0 sm:contents">
+          <button id="btnHeaderLogout" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[10.5px] sm:text-[11px] font-semibold border border-slate-700 bg-slate-800 text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0" title="로그아웃">
+            <i data-lucide="log-out" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
             <span class="hidden sm:inline">로그아웃</span>
-            <span id="lblHeaderIdleTimer" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-emerald-200">10:00</span>
+            <span id="lblHeaderIdleTimer" class="font-mono-num text-[9.5px] sm:text-[10px] px-1 py-0.5 rounded bg-white/15 text-emerald-200">10:00</span>
           </button>
-          <button id="btnHeaderSync" type="button" class="hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition shrink-0" title="지금 동기화" aria-label="지금 동기화">
-            <svg id="icoHeaderSync" viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <button id="btnHeaderSync" type="button" class="hidden inline-flex items-center justify-center w-6 h-6 sm:w-7 sm:h-7 rounded-md sm:rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition shrink-0" title="지금 동기화" aria-label="지금 동기화">
+            <svg id="icoHeaderSync" viewBox="0 0 24 24" class="w-3 h-3 sm:w-3.5 sm:h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           </button>
         </div>
 
-      <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
-        <button data-tab="setup" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+      <nav class="hidden md:flex items-center gap-0.5 bg-slate-100 p-0.5 rounded-lg md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
+        <button data-tab="setup" class="tab-btn px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5">
           <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>실험 설정
         </button>
-        <button data-tab="data" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+        <button data-tab="data" class="tab-btn px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5">
           <i data-lucide="sheet" class="w-3.5 h-3.5"></i>시트 편집 · 분석
         </button>
-        <button data-tab="library" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+        <button data-tab="library" class="tab-btn px-2.5 py-1 rounded-md text-xs font-medium transition flex items-center gap-1.5">
           <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>실험 관리
           <span id="libCountBadge" class="ml-0.5 px-1.5 rounded-full text-[10px] bg-indigo-100 text-indigo-700 font-semibold">0</span>
         </button>
       </nav>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
-        <button id="btnApplySetup" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 shadow-xs transition whitespace-nowrap">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
+        <button id="btnApplySetup" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 shadow-xs transition whitespace-nowrap">
+          <i data-lucide="refresh-cw" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
           <span class="hidden sm:inline">설정 반영</span>
         </button>
-        <button id="btnSaveExpData" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition whitespace-nowrap">
-          <i data-lucide="save" class="w-3.5 h-3.5"></i>
+        <button id="btnSaveExpData" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition whitespace-nowrap">
+          <i data-lucide="save" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
           <span class="hidden sm:inline">저장</span>
         </button>
-        <button id="btnExportCurrent" type="button" class="hidden inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition whitespace-nowrap">
-          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+        <button id="btnExportCurrent" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition whitespace-nowrap">
+          <i data-lucide="file-spreadsheet" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
           <span class="hidden sm:inline">다운로드</span>
           <span class="sm:hidden">.xlsx</span>
         </button>
         <div id="backupMenuWrap" class="relative shrink-0">
-          <button id="btnBackupMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap" aria-expanded="false" aria-haspopup="true">
-            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+          <button id="btnBackupMenu" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap" aria-expanded="false" aria-haspopup="true">
+            <i data-lucide="archive" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
             <span class="hidden sm:inline">백업</span>
             <i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i>
           </button>
@@ -562,17 +562,17 @@
             </label>
           </div>
         </div>
-        <button id="btnSettings" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">
-          <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">설정</span>
+        <button id="btnSettings" type="button" class="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">
+          <i data-lucide="settings" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i><span class="hidden sm:inline">설정</span>
         </button>
       </div>
       </div>
     </div>
 
-    <div class="md:hidden border-t border-slate-100 px-2.5 py-1.5 flex items-center gap-1 bg-slate-50/70 overflow-x-auto">
-      <button data-tab="setup" class="tab-btn flex-1 min-w-0 px-2 py-1.5 rounded-md text-[11.5px] font-medium text-center transition truncate">실험 설정</button>
-      <button data-tab="data" class="tab-btn flex-1 min-w-0 px-2 py-1.5 rounded-md text-[11.5px] font-medium text-center transition truncate">시트 편집 · 분석</button>
-      <button data-tab="library" class="tab-btn flex-1 min-w-0 px-2 py-1.5 rounded-md text-[11.5px] font-medium text-center transition truncate">실험 관리</button>
+    <div class="md:hidden border-t border-slate-100 px-2 py-0.5 flex items-center gap-1 bg-slate-50/70 overflow-x-auto">
+      <button data-tab="setup" class="tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-medium text-center transition truncate">실험 설정</button>
+      <button data-tab="data" class="tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-medium text-center transition truncate">시트 편집 · 분석</button>
+      <button data-tab="library" class="tab-btn flex-1 min-w-0 px-1.5 py-1 rounded-md text-[11px] font-medium text-center transition truncate">실험 관리</button>
     </div>
   </header>
 
@@ -1623,6 +1623,7 @@
       '폴더 이름 변경:': { en: 'Rename folder:', ja: 'フォルダ名を変更:' },
       '파일 이름 변경': { en: 'Rename File', ja: 'ファイル名変更' },
       '파일 이름 변경:': { en: 'Rename file:', ja: 'ファイル名を変更:' },
+      '파일 이름을 변경했습니다': { en: 'File renamed', ja: 'ファイル名を変更しました' },
       '선택 저장': { en: 'Save Selected', ja: '選択を保存' },
       '전체 Cell Line 비교': { en: 'Compare All Cell Lines', ja: '全Cell Line比較' },
       '표준': { en: 'Normalized', ja: '標準' },
@@ -6503,7 +6504,13 @@
     }
 
     function _normClipText(s) {
-      return String(s || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n+$/, '');
+      return String(s || '')
+        .replace(/\r\n/g, '\n')
+        .replace(/\r/g, '\n')
+        .replace(/\n+$/, '')
+        .split('\n')
+        .map(line => line.split('\t').map(c => c.trim()).join('\t'))
+        .join('\n');
     }
 
     function pasteTsvAtActive(text, opts = {}) {
@@ -9794,22 +9801,35 @@
 
       wrap.querySelectorAll('[data-erename]').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const found = state.library.find(x => x.id === btn.dataset.erename);
+        const found = state.library.find(x => String(x.id) === String(btn.dataset.erename));
         if (!found) return;
         showInputModal('파일 이름 변경', '파일 이름 변경:', found.title || '', (next) => {
-          found.title = next;
-          found.updatedAt = Date.now();
-          if (state.current && state.current.id === found.id) {
-            state.current.title = next;
-            const _it = document.getElementById('inpTitle'); if (_it) _it.value = next;
-            const _bt = document.getElementById('inpBsaTitle'); if (_bt) _bt.value = next;
-            const _dt = document.getElementById('inpDataTitle'); if (_dt) _dt.value = next;
+          const clean = String(next || '').trim();
+          if (!clean) return;
+          const nowTs = Date.now();
+          found.title = clean;
+          found.updatedAt = nowTs;
+          if (state.current && String(state.current.id) === String(found.id)) {
+            state.current.title = clean;
+            state.current.updatedAt = nowTs;
+            const _it = document.getElementById('inpTitle'); if (_it) _it.value = clean;
+            const _bt = document.getElementById('inpBsaTitle'); if (_bt) _bt.value = clean;
+            const _dt = document.getElementById('inpDataTitle'); if (_dt) _dt.value = clean;
+            try {
+              sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
+                current: state.current,
+                activeCellLine: state.activeCellLine,
+                activeTopCategory: state.activeTopCategory || null
+              }));
+            } catch (_) {}
             renderSetupForm();
             renderDataHeader();
             renderAnalysisAndChart();
           }
           saveLibrary({ dirtyExpIds: [found.id], dirtyFolders: false, immediate: true });
           renderLibrary();
+          const _lang = getLang();
+          toast(_lang === 'en' ? 'File renamed' : (_lang === 'ja' ? 'ファイル名を変更しました' : '파일 이름을 변경했습니다'));
         }, '확인');
       }));
 
@@ -11521,7 +11541,8 @@
         const valuesOnly = !!(window._xlPasteValuesNext && (Date.now() - window._xlPasteValuesNext) < 500);
         window._xlPasteValuesNext = 0;
         const text = extractClipboardTSV(e.clipboardData || window.clipboardData);
-        if (text) {
+        const hasInternalClip = !!(window._xlClip && window._xlClip.rows && window._xlClip.rows.length);
+        if (text || hasInternalClip) {
           e.preventDefault();
           e.stopPropagation();
           pasteTsvAtActive(text, { valuesOnly });
