@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Blot editor</title>
+  <meta name="theme-color" content="#1E293B" />
   <!-- External Libraries (jsDelivr ONLY) -->
   <script defer src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
@@ -6368,6 +6369,13 @@
         }
         setStep(1);
       });
+
+      // Register Service Worker for offline entry on GitHub Pages / HTTPS (safe no-op on file:// or preview)
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
     });
   </script>
 </body>
