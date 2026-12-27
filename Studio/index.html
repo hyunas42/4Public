@@ -76,7 +76,7 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-    html, body { margin: 0; padding: 0; }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; }
     body {
       min-height: 100vh;
       display: flex;
@@ -118,8 +118,9 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 0.625rem;
-      flex-shrink: 0;
+      gap: 0.55rem;
+      min-width: 0;
+      flex: 1 1 auto;
     }
     .brand-icon {
       width: 2.25rem;
@@ -136,6 +137,9 @@
       font-weight: 700;
       font-size: 1rem;
       letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .controls {
       display: flex;
@@ -293,6 +297,37 @@
     .tone-emerald .card-icon { background: var(--emerald-icon-bg); color: var(--emerald-icon); border-color: rgba(16, 185, 129, 0.28); }
     .tone-emerald:hover .card-arrow { color: var(--emerald-hover); }
 
+    @media (max-width: 639px) {
+      .topbar-inner { height: 3.5rem; padding: 0 0.75rem; gap: 0.45rem; }
+      .brand-icon { width: 1.95rem; height: 1.95rem; border-radius: 0.6rem; }
+      .brand-title { font-size: 0.9rem; }
+      .controls { gap: 0.35rem; }
+      .lang-group { font-size: 0.68rem; }
+      .lang-btn { padding: 0.24rem 0.44rem; }
+      .icon-btn { width: 1.9rem; height: 1.9rem; }
+      .offline-pill { display: none; }
+      main { padding: 1.15rem 0.75rem 2.25rem; gap: 1.6rem; }
+      .section-head { margin-bottom: 0.65rem; }
+      .section-head h2 { font-size: 0.78rem; }
+      .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.65rem; }
+      .studio-card { padding: 0.95rem; min-height: 7.4rem; border-radius: 0.9rem; }
+      .studio-card.compact { min-height: 6.9rem; }
+      .card-icon { width: 2.3rem; height: 2.3rem; border-radius: 0.65rem; }
+      .card-body { margin-top: 0.75rem; }
+      .card-title { font-size: 0.88rem; }
+      .card-sub { font-size: 0.7rem; line-height: 1.3; }
+      .modal-backdrop { padding: 0.5rem; }
+      .modal-box { height: 90dvh; max-height: 90dvh; border-radius: 0.9rem; }
+      .modal-head { padding: 0.7rem 0.85rem; }
+      .modal-body { padding: 0.85rem; }
+    }
+
+    @media (max-width: 340px) {
+      .card-grid { grid-template-columns: 1fr; }
+      .brand-title { font-size: 0.82rem; }
+      .lang-btn { padding: 0.2rem 0.34rem; }
+    }
+
     /* Modal */
     .modal-backdrop {
       position: fixed;
@@ -309,6 +344,8 @@
       width: 100%;
       max-width: 56rem;
       height: 85vh;
+      height: 88dvh;
+      max-height: 88dvh;
       border-radius: 1rem;
       background: var(--surface);
       border: 1px solid var(--border);
