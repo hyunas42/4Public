@@ -547,7 +547,7 @@
           </button>
           <div id="savePopoverMenu" class="hidden fixed z-[95] w-44 bg-white border border-slate-200 rounded-xl shadow-xl py-1 text-xs">
             <button id="btnSaveOverwriteCurrent" type="button" class="w-full px-3 py-2 text-left font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-2 whitespace-nowrap">
-              <i data-lucide="save" class="w-3.5 h-3.5 shrink-0"></i><span>현재의 파일에 저장</span>
+              <i data-lucide="save" class="w-3.5 h-3.5 shrink-0"></i><span>현재 파일에 저장</span>
             </button>
             <button id="btnSaveAsNewFile" type="button" class="w-full px-3 py-2 text-left font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition flex items-center gap-2 whitespace-nowrap">
               <i data-lucide="file-plus-2" class="w-3.5 h-3.5 shrink-0"></i><span>새 파일로 저장</span>
@@ -1637,7 +1637,7 @@
       '파일 이름 변경': { en: 'Rename File', ja: 'ファイル名変更' },
       '파일 이름 변경:': { en: 'Rename file:', ja: 'ファイル名を変更:' },
       '파일 이름을 변경했습니다': { en: 'File renamed', ja: 'ファイル名を変更しました' },
-      '현재의 파일에 저장': { en: 'Save to current file', ja: '現在のファイルに保存' },
+      '현재 파일에 저장': { en: 'Save to current file', ja: '現在のファイルに保存' },
       '새 파일로 저장': { en: 'Save as new file', ja: '新しいファイルとして保存' },
       '선택 저장': { en: 'Save Selected', ja: '選択を保存' },
       '전체 Cell Line 비교': { en: 'Compare All Cell Lines', ja: '全Cell Line比較' },
@@ -8292,7 +8292,8 @@
       });
       ['setup', 'data', 'library'].forEach(id => document.getElementById('view-' + id).classList.toggle('hidden', state.activeTab !== id));
       const _isDataTab = state.activeTab === 'data';
-      document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_isDataTab);
+      const _showSaveBtn = _isDataTab || state.activeTab === 'setup';
+      document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_showSaveBtn);
       document.getElementById('btnExportCurrent')?.classList.toggle('hidden', !_isDataTab);
       if (typeof window._updateApplySetupButtons === 'function') window._updateApplySetupButtons();
       else {
@@ -14075,16 +14076,24 @@
       if (saveAsNew || !copy.id) {
         copy.id = uid();
         state.current.id = copy.id;
-        if (prevFolderId && !copy.folderId) copy.folderId = prevFolderId;
+        if (prevFolderId) {
+          copy.folderId = prevFolderId;
+          state.current.folderId = prevFolderId;
+        }
       }
       const dt = document.getElementById('inpDataTitle');
       const it = document.getElementById('inpTitle');
       const bt = document.getElementById('inpBsaTitle');
-      let baseTitle = (dt && dt.value.trim())
-        ? dt.value.trim()
-        : ((it && it.value.trim())
-            ? it.value.trim()
-            : ((copy.title && copy.title.trim()) ? copy.title.trim() : ('실험 ' + (copy.date || '').trim()).trim()));
+      const dtVal = dt ? dt.value.trim() : '';
+      const itVal = it ? it.value.trim() : '';
+      const btVal = bt ? bt.value.trim() : '';
+      let baseTitle = '';
+      if (state.activeTab === 'setup') {
+        baseTitle = (copy.bsaMode ? (btVal || itVal) : (itVal || btVal)) || dtVal || ((copy.title && copy.title.trim()) ? copy.title.trim() : '');
+      } else {
+        baseTitle = dtVal || (copy.bsaMode ? (btVal || itVal) : (itVal || btVal)) || ((copy.title && copy.title.trim()) ? copy.title.trim() : '');
+      }
+      if (!baseTitle) baseTitle = ('실험 ' + (copy.date || '').trim()).trim();
       if (!baseTitle) baseTitle = 'Untitled';
 
       const idx = saveAsNew ? -1 : state.library.findIndex(x => String(x.id) === String(copy.id));
