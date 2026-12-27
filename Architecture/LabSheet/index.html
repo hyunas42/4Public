@@ -842,7 +842,7 @@
     <!-- VIEW 2: EXCEL-LIKE SPREADSHEET & ANALYSIS -->
     <section id="view-data" class="hidden space-y-2">
       <!-- Single-Row Sticky Toolbar (Title, Cell Line, Norm 1-4, Transpose, Image Export) -->
-      <div id="dataTopBar" class="sticky top-0 sm:top-14 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
+      <div id="dataTopBar" class="sticky top-12 z-20 bg-white/95 backdrop-blur border border-slate-200 border-t-0 rounded-b-xl rounded-t-none px-3 py-1.5 shadow-sm">
         <div class="flex flex-wrap xl:flex-nowrap items-center gap-2">
           <div class="flex items-center gap-1.5 shrink-0">
             <label class="text-[11px] font-semibold text-slate-500 whitespace-nowrap" for="inpDataTitle">실험 제목:</label>
@@ -892,6 +892,10 @@
             <button id="btnToggleTranspose" type="button" class="px-2 py-0.5 text-[11px] font-medium rounded-md border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="비표준/표준 모델 표의 행·열을 전환합니다">
               <i data-lucide="arrow-left-right" class="w-3 h-3"></i><span>모델 행·열 전환</span>
             </button>
+            <div id="dataGroupViewWrap" class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 p-0.5 gap-0.5 text-[11px] shrink-0" role="group" aria-label="표 보기 방식">
+              <button id="btnDataViewByRep" type="button" data-dgbg="0" class="px-1.5 py-0.5 rounded font-medium transition cursor-pointer select-none whitespace-nowrap">Rep별 보기</button>
+              <button id="btnDataViewByGroup" type="button" data-dgbg="1" class="px-1.5 py-0.5 rounded font-medium transition cursor-pointer select-none whitespace-nowrap">Group별 보기</button>
+            </div>
           </div>
           <div id="exportImgOpts" class="flex items-center gap-2 text-[11px] text-slate-600 shrink-0 ml-auto whitespace-nowrap pl-2 border-l border-slate-200">
             <span class="font-semibold text-slate-500">이미지 다운로드</span>
@@ -1534,6 +1538,8 @@
       'Control 지정': { en: 'Assign Control', ja: 'Control指定' },
       'Biological rep.별 입력': { en: 'By Biological rep.', ja: 'Biological rep.別入力' },
       'Group별 입력': { en: 'By Group', ja: 'Group別入力' },
+      'Rep별 보기': { en: 'By Rep', ja: 'Rep別表示' },
+      'Group별 보기': { en: 'By Group', ja: 'Group別表示' },
       'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
       '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
@@ -8310,10 +8316,12 @@
       }
       const _mainEl = document.querySelector('main');
       if (_mainEl) {
-        _mainEl.classList.toggle('pt-1', _isDataTab);
+        _mainEl.classList.toggle('pt-0', _isDataTab);
         _mainEl.classList.toggle('pb-4', _isDataTab);
+        _mainEl.classList.toggle('py-4', !_isDataTab);
         _mainEl.classList.toggle('py-5', !_isDataTab);
       }
+      if (typeof window._syncDataTopBarOffset === 'function') window._syncDataTopBarOffset();
       try {
         sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
         sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
@@ -9042,8 +9050,23 @@
 
     function renderPreviewBox() {}
 
+    function syncDataGroupViewToggle(exp) {
+      const wrap = document.getElementById('dataGroupViewWrap');
+      if (!wrap || !exp) return;
+      const hide = exp.calcMode === 'delta_ct' || exp.calcMode === 'bsa_std' || exp.type === 'qpcr' || exp.type === 'bsa';
+      wrap.classList.toggle('hidden', hide);
+      const on = !!exp.groupByGroup;
+      const bRep = document.getElementById('btnDataViewByRep');
+      const bGrp = document.getElementById('btnDataViewByGroup');
+      const act = 'px-1.5 py-0.5 rounded font-semibold bg-indigo-600 text-white shadow-xs transition cursor-pointer select-none whitespace-nowrap';
+      const idl = 'px-1.5 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer select-none whitespace-nowrap';
+      if (bRep) { bRep.className = !on ? act : idl; bRep.textContent = trText('Rep별 보기'); bRep.setAttribute('aria-pressed', !on ? 'true' : 'false'); }
+      if (bGrp) { bGrp.className = on ? act : idl; bGrp.textContent = trText('Group별 보기'); bGrp.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    }
+
     function renderDataHeader() {
       const exp = state.current;
+      syncDataGroupViewToggle(exp);
       const canDelCL = exp.cellLines.length > 1;
       document.getElementById('dataCellLineTabs').innerHTML = exp.cellLines.map(cl => {
         const active = cl === state.activeCellLine;
@@ -12054,6 +12077,16 @@
       if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
 
+      window._syncDataTopBarOffset = () => {
+        const hdr = document.querySelector('header');
+        const bar = document.getElementById('dataTopBar');
+        if (!hdr || !bar) return;
+        const h = Math.round(hdr.getBoundingClientRect().height);
+        bar.style.top = (h > 0 ? h : 48) + 'px';
+      };
+      window.addEventListener('resize', window._syncDataTopBarOffset);
+      setTimeout(window._syncDataTopBarOffset, 0);
+
       document.querySelectorAll('#groupByGroupToggleWrap [data-gbg]').forEach(btn => {
         btn.addEventListener('click', () => {
           const next = btn.dataset.gbg === '1';
@@ -12061,7 +12094,22 @@
           state.current.groupByGroup = next;
           rebuildAllSheets(state.current, false);
           renderSetupForm();
+          syncDataGroupViewToggle(state.current);
           if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+        });
+      });
+      document.querySelectorAll('#dataGroupViewWrap [data-dgbg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.dgbg === '1';
+          if (!!state.current.groupByGroup === next) return;
+          state.current.groupByGroup = next;
+          rebuildAllSheets(state.current, false);
+          state.savedDataExp = deepClone(state.current);
+          if (state.setupDraft) state.setupDraft.groupByGroup = next;
+          renderSetupForm();
+          syncDataGroupViewToggle(state.current);
+          renderExcelGrid();
+          renderAnalysisAndChart();
         });
       });
       const _btnResetFav = document.getElementById('btnResetFavPreset');
