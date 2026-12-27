@@ -106,8 +106,9 @@
     .xl-cell {
       cursor: cell;
       position: relative;
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
-      font-size: 12px;
+      font-family: var(--xl-font) !important;
+      font-size: var(--xl-size) !important;
+      -webkit-text-size-adjust: 100%;
       background: #fff;
       text-align: center;
     }
@@ -212,7 +213,6 @@
       --xl-font: Arial, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
       --xl-size: 12px;
     }
-    .xl-cell { font-family: var(--xl-font) !important; font-size: var(--xl-size) !important; -webkit-text-size-adjust: 100%; }
     html.theme-dark body { background: #0f172a !important; color: #e2e8f0 !important; }
     html.theme-dark header { background: #1e293b !important; border-color: #334155 !important; }
     html.theme-dark .bg-white { background-color: #1e293b !important; color: #e2e8f0; }
@@ -750,7 +750,6 @@
                 </div>
               </div>
             </div>
-
 
           </div>
 
@@ -1959,7 +1958,6 @@
       applyI18n(document.body);
     }
 
-
     const CUSTOM_LEAVES_KEY = 'labsheet_custom_leaves_v1';
     function loadCustomLeaves() {
       try {
@@ -3012,36 +3010,6 @@
           primarySumCol0: 0
         }
       };
-    }
-
-    function shiftFormulaRows(formula, deltaR) {
-      if (typeof formula !== 'string' || !formula.startsWith('=') || !deltaR) return formula;
-      let out = '';
-      let inStr = false;
-      let buf = '';
-      const flush = () => {
-        if (!buf) return;
-        // Shift cell references while preserving function names (e.g. LOG10, TTEST)
-        out += buf.replace(/(^|[^A-Za-z0-9_])(\$?[A-Za-z]{1,3})(\$?)(\d+)(?![A-Za-z0-9_(])/g, (m, pre, col, absR, rowStr) => {
-          const rNum = parseInt(rowStr, 10);
-          if (!Number.isFinite(rNum) || rNum <= 0) return m;
-          return `${pre}${col}${absR}${rNum + deltaR}`;
-        });
-        buf = '';
-      };
-      for (let i = 0; i < formula.length; i++) {
-        const ch = formula[i];
-        if (ch === '"') {
-          if (!inStr) { flush(); inStr = true; out += ch; }
-          else { out += ch; if (formula[i + 1] === '"') { out += '"'; i++; } else inStr = false; }
-        } else if (inStr) {
-          out += ch;
-        } else {
-          buf += ch;
-        }
-      }
-      flush();
-      return out;
     }
 
     function getDefaultTransposed(exp) {
@@ -4264,11 +4232,8 @@
     }
 
     function updateNormHints(normMode) {
-      const txt = getNormHintText(normMode);
-      const h1 = document.getElementById('normHintSetup');
       const h2 = document.getElementById('normHintData');
-      if (h1) { h1.textContent = txt; h1.classList.add('hidden'); }
-      if (h2) { h2.textContent = txt; h2.classList.add('hidden'); }
+      if (h2) { h2.textContent = getNormHintText(normMode); h2.classList.add('hidden'); }
     }
 
     function rewriteNormFormulasInPlace(exp) {
@@ -4884,15 +4849,7 @@
           }
         });
       }
-      try {
-        localStorage.setItem(getLibraryStorageKey(), JSON.stringify({
-          library: state.library,
-          folders: Array.isArray(state.libFolders) ? state.libFolders : [],
-          folderTombstones: state.libFolderTombstones,
-          fileTombstones: state.libFileTombstones,
-          currentId: state.current ? state.current.id : null
-        }));
-      } catch (e) {}
+      if (typeof _persistLocalLibrarySnapshot === 'function') _persistLocalLibrarySnapshot();
       const syncExps = o.dirtyExpIds !== undefined ? o.dirtyExpIds : (o.foldersOnly ? [] : null);
       if (typeof scheduleFirestoreSync === 'function' && (syncExps === null || syncExps.length > 0)) {
         scheduleFirestoreSync(syncExps, !!o.immediate);
@@ -4906,7 +4863,6 @@
       }
     }
 
-    const TRASH_STORAGE_KEY = 'labsheet_trash_v1';
     function loadTrash() {
       try {
         const raw = localStorage.getItem(getTrashStorageKey());
@@ -6387,23 +6343,6 @@
       if (cnt > 0) toast(`${cnt}개 셀을 지웠습니다.`);
     }
 
-    function copySelectedCells(cut = false) {
-      const sheet = getActiveSheet();
-      const sel = getSelBounds();
-      const lines = [];
-      for (let r = sel.r1; r <= sel.r2; r++) {
-        const row = [];
-        for (let c = sel.c1; c <= sel.c2; c++) {
-          const ev = evalCell(sheet, r, c);
-          row.push(ev === undefined || ev === null ? '' : String(ev));
-        }
-        lines.push(row.join('\t'));
-      }
-      const tsv = lines.join('\n');
-      copyText(tsv);
-      if (cut) clearSelectedCells();
-    }
-
     function pasteTsvAtActive(text) {
       if (!text) return;
       const sheet = getActiveSheet();
@@ -7594,113 +7533,6 @@
       return { groups, rows };
     }
 
-    function renderBsaAnalysisAndChart() {
-      const sheet = getActiveSheet();
-      const wrap = document.getElementById('resultTableWrap');
-      if (!sheet || !sheet.meta || !sheet.meta.bsaMode) return;
-      const N = sheet.meta.sampleCount || 24;
-      const stdCnt = sheet.meta.stdCount || 4;
-      const bc = sheet.meta.bsaCoords || {
-        stdStartCol: 1, stdXRow: 5, stdYRow: 6, regValCol: stdCnt + 3,
-        aRow: 3, bRow: 4, r2Row: 5, divRow: 7,
-        sampleStartCol: 1, sampleNameRow: 10, sampleOdBgRow: 12,
-        sampleInputUlRow: 16, sampleLysisRow: 18, sampleConcUlRow: 22
-      };
-      const evalC = new Map();
-      const stdPts = [];
-      for (let i = 0; i < stdCnt; i++) {
-        const x = toNum(evalCell(sheet, bc.stdXRow, bc.stdStartCol + i, new Set(), evalC));
-        const y = toNum(evalCell(sheet, bc.stdYRow, bc.stdStartCol + i, new Set(), evalC));
-        if (Number.isFinite(x) && Number.isFinite(y)) stdPts.push({ x, y });
-      }
-      const a = toNum(evalCell(sheet, bc.aRow, bc.regValCol, new Set(), evalC));
-      const b = toNum(evalCell(sheet, bc.bRow, bc.regValCol, new Set(), evalC));
-      const r2 = toNum(evalCell(sheet, bc.r2Row, bc.regValCol, new Set(), evalC));
-      const divBy = toNum(evalCell(sheet, bc.divRow, bc.regValCol, new Set(), evalC)) || 4;
-      const sampleRows = [];
-      const samplePts = [];
-      for (let i = 0; i < N; i++) {
-        const c = bc.sampleStartCol + i;
-        const name = String(evalCell(sheet, bc.sampleNameRow, c, new Set(), evalC) || `Sample ${i + 1}`);
-        const odBg = toNum(evalCell(sheet, bc.sampleOdBgRow, c, new Set(), evalC));
-        const concUl = toNum(evalCell(sheet, bc.sampleConcUlRow, c, new Set(), evalC));
-        const concAssay = (Number.isFinite(concUl) && Number.isFinite(divBy)) ? concUl * divBy : NaN;
-        const lysis = toNum(evalCell(sheet, bc.sampleLysisRow, c, new Set(), evalC));
-        const inpUl = toNum(evalCell(sheet, bc.sampleInputUlRow, c, new Set(), evalC));
-        if (Number.isFinite(odBg)) {
-          sampleRows.push({ name, odBg, concUl, lysis, inpUl });
-          if (Number.isFinite(concAssay)) samplePts.push({ x: concAssay, y: odBg, label: name });
-        }
-      }
-      const eqTxt = (Number.isFinite(a) && Number.isFinite(b))
-        ? `y = ${a.toFixed(4)}x ${b >= 0 ? '+' : '-'} ${Math.abs(b).toFixed(4)}  |  R² = ${Number.isFinite(r2) ? r2.toFixed(4) : '-'}`
-        : 'BSA Standard OD(raw) 값을 입력하면 자동 회귀식과 표준곡선이 표시됩니다.';
-      if (wrap) {
-        let html = `<div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs font-mono-num text-amber-900 mb-3">${eqTxt}</div>`;
-        if (sampleRows.length) {
-          html += `<table class="w-full text-xs border-collapse border border-slate-200"><thead class="bg-slate-100"><tr><th class="border border-slate-200 px-2 py-1.5 text-left">Sample</th><th class="border border-slate-200 px-2 py-1.5 text-right">OD(-BG)</th><th class="border border-slate-200 px-2 py-1.5 text-right">Conc (ug/ul)</th><th class="border border-slate-200 px-2 py-1.5 text-right">Lysis buffer (ul)</th><th class="border border-slate-200 px-2 py-1.5 text-right">Input (ul)</th></tr></thead><tbody>`;
-          sampleRows.forEach(rw => {
-            html += `<tr><td class="border border-slate-200 px-2 py-1">${escapeHtml(rw.name)}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num">${rw.odBg.toFixed(4)}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num font-semibold">${Number.isFinite(rw.concUl) ? rw.concUl.toFixed(2) : '-'}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num">${Number.isFinite(rw.lysis) ? rw.lysis.toFixed(2) : '-'}</td><td class="border border-slate-200 px-2 py-1 text-right font-mono-num">${Number.isFinite(rw.inpUl) ? rw.inpUl.toFixed(2) : '-'}</td></tr>`;
-          });
-          html += `</tbody></table>`;
-        }
-        wrap.innerHTML = html;
-      }
-
-      const canvas = document.getElementById('mainChart');
-      if (!canvas || !window.Chart) return;
-      if (state.chartInstance) { state.chartInstance.destroy(); state.chartInstance = null; }
-      const datasets = [];
-      if (stdPts.length) {
-        datasets.push({
-          label: 'BSA Standard',
-          type: 'scatter',
-          data: stdPts,
-          backgroundColor: '#2563eb',
-          pointRadius: 5
-        });
-      }
-      if (Number.isFinite(a) && Number.isFinite(b) && stdPts.length >= 2) {
-        const xs = [...stdPts.map(p => p.x), ...samplePts.map(p => p.x)];
-        const minX = Math.min(0, ...xs);
-        const maxX = Math.max(12, ...xs);
-        datasets.push({
-          label: `Fit (R²=${Number.isFinite(r2) ? r2.toFixed(4) : '-'})`,
-          type: 'line',
-          data: [{ x: minX, y: a * minX + b }, { x: maxX, y: a * maxX + b }],
-          borderColor: '#4f46e5',
-          borderWidth: 2,
-          borderDash: [6, 4],
-          pointRadius: 0,
-          fill: false
-        });
-      }
-      if (samplePts.length) {
-        datasets.push({
-          label: 'Samples',
-          type: 'scatter',
-          data: samplePts,
-          backgroundColor: '#f59e0b',
-          borderColor: '#b45309',
-          borderWidth: 1,
-          pointRadius: 6
-        });
-      }
-      state.chartInstance = new Chart(canvas.getContext('2d'), {
-        type: 'scatter',
-        data: { datasets },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { position: 'top' } },
-          scales: {
-            x: { title: { display: true, text: 'Conc (ug / assay)' } },
-            y: { title: { display: true, text: 'OD (-BG)' } }
-          }
-        }
-      });
-    }
-
     function renderAnalysisAndChart() {
       const exp = state.current;
       const _acGrid = document.getElementById('analysisChartGrid');
@@ -8664,12 +8496,6 @@
       exp.valLabels = [first];
       return exp.valLabels;
     }
-    function getSheetKey(exp, cl, tIdx = state.activeTargetIdx || 0) {
-      const labels = getValLabels(exp);
-      if (labels.length <= 1) return cl;
-      const lbl = labels[Math.min(tIdx, labels.length - 1)] || `Target ${tIdx + 1}`;
-      return `${cl}__${lbl}`;
-    }
     function showCalcInfoModal() {
       const lang = getLang();
       const content = lang === 'en' ? `
@@ -8829,7 +8655,6 @@
         refInpEl.disabled = rc === 0;
         refInpEl.classList.toggle('opacity-40', rc === 0);
       }
-      const _scm = document.getElementById('selCalcMode'); if (_scm) _scm.value = exp.calcMode;
       if (typeof updateNormHints === 'function') updateNormHints(exp.normMode);
       if (typeof window._updateApplySetupButtons === 'function') window._updateApplySetupButtons();
       document.getElementById('inpCtrlCount').value = exp.ctrlGroups.length;
@@ -8849,7 +8674,6 @@
       const _sbm = document.getElementById('selBgMode');
       if (_sbm) _sbm.value = getBgMode(exp);
       document.getElementById('inpTimeCount').value = exp.timeLabels.length;
-
 
       // Hide Setup factors that have no effect on fixed-template special experiments (qPCR / Xenograft)
       const _isXeno = exp.calcMode === 'xenograft';
@@ -9111,7 +8935,6 @@
       const tWrapEl = document.getElementById('dataTargetWrap');
       if (tWrapEl) tWrapEl.classList.add('hidden');
       document.getElementById('selChartMetric').value = state.chartMetric;
-      const _scsEl = document.getElementById('selChartScope'); if (_scsEl) _scsEl.value = 'single';
       const isBsaDH = exp.calcMode === 'bsa_std';
       const isQpcrDH = exp.calcMode === 'delta_ct' || isBsaDH;
       const clWrap = document.getElementById('dataCellLineWrap');
@@ -9217,9 +9040,6 @@
       };
 
       const isRootFile = (x) => !x.folderId || !folderMap.has(x.folderId);
-      const effectiveParentId = (f) => (f.parentId && folderMap.has(f.parentId)) ? f.parentId : null;
-      const childFolders = state.libFolders.filter(f => effectiveParentId(f) === activeFid);
-      // Normalize orphan subfolders to root
       if (!state.libSort || typeof state.libSort !== 'object') {
         try {
           const _rs = JSON.parse(localStorage.getItem('labsheet_lib_sort_v1') || 'null');
@@ -9462,21 +9282,15 @@
         const bodyHtml = `<p class="text-xs text-slate-500 mb-2">${escapeHtml(promptText)}</p><div class="max-h-60 overflow-y-auto space-y-1.5 pr-1" id="libDestPickerList">${optsHtml}</div>`;
         showConfirmModal(title, bodyHtml, () => {}, trText('닫기'), false);
         const destWrap = document.getElementById('libDestPickerList');
-        const confirmBtn = document.getElementById('modalConfirm');
-        if (confirmBtn) confirmBtn.classList.add('hidden');
-        const restoreBtn = () => { if (confirmBtn) confirmBtn.classList.remove('hidden'); };
         if (destWrap) {
           destWrap.querySelectorAll('button[data-dest-fid]').forEach(db => {
             db.addEventListener('click', () => {
               const targetFid = db.dataset.destFid || null;
-              restoreBtn();
               document.getElementById('modalOverlay')?.classList.add('hidden');
               onPick(targetFid);
             });
           });
         }
-        document.getElementById('modalCancel')?.addEventListener('click', restoreBtn, { once: true });
-        document.getElementById('modalClose')?.addEventListener('click', restoreBtn, { once: true });
       };
 
       document.getElementById('btnLibBulkDup')?.addEventListener('click', () => {
@@ -11771,7 +11585,6 @@
           renderStrip();
         });
       });
-      const _scmEl = document.getElementById('selCalcMode'); if (_scmEl) _scmEl.addEventListener('change', e => { state.current.calcMode = e.target.value; });
 
       const _dtEl = document.getElementById('inpDataTitle');
       if (_dtEl) _dtEl.addEventListener('input', e => {
@@ -11884,7 +11697,6 @@
           }
         });
       }
-
 
       const _rcEl = document.getElementById('inpRefCount');
       if (_rcEl) _rcEl.addEventListener('change', e => {
@@ -12000,7 +11812,6 @@
       const _selCT = document.getElementById('selChartTarget');
       if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
-      const _scsEvt = document.getElementById('selChartScope'); if (_scsEvt) _scsEvt.addEventListener('change', e => { state.chartScope = 'single'; renderAnalysisAndChart(); });
 
       const _btnToggleGbg = document.getElementById('btnToggleGroupByGroup');
       if (_btnToggleGbg) {
@@ -12124,21 +11935,6 @@
           '확인',
           false
         );
-      });
-      const _bSaveTop = document.getElementById('btnSaveExp'); if (_bSaveTop) _bSaveTop.addEventListener('click', () => {
-        const copy = deepClone(state.current);
-        const idx = state.library.findIndex(x => x.id === copy.id);
-        if (idx >= 0) {
-          copy.createdAt = state.library[idx].createdAt || Date.now();
-          copy.updatedAt = Date.now();
-          state.library[idx] = copy;
-        } else {
-          copy.createdAt = Date.now();
-          copy.updatedAt = copy.createdAt;
-          state.library.unshift(copy);
-        }
-        saveLibrary(); renderLibrary(); document.getElementById('libCountBadge').textContent = state.library.length;
-        toast(`'${copy.title}' 저장 완료`);
       });
 
       document.getElementById('btnExportCurrent').addEventListener('click', () => exportExperimentsToXlsx([state.current], formatDefaultExpFilename(state.current) + '.xlsx'));
@@ -12532,14 +12328,9 @@
         if (_lm && !_lm.classList.contains('hidden')) { _lm.classList.add('hidden'); _lm.classList.remove('flex'); }
         const _do = document.getElementById('deleteAccountModalOverlay');
         if (_do && !_do.classList.contains('hidden')) { _do.classList.add('hidden'); _do.classList.remove('flex'); }
-        const _cm = document.getElementById('xlContextMenu');
-        if (_cm && !_cm.classList.contains('hidden')) _cm.classList.add('hidden');
-        const _ws = document.getElementById('workshopDropdown');
-        if (_ws && !_ws.classList.contains('hidden')) _ws.classList.add('hidden');
-        const _bk = document.getElementById('backupDropdown');
-        if (_bk && !_bk.classList.contains('hidden')) _bk.classList.add('hidden');
-        const _pm = document.getElementById('xlPasteOverlay');
-        if (_pm) _pm.remove();
+        ['xlContextMenu', 'workshopDropdown', 'backupDropdown'].forEach(id => {
+          document.getElementById(id)?.classList.add('hidden');
+        });
       });
     }
 
@@ -12818,14 +12609,6 @@
     function setCloudStatus(text, isErr = false) {
       const isSyncing = !isErr && String(text || '').includes('동기화 중');
       _setHeaderSyncSpin(isSyncing, isErr);
-      const el = document.getElementById('lblCloudStatus');
-      if (!el) return;
-      el.textContent = text;
-      el.classList.toggle('text-rose-700', isErr);
-      el.classList.toggle('border-rose-200', isErr);
-      el.classList.toggle('text-emerald-700', !isErr);
-      el.classList.toggle('border-emerald-200', !isErr);
-      if (getLang() !== 'ko') applyI18n(el);
     }
 
     function setAuthMsg(text, isErr = true) {
@@ -13297,21 +13080,24 @@
       try {
         const col = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
         let firstErr = null;
+        const _buildCloudExpDoc = (exp) => {
+          const localTs = _getItemTs(exp) || Date.now();
+          exp.updatedAt = localTs;
+          const _trail = _buildFolderTrailForExp(exp);
+          if (_trail) exp._folderTrail = _trail; else delete exp._folderTrail;
+          return {
+            title: exp.title || '',
+            type: exp.type || '',
+            folderId: exp.folderId || null,
+            clientUpdatedAt: localTs,
+            updatedBy: SYNC_DEVICE_ID,
+            data: JSON.stringify(exp),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+        };
         if (items.length <= 20) {
           const results = await Promise.allSettled(items.map(async exp => {
-            const localTs = _getItemTs(exp) || Date.now();
-            exp.updatedAt = localTs;
-            const _trail = _buildFolderTrailForExp(exp);
-            if (_trail) exp._folderTrail = _trail; else delete exp._folderTrail;
-            await col.doc(String(exp.id)).set({
-              title: exp.title || '',
-              type: exp.type || '',
-              folderId: exp.folderId || null,
-              clientUpdatedAt: localTs,
-              updatedBy: SYNC_DEVICE_ID,
-              data: JSON.stringify(exp),
-              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true });
+            await col.doc(String(exp.id)).set(_buildCloudExpDoc(exp), { merge: true });
             fbDirtyExpIds.delete(String(exp.id));
           }));
           results.forEach(r => { if (r.status === 'rejected' && !firstErr) firstErr = r.reason; });
@@ -13320,21 +13106,7 @@
           for (let i = 0; i < items.length; i += CHUNK) {
             const batch = fbDb.batch();
             const slice = items.slice(i, i + CHUNK);
-            slice.forEach(exp => {
-              const localTs = _getItemTs(exp) || Date.now();
-              exp.updatedAt = localTs;
-              const _trail = _buildFolderTrailForExp(exp);
-              if (_trail) exp._folderTrail = _trail; else delete exp._folderTrail;
-              batch.set(col.doc(String(exp.id)), {
-                title: exp.title || '',
-                type: exp.type || '',
-                folderId: exp.folderId || null,
-                clientUpdatedAt: localTs,
-                updatedBy: SYNC_DEVICE_ID,
-                data: JSON.stringify(exp),
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-              }, { merge: true });
-            });
+            slice.forEach(exp => batch.set(col.doc(String(exp.id)), _buildCloudExpDoc(exp), { merge: true }));
             await batch.commit();
             slice.forEach(exp => fbDirtyExpIds.delete(String(exp.id)));
           }
@@ -13412,37 +13184,25 @@
             folderMapPatch[id] = { id, deleted: true, updatedAt: delTs };
           }
         });
-        const metaPayloadObj = {
-          isSystemMeta: true,
-          type: 'labsheet_folders_meta',
+        const folderBase = {
           libFolders: cleanFoldersArr,
           libFolderMap: folderMapPatch,
           libFolderTombstones: prunedFolderTombs,
           libFileTombstones: prunedFileTombs,
-          foldersUpdatedBy: SYNC_DEVICE_ID,
-          foldersUpdatedAt: now
+          foldersUpdatedBy: SYNC_DEVICE_ID
         };
         const metaRef = userRef.collection('experiments').doc(FOLDERS_META_DOC_ID);
-        // Primary write inside experiments subcollection using the EXACT same 7-field schema as experiment docs
         await metaRef.set({
           title: FOLDERS_META_DOC_ID,
           type: 'labsheet_folders_meta',
           folderId: null,
           clientUpdatedAt: now,
           updatedBy: SYNC_DEVICE_ID,
-          data: JSON.stringify(metaPayloadObj),
+          data: JSON.stringify({ isSystemMeta: true, type: 'labsheet_folders_meta', ...folderBase, foldersUpdatedAt: now }),
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
         fbHasExpFolderMeta = true;
-        // Best-effort legacy mirror on users/{uid}
-        userRef.set({
-          libFolders: cleanFoldersArr,
-          libFolderMap: folderMapPatch,
-          libFolderTombstones: prunedFolderTombs,
-          libFileTombstones: prunedFileTombs,
-          foldersUpdatedBy: SYNC_DEVICE_ID,
-          foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-        }, { merge: true }).catch(() => {});
+        userRef.set({ ...folderBase, foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => {});
         writeIds.forEach(id => fbDirtyFolderIds.delete(id));
         delIds.forEach(id => fbDeletedFolderIds.delete(id));
         setCloudStatus('동기화됨');
@@ -13763,38 +13523,6 @@
         });
       }
 
-      const btnSaveCfg = document.getElementById('btnSaveFirebaseCfg');
-      if (btnSaveCfg) {
-        btnSaveCfg.addEventListener('click', () => {
-          const ta = document.getElementById('inpSettingFirebaseCfg');
-          const cfg = parseFirebaseConfigText(ta ? ta.value : '');
-          if (!cfg) {
-            alert('유효한 firebaseConfig(JSON 또는 JS 객체, apiKey 및 projectId 포함)를 입력하세요.');
-            return;
-          }
-          try { localStorage.setItem(FIREBASE_CFG_KEY, JSON.stringify(cfg)); } catch (_) {}
-          if (initFirebaseFromConfig(cfg)) {
-            alert('Firebase 연결이 저장되었습니다.');
-          }
-        });
-      }
-
-      const btnClearCfg = document.getElementById('btnClearFirebaseCfg');
-      if (btnClearCfg) {
-        btnClearCfg.addEventListener('click', () => {
-          try { localStorage.removeItem(FIREBASE_CFG_KEY); } catch (_) {}
-          const ta = document.getElementById('inpSettingFirebaseCfg');
-          if (ta) ta.value = '';
-          if (fbAuth && fbUser) { try { fbAuth.signOut(); } catch (_) {} }
-          fbReady = false;
-          fbUser = null;
-          loadLibraryForScope(null, true);
-          updateSettingsFbUI();
-          updateLibraryAuthUI();
-          renderLibrary();
-        });
-      }
-
       const btnGoogle = document.getElementById('btnAuthGoogle');
       if (btnGoogle) {
         btnGoogle.addEventListener('click', async () => {
@@ -14036,8 +13764,6 @@
         });
       }
 
-
-
       // Delete Account Confirmation modal
       const delOv = document.getElementById('deleteAccountModalOverlay');
       const delInput = document.getElementById('inpDelConfirmPhrase');
@@ -14224,7 +13950,6 @@
     applySettings(true);
     initFirebaseFromConfig(getActiveFirebaseConfig());
   </script>
-
 
 </body>
 </html>
