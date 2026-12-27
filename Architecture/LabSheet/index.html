@@ -299,6 +299,8 @@
     html.theme-dark #normDropdownMenu button .norm-sub { color: #94a3b8 !important; }
     html.theme-dark #btnSettings, html.theme-dark #btnToggleTranspose, html.theme-dark #btnHeaderSync { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
     html.theme-dark #btnHeaderSync.is-syncing { background-color: #312e81 !important; color: #c7d2fe !important; border-color: #6366f1 !important; }
+    @keyframes spin-ccw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    .animate-spin-ccw { animation: spin-ccw 1s linear infinite; }
     html.theme-dark #btnToggleTranspose.bg-indigo-50 { background-color: #312e81 !important; color: #e0e7ff !important; border-color: #6366f1 !important; }
     html.theme-dark .xl-cell, html.theme-dark .xl-cell span, html.theme-dark .xl-cell div { color: #0f172a; }
     html.theme-dark .xl-cell.xl-linked-global { color: #dc2626 !important; }
@@ -12784,7 +12786,7 @@
       if (spinning) {
         if (_syncSpinStopTimer) { clearTimeout(_syncSpinStopTimer); _syncSpinStopTimer = null; }
         _syncSpinStartAt = Date.now();
-        ico.classList.add('animate-spin');
+        ico.classList.add('animate-spin-ccw');
         btn.classList.add('is-syncing', 'text-indigo-600', 'border-indigo-300', 'bg-indigo-50');
         btn.classList.remove('text-rose-600', 'border-rose-300');
         btn.title = trText('동기화 중...');
@@ -12793,7 +12795,7 @@
         const wait = Math.max(0, 450 - elapsed);
         const stopNow = () => {
           _syncSpinStopTimer = null;
-          ico.classList.remove('animate-spin');
+          ico.classList.remove('animate-spin-ccw');
           btn.classList.remove('is-syncing', 'text-indigo-600', 'border-indigo-300', 'bg-indigo-50');
           btn.classList.toggle('text-rose-600', !!isErr);
           btn.classList.toggle('border-rose-300', !!isErr);
@@ -13173,23 +13175,21 @@
     }
 
     async function syncLibraryToFirestore() {
-      if (!fbReady || !fbDb || !fbUser) return;
+      if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
       const targetIds = fbDirtyExpIds.size > 0
         ? [...fbDirtyExpIds]
         : (state.library || []).filter(e => e && e.id).map(e => String(e.id));
-      if (!targetIds.length) { setCloudStatus('동기화됨'); return; }
+      if (!targetIds.length) { setCloudStatus('동기화됨'); return { ok: true }; }
       const targetSet = new Set(targetIds);
       const items = (state.library || []).filter(exp => exp && exp.id && targetSet.has(String(exp.id)));
       try {
         const col = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
-        const CHUNK = 400;
-        for (let i = 0; i < items.length; i += CHUNK) {
-          const batch = fbDb.batch();
-          const slice = items.slice(i, i + CHUNK);
-          slice.forEach(exp => {
+        let firstErr = null;
+        if (items.length <= 20) {
+          const results = await Promise.allSettled(items.map(async exp => {
             const localTs = _getItemTs(exp) || Date.now();
             exp.updatedAt = localTs;
-            batch.set(col.doc(String(exp.id)), {
+            await col.doc(String(exp.id)).set({
               title: exp.title || '',
               type: exp.type || '',
               folderId: exp.folderId || null,
@@ -13198,20 +13198,48 @@
               data: JSON.stringify(exp),
               updatedAt: firebase.firestore.FieldValue.serverTimestamp()
             }, { merge: true });
-          });
-          await batch.commit();
-          slice.forEach(exp => fbDirtyExpIds.delete(String(exp.id)));
+            fbDirtyExpIds.delete(String(exp.id));
+          }));
+          results.forEach(r => { if (r.status === 'rejected' && !firstErr) firstErr = r.reason; });
+        } else {
+          const CHUNK = 400;
+          for (let i = 0; i < items.length; i += CHUNK) {
+            const batch = fbDb.batch();
+            const slice = items.slice(i, i + CHUNK);
+            slice.forEach(exp => {
+              const localTs = _getItemTs(exp) || Date.now();
+              exp.updatedAt = localTs;
+              batch.set(col.doc(String(exp.id)), {
+                title: exp.title || '',
+                type: exp.type || '',
+                folderId: exp.folderId || null,
+                clientUpdatedAt: localTs,
+                updatedBy: SYNC_DEVICE_ID,
+                data: JSON.stringify(exp),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+              }, { merge: true });
+            });
+            await batch.commit();
+            slice.forEach(exp => fbDirtyExpIds.delete(String(exp.id)));
+          }
         }
         _persistLocalLibrarySnapshot();
+        if (firstErr) {
+          console.warn('Firestore sync partial error:', firstErr);
+          setCloudStatus('동기화 오류', true);
+          return { ok: false, error: (firstErr && (firstErr.code || firstErr.message)) || 'sync-error' };
+        }
         setCloudStatus('동기화됨');
+        return { ok: true };
       } catch (err) {
         console.warn('Firestore sync error:', err);
         setCloudStatus('동기화 오류', true);
+        return { ok: false, error: (err && (err.code || err.message)) || 'sync-error' };
       }
     }
 
     async function deleteExperimentsFromFirestore(ids) {
-      if (!fbReady || !fbDb || !fbUser || !Array.isArray(ids) || !ids.length) return;
+      if (!fbReady || !fbDb || !fbUser || !Array.isArray(ids) || !ids.length) return { ok: true };
       setCloudStatus('동기화 중...');
       try {
         const col = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
@@ -13225,9 +13253,64 @@
           await batch.commit();
         }
         setCloudStatus('동기화됨');
+        return { ok: true };
       } catch (err) {
         console.warn('Firestore delete error:', err);
         setCloudStatus('동기화 오류', true);
+        return { ok: false, error: (err && (err.code || err.message)) || 'delete-error' };
+      }
+    }
+
+    async function flushFoldersToFirestore() {
+      if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
+      if (fbFolderSyncTimer) { clearTimeout(fbFolderSyncTimer); fbFolderSyncTimer = null; }
+      const userRef = fbDb.collection('users').doc(fbUser.uid);
+      try {
+        const now = Date.now();
+        const folderMapPatch = {};
+        const cleanFoldersArr = (Array.isArray(state.libFolders) ? state.libFolders : [])
+          .filter(f => f && f.id)
+          .map(f => {
+            const out = { id: String(f.id), name: f.name || 'Folder', createdAt: f.createdAt || now, updatedAt: _getItemTs(f) || now };
+            if (f.parentId) out.parentId = String(f.parentId);
+            return out;
+          });
+        const fById = new Map(cleanFoldersArr.map(f => [f.id, f]));
+        const writeIds = fbDirtyFolderIds.size > 0 ? [...fbDirtyFolderIds] : cleanFoldersArr.map(f => f.id);
+        const delIds = [...fbDeletedFolderIds];
+        writeIds.forEach(id => {
+          const f = fById.get(id);
+          if (!f) return;
+          folderMapPatch[id] = {
+            id,
+            name: f.name,
+            parentId: f.parentId || null,
+            createdAt: f.createdAt,
+            updatedAt: f.updatedAt,
+            deleted: false
+          };
+        });
+        delIds.forEach(id => {
+          const delTs = (state.libFolderTombstones && state.libFolderTombstones[id]) || now;
+          folderMapPatch[id] = { id, deleted: true, updatedAt: delTs };
+        });
+        const payload = {
+          libFolders: cleanFoldersArr,
+          libFolderMap: folderMapPatch,
+          libFolderTombstones: _pruneTombstones(state.libFolderTombstones),
+          libFileTombstones: _pruneTombstones(state.libFileTombstones),
+          foldersUpdatedBy: SYNC_DEVICE_ID,
+          foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        };
+        await userRef.set(payload, { merge: true });
+        writeIds.forEach(id => fbDirtyFolderIds.delete(id));
+        delIds.forEach(id => fbDeletedFolderIds.delete(id));
+        setCloudStatus('동기화됨');
+        return { ok: true };
+      } catch (err) {
+        console.warn('Firestore folders save error:', err);
+        setCloudStatus('동기화 오류', true);
+        return { ok: false, error: (err && (err.code || err.message)) || 'folder-save-error' };
       }
     }
 
@@ -13238,67 +13321,32 @@
       if (Array.isArray(deletedFids)) deletedFids.forEach(id => { if (id) fbDeletedFolderIds.add(String(id)); });
       if (fbFolderSyncTimer) clearTimeout(fbFolderSyncTimer);
       setCloudStatus('동기화 중...');
-      fbFolderSyncTimer = setTimeout(async () => {
+      fbFolderSyncTimer = setTimeout(() => {
         fbFolderSyncTimer = null;
-        if (!fbReady || !fbDb || !fbUser) return;
-        const userRef = fbDb.collection('users').doc(fbUser.uid);
-        try {
-          const now = Date.now();
-          const folderMapPatch = {};
-          const fById = new Map((state.libFolders || []).filter(f => f && f.id).map(f => [String(f.id), f]));
-          const writeIds = [...fbDirtyFolderIds];
-          const delIds = [...fbDeletedFolderIds];
-          writeIds.forEach(id => {
-            const f = fById.get(id);
-            if (!f) return;
-            const ts = _getItemTs(f) || now;
-            folderMapPatch[id] = {
-              id,
-              name: f.name || 'Folder',
-              parentId: f.parentId || null,
-              createdAt: f.createdAt || ts,
-              updatedAt: ts,
-              deleted: false
-            };
-          });
-          delIds.forEach(id => {
-            const delTs = (state.libFolderTombstones && state.libFolderTombstones[id]) || now;
-            folderMapPatch[id] = { id, deleted: true, updatedAt: delTs };
-          });
-          const payload = {
-            libFolderMap: folderMapPatch,
-            libFolderTombstones: _pruneTombstones(state.libFolderTombstones),
-            libFileTombstones: _pruneTombstones(state.libFileTombstones),
-            foldersUpdatedBy: SYNC_DEVICE_ID,
-            foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          };
-          await userRef.set(payload, { merge: true });
-          writeIds.forEach(id => fbDirtyFolderIds.delete(id));
-          delIds.forEach(id => fbDeletedFolderIds.delete(id));
-          setCloudStatus('동기화됨');
-        } catch (err) {
-          console.warn('Firestore folders save error:', err);
-          setCloudStatus('동기화 오류', true);
-        }
+        flushFoldersToFirestore();
       }, immediate ? 40 : 150);
     }
 
     async function loadLibraryFromFirestore(force = false) {
-      if (!fbReady || !fbDb || !fbUser) return;
+      if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
       const now = Date.now();
-      if (!force && (now - fbLastServerPullAt) < 1500) return;
+      if (!force && (now - fbLastServerPullAt) < 1500) return { ok: true, skipped: true };
       fbLastServerPullAt = now;
       setCloudStatus('동기화 중...');
       try {
         const expCol = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
         const userRef = fbDb.collection('users').doc(fbUser.uid);
-        const withTimeout = (p, ms = 8000) => Promise.race([
+        const withTimeout = (p, ms = 6000) => Promise.race([
           p,
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
         ]);
-        const [snap, profDoc] = await withTimeout(Promise.all([expCol.get(), userRef.get()]));
-        if (profDoc && profDoc.exists) {
-          const profData = profDoc.data();
+        const fetchDocOrCol = (ref) => force
+          ? withTimeout(ref.get({ source: 'server' }), 4500).catch(() => withTimeout(ref.get(), 4500))
+          : withTimeout(ref.get(), 6000);
+        const [expRes, profRes] = await Promise.allSettled([fetchDocOrCol(expCol), fetchDocOrCol(userRef)]);
+        let firstErr = null;
+        if (profRes.status === 'fulfilled' && profRes.value && profRes.value.exists) {
+          const profData = profRes.value.data();
           _applyProfileData(profData);
           if (profData && profData.favPresets && typeof profData.favPresets === 'object' && state.current) {
             const _k = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
@@ -13309,36 +13357,60 @@
             }
             if (typeof renderSetupForm === 'function') renderSetupForm();
           }
+        } else if (profRes.status === 'rejected') {
+          firstErr = profRes.reason;
+          console.warn('Firestore profile load error:', profRes.reason);
         }
-        const cloudItems = [];
-        snap.forEach(doc => {
-          const exp = _parseCloudExpDoc(doc);
-          if (exp) cloudItems.push(exp);
-        });
-        state.library = _mergeExperimentsLWW(state.library, cloudItems, state.libFileTombstones, fbDirtyExpIds);
+        if (expRes.status === 'fulfilled' && expRes.value) {
+          const cloudItems = [];
+          expRes.value.forEach(doc => {
+            const exp = _parseCloudExpDoc(doc);
+            if (exp) cloudItems.push(exp);
+          });
+          state.library = _mergeExperimentsLWW(state.library, cloudItems, state.libFileTombstones, fbDirtyExpIds);
+        } else if (expRes.status === 'rejected') {
+          if (!firstErr) firstErr = expRes.reason;
+          console.warn('Firestore experiments load error:', expRes.reason);
+        }
         _persistLocalLibrarySnapshot();
         const badge = document.getElementById('libCountBadge');
         if (badge) badge.textContent = state.library.length;
+        if (firstErr) {
+          setCloudStatus('동기화 오류', true);
+          renderLibrary();
+          return { ok: false, error: (firstErr && (firstErr.code || firstErr.message)) || 'load-error' };
+        }
         setCloudStatus('동기화됨');
         renderLibrary();
         if (!fbUnsubExps || !fbUnsubProf) startFirestoreRealtimeListeners();
+        return { ok: true };
       } catch (err) {
         console.warn('Firestore load error:', err);
         setCloudStatus('동기화 오류', true);
         renderLibrary();
+        return { ok: false, error: (err && (err.code || err.message)) || 'load-error' };
       }
     }
 
     async function forceFullCloudSync() {
       if (!fbReady || !fbDb || !fbUser) return;
-      if (fbDirtyExpIds.size > 0) await syncLibraryToFirestore();
-      if (fbDirtyFolderIds.size > 0 || fbDeletedFolderIds.size > 0) {
-        if (fbFolderSyncTimer) { clearTimeout(fbFolderSyncTimer); fbFolderSyncTimer = null; }
-        saveFoldersToFirestore(true);
+      setCloudStatus('동기화 중...');
+      let errMsg = null;
+      if (fbDirtyExpIds.size > 0) {
+        const r1 = await syncLibraryToFirestore();
+        if (r1 && !r1.ok) errMsg = r1.error;
+      }
+      if (fbDirtyFolderIds.size > 0 || fbDeletedFolderIds.size > 0 || fbFolderSyncTimer) {
+        const r2 = await flushFoldersToFirestore();
+        if (r2 && !r2.ok && !errMsg) errMsg = r2.error;
       }
       startFirestoreRealtimeListeners();
-      await loadLibraryFromFirestore(true);
-      if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(trText('동기화됨'));
+      const r3 = await loadLibraryFromFirestore(true);
+      if (r3 && !r3.ok && !errMsg) errMsg = r3.error;
+      if (typeof flashSaveBtnDone === 'function') {
+        if (errMsg) flashSaveBtnDone(`${trText('동기화 오류')} (${errMsg})`, true);
+        else flashSaveBtnDone(trText('동기화됨'), false);
+      }
     }
 
     if (!window._fbVisibilitySyncBound) {
@@ -13438,7 +13510,7 @@
     }
 
     let _saveNoticeTimer = null;
-    function flashSaveBtnDone(label) {
+    function flashSaveBtnDone(label, isErr = false) {
       let el = document.getElementById('saveTopNotice');
       if (!el) {
         el = document.createElement('div');
@@ -13446,6 +13518,8 @@
         el.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[80] px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-lg pointer-events-none flex items-center gap-1.5 transition-opacity duration-200 opacity-0';
         document.body.appendChild(el);
       }
+      el.classList.toggle('bg-rose-600', !!isErr);
+      el.classList.toggle('bg-emerald-600', !isErr);
       el.textContent = label || trText('클라우드에 저장됨');
       el.classList.remove('opacity-0');
       el.classList.add('opacity-100');
@@ -13453,7 +13527,7 @@
       _saveNoticeTimer = setTimeout(() => {
         el.classList.remove('opacity-100');
         el.classList.add('opacity-0');
-      }, 1800);
+      }, isErr ? 3500 : 1800);
     }
 
     function saveCurrentExpToLibrary(syncCloud = false) {
@@ -13485,6 +13559,7 @@
       if (dt) dt.value = finalTitle;
 
       if (idx >= 0) {
+        if (!copy.folderId && state.library[idx].folderId) copy.folderId = state.library[idx].folderId;
         copy.createdAt = state.library[idx].createdAt || Date.now();
         copy.updatedAt = Date.now();
         state.library[idx] = copy;
