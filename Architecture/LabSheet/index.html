@@ -296,6 +296,7 @@
     html.theme-dark #normDropdownMenu { background-color: #1e293b !important; border-color: #475569 !important; }
     html.theme-dark #normDropdownMenu button { color: #e2e8f0 !important; }
     html.theme-dark #normDropdownMenu button:hover { background-color: #334155 !important; }
+    html.theme-dark #normDropdownMenu button .norm-sub { color: #94a3b8 !important; }
     html.theme-dark #btnSettings, html.theme-dark #btnToggleTranspose { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
     html.theme-dark #btnToggleTranspose.bg-indigo-50 { background-color: #312e81 !important; color: #e0e7ff !important; border-color: #6366f1 !important; }
     html.theme-dark .xl-cell, html.theme-dark .xl-cell span, html.theme-dark .xl-cell div { color: #0f172a; }
@@ -784,11 +785,23 @@
                 <span id="lblNormDropdownVal">1</span>
                 <svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </button>
-              <div id="normDropdownMenu" class="hidden absolute left-0 top-full mt-1 w-[390px] max-w-[90vw] bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50 text-[11px]">
-                <button type="button" data-norm="ctrl_avg" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)</button>
-                <button type="button" data-norm="t0_per_group" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)</button>
-                <button type="button" data-norm="t0_ctrl" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)</button>
-                <button type="button" data-norm="paired_rep" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">4. Each biological rep. control_AV (Rep i ÷ Ctrl i)</button>
+              <div id="normDropdownMenu" class="hidden absolute left-0 top-full mt-1 w-[340px] max-w-[90vw] bg-white border border-slate-200 rounded-lg shadow-lg py-1 z-50 text-[11px]">
+                <button type="button" data-norm="ctrl_avg" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">
+                  <span class="block">1. (기본값 1) Control group 1st control AV</span>
+                  <span class="norm-sub block text-[10px] text-slate-500 pl-3 mt-0.5">(모든 data ÷ control group 1st Control_AV)</span>
+                </button>
+                <button type="button" data-norm="t0_per_group" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">
+                  <span class="block">2. (기본값 2) Each group 1st control_AV</span>
+                  <span class="norm-sub block text-[10px] text-slate-500 pl-3 mt-0.5">(그룹별 data ÷ 동일 group 1st Control_AV)</span>
+                </button>
+                <button type="button" data-norm="t0_ctrl" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">
+                  <span class="block">3. Each condition 1st control_AV</span>
+                  <span class="norm-sub block text-[10px] text-slate-500 pl-3 mt-0.5">(조건별 data ÷ Ctrl 0h AV)</span>
+                </button>
+                <button type="button" data-norm="paired_rep" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 text-slate-800 transition leading-snug">
+                  <span class="block">4. Each biological rep. control_AV</span>
+                  <span class="norm-sub block text-[10px] text-slate-500 pl-3 mt-0.5">(Rep i ÷ Ctrl i)</span>
+                </button>
               </div>
               <select id="selDataNormMode" class="hidden" aria-hidden="true">
                 <option value="ctrl_avg">1</option>
@@ -1437,6 +1450,13 @@
       '2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)': { en: '2. (Default 2) Each group 1st control_AV (Each group data ÷ same group 1st Control_AV)', ja: '2. (既定2) Each group 1st control_AV (グループ別データ ÷ 同group 1st Control_AV)' },
       '3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)': { en: '3. Each condition 1st control_AV (Each condition data ÷ Ctrl 0h AV)', ja: '3. Each condition 1st control_AV (条件別データ ÷ Ctrl 0h AV)' },
       '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)': { en: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)', ja: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)' },
+      '1. (기본값 1) Control group 1st control AV': { en: '1. (Default 1) Control group 1st control AV', ja: '1. (既定1) Control group 1st control AV' },
+      '(모든 data ÷ control group 1st Control_AV)': { en: '(All data ÷ control group 1st Control_AV)', ja: '(全データ ÷ control group 1st Control_AV)' },
+      '2. (기본값 2) Each group 1st control_AV': { en: '2. (Default 2) Each group 1st control_AV', ja: '2. (既定2) Each group 1st control_AV' },
+      '(그룹별 data ÷ 동일 group 1st Control_AV)': { en: '(Each group data ÷ same group 1st Control_AV)', ja: '(グループ別データ ÷ 同group 1st Control_AV)' },
+      '(조건별 data ÷ Ctrl 0h AV)': { en: '(Each condition data ÷ Ctrl 0h AV)', ja: '(条件別データ ÷ Ctrl 0h AV)' },
+      '선택 항목 복사': { en: 'Copy Selected Items', ja: '選択項目のコピー' },
+      '복사할 폴더를 선택하세요.': { en: 'Select a destination folder to copy to.', ja: 'コピー先のフォルダを選択してください。' },
       '로컬 저장됨 ✓': { en: 'Saved Locally ✓', ja: 'ローカル保存済み ✓' },
       '현재 로그인되어 있지 않습니다. 계정 클라우드에 저장할지, 이 브라우저에만 로컬 저장할지 선택해 주세요.': { en: 'You are not signed in. Choose whether to save to your cloud account or locally in this browser.', ja: '現在ログインしていません。クラウドアカウントに保存するか、このブラウザにローカル保存するか選択してください。' },
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
@@ -1606,7 +1626,6 @@
       '전체 그룹 간 1:1 T-test': { en: 'All Pairwise 6-Variant T-test', ja: '全グループ 1:1 T-test' },
       '직접 선택 6종 T-test': { en: 'Custom Pair 6-Variant T-test', ja: '直接選択 6種 T-test' },
       '각 그룹 내 첫 시점 대비 6종 T-test': { en: 'Within-Group vs First Timepoint T-test', ja: '各グループ初回時点比 T-test' },
-      '선택 해제': { en: 'Clear Selection', ja: '選択解除' },
       '선택 항목 삭제': { en: 'Delete Selected', ja: '選択を削除' },
       '기본 정보 · 그룹 구성': { en: 'Info & Group Setup', ja: '基本情報・グループ構成' },
       '측정 항목 (Protein / 값) · 계산 방식': { en: 'Measurements (Protein / Value) & Formula', ja: '測定項目 (Protein / 値)・計算方式' },
@@ -1903,18 +1922,20 @@
       });
     }
 
-    function setLang(lang) {
+    function setLang(lang, persist = true) {
       const next = normalizeLangParam(lang);
       if (!next) return;
       state.lang = next;
-      try { localStorage.setItem(LANG_KEY, next); } catch (e) {}
-      try {
-        const url = new URL(window.location.href);
-        if (url.searchParams.get('lang') !== next) {
-          url.searchParams.set('lang', next);
-          window.history.replaceState({}, '', url.toString());
-        }
-      } catch (e) {}
+      if (persist) {
+        try { localStorage.setItem(LANG_KEY, next); } catch (e) {}
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.get('lang') !== next) {
+            url.searchParams.set('lang', next);
+            window.history.replaceState({}, '', url.toString());
+          }
+        } catch (e) {}
+      }
       if (typeof updateSetButtonLabel === 'function' && state && state.current) updateSetButtonLabel(state.current.setsPerGel);
       if (typeof updateNormHints === 'function' && state && state.current) updateNormHints(state.current.normMode);
       applyI18n(document.body);
@@ -9289,22 +9310,26 @@
       }
 
       fBar.innerHTML = `
-        <div class="flex items-center gap-2 min-w-0">${breadcrumbHtml}</div>
-        <div class="ml-auto flex items-center gap-1.5 flex-wrap">
-          <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
-            <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
-            <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+        <div class="flex items-center gap-2 flex-wrap min-w-0">
+          <div class="flex items-center gap-2 min-w-0">${breadcrumbHtml}</div>
+          <div class="inline-flex items-center gap-1.5 flex-wrap shrink-0">
+            <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
+              <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+              <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+            </div>
+            <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
+            ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
           </div>
-          <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
-          ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
-          ${totalSelected > 0 ? `
+        </div>
+        ${totalSelected > 0 ? `
+          <div class="ml-auto flex items-center gap-1.5 flex-wrap">
             <button id="btnLibClearSel" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">${trText('선택 해제')}</button>
             <button id="btnLibBulkMove" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">${trText('이동')} (${totalSelected})</button>
-            <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">${trText('선택 복사')} (${totalSelected})</button>
+            <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">${trText('복사')} (${totalSelected})</button>
             <button id="btnLibBulkExcel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">${trText('선택 저장')} (${totalSelected})</button>
             <button id="btnLibBulkDel" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">${trText('선택 삭제')} (${totalSelected})</button>
-          ` : ''}
-        </div>
+          </div>
+        ` : ''}
       `;
 
       const _toggleLibSort = (by) => {
@@ -9356,45 +9381,98 @@
         renderLibrary();
       });
 
+      const _openLibFolderPicker = (title, promptText, forbiddenSet, onPick) => {
+        const getFolderPath = (fid) => {
+          const parts = [];
+          let cur = folderMap.get(fid);
+          let guard = 0;
+          while (cur && guard++ < 20) {
+            parts.unshift(cur.name || 'Folder');
+            cur = cur.parentId ? folderMap.get(cur.parentId) : null;
+          }
+          return parts.join(' / ');
+        };
+        const destFolders = (state.libFolders || [])
+          .filter(f => !forbiddenSet.has(f.id))
+          .sort((a, b) => getFolderPath(a.id).localeCompare(getFolderPath(b.id), undefined, { numeric: true }));
+        const curFid = (state.libActiveFolder && state.libActiveFolder !== 'ALL') ? state.libActiveFolder : null;
+        const optsHtml = [
+          `<button type="button" data-dest-fid="" class="w-full text-left px-3 py-2 rounded-lg text-xs border transition flex items-center gap-2 ${curFid === null ? 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-slate-800' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-800'}"><span>${escapeHtml(trText('최상위 (전체)'))}</span></button>`,
+          ...destFolders.map(f => {
+            const isCur = curFid === f.id;
+            return `<button type="button" data-dest-fid="${escapeAttr(f.id)}" class="w-full text-left px-3 py-2 rounded-lg text-xs border transition flex items-center gap-2 ${isCur ? 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-slate-800' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-800'}"><span class="truncate">${escapeHtml(getFolderPath(f.id))}</span></button>`;
+          })
+        ].join('');
+        const bodyHtml = `<p class="text-xs text-slate-500 mb-2">${escapeHtml(promptText)}</p><div class="max-h-60 overflow-y-auto space-y-1.5 pr-1" id="libDestPickerList">${optsHtml}</div>`;
+        showConfirmModal(title, bodyHtml, () => {}, trText('닫기'), false);
+        const destWrap = document.getElementById('libDestPickerList');
+        const confirmBtn = document.getElementById('modalConfirm');
+        if (confirmBtn) confirmBtn.classList.add('hidden');
+        const restoreBtn = () => { if (confirmBtn) confirmBtn.classList.remove('hidden'); };
+        if (destWrap) {
+          destWrap.querySelectorAll('button[data-dest-fid]').forEach(db => {
+            db.addEventListener('click', () => {
+              const targetFid = db.dataset.destFid || null;
+              restoreBtn();
+              document.getElementById('modalOverlay')?.classList.add('hidden');
+              onPick(targetFid);
+            });
+          });
+        }
+        document.getElementById('modalCancel')?.addEventListener('click', restoreBtn, { once: true });
+        document.getElementById('modalClose')?.addEventListener('click', restoreBtn, { once: true });
+      };
+
       document.getElementById('btnLibBulkDup')?.addEventListener('click', () => {
-        const newFiles = [];
-        const newFolders = [];
-        const cloneFolderRecursive = (origFid, newParentId) => {
-          const orig = folderMap.get(origFid);
-          if (!orig) return;
-          const newFid = 'fld_' + uid();
-          const nf = { id: newFid, name: orig.name + (newParentId === (orig.parentId || null) ? ' (복사본)' : '') };
-          if (newParentId) nf.parentId = newParentId;
-          newFolders.push(nf);
-          state.library.filter(x => x.folderId === origFid).forEach(ex => {
-            const c = deepClone(ex);
+        const forbidden = new Set();
+        selFldSet.forEach(fid => {
+          forbidden.add(fid);
+          getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
+        });
+        _openLibFolderPicker(trText('선택 항목 복사'), trText('복사할 폴더를 선택하세요.'), forbidden, (targetFid) => {
+          const origFiles = state.library.slice();
+          const origFolders = state.libFolders.slice();
+          const newFiles = [];
+          const newFolders = [];
+          const cloneFolderRecursive = (origFid, newParentId, isRoot) => {
+            const orig = folderMap.get(origFid);
+            if (!orig) return;
+            const newFid = 'fld_' + uid();
+            const sameParent = (newParentId || null) === (orig.parentId || null);
+            const nf = { id: newFid, name: orig.name + (isRoot && sameParent ? ' (복사본)' : '') };
+            if (newParentId) nf.parentId = newParentId;
+            newFolders.push(nf);
+            origFiles.filter(x => x.folderId === origFid).forEach(ex => {
+              const c = deepClone(ex);
+              c.id = uid();
+              c.folderId = newFid;
+              newFiles.push(c);
+            });
+            origFolders.filter(cf => cf.parentId === origFid).forEach(cf => cloneFolderRecursive(cf.id, newFid, false));
+          };
+          selFldSet.forEach(fid => {
+            let p = folderMap.get(fid)?.parentId || null;
+            let ancSel = false;
+            while (p) { if (selFldSet.has(p)) { ancSel = true; break; } p = folderMap.get(p)?.parentId || null; }
+            if (!ancSel) cloneFolderRecursive(fid, targetFid, true);
+          });
+          origFiles.filter(x => selSet.has(x.id)).forEach(srcExp => {
+            const c = deepClone(srcExp);
             c.id = uid();
-            c.folderId = newFid;
+            const sameFolder = (targetFid || null) === (srcExp.folderId || null);
+            c.title = (c.title || 'LabSheet') + (sameFolder ? ' (복사본)' : '');
+            if (targetFid) c.folderId = targetFid;
+            else delete c.folderId;
             newFiles.push(c);
           });
-          state.libFolders.filter(cf => cf.parentId === origFid).forEach(cf => cloneFolderRecursive(cf.id, newFid));
-        };
-        const handledFids = new Set();
-        selFldSet.forEach(fid => {
-          // Skip if an ancestor is also selected
-          let p = folderMap.get(fid)?.parentId || null;
-          let ancSel = false;
-          while (p) { if (selFldSet.has(p)) { ancSel = true; break; } p = folderMap.get(p)?.parentId || null; }
-          if (!ancSel) { handledFids.add(fid); cloneFolderRecursive(fid, folderMap.get(fid)?.parentId || null); }
+          state.libFolders.push(...newFolders);
+          state.library = [...newFiles, ...state.library];
+          state.libSelectedIds = [];
+          state.libSelectedFolderIds = [];
+          saveLibrary();
+          document.getElementById('libCountBadge').textContent = state.library.length;
+          renderLibrary();
         });
-        state.library.filter(x => selSet.has(x.id)).forEach(srcExp => {
-          const c = deepClone(srcExp);
-          c.id = uid();
-          c.title = (c.title || 'LabSheet') + ' (복사본)';
-          newFiles.push(c);
-        });
-        state.libFolders.push(...newFolders);
-        state.library = [...newFiles, ...state.library];
-        state.libSelectedIds = [];
-        state.libSelectedFolderIds = [];
-        saveLibrary();
-        document.getElementById('libCountBadge').textContent = state.library.length;
-        renderLibrary();
       });
 
       document.getElementById('btnLibBulkExcel')?.addEventListener('click', async () => {
@@ -9485,58 +9563,22 @@
           forbidden.add(fid);
           getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
         });
-        const getFolderPath = (fid) => {
-          const parts = [];
-          let cur = folderMap.get(fid);
-          let guard = 0;
-          while (cur && guard++ < 20) {
-            parts.unshift(cur.name || 'Folder');
-            cur = cur.parentId ? folderMap.get(cur.parentId) : null;
-          }
-          return parts.join(' / ');
-        };
-        const destFolders = (state.libFolders || [])
-          .filter(f => !forbidden.has(f.id))
-          .sort((a, b) => getFolderPath(a.id).localeCompare(getFolderPath(b.id), undefined, { numeric: true }));
-        const curFid = (state.libActiveFolder && state.libActiveFolder !== 'ALL') ? state.libActiveFolder : null;
-        const optsHtml = [
-          `<button type="button" data-dest-fid="" class="w-full text-left px-3 py-2 rounded-lg text-xs border transition flex items-center gap-2 ${curFid === null ? 'border-slate-200 bg-slate-50 text-slate-400' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-800'}"><span>${escapeHtml(trText('최상위 (전체)'))}</span></button>`,
-          ...destFolders.map(f => {
-            const isCur = curFid === f.id;
-            return `<button type="button" data-dest-fid="${escapeAttr(f.id)}" class="w-full text-left px-3 py-2 rounded-lg text-xs border transition flex items-center gap-2 ${isCur ? 'border-slate-200 bg-slate-50 text-slate-400' : 'border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-slate-800'}"><span class="truncate">${escapeHtml(getFolderPath(f.id))}</span></button>`;
-          })
-        ].join('');
-        const bodyHtml = `<p class="text-xs text-slate-500 mb-2">${escapeHtml(trText('이동할 폴더를 선택하세요.'))}</p><div class="max-h-60 overflow-y-auto space-y-1.5 pr-1" id="libMoveDestList">${optsHtml}</div>`;
-        showConfirmModal(trText('선택 항목 이동'), bodyHtml, () => {}, trText('닫기'), false);
-        const destWrap = document.getElementById('libMoveDestList');
-        const confirmBtn = document.getElementById('modalConfirm');
-        if (confirmBtn) confirmBtn.classList.add('hidden');
-        if (destWrap) {
-          destWrap.querySelectorAll('button[data-dest-fid]').forEach(db => {
-            db.addEventListener('click', () => {
-              const targetFid = db.dataset.destFid || null;
-              state.library.forEach(x => {
-                if (!selSet.has(x.id)) return;
-                if (targetFid) x.folderId = targetFid;
-                else delete x.folderId;
-              });
-              state.libFolders.forEach(f => {
-                if (!selFldSet.has(f.id)) return;
-                if (targetFid) f.parentId = targetFid;
-                else delete f.parentId;
-              });
-              state.libSelectedIds = [];
-              state.libSelectedFolderIds = [];
-              if (confirmBtn) confirmBtn.classList.remove('hidden');
-              document.getElementById('modalOverlay')?.classList.add('hidden');
-              saveLibrary();
-              renderLibrary();
-            });
+        _openLibFolderPicker(trText('선택 항목 이동'), trText('이동할 폴더를 선택하세요.'), forbidden, (targetFid) => {
+          state.library.forEach(x => {
+            if (!selSet.has(x.id)) return;
+            if (targetFid) x.folderId = targetFid;
+            else delete x.folderId;
           });
-        }
-        const restoreBtn = () => { if (confirmBtn) confirmBtn.classList.remove('hidden'); };
-        document.getElementById('modalCancel')?.addEventListener('click', restoreBtn, { once: true });
-        document.getElementById('modalClose')?.addEventListener('click', restoreBtn, { once: true });
+          state.libFolders.forEach(f => {
+            if (!selFldSet.has(f.id)) return;
+            if (targetFid) f.parentId = targetFid;
+            else delete f.parentId;
+          });
+          state.libSelectedIds = [];
+          state.libSelectedFolderIds = [];
+          saveLibrary();
+          renderLibrary();
+        });
       });
 
       document.getElementById('btnLibBulkDel')?.addEventListener('click', () => {
@@ -9673,6 +9715,7 @@
         });
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
+          if (_hasLibSelection()) return;
           _openLibFolder(fid);
         });
       });
@@ -9754,6 +9797,7 @@
         });
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
+          if (_hasLibSelection()) return;
           _openLibFile(id);
         });
       });
@@ -9909,7 +9953,8 @@
           for (const mid of modalIds) {
             const mel = document.getElementById(mid);
             if (mel && !mel.classList.contains('hidden')) {
-              mel.classList.add('hidden');
+              if (mid === 'settingsModalOverlay' && typeof window._closeSettingsModal === 'function') window._closeSettingsModal();
+              else mel.classList.add('hidden');
               try { history.pushState({ appNav: true, tab: state.activeTab }, ''); } catch (_) {}
               return;
             }
@@ -11571,6 +11616,7 @@
       document.querySelectorAll('#langToggle .lang-btn').forEach(btn => btn.addEventListener('click', () => {
         if (window._settingsDraft) {
           window._settingsDraft.lang = btn.dataset.lang;
+          if (typeof window._previewSettingsDraft === 'function') window._previewSettingsDraft();
           if (typeof window._syncSettingsModalUI === 'function') window._syncSettingsModalUI();
         } else {
           setLang(btn.dataset.lang);
@@ -12107,7 +12153,19 @@
 
       const _btnSet = document.getElementById('btnSettings');
       const _setOv = document.getElementById('settingsModalOverlay');
+      window._settingsOriginal = null;
       window._settingsDraft = null;
+      window._previewSettingsDraft = () => {
+        const d = window._settingsDraft;
+        if (!d) return;
+        appSettings.theme = d.theme;
+        appSettings.fontFamily = d.fontFamily;
+        appSettings.fontSize = d.fontSize;
+        appSettings.exportChartImg = !!d.exportChartImg;
+        appSettings.exportStatsImg = !!d.exportStatsImg;
+        applySettings(true);
+        if (d.lang && d.lang !== getLang()) setLang(d.lang, false);
+      };
       window._syncSettingsModalUI = () => {
         const d = window._settingsDraft;
         if (!d) return;
@@ -12127,15 +12185,29 @@
         const ss = document.getElementById('chkSettingExportStats'); if (ss) ss.checked = !!d.exportStatsImg;
       };
       const openSettingsModal = () => {
-        window._settingsDraft = { ...appSettings, lang: getLang() };
+        const snap = { ...appSettings, lang: getLang() };
+        window._settingsOriginal = { ...snap };
+        window._settingsDraft = { ...snap };
         window._syncSettingsModalUI();
         if (_setOv) { _setOv.classList.remove('hidden'); _setOv.classList.add('flex'); }
         if (window.lucide) window.lucide.createIcons();
       };
       const closeSettingsModal = () => {
+        const orig = window._settingsOriginal;
+        if (orig) {
+          appSettings.theme = orig.theme;
+          appSettings.fontFamily = orig.fontFamily;
+          appSettings.fontSize = orig.fontSize;
+          appSettings.exportChartImg = !!orig.exportChartImg;
+          appSettings.exportStatsImg = !!orig.exportStatsImg;
+          applySettings(true);
+          if (orig.lang && orig.lang !== getLang()) setLang(orig.lang, false);
+        }
+        window._settingsOriginal = null;
         window._settingsDraft = null;
         if (_setOv) { _setOv.classList.add('hidden'); _setOv.classList.remove('flex'); }
       };
+      window._closeSettingsModal = closeSettingsModal;
       const commitSettingsModal = () => {
         const d = window._settingsDraft;
         if (d) {
@@ -12147,9 +12219,11 @@
           appSettings.exportStatsImg = !!d.exportStatsImg;
           saveSettings();
           applySettings(true);
-          if (nextLang && nextLang !== getLang()) setLang(nextLang);
+          if (nextLang) setLang(nextLang, true);
         }
-        closeSettingsModal();
+        window._settingsOriginal = null;
+        window._settingsDraft = null;
+        if (_setOv) { _setOv.classList.add('hidden'); _setOv.classList.remove('flex'); }
       };
       if (_btnSet) _btnSet.addEventListener('click', openSettingsModal);
       const _setClose = document.getElementById('settingsModalClose');
@@ -12223,6 +12297,7 @@
         btn.addEventListener('click', () => {
           if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
           window._settingsDraft.theme = btn.dataset.themeOpt === 'dark' ? 'dark' : 'light';
+          window._previewSettingsDraft();
           window._syncSettingsModalUI();
         });
       });
@@ -12230,25 +12305,30 @@
       if (_selF) _selF.addEventListener('change', (e) => {
         if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
         window._settingsDraft.fontFamily = e.target.value;
+        window._previewSettingsDraft();
       });
       const _selFS = document.getElementById('selSettingFontSize');
       if (_selFS) _selFS.addEventListener('change', (e) => {
         if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
         window._settingsDraft.fontSize = Number(e.target.value) || 10;
+        window._previewSettingsDraft();
       });
       const _chkSC = document.getElementById('chkSettingExportChart');
       if (_chkSC) _chkSC.addEventListener('change', (e) => {
         if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
         window._settingsDraft.exportChartImg = !!e.target.checked;
+        window._previewSettingsDraft();
       });
       const _chkSS = document.getElementById('chkSettingExportStats');
       if (_chkSS) _chkSS.addEventListener('change', (e) => {
         if (!window._settingsDraft) window._settingsDraft = { ...appSettings, lang: getLang() };
         window._settingsDraft.exportStatsImg = !!e.target.checked;
+        window._previewSettingsDraft();
       });
       const _btnSetRst = document.getElementById('btnSettingsReset');
       if (_btnSetRst) _btnSetRst.addEventListener('click', () => {
         window._settingsDraft = { ...DEFAULT_SETTINGS, lang: 'ko' };
+        window._previewSettingsDraft();
         window._syncSettingsModalUI();
       });
 
@@ -12259,7 +12339,7 @@
         const _mo = document.getElementById('modalOverlay');
         if (_mo && !_mo.classList.contains('hidden')) closeModal();
         const _so = document.getElementById('settingsModalOverlay');
-        if (_so && !_so.classList.contains('hidden')) { _so.classList.add('hidden'); _so.classList.remove('flex'); }
+        if (_so && !_so.classList.contains('hidden')) closeSettingsModal();
         const _su = document.getElementById('signupModalOverlay');
         if (_su && !_su.classList.contains('hidden')) { _su.classList.add('hidden'); _su.classList.remove('flex'); }
         const _sc = document.getElementById('saveChoiceModalOverlay');
