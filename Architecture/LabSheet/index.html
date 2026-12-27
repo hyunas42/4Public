@@ -12902,6 +12902,7 @@
     }
 
     const SYNC_DEVICE_ID = 'dev_' + Math.random().toString(36).slice(2, 10);
+    const FOLDERS_META_DOC_ID = '__labsheet_folders__';
     const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     let fbFolderSyncTimer = null;
     let fbUnsubExps = null;
@@ -13036,8 +13037,9 @@
     }
 
     function _parseCloudExpDoc(doc) {
+      if (!doc || doc.id === FOLDERS_META_DOC_ID) return null;
       const d = doc.data();
-      if (!d || !d.data) return null;
+      if (!d || d.isSystemMeta || d.type === '__folders__' || !d.data) return null;
       try {
         const exp = JSON.parse(d.data);
         if (!exp || !exp.id) return null;
@@ -13049,7 +13051,7 @@
       } catch (_) { return null; }
     }
 
-    function _applyProfileData(profData) {
+    function _applyProfileData(profData, preserveLocal = false) {
       if (!profData || typeof profData !== 'object') return;
       const { remoteFolders, remoteTombs } = _extractRemoteFoldersAndTombs(profData);
       state.libFolderTombstones = _mergeTombstones(state.libFolderTombstones, remoteTombs);
@@ -13057,10 +13059,12 @@
         state.libFileTombstones = _mergeTombstones(state.libFileTombstones, profData.libFileTombstones);
       }
       if (profData.libFolderMap || Array.isArray(profData.libFolders)) {
-        const localDirtyFolders = fbDirtyFolderIds.size > 0
-          ? (state.libFolders || []).filter(f => f && fbDirtyFolderIds.has(String(f.id)))
-          : [];
-        state.libFolders = _mergeFoldersLWW(localDirtyFolders, remoteFolders, state.libFolderTombstones);
+        const localCandidates = preserveLocal
+          ? (state.libFolders || [])
+          : (fbDirtyFolderIds.size > 0
+              ? (state.libFolders || []).filter(f => f && fbDirtyFolderIds.has(String(f.id)))
+              : []);
+        state.libFolders = _mergeFoldersLWW(localCandidates, remoteFolders, state.libFolderTombstones);
       }
       const ft = state.libFileTombstones || {};
       state.library = (state.library || []).filter(x => {
@@ -13106,11 +13110,17 @@
             if (!fbUser || fbUser.uid !== uidStr) return;
             if (snap.metadata && snap.metadata.hasPendingWrites) return;
             fbLastSnapshotAt = Date.now();
+            let folderMetaData = null;
             const cloudItems = [];
             snap.forEach(doc => {
+              if (doc.id === FOLDERS_META_DOC_ID) {
+                folderMetaData = doc.data();
+                return;
+              }
               const exp = _parseCloudExpDoc(doc);
               if (exp) cloudItems.push(exp);
             });
+            if (folderMetaData) _applyProfileData(folderMetaData, false);
             state.library = _mergeExperimentsLWW(state.library, cloudItems, state.libFileTombstones, fbDirtyExpIds);
             _persistLocalLibrarySnapshot();
             const badge = document.getElementById('libCountBadge');
@@ -13302,7 +13312,14 @@
           foldersUpdatedBy: SYNC_DEVICE_ID,
           foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
         };
-        await userRef.set(payload, { merge: true });
+        const metaRef = userRef.collection('experiments').doc(FOLDERS_META_DOC_ID);
+        // Primary write inside experiments subcollection (same rules as files!) + best-effort legacy users/{uid}
+        await metaRef.set({
+          isSystemMeta: true,
+          type: '__folders__',
+          ...payload
+        }, { merge: true });
+        userRef.set(payload, { merge: true }).catch(() => {});
         writeIds.forEach(id => fbDirtyFolderIds.delete(id));
         delIds.forEach(id => fbDeletedFolderIds.delete(id));
         setCloudStatus('동기화됨');
@@ -13345,9 +13362,27 @@
           : withTimeout(ref.get(), 6000);
         const [expRes, profRes] = await Promise.allSettled([fetchDocOrCol(expCol), fetchDocOrCol(userRef)]);
         let firstErr = null;
+        let hasFolderMetaInExp = false;
+        let expFolderMeta = null;
+        const cloudItems = [];
+        if (expRes.status === 'fulfilled' && expRes.value) {
+          expRes.value.forEach(doc => {
+            if (doc.id === FOLDERS_META_DOC_ID) {
+              hasFolderMetaInExp = true;
+              expFolderMeta = doc.data();
+              return;
+            }
+            const exp = _parseCloudExpDoc(doc);
+            if (exp) cloudItems.push(exp);
+          });
+        } else if (expRes.status === 'rejected') {
+          firstErr = expRes.reason;
+          console.warn('Firestore experiments load error:', expRes.reason);
+        }
+        // Apply legacy users/{uid} profile data first (best-effort, never blocks experiments sync)
         if (profRes.status === 'fulfilled' && profRes.value && profRes.value.exists) {
           const profData = profRes.value.data();
-          _applyProfileData(profData);
+          _applyProfileData(profData, !hasFolderMetaInExp);
           if (profData && profData.favPresets && typeof profData.favPresets === 'object' && state.current) {
             const _k = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
             const _cf = profData.favPresets[_k] || profData.favPresets[state.current.type];
@@ -13357,20 +13392,17 @@
             }
             if (typeof renderSetupForm === 'function') renderSetupForm();
           }
-        } else if (profRes.status === 'rejected') {
-          firstErr = profRes.reason;
-          console.warn('Firestore profile load error:', profRes.reason);
         }
-        if (expRes.status === 'fulfilled' && expRes.value) {
-          const cloudItems = [];
-          expRes.value.forEach(doc => {
-            const exp = _parseCloudExpDoc(doc);
-            if (exp) cloudItems.push(exp);
-          });
+        // Apply primary __labsheet_folders__ metadata from experiments subcollection
+        if (expFolderMeta) {
+          _applyProfileData(expFolderMeta, false);
+        } else if (expRes.status === 'fulfilled' && Array.isArray(state.libFolders) && state.libFolders.length > 0) {
+          // One-time auto-migration of existing local/legacy folders into experiments/__labsheet_folders__
+          state.libFolders.forEach(f => { if (f && f.id) fbDirtyFolderIds.add(String(f.id)); });
+          flushFoldersToFirestore();
+        }
+        if (expRes.status === 'fulfilled') {
           state.library = _mergeExperimentsLWW(state.library, cloudItems, state.libFileTombstones, fbDirtyExpIds);
-        } else if (expRes.status === 'rejected') {
-          if (!firstErr) firstErr = expRes.reason;
-          console.warn('Firestore experiments load error:', expRes.reason);
         }
         _persistLocalLibrarySnapshot();
         const badge = document.getElementById('libCountBadge');
@@ -13400,7 +13432,7 @@
         const r1 = await syncLibraryToFirestore();
         if (r1 && !r1.ok) errMsg = r1.error;
       }
-      if (fbDirtyFolderIds.size > 0 || fbDeletedFolderIds.size > 0 || fbFolderSyncTimer) {
+      if (fbDirtyFolderIds.size > 0 || fbDeletedFolderIds.size > 0 || fbFolderSyncTimer || (Array.isArray(state.libFolders) && state.libFolders.length > 0)) {
         const r2 = await flushFoldersToFirestore();
         if (r2 && !r2.ok && !errMsg) errMsg = r2.error;
       }
