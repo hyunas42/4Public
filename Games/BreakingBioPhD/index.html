@@ -4,10 +4,258 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>박사과정 부수기 — 바이오 연구실 슈팅 게임</title>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
+  <style id="offline-styles">
+    *,*::before,*::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgb(51 65 85)}
+    html,body{margin:0;padding:0;line-height:1.5}
+    button,input,select,textarea{font-family:inherit;font-size:100%;color:inherit;background:transparent;padding:0;margin:0}
+    button{cursor:pointer}
+    a{color:inherit;text-decoration:none}
+    h1,h2,h3,p{margin:0}
+    canvas,svg{display:block}
+    .absolute{position:absolute}
+    .bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}
+    .bg-amber-500\/20{background-color:rgb(245 158 11 / 0.20)}
+    .bg-clip-text{-webkit-background-clip:text;background-clip:text}
+    .bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}
+    .bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.20)}
+    .bg-gradient-to-b{background-image:linear-gradient(to bottom, var(--tw-gradient-stops))}
+    .bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}
+    .bg-indigo-500\/20{background-color:rgb(99 102 241 / 0.20)}
+    .bg-indigo-500\/25{background-color:rgb(99 102 241 / 0.25)}
+    .bg-rose-500\/15{background-color:rgb(244 63 94 / 0.15)}
+    .bg-sky-500{background-color:rgb(14 165 233)}
+    .bg-sky-500\/20{background-color:rgb(14 165 233 / 0.20)}
+    .bg-sky-950\/60{background-color:rgb(8 47 73 / 0.60)}
+    .bg-slate-800{background-color:rgb(30 41 59)}
+    .bg-slate-800\/90{background-color:rgb(30 41 59 / 0.90)}
+    .bg-slate-900{background-color:rgb(15 23 42)}
+    .bg-slate-900\/80{background-color:rgb(15 23 42 / 0.80)}
+    .bg-slate-900\/90{background-color:rgb(15 23 42 / 0.90)}
+    .bg-slate-950{background-color:rgb(2 6 23)}
+    .bg-slate-950\/70{background-color:rgb(2 6 23 / 0.70)}
+    .bg-slate-950\/75{background-color:rgb(2 6 23 / 0.75)}
+    .bg-slate-950\/80{background-color:rgb(2 6 23 / 0.80)}
+    .bg-slate-950\/82{background-color:rgb(2 6 23 / 0.82)}
+    .bg-slate-950\/85{background-color:rgb(2 6 23 / 0.85)}
+    .bg-yellow-500\/15{background-color:rgb(234 179 8 / 0.15)}
+    .block{display:block}
+    .border{border-width:1px;border-style:solid}
+    .border-2{border-width:2px;border-style:solid}
+    .border-amber-400\/40{border-color:rgb(251 191 36 / 0.40)}
+    .border-amber-400\/50{border-color:rgb(251 191 36 / 0.50)}
+    .border-emerald-400\/40{border-color:rgb(52 211 153 / 0.40)}
+    .border-indigo-400\/35{border-color:rgb(129 140 248 / 0.35)}
+    .border-indigo-400\/40{border-color:rgb(129 140 248 / 0.40)}
+    .border-indigo-400\/50{border-color:rgb(129 140 248 / 0.50)}
+    .border-rose-400\/40{border-color:rgb(251 113 133 / 0.40)}
+    .border-sky-400\/40{border-color:rgb(56 189 248 / 0.40)}
+    .border-sky-400\/50{border-color:rgb(56 189 248 / 0.50)}
+    .border-sky-500\/30{border-color:rgb(14 165 233 / 0.30)}
+    .border-slate-600{border-color:rgb(71 85 105)}
+    .border-slate-700{border-color:rgb(51 65 85)}
+    .border-slate-700\/70{border-color:rgb(51 65 85 / 0.70)}
+    .border-slate-700\/80{border-color:rgb(51 65 85 / 0.80)}
+    .border-t{border-top-width:1px;border-top-style:solid}
+    .border-yellow-300\/50{border-color:rgb(253 224 71 / 0.50)}
+    .bottom-2\.5{bottom:0.625rem}
+    .drop-shadow{filter:drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))}
+    .flex{display:flex}
+    .flex-1{flex:1 1 0%}
+    .flex-col{flex-direction:column}
+    .font-black{font-weight:900}
+    .font-bold{font-weight:700}
+    .font-extrabold{font-weight:800}
+    .font-semibold{font-weight:600}
+    .from-amber-500{--tw-gradient-from:rgb(245 158 11);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to, transparent)}
+    .from-emerald-500{--tw-gradient-from:rgb(16 185 129);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to, transparent)}
+    .from-white{--tw-gradient-from:rgb(255 255 255);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to, transparent)}
+    .gap-1{gap:0.25rem}
+    .gap-1\.5{gap:0.375rem}
+    .gap-2{gap:0.5rem}
+    .gap-2\.5{gap:0.625rem}
+    .gap-3{gap:0.75rem}
+    .grid{display:grid}
+    .grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .h-7{height:1.75rem}
+    .h-8{height:2rem}
+    .h-9{height:2.25rem}
+    .h-full{height:100%}
+    .hidden{display:none}
+    .inline-block{display:inline-block}
+    .inline-flex{display:inline-flex}
+    .inset-0{inset:0px}
+    .items-center{align-items:center}
+    .justify-between{justify-content:space-between}
+    .justify-center{justify-content:center}
+    .justify-start{justify-content:flex-start}
+    .leading-none{line-height:1}
+    .leading-snug{line-height:1.375}
+    .leading-tight{line-height:1.25}
+    .left-3{left:0.75rem}
+    .max-h-\[90\%\]{max-height:90%}
+    .max-w-2xl{max-width:42rem}
+    .max-w-\[520px\]{max-width:520px}
+    .max-w-\[78px\]{max-width:78px}
+    .max-w-sm{max-width:24rem}
+    .max-w-xs{max-width:20rem}
+    .mb-1{margin-bottom:0.25rem}
+    .mb-1\.5{margin-bottom:0.375rem}
+    .mb-2{margin-bottom:0.5rem}
+    .mb-2\.5{margin-bottom:0.625rem}
+    .mb-3{margin-bottom:0.75rem}
+    .mb-4{margin-bottom:1rem}
+    .min-h-\[100dvh\]{min-height:100dvh}
+    .min-h-\[420px\]{min-height:420px}
+    .min-w-0{min-width:0px}
+    .min-w-\[78px\]{min-width:78px}
+    .ml-1{margin-left:0.25rem}
+    .mt-0\.5{margin-top:0.125rem}
+    .mt-1{margin-top:0.25rem}
+    .mt-1\.5{margin-top:0.375rem}
+    .mt-2{margin-top:0.5rem}
+    .mt-2\.5{margin-top:0.625rem}
+    .mt-3{margin-top:0.75rem}
+    .mt-3\.5{margin-top:0.875rem}
+    .mt-4{margin-top:1rem}
+    .mt-5{margin-top:1.25rem}
+    .overflow-hidden{overflow:hidden}
+    .overflow-x-hidden{overflow-x:hidden}
+    .overflow-y-auto{overflow-y:auto}
+    .p-1\.5{padding:0.375rem}
+    .p-2\.5{padding:0.625rem}
+    .p-4{padding:1rem}
+    .p-5{padding:1.25rem}
+    .p-6{padding:1.5rem}
+    .pb-\[max\(0\.5rem\,env\(safe-area-inset-bottom\)\)\]{padding-bottom:max(0.5rem, env(safe-area-inset-bottom))}
+    .placeholder-slate-500::placeholder{color:rgb(100 116 139)}
+    .pointer-events-none{pointer-events:none}
+    .pr-1{padding-right:0.25rem}
+    .pt-1{padding-top:0.25rem}
+    .pt-1\.5{padding-top:0.375rem}
+    .px-1{padding-inline:0.25rem}
+    .px-1\.5{padding-inline:0.375rem}
+    .px-2{padding-inline:0.5rem}
+    .px-2\.5{padding-inline:0.625rem}
+    .px-3{padding-inline:0.75rem}
+    .px-3\.5{padding-inline:0.875rem}
+    .py-0\.5{padding-block:0.125rem}
+    .py-1{padding-block:0.25rem}
+    .py-1\.5{padding-block:0.375rem}
+    .py-2{padding-block:0.5rem}
+    .py-2\.5{padding-block:0.625rem}
+    .py-8{padding-block:2rem}
+    .relative{position:relative}
+    .right-3{right:0.75rem}
+    .rounded{border-radius:0.25rem}
+    .rounded-2xl{border-radius:1rem}
+    .rounded-full{border-radius:9999px}
+    .rounded-lg{border-radius:0.5rem}
+    .rounded-xl{border-radius:0.75rem}
+    .shadow-2xl{box-shadow:0 25px 50px -12px rgb(0 0 0 / 0.55)}
+    .shadow-lg{box-shadow:0 10px 15px -3px rgb(0 0 0 / 0.3), 0 4px 6px -4px rgb(0 0 0 / 0.25)}
+    .shadow-md{box-shadow:0 4px 6px -1px rgb(0 0 0 / 0.25), 0 2px 4px -2px rgb(0 0 0 / 0.2)}
+    .shadow-orange-500\/30{box-shadow:0 8px 20px -4px rgb(249 115 22 / 0.30)}
+    .shadow-sky-500\/30{box-shadow:0 8px 20px -4px rgb(14 165 233 / 0.30)}
+    .shrink-0{flex-shrink:0}
+    .space-y-1\.5 > :not([hidden]) ~ :not([hidden]){margin-top:0.375rem}
+    .space-y-2 > :not([hidden]) ~ :not([hidden]){margin-top:0.5rem}
+    .space-y-4 > :not([hidden]) ~ :not([hidden]){margin-top:1rem}
+    .text-2xl{font-size:1.5rem;line-height:2rem}
+    .text-\[10px\]{font-size:10px}
+    .text-\[11px\]{font-size:11px}
+    .text-\[9px\]{font-size:9px}
+    .text-amber-200{color:rgb(253 230 138)}
+    .text-amber-300{color:rgb(252 211 77)}
+    .text-amber-400{color:rgb(251 191 36)}
+    .text-base{font-size:1rem;line-height:1.5rem}
+    .text-center{text-align:center}
+    .text-cyan-300{color:rgb(103 232 249)}
+    .text-emerald-200{color:rgb(167 243 208)}
+    .text-emerald-300{color:rgb(110 231 183)}
+    .text-fuchsia-200{color:rgb(245 208 254)}
+    .text-fuchsia-300{color:rgb(240 171 252)}
+    .text-indigo-100{color:rgb(224 231 255)}
+    .text-indigo-200{color:rgb(199 210 254)}
+    .text-indigo-300{color:rgb(165 180 252)}
+    .text-left{text-align:left}
+    .text-right{text-align:right}
+    .text-rose-300{color:rgb(253 164 175)}
+    .text-rose-400{color:rgb(251 113 133)}
+    .text-sky-300{color:rgb(125 211 252)}
+    .text-slate-100{color:rgb(241 245 249)}
+    .text-slate-200{color:rgb(226 232 240)}
+    .text-slate-300{color:rgb(203 213 225)}
+    .text-slate-400{color:rgb(148 163 184)}
+    .text-sm{font-size:0.875rem;line-height:1.25rem}
+    .text-transparent{color:transparent}
+    .text-white{color:rgb(255 255 255)}
+    .text-xl{font-size:1.25rem;line-height:1.75rem}
+    .text-xs{font-size:0.75rem;line-height:1rem}
+    .text-yellow-300{color:rgb(253 224 71)}
+    .to-emerald-400{--tw-gradient-to:rgb(52 211 153)}
+    .to-orange-600{--tw-gradient-to:rgb(234 88 12)}
+    .to-sky-600{--tw-gradient-to:rgb(2 132 199)}
+    .tracking-tight{letter-spacing:-0.025em}
+    .tracking-wider{letter-spacing:0.05em}
+    .tracking-widest{letter-spacing:0.1em}
+    .transition{transition-property:color,background-color,border-color,transform,opacity,box-shadow;transition-duration:150ms;transition-timing-function:cubic-bezier(0.4,0,0.2,1)}
+    .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .uppercase{text-transform:uppercase}
+    .via-sky-200{--tw-gradient-via:rgb(186 230 253);--tw-gradient-stops:var(--tw-gradient-from, transparent), rgb(186 230 253), var(--tw-gradient-to, transparent)}
+    .w-10{width:2.5rem}
+    .w-5{width:1.25rem}
+    .w-8{width:2rem}
+    .w-\[42px\]{width:42px}
+    .w-\[60px\]{width:60px}
+    .w-\[74px\]{width:74px}
+    .w-full{width:100%}
+    .whitespace-nowrap{white-space:nowrap}
+    .z-20{z-index:20}
+    .z-30{z-index:30}
+    .hover\:bg-amber-500\/35:hover{background-color:rgb(245 158 11 / 0.35)}
+    .hover\:bg-emerald-500\/30:hover{background-color:rgb(16 185 129 / 0.30)}
+    .hover\:bg-indigo-500\/25:hover{background-color:rgb(99 102 241 / 0.25)}
+    .hover\:bg-indigo-500\/30:hover{background-color:rgb(99 102 241 / 0.30)}
+    .hover\:bg-indigo-500\/40:hover{background-color:rgb(99 102 241 / 0.40)}
+    .hover\:bg-sky-400:hover{background-color:rgb(56 189 248)}
+    .hover\:bg-sky-500\/30:hover{background-color:rgb(14 165 233 / 0.30)}
+    .hover\:bg-slate-700:hover{background-color:rgb(51 65 85)}
+    .hover\:bg-slate-800:hover{background-color:rgb(30 41 59)}
+    .hover\:border-indigo-300\/70:hover{border-color:rgb(165 180 252 / 0.70)}
+    .hover\:from-amber-400:hover{--tw-gradient-from:rgb(251 191 36);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to, transparent)}
+    .hover\:from-emerald-400:hover{--tw-gradient-from:rgb(52 211 153);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to, transparent)}
+    .hover\:to-orange-500:hover{--tw-gradient-to:rgb(249 115 22)}
+    .hover\:to-sky-500:hover{--tw-gradient-to:rgb(14 165 233)}
+    .active\:scale-95:active{transform:scale(0.95)}
+    .active\:scale-\[0\.98\]:active{transform:scale(0.98)}
+    .active\:scale-\[0\.99\]:active{transform:scale(0.99)}
+    .focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}
+    .focus\:ring-2:focus{box-shadow:0 0 0 2px var(--tw-ring-color, rgb(56 189 248))}
+    .focus\:ring-sky-400:focus{--tw-ring-color:rgb(56 189 248)}
+    @media (min-width: 640px){
+      .sm\:block{display:block}
+      .sm\:gap-2{gap:0.5rem}
+      .sm\:gap-3\.5{gap:0.875rem}
+      .sm\:h-\[100dvh\]{height:100dvh}
+      .sm\:justify-center{justify-content:center}
+      .sm\:min-h-0{min-height:0px}
+      .sm\:p-6{padding:1.5rem}
+      .sm\:pt-3{padding-top:0.75rem}
+      .sm\:px-2{padding-inline:0.5rem}
+      .sm\:px-3\.5{padding-inline:0.875rem}
+      .sm\:py-2{padding-block:0.5rem}
+      .sm\:py-3{padding-block:0.75rem}
+      .sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}
+      .sm\:text-\[10px\]{font-size:10px}
+      .sm\:text-base{font-size:1rem;line-height:1.5rem}
+      .sm\:text-lg{font-size:1.125rem;line-height:1.75rem}
+      .sm\:text-sm{font-size:0.875rem;line-height:1.25rem}
+      .sm\:w-\[48px\]{width:48px}
+      .sm\:w-\[78px\]{width:78px}
+    }
+  </style>
   <style>
     * {
       box-sizing: border-box;
@@ -27,7 +275,7 @@
       -webkit-overflow-scrolling: touch;
       background: #0b1120;
       color: #f1f5f9;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', Roboto, sans-serif;
     }
     .font-arcade {
       font-family: 'Orbitron', 'Inter', sans-serif;
@@ -510,6 +758,9 @@
           boardLoading: '실시간 전체 랭킹 불러오는 중...',
           boardLive: '실시간 전체 랭킹 (총 {n}건 · 자동 공유)',
           boardFail: '온라인 연결 실패{r} · 기기 저장 랭킹 표시 중',
+          boardOffline: '오프라인 모드 · 기기 저장 랭킹 표시 중 (온라인 연결 시 자동 동기화)',
+          toastOfflineQueued: '오프라인 · 기기에 저장됨 (연결 시 자동 등록)',
+          toastSyncedPending: '밀린 기록 {n}건이 전체 랭킹에 등록되었습니다!',
           boardEmpty: '아직 등록된 기록이 없습니다. 첫 번째 박사가 되어보세요!',
           tagShared: '공유',
           toastSubmitting: '전체 랭킹에 기록을 등록하는 중...',
@@ -613,6 +864,9 @@
           boardLoading: 'Loading live rankings...',
           boardLive: 'Live Global Rankings ({n} total)',
           boardFail: 'Offline{r} · Showing local rankings',
+          boardOffline: 'Offline · Showing local rankings (auto-syncs when online)',
+          toastOfflineQueued: 'Offline · Saved locally (auto-uploads when online)',
+          toastSyncedPending: 'Synced {n} queued score(s) to global rankings!',
           boardEmpty: 'No records yet. Be the first PhD!',
           tagShared: 'Shared',
           toastSubmitting: 'Submitting score to global ranking...',
@@ -716,6 +970,9 @@
           boardLoading: '全体ランキングを取得中...',
           boardLive: 'リアルタイムランキング (計{n}件)',
           boardFail: '接続失敗{r} · 端末保存ランキング表示中',
+          boardOffline: 'オフライン · 端末保存ランキング表示中 (接続時に自動同期)',
+          toastOfflineQueued: 'オフライン · 端末に保存済み (接続時に自動登録)',
+          toastSyncedPending: '未送信の記録{n}件をランキングに登録しました！',
           boardEmpty: 'まだ記録がありません。最初の博士になろう！',
           tagShared: '共有',
           toastSubmitting: '全体ランキングに登録中...',
@@ -961,7 +1218,24 @@
       const FALLBACK_OTHER_GAMES = [
         { name: 'Inserting tips', type: 'dir' }
       ];
+      const OTHER_GAMES_CACHE_KEY = 'phd_crusher_other_games_cache';
       let otherGamesCache = null;
+
+      function loadStoredOtherGames() {
+        try {
+          const raw = localStorage.getItem(OTHER_GAMES_CACHE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function saveStoredOtherGames(items) {
+        try {
+          localStorage.setItem(OTHER_GAMES_CACHE_KEY, JSON.stringify(items));
+        } catch (e) {}
+      }
 
       function getCurrentGameSlug() {
         try {
@@ -1060,9 +1334,13 @@
           return;
         }
         const currentSlug = getCurrentGameSlug();
-        // Render fallback immediately so known games (e.g. Inserting tips) always appear without waiting or failing
-        const initialGames = mergeWithFallbackGames([], currentSlug);
+        // Render stored cache + fallback immediately so known games always appear offline or online
+        const initialGames = mergeWithFallbackGames(loadStoredOtherGames(), currentSlug);
         renderOtherGamesList(initialGames);
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          otherGamesCache = initialGames;
+          return;
+        }
         try {
           const res = await fetch(OTHER_GAMES_API_URL, { headers: { Accept: 'application/vnd.github.v3+json' } });
           if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1078,6 +1356,7 @@
           });
           const merged = mergeWithFallbackGames(liveGames, currentSlug);
           otherGamesCache = merged;
+          saveStoredOtherGames(liveGames);
           renderOtherGamesList(merged);
         } catch (err) {
           otherGamesCache = initialGames;
@@ -1360,12 +1639,106 @@
           });
       }
 
+      const PENDING_SCORES_KEY = 'phd_crusher_pending_scores';
+      let isFlushingPending = false;
+
+      function loadPendingScores() {
+        try {
+          const raw = localStorage.getItem(PENDING_SCORES_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (e) {
+          return [];
+        }
+      }
+
+      function savePendingScores(list) {
+        try {
+          localStorage.setItem(PENDING_SCORES_KEY, JSON.stringify(list.slice(-20)));
+        } catch (e) {}
+      }
+
+      function queuePendingScore(entry) {
+        if (!entry || entry.score <= 0) return;
+        const list = loadPendingScores();
+        const key = `${entry.ts || 0}_${entry.score}_${entry.wave}`;
+        if (!list.some(x => `${x.ts || 0}_${x.score}_${x.wave}` === key)) {
+          list.push({
+            name: entry.name,
+            score: entry.score,
+            wave: entry.wave,
+            power: entry.power,
+            ts: entry.ts || Date.now()
+          });
+          savePendingScores(list);
+        }
+      }
+
+      async function flushPendingScores() {
+        if (!RANKING_API_URL || isFlushingPending) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        const pending = loadPendingScores();
+        if (!pending.length) return;
+        isFlushingPending = true;
+        const remaining = [];
+        let syncedCount = 0;
+        let lastRankings = null;
+        for (const entry of pending) {
+          try {
+            const data = await requestRankingApi({
+              action: 'add',
+              name: entry.name,
+              score: String(entry.score),
+              wave: String(entry.wave),
+              power: String(entry.power)
+            });
+            if (data && data.ok && Array.isArray(data.rankings)) {
+              syncedCount++;
+              lastRankings = data.rankings;
+            } else {
+              remaining.push(entry);
+            }
+          } catch (e) {
+            remaining.push(entry);
+          }
+        }
+        savePendingScores(remaining);
+        if (lastRankings) {
+          const remoteList = normalizeRankingList(lastRankings);
+          saveLeaderboard(remoteList);
+          if (!overlayLeaderboard.classList.contains('hidden')) {
+            renderLeaderboardRows(remoteList);
+          }
+        }
+        if (syncedCount > 0 && shareToast && !overlayGameOver.classList.contains('hidden')) {
+          shareToast.textContent = t('toastSyncedPending', { n: syncedCount });
+          shareToast.className = 'mt-2 text-[11px] font-semibold text-emerald-300';
+          shareToast.classList.remove('hidden');
+        }
+        isFlushingPending = false;
+      }
+
+      window.addEventListener('online', () => {
+        flushPendingScores().then(() => {
+          if (overlayLeaderboard && !overlayLeaderboard.classList.contains('hidden')) {
+            fetchRemoteLeaderboard();
+          }
+        });
+      });
+
       async function fetchRemoteLeaderboard() {
         if (!RANKING_API_URL || isSyncingLeaderboard) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          renderLeaderboardRows(loadLeaderboard());
+          leaderboardStatus.textContent = t('boardOffline');
+          leaderboardStatus.className = 'text-[11px] text-amber-300 text-left mb-2.5';
+          return;
+        }
         isSyncingLeaderboard = true;
         leaderboardStatus.textContent = t('boardLoading');
         leaderboardStatus.className = 'text-[11px] text-sky-300 text-left mb-2.5';
         try {
+          await flushPendingScores();
           const data = await requestRankingApi({ action: 'list' });
           if (data && data.ok && Array.isArray(data.rankings)) {
             const remoteList = normalizeRankingList(data.rankings);
@@ -1387,6 +1760,13 @@
 
       async function submitScoreToRemote(entry) {
         if (!RANKING_API_URL || !entry || entry.score <= 0) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          queuePendingScore(entry);
+          shareToast.textContent = t('toastOfflineQueued');
+          shareToast.className = 'mt-2 text-[11px] font-semibold text-amber-300';
+          shareToast.classList.remove('hidden');
+          return;
+        }
         shareToast.textContent = t('toastSubmitting');
         shareToast.className = 'mt-2 text-[11px] font-semibold text-sky-300';
         shareToast.classList.remove('hidden');
@@ -1410,6 +1790,7 @@
             throw new Error((data && data.error) || 'Save rejected');
           }
         } catch (err) {
+          queuePendingScore(entry);
           const reason = err && err.message ? ` (${err.message})` : '';
           shareToast.textContent = t('toastSubmitFail', { r: reason });
           shareToast.className = 'mt-2 text-[11px] font-semibold text-amber-300';
