@@ -4416,6 +4416,7 @@
           const oldGroups = Array.isArray(m.groups) ? m.groups.map(g => String(g || '').trim()).filter(Boolean) : [];
           const seenGroups = [];
           const dayRowMap = _buildDayRowMap(sh, m);
+          const repByRowMap = _buildRepByRowMap(m);
           const vBaseNames = vColsArr.map((vc, vi) => _targetBaseName(sh, vc, techs, vi));
           let curDayLbl = '';
           let prevWasBg = false;
@@ -4470,7 +4471,10 @@
               }
             } else {
               prevWasBg = false;
-              const { grp: gName, rep: repNum } = _parseSampleRep(sLbl);
+              const _parsedSR = _parseSampleRep(sLbl);
+              const gName = _parsedSR.grp;
+              const _rowRepFromMeta = repByRowMap.get(r);
+              const repNum = (typeof _rowRepFromMeta === 'number' && _rowRepFromMeta >= 1) ? _rowRepFromMeta : _parsedSR.rep;
               if (gName && !seenGroups.includes(gName)) seenGroups.push(gName);
               for (let w = 0; w < techs; w++) {
                 vColsArr.forEach((vc, vi) => {
@@ -4504,7 +4508,7 @@
             dataMap,
             bgMap,
             sideBgMap,
-            oldGroups: oldGroups.length ? oldGroups : seenGroups,
+            oldGroups: (seenGroups.length > 0 && seenGroups.some(g => !oldGroups.includes(g))) ? seenGroups : (oldGroups.length ? oldGroups : seenGroups),
             oldHasTime
           };
         });
@@ -4560,6 +4564,7 @@
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
           const dayRowMapR = _buildDayRowMap(sh, m);
+          const repByRowMap = _buildRepByRowMap(m);
           const vBaseNamesR = vColsArrR.map((vc, vi) => _targetBaseName(sh, vc, techs, vi));
           const newGroups = Array.isArray(m.groups) ? m.groups.map(g => String(g || '').trim()).filter(Boolean) : [];
           const grpRenameMap = {};
@@ -4621,7 +4626,10 @@
               }
             } else {
               prevWasBgR = false;
-              const { grp: gName, rep: repNum } = _parseSampleRep(sLbl);
+              const _parsedSR = _parseSampleRep(sLbl);
+              const gName = _parsedSR.grp;
+              const _rowRepFromMeta = repByRowMap.get(r);
+              const repNum = (typeof _rowRepFromMeta === 'number' && _rowRepFromMeta >= 1) ? _rowRepFromMeta : _parsedSR.rep;
               const candGroups = grpRenameMap[gName] ? [gName, grpRenameMap[gName]] : [gName];
               for (let w = 0; w < techs; w++) {
                 vColsArrR.forEach((vc, vi) => {
@@ -6487,6 +6495,8 @@
       Object.values(exp.sheets || {}).forEach(sh => {
         if (!sh || !sh.cells || !sh.meta) return;
         if (!sh.meta.changedKeys) sh.meta.changedKeys = {};
+        if (Array.isArray(sh.meta.groups) && gi < sh.meta.groups.length) sh.meta.groups[gi] = newName;
+        if (gi === sh.meta.ctrlIdx || sh.meta.ctrlName === oldName) sh.meta.ctrlName = newName;
         const blocks = Array.isArray(sh.meta.timeBlocks) ? sh.meta.timeBlocks : [];
         blocks.forEach((blk, ti) => {
           const prevG = (Array.isArray(blk.groups) && gi < blk.groups.length) ? blk.groups[gi] : oldName;
@@ -6578,7 +6588,7 @@
           sh.meta.sideBgGroupRows.forEach(pt => {
             if (pt.gi === gi) {
               const k = `${pt.r},${pt.c}`;
-              sh.cells[k] = newName;
+              sh.cells[k] = (typeof pt.repNum === 'number' && pt.repNum >= 1) ? `${newName}_${pt.repNum}` : newName;
               sh.meta.changedKeys[k] = true;
             }
           });
