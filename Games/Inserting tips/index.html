@@ -1,0 +1,2771 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>한땀 한땀 팁 꼽기 · 10p / 200p / 1000p</title>
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="팁 꼽기" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%237c3aed'/%3E%3Cpolygon points='22,12 42,12 36,44 33,54 31,54 28,44' fill='%23f8fafc' stroke='%234c1d95' stroke-width='2'/%3E%3Crect x='20' y='10' width='24' height='6' rx='2' fill='%23e2e8f0'/%3E%3C/svg%3E" />
+  <!-- 100% Self-Contained Offline Stylesheet (zero external CDN dependencies) -->
+  <style id="offlineStyles">
+    *, ::before, ::after { box-sizing: border-box; border-width: 0; border-style: solid; border-color: #e2e8f0; }
+    h1, h2, h3, p { margin: 0; font-size: inherit; font-weight: inherit; }
+    button { font-family: inherit; font-size: 100%; line-height: inherit; color: inherit; margin: 0; padding: 0; background-color: transparent; background-image: none; cursor: pointer; }
+    a { color: inherit; text-decoration: none; }
+    svg { display: block; vertical-align: middle; }
+
+    /* Layout & Display */
+    .block { display: block; }
+    .inline-block { display: inline-block; }
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .hidden { display: none; }
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .justify-end { justify-content: flex-end; }
+    .relative { position: relative; }
+    .absolute { position: absolute; }
+    .sticky { position: sticky; }
+    .fixed { position: fixed; }
+    .inset-0 { inset: 0; }
+    .top-0 { top: 0; }
+    .top-full { top: 100%; }
+    .bottom-3 { bottom: 0.75rem; }
+    .left-0 { left: 0; }
+    .left-3 { left: 0.75rem; }
+    .z-30 { z-index: 30; }
+    .z-40 { z-index: 40; }
+    .z-50 { z-index: 50; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-visible { overflow: visible; }
+    .overflow-x-hidden { overflow-x: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .pointer-events-none { pointer-events: none; }
+    .whitespace-nowrap { white-space: nowrap; }
+
+    /* Sizing */
+    .w-full { width: 100%; }
+    .w-1\.5 { width: 0.375rem; }
+    .w-2 { width: 0.5rem; }
+    .w-2\.5 { width: 0.625rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .w-48 { width: 12rem; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2 { height: 0.5rem; }
+    .h-2\.5 { height: 0.625rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .h-4 { height: 1rem; }
+    .min-w-0 { min-width: 0; }
+    .min-h-\[100dvh\] { min-height: 100dvh; }
+    .max-w-full { max-width: 100%; }
+    .max-w-sm { max-width: 24rem; }
+    .max-w-\[1440px\] { max-width: 1440px; }
+    .max-h-60 { max-height: 15rem; }
+
+    /* Spacing */
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-5 { margin-bottom: 1.25rem; }
+    .p-0\.5 { padding: 0.125rem; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .px-1 { padding-left: 0.25rem; padding-right: 0.25rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+    .pl-2 { padding-left: 0.5rem; }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+
+    /* Typography */
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .text-\[9px\] { font-size: 9px; line-height: 1; }
+    .text-\[10px\] { font-size: 10px; line-height: 14px; }
+    .text-\[11px\] { font-size: 11px; line-height: 15px; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-base { font-size: 1rem; line-height: 1.5rem; }
+    .text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+    .text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+    .leading-none { line-height: 1; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .text-center { text-align: center; }
+
+    /* Text Colors */
+    .text-white { color: #ffffff; }
+    .text-slate-200 { color: #e2e8f0; }
+    .text-slate-300 { color: #cbd5e1; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-500 { color: #64748b; }
+    .text-slate-700 { color: #334155; }
+    .text-slate-800 { color: #1e293b; }
+    .text-slate-900 { color: #0f172a; }
+    .text-amber-300 { color: #fcd34d; }
+    .text-emerald-300 { color: #6ee7b7; }
+    .text-emerald-400 { color: #34d399; }
+    .text-emerald-700 { color: #047857; }
+    .text-indigo-700 { color: #4338ca; }
+
+    /* Background Colors */
+    .bg-white { background-color: #ffffff; }
+    .bg-white\/95 { background-color: rgba(255, 255, 255, 0.95); }
+    .bg-slate-50 { background-color: #f8fafc; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .bg-slate-500 { background-color: #64748b; }
+    .bg-slate-900 { background-color: #0f172a; }
+    .bg-slate-900\/50 { background-color: rgba(15, 23, 42, 0.50); }
+    .bg-slate-900\/75 { background-color: rgba(15, 23, 42, 0.75); }
+    .bg-red-500 { background-color: #ef4444; }
+    .bg-sky-500 { background-color: #0ea5e9; }
+    .bg-amber-400 { background-color: #fbbf24; }
+    .bg-amber-400\/20 { background-color: rgba(251, 191, 36, 0.20); }
+    .bg-emerald-50 { background-color: #ecfdf5; }
+    .bg-emerald-400 { background-color: #34d399; }
+    .bg-indigo-50 { background-color: #eef2ff; }
+    .bg-violet-600 { background-color: #7c3aed; }
+
+    /* Borders & Radius */
+    .border { border-width: 1px; }
+    .border-2 { border-width: 2px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-l { border-left-width: 1px; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .border-slate-300 { border-color: #cbd5e1; }
+    .border-slate-300\/80 { border-color: rgba(203, 213, 225, 0.80); }
+    .border-slate-400 { border-color: #94a3b8; }
+    .border-slate-700 { border-color: #334155; }
+    .border-emerald-200 { border-color: #a7f3d0; }
+    .border-indigo-200 { border-color: #c7d2fe; }
+    .border-violet-500 { border-color: #8b5cf6; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+
+    /* Shadows, Rings & Backdrop */
+    .shadow { box-shadow: 0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1); }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); }
+    .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1); }
+    .shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+    .shadow-inner { box-shadow: inset 0 2px 4px 0 rgba(0,0,0,0.06); }
+    .ring-1 { box-shadow: 0 0 0 1px var(--ring-color, #e2e8f0), 0 1px 2px 0 rgba(0,0,0,0.05); }
+    .ring-2 { box-shadow: 0 0 0 2px var(--ring-color, #e2e8f0); }
+    .ring-slate-200 { --ring-color: #e2e8f0; }
+    .ring-violet-200 { --ring-color: #ddd6fe; }
+    .ring-red-200 { --ring-color: #fecaca; }
+    .ring-sky-200 { --ring-color: #bae6fd; }
+    .backdrop-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    .backdrop-blur-sm { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+    /* Transitions & Interactions */
+    .transition { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, opacity 150ms ease, transform 150ms ease; }
+    .transition-all { transition: all 150ms ease; }
+    .transition-colors { transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease; }
+    .transition-transform { transition: transform 150ms ease; }
+    .duration-150 { transition-duration: 150ms; }
+    .hover\:bg-slate-50:hover { background-color: #f8fafc; }
+    .hover\:bg-slate-200:hover { background-color: #e2e8f0; }
+    .hover\:bg-slate-800:hover { background-color: #1e293b; }
+    .hover\:bg-indigo-50:hover { background-color: #eef2ff; }
+    .hover\:bg-indigo-100:hover { background-color: #e0e7ff; }
+    .hover\:text-indigo-700:hover { color: #4338ca; }
+    .hover\:text-slate-800:hover { color: #1e293b; }
+    .active\:scale-95:active { transform: scale(0.95); }
+    .active\:scale-\[0\.98\]:active { transform: scale(0.98); }
+
+    /* Responsive sm (>= 640px) */
+    @media (min-width: 640px) {
+      .sm\:inline { display: inline; }
+      .sm\:w-3 { width: 0.75rem; }
+      .sm\:w-4 { width: 1rem; }
+      .sm\:w-52 { width: 13rem; }
+      .sm\:h-3 { height: 0.75rem; }
+      .sm\:h-4 { height: 1rem; }
+      .sm\:gap-2 { gap: 0.5rem; }
+      .sm\:gap-2\.5 { gap: 0.625rem; }
+      .sm\:px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+      .sm\:px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+      .sm\:py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+      .sm\:text-\[11px\] { font-size: 11px; line-height: 15px; }
+      .sm\:text-xs { font-size: 0.75rem; line-height: 1rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+      .sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+    }
+
+    /* Responsive lg (>= 1024px) */
+    @media (min-width: 1024px) {
+      .lg\:flex { display: flex; }
+      .lg\:inline-flex { display: inline-flex; }
+      .lg\:hidden { display: none !important; }
+      .lg\:flex-row { flex-direction: row; }
+      .lg\:flex-none { flex: none; }
+      .lg\:w-auto { width: auto; }
+      .lg\:items-center { align-items: center; }
+      .lg\:justify-between { justify-content: space-between; }
+      .lg\:justify-start { justify-content: flex-start; }
+      .lg\:justify-end { justify-content: flex-end; }
+      .lg\:gap-2 { gap: 0.5rem; }
+      .lg\:py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    }
+
+    /* Responsive xl (>= 1280px) */
+    @media (min-width: 1280px) {
+      .xl\:inline { display: inline; }
+    }
+  </style>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: "Inter", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      background: #dce4eb;
+      color: #1e293b;
+      scrollbar-width: thin;
+      scrollbar-color: #94a3b8 #e2e8f0;
+    }
+    body::-webkit-scrollbar {
+      width: 8px;
+    }
+    body::-webkit-scrollbar-track {
+      background: #e2e8f0;
+    }
+    body::-webkit-scrollbar-thumb {
+      background: #94a3b8;
+      border-radius: 9999px;
+    }
+    html.app-fullscreen,
+    body.app-fullscreen {
+      overflow: hidden !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      overscroll-behavior: none;
+    }
+    body.app-fullscreen header {
+      position: relative;
+      padding: 4px 8px;
+    }
+    body.app-fullscreen #stage {
+      flex: 1 1 0% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+    }
+    body.app-fullscreen canvas {
+      touch-action: none !important;
+    }
+    body.app-fullscreen #hintBadge {
+      display: none;
+    }
+    #stage {
+      height: calc(100dvh - 58px);
+      min-height: 520px;
+    }
+    @media (max-width: 768px) {
+      #stage {
+        height: auto;
+        min-height: 680px;
+      }
+    }
+    @media (max-width: 640px) {
+      #stage {
+        min-height: 760px;
+      }
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+      cursor: grab;
+    }
+    canvas.dragging {
+      cursor: grabbing;
+      touch-action: none;
+    }
+    canvas.hover-tip {
+      cursor: grab;
+    }
+    canvas.hover-well {
+      cursor: pointer;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-pop {
+      animation: popIn 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseDot 1s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-[100dvh] w-full overflow-x-hidden">
+
+  <!-- Top Toolbar (mobile-first, never overflows on narrow phones) -->
+  <header class="sticky top-0 shrink-0 w-full max-w-full overflow-visible bg-white/95 backdrop-blur border-b border-slate-300/80 shadow-sm z-40">
+
+    <div class="px-2 sm:px-3 py-1.5 sm:py-2">
+    <div class="max-w-[1440px] mx-auto w-full min-w-0 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-1.5 lg:gap-2">
+
+      <!-- Left/Top Group: Title + Timer/Progress (on mobile) OR Title + Selectors (on desktop) -->
+      <div class="w-full lg:w-auto min-w-0 flex flex-wrap items-center justify-between lg:justify-start gap-1.5 sm:gap-2.5">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <div id="brandDot" class="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-white border-2 border-violet-500 ring-2 ring-violet-200 transition-colors shrink-0"></div>
+          <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-slate-800 whitespace-nowrap">
+            <span id="titlePrefix" class="hidden sm:inline">한땀 한땀 </span><span id="titleMain">팁 꼽기</span>
+          </h1>
+          <div id="otherGamesWrap" class="relative shrink-0">
+            <button id="otherGamesBtn" type="button" aria-expanded="false" aria-haspopup="true" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200 text-[10px] sm:text-[11px] font-bold transition whitespace-nowrap shrink-0">
+              <span id="otherGamesBtnLabel">다른 게임 보러가기</span>
+              <span id="otherGamesCaret" class="text-[9px] leading-none transition-transform duration-150">▾</span>
+            </button>
+            <div id="otherGamesMenu" class="hidden absolute left-0 top-full mt-1.5 w-48 sm:w-52 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50">
+              <div id="otherGamesList" class="flex flex-col max-h-60 overflow-y-auto px-1">
+                <span id="otherGamesStatus" class="text-xs text-slate-500 px-2.5 py-2">불러오는 중...</span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile-only Timer & Progress beside Title -->
+        <div class="flex lg:hidden items-center gap-1.5 shrink-0">
+          <div id="timerBoxMobile" class="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-900 text-white border border-slate-700 shadow-inner">
+            <span id="timerDotMobile" class="w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0"></span>
+            <span id="timerTextMobile" class="tabular-nums font-mono text-xs font-bold tracking-wide">00:00.00</span>
+          </div>
+          <div class="flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200">
+            <span id="progressTextMobile" class="tabular-nums text-[11px] font-extrabold text-slate-800">0/96</span>
+          </div>
+        </div>
+
+        <!-- Tip Size Tabs -->
+        <div class="hidden lg:inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" role="tablist" aria-label="팁 규격 선택">
+          <button type="button" data-size="10p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-white border-2 border-violet-500"></span>10p
+          </button>
+          <button type="button" data-size="200p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>200p
+          </button>
+          <button type="button" data-size="1000p" class="size-btn px-2.5 py-1 rounded-md text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>1000p
+          </button>
+        </div>
+
+        <!-- Quantity Selector (Desktop) -->
+        <div class="hidden lg:inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" aria-label="꼽을 팁 개수">
+          <button type="button" data-count="12" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">12개</button>
+          <button type="button" data-count="24" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">24개</button>
+          <button type="button" data-count="48" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">48개</button>
+          <button type="button" data-count="96" class="count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">96개</button>
+        </div>
+      </div>
+
+      <!-- Mobile/Tablet Selectors Row -->
+      <div class="flex lg:hidden w-full min-w-0 flex-wrap items-center justify-between gap-1.5">
+        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" role="tablist" aria-label="팁 규격 선택">
+          <button type="button" data-size="10p" class="size-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-white border-2 border-violet-500"></span>10p
+          </button>
+          <button type="button" data-size="200p" class="size-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-red-500"></span>200p
+          </button>
+          <button type="button" data-size="1000p" class="size-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>1000p
+          </button>
+        </div>
+        <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" aria-label="꼽을 팁 개수">
+          <button type="button" data-count="12" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">12</button>
+          <button type="button" data-count="24" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">24</button>
+          <button type="button" data-count="48" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">48</button>
+          <button type="button" data-count="96" class="count-btn px-1.5 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap shrink-0">96</button>
+        </div>
+      </div>
+
+      <!-- Right/Bottom Group: Timer/Progress (Desktop) & Action Buttons -->
+      <div class="w-full lg:w-auto min-w-0 flex flex-wrap items-center justify-between lg:justify-end gap-1.5 sm:gap-2">
+        <!-- Timer Pill (Desktop) -->
+        <div id="timerBox" class="hidden lg:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 text-white border border-slate-700 shadow-inner shrink-0">
+          <span id="timerDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
+          <span id="timerText" class="tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide">00:00.00</span>
+          <span id="timerStatus" class="hidden xl:inline text-[10px] font-medium text-slate-300 border-l border-slate-700 pl-2">첫 팁 꼽으면 시작</span>
+        </div>
+
+        <!-- Progress Counter (Desktop) -->
+        <div class="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
+          <span id="progressLabel" class="text-[11px] font-semibold text-slate-500">진행</span>
+          <span id="progressText" class="tabular-nums text-xs sm:text-sm font-extrabold text-slate-800">0/96</span>
+        </div>
+
+        <!-- Action Buttons (always fit cleanly on 1 line even on narrow phones) -->
+        <div class="w-full lg:w-auto flex items-center justify-end gap-1">
+          <button id="shuffleBtn" type="button" title="남은 팁 섞기" class="flex-1 lg:flex-none px-2 py-1 lg:py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-[11px] sm:text-xs font-semibold text-slate-700 transition whitespace-nowrap shrink-0">
+            섞기
+          </button>
+          <button id="resetBtn" type="button" title="처음부터 다시" class="flex-1 lg:flex-none px-2 py-1 lg:py-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-[11px] sm:text-xs font-semibold text-slate-700 transition whitespace-nowrap shrink-0">
+            초기화
+          </button>
+          <button id="fullscreenBtn" type="button" title="전체화면 전환" class="flex-1 lg:flex-none px-2 py-1 lg:py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-[11px] sm:text-xs font-semibold transition whitespace-nowrap flex items-center justify-center gap-1 shrink-0" aria-label="전체화면 전환">
+            <svg id="fsIconEnter" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <svg id="fsIconExit" class="w-3.5 h-3.5 hidden shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="4 14 10 14 10 20"></polyline>
+              <polyline points="20 10 14 10 14 4"></polyline>
+              <line x1="14" y1="10" x2="21" y2="3"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
+            </svg>
+            <span id="fsLabel">전체화면</span>
+          </button>
+          <div id="langSwitch" class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0" role="group" aria-label="언어 선택">
+            <button type="button" data-lang="ko" class="lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0">한</button>
+            <button type="button" data-lang="en" class="lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0">EN</button>
+            <button type="button" data-lang="ja" class="lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0">日</button>
+          </div>
+          <button id="soundBtn" type="button" title="효과음 켜기/끄기" class="p-1.5 rounded-lg bg-white hover:bg-slate-50 active:scale-95 border border-slate-300 text-slate-700 transition shrink-0" aria-label="효과음 토글">
+            <svg id="soundIconOn" class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <svg id="soundIconOff" class="w-3.5 h-3.5 sm:w-4 sm:h-4 hidden text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+    </div>
+    </div>
+  </header>
+
+  <!-- Main Canvas Area -->
+  <main id="stage" class="relative flex-1 w-full">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Subtle Bottom-Left Hint Strip -->
+    <div id="hintBadge" class="pointer-events-none absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[11px] font-medium backdrop-blur-sm flex items-center gap-1.5 shadow">
+      <span class="inline-block w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400"></span>
+      <span id="hintText">팁을 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요</span>
+    </div>
+
+    <!-- Completion Modal -->
+    <div id="completeModal" class="hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="modal-pop w-full max-w-sm bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+        <div id="modalAccentBar" class="h-2 w-full bg-violet-600"></div>
+        <div class="p-6 text-center">
+          <div id="modalBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-3">
+            완료 · 시간 기록됨
+          </div>
+          <h2 id="modalTitle" class="text-xl font-extrabold text-slate-900 mb-1">10p 팁박스 채우기 완료!</h2>
+          <p id="modalRank" class="text-xs font-semibold text-slate-500 mb-5">정성 가득 랩인의 손놀림</p>
+
+          <div class="bg-slate-900 text-white rounded-xl py-4 px-5 mb-4 shadow-inner">
+            <div id="modalTimeLabel" class="text-[11px] font-medium text-slate-400 mb-1">최종 소요 시간</div>
+            <div id="modalTime" class="tabular-nums font-mono text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-400">00:00.00</div>
+            <div id="modalNewBest" class="hidden mt-1.5 inline-block px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 text-[10px] font-bold">
+              NEW BEST RECORD
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 mb-5">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div id="modalCountLabel" class="text-[10px] font-medium text-slate-500">꼽은 개수</div>
+              <div id="modalCount" class="tabular-nums text-sm font-extrabold text-slate-800">96개</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div id="modalAvgLabel" class="text-[10px] font-medium text-slate-500">팁당 평균</div>
+              <div id="modalAvg" class="tabular-nums text-sm font-extrabold text-slate-800">0.00초</div>
+            </div>
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div id="modalBestLabel" class="text-[10px] font-medium text-slate-500">최고 기록</div>
+              <div id="modalBest" class="tabular-nums text-sm font-extrabold text-slate-800">-</div>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <button id="modalRetryBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white text-sm font-bold transition">
+              다시 도전
+            </button>
+            <button id="modalNextBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-sm font-bold border border-slate-300 transition">
+              다음 규격 (200p)
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---- Zero-Lag In-Memory i18n Dictionary (KO / EN / JA) ----
+  const I18N = {
+    ko: {
+      docTitle: '한땀 한땀 팁 꼽기 · 10p / 200p / 1000p',
+      titlePrefix: '한땀 한땀 ',
+      titleMain: '팁 꼽기',
+      countUnit: '개',
+      secUnit: '초',
+      timerIdle: '첫 팁 꼽으면 시작',
+      timerRunning: '측정 중',
+      timerDone: '완료!',
+      progressLabel: '진행',
+      shuffle: '섞기',
+      shuffleTitle: '남은 팁 섞기',
+      reset: '초기화',
+      resetTitle: '처음부터 다시',
+      fullscreen: '전체화면',
+      exitFullscreen: '축소',
+      fullscreenTitle: '전체화면 전환',
+      soundTitle: '효과음 켜기/끄기',
+      hint: '팁을 꾹 누른 채 직접 드래그해 빈 구멍에 꼽으세요',
+      bulkTitle: (label) => `흐트러진 ${label} 벌크 팁`,
+      bulkRemain: (n) => `여유 벌크 ${n}개`,
+      allRacked: '모두 꼽았습니다!',
+      dropped: '떨어뜨림!',
+      slipped: '앗! 미끄러짐',
+      modalBadge: '완료 · 시간 기록됨',
+      modalTitle: (name) => `${name} 채우기 완료!`,
+      modalTimeLabel: '최종 소요 시간',
+      modalNewBest: '최고 기록 경신!',
+      modalCountLabel: '꼽은 개수',
+      modalAvgLabel: '팁당 평균',
+      modalBestLabel: '최고 기록',
+      modalRetry: '다시 도전',
+      modalNext: (next) => `다음 규격 (${next})`,
+      rank0: '랩의 전설 · 신의 손 스피드',
+      rank1: '박사과정 에이스의 손놀림',
+      rank2: '대학원 3년차 숙련 랩인',
+      rank3: '정성 가득 꼼꼼한 연구원',
+      rank4: '한땀 한땀 장인정신 가득',
+      otherGamesLabel: '다른 게임 보러가기',
+      gamesLoading: '게임 목록 불러오는 중...',
+      gamesEmpty: '현재 다른 게임이 없습니다.',
+      gamesFallback: '목록을 불러올 수 없습니다.',
+      closeLabel: '닫기',
+      offlineNotice: '오프라인 모드 · 게임은 정상 이용 가능'
+    },
+    en: {
+      docTitle: 'Pipette Tip Racking · 10p / 200p / 1000p',
+      titlePrefix: '',
+      titleMain: 'Tip Racking Lab',
+      countUnit: '',
+      secUnit: 's',
+      timerIdle: 'Starts on 1st tip',
+      timerRunning: 'Running',
+      timerDone: 'Done!',
+      progressLabel: 'Done',
+      shuffle: 'Shuffle',
+      shuffleTitle: 'Shuffle loose tips',
+      reset: 'Reset',
+      resetTitle: 'Restart round',
+      fullscreen: 'Full',
+      exitFullscreen: 'Exit',
+      fullscreenTitle: 'Toggle fullscreen',
+      soundTitle: 'Toggle sound',
+      hint: 'Press & drag each tip straight into an empty well',
+      bulkTitle: (label) => `Loose ${label} Bulk Tips`,
+      bulkRemain: (n) => `Bulk: ${n}`,
+      allRacked: 'All racked!',
+      dropped: 'Dropped!',
+      slipped: 'Slipped!',
+      modalBadge: 'Complete · Time Recorded',
+      modalTitle: (name) => `${name} Rack Complete!`,
+      modalTimeLabel: 'Final Time',
+      modalNewBest: 'NEW BEST RECORD',
+      modalCountLabel: 'Racked',
+      modalAvgLabel: 'Avg / Tip',
+      modalBestLabel: 'Best',
+      modalRetry: 'Retry',
+      modalNext: (next) => `Next (${next})`,
+      rank0: 'Lab Legend · Blazing Hands',
+      rank1: 'PhD Ace Precision',
+      rank2: 'Seasoned Lab Veteran',
+      rank3: 'Careful & Steady Researcher',
+      rank4: 'Handcrafted Patience Master',
+      otherGamesLabel: 'More Games',
+      gamesLoading: 'Loading games...',
+      gamesEmpty: 'No other games yet.',
+      gamesFallback: 'Could not load list.',
+      closeLabel: 'Close',
+      offlineNotice: 'Offline mode · Game fully playable'
+    },
+    ja: {
+      docTitle: 'チップ詰めゲーム · 10p / 200p / 1000p',
+      titlePrefix: '',
+      titleMain: 'チップ詰めゲーム',
+      countUnit: '個',
+      secUnit: '秒',
+      timerIdle: '1本目で開始',
+      timerRunning: '計測中',
+      timerDone: '完了!',
+      progressLabel: '進捗',
+      shuffle: '混ぜる',
+      shuffleTitle: 'チップを混ぜる',
+      reset: 'リセット',
+      resetTitle: '最初からやり直す',
+      fullscreen: '全画面',
+      exitFullscreen: '縮小',
+      fullscreenTitle: '全画面切替',
+      soundTitle: '効果音オン/オフ',
+      hint: 'チップを押したままドラッグして空の穴に入れてください',
+      bulkTitle: (label) => `ばらけた ${label} バルクチップ`,
+      bulkRemain: (n) => `残り ${n}本`,
+      allRacked: '全部セット完了!',
+      dropped: '落下!',
+      slipped: '滑った!',
+      modalBadge: '完了 · 記録済み',
+      modalTitle: (name) => `${name} セット完了!`,
+      modalTimeLabel: '最終タイム',
+      modalNewBest: '自己ベスト更新!',
+      modalCountLabel: 'セット数',
+      modalAvgLabel: '1本平均',
+      modalBestLabel: 'ベスト記録',
+      modalRetry: 'もう一度',
+      modalNext: (next) => `次へ (${next})`,
+      rank0: 'ラボの伝説・神速ハンド',
+      rank1: '博士課程エースの手さばき',
+      rank2: '熟練ラボメンバーの技',
+      rank3: '丁寧で正確な研究者',
+      rank4: '一針入魂の職人スタイル',
+      otherGamesLabel: '他のゲームを見る',
+      gamesLoading: '読み込み中...',
+      gamesEmpty: '他のゲームはまだありません。',
+      gamesFallback: '一覧を取得できません。',
+      closeLabel: '閉じる',
+      offlineNotice: 'オフライン中 · ゲームはそのまま利用可'
+    }
+  };
+
+  function normalizeLangCode(raw) {
+    if (!raw) return null;
+    const s = String(raw).trim().toLowerCase();
+    if (s === 'en' || s.startsWith('en-') || s.startsWith('en_') || s === 'eng' || s === 'english') return 'en';
+    if (s === 'ja' || s === 'jp' || s.startsWith('ja-') || s.startsWith('ja_') || s === 'jpn' || s === 'japanese') return 'ja';
+    if (s === 'ko' || s === 'kr' || s.startsWith('ko-') || s.startsWith('ko_') || s === 'kor' || s === 'korean') return 'ko';
+    return null;
+  }
+
+  function loadLang() {
+    // 1. URL query param (?lang=en / ?language=ja / ?hl=ko)
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const fromUrl = normalizeLangCode(params.get('lang') || params.get('language') || params.get('hl'));
+      if (fromUrl) {
+        saveLang(fromUrl);
+        return fromUrl;
+      }
+    } catch {}
+
+    // 2. URL hash (#lang=en or #en)
+    try {
+      const h = (window.location.hash || '').replace(/^#/, '');
+      if (h) {
+        const hp = new URLSearchParams(h);
+        const fromHash = normalizeLangCode(hp.get('lang') || hp.get('language') || h);
+        if (fromHash) {
+          saveLang(fromHash);
+          return fromHash;
+        }
+      }
+    } catch {}
+
+    // 3. Shared same-origin localStorage keys (from other games on hyunas42.github.io)
+    try {
+      const keys = ['tip_racking_lang', 'lang', 'language', 'selectedLang', 'app_lang'];
+      for (const k of keys) {
+        const code = normalizeLangCode(localStorage.getItem(k));
+        if (code) return code;
+      }
+    } catch {}
+
+    // 4. Referrer URL query param fallback
+    try {
+      if (document.referrer) {
+        const refUrl = new URL(document.referrer);
+        const fromRef = normalizeLangCode(refUrl.searchParams.get('lang') || refUrl.searchParams.get('language'));
+        if (fromRef) {
+          saveLang(fromRef);
+          return fromRef;
+        }
+      }
+    } catch {}
+
+    return 'ko';
+  }
+
+  function saveLang(lang) {
+    try {
+      localStorage.setItem('tip_racking_lang', lang);
+      localStorage.setItem('lang', lang); // Shared key for sibling games on same origin
+    } catch {}
+  }
+
+  function withLangParam(urlStr) {
+    try {
+      const u = new URL(urlStr, window.location.href);
+      u.searchParams.set('lang', currentLang);
+      return u.toString();
+    } catch {
+      return urlStr;
+    }
+  }
+
+  let currentLang = loadLang();
+  function L() {
+    return I18N[currentLang] || I18N.ko;
+  }
+
+  // ---- Realistic Pipette Tip & Rack Configurations ----
+  const TIP_CONFIGS = {
+    '10p': {
+      id: '10p',
+      name: '10p (10µL)',
+      labelText: '10 µL',
+      subText: 'MICRO TIP · 96',
+      next: '200p',
+      // 10µL: transparent clear tip (~31mm), purple rack insert, smaller micro-tip well
+      dotClass: 'bg-white border-2 border-violet-500',
+      ringClass: 'ring-violet-200',
+      accentHex: '#7c3aed',
+      rackTrayTop: '#8b5cf6',
+      rackTrayShade: '#6d28d9',
+      rackWallOuter: '#f5f3ff',
+      rackWallEdge: '#c4b5fd',
+      rackLidTint: 'rgba(237, 233, 254, 0.44)',
+      rackLidBorder: 'rgba(124, 58, 237, 0.42)',
+      wellBore: '#241046',
+      wellRim: '#ddd6fe',
+      tipBody: 'rgba(255, 255, 255, 0.72)',
+      tipBodyEdge: 'rgba(100, 116, 139, 0.78)',
+      tipHighlight: 'rgba(255, 255, 255, 0.98)',
+      tipCollar: 'rgba(248, 250, 252, 0.92)',
+      tipCollarInner: '#475569',
+      tipGradRing: 'rgba(100, 116, 139, 0.42)',
+      tipLengthFactor: 0.72,
+      tipWidthFactor: 0.62,
+      wellHoleRatio: 0.185,
+      collarScale: 0.66,
+      tapeColor: '#ede9fe',
+      tapeText: '#5b21b6',
+      soundBaseFreq: 1380,
+      bulkTrayBg: '#f5f3ff',
+      bulkTrayRim: '#c4b5fd'
+    },
+    '200p': {
+      id: '200p',
+      name: '200p (200µL)',
+      labelText: '200 µL',
+      subText: 'RED TIP · 96',
+      next: '1000p',
+      // 200µL: translucent red tip (~53mm), red rack insert
+      dotClass: 'bg-red-500',
+      ringClass: 'ring-red-200',
+      accentHex: '#dc2626',
+      rackTrayTop: '#ef4444',
+      rackTrayShade: '#b91c1c',
+      rackWallOuter: '#fef2f2',
+      rackWallEdge: '#f8a5a5',
+      rackLidTint: 'rgba(254, 226, 226, 0.40)',
+      rackLidBorder: 'rgba(220, 38, 38, 0.42)',
+      wellBore: '#450a0a',
+      wellRim: '#fca5a5',
+      tipBody: 'rgba(239, 68, 68, 0.88)',
+      tipBodyEdge: '#991b1b',
+      tipHighlight: 'rgba(254, 226, 226, 0.90)',
+      tipCollar: '#ef4444',
+      tipCollarInner: '#7f1d1d',
+      tipGradRing: 'rgba(127, 29, 29, 0.45)',
+      tipLengthFactor: 0.98,
+      tipWidthFactor: 0.88,
+      wellHoleRatio: 0.30,
+      collarScale: 0.90,
+      tapeColor: '#fee2e2',
+      tapeText: '#991b1b',
+      soundBaseFreq: 1020,
+      bulkTrayBg: '#fdf2f2',
+      bulkTrayRim: '#ebb3b3'
+    },
+    '1000p': {
+      id: '1000p',
+      name: '1000p (1000µL)',
+      labelText: '1000 µL',
+      subText: 'BLUE TIP · 96',
+      next: '10p',
+      // Real-life 1000µL: classic blue translucent large tip (~71mm), blue rack insert
+      dotClass: 'bg-sky-500',
+      ringClass: 'ring-sky-200',
+      accentHex: '#0284c7',
+      rackTrayTop: '#2b95d6',
+      rackTrayShade: '#1c6ea4',
+      rackWallOuter: '#eaf4fb',
+      rackWallEdge: '#8ab9d9',
+      rackLidTint: 'rgba(224, 242, 254, 0.44)',
+      rackLidBorder: 'rgba(56, 130, 190, 0.50)',
+      wellBore: '#0b2538',
+      wellRim: '#7dd3fc',
+      tipBody: 'rgba(56, 165, 235, 0.88)',
+      tipBodyEdge: '#075985',
+      tipHighlight: 'rgba(224, 242, 254, 0.88)',
+      tipCollar: '#38bdf8',
+      tipCollarInner: '#0c4a6e',
+      tipGradRing: 'rgba(12, 74, 110, 0.42)',
+      tipLengthFactor: 1.24,
+      tipWidthFactor: 1.15,
+      wellHoleRatio: 0.42,
+      collarScale: 1.08,
+      tapeColor: '#bae6fd',
+      tapeText: '#0c4a6e',
+      soundBaseFreq: 760,
+      bulkTrayBg: '#edf4f9',
+      bulkTrayRim: '#aac9de'
+    }
+  };
+
+  const ROWS = 8; // A - H
+  const COLS = 12; // 1 - 12
+  const ROW_LABELS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+  // ---- Audio Synthesizer (Web Audio API) ----
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playPickupSound() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const cfg = TIP_CONFIGS[state.size];
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(cfg.soundBaseFreq * 0.72, now);
+    osc.frequency.exponentialRampToValueAtTime(cfg.soundBaseFreq * 1.12, now + 0.045);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.075, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  function playInsertSound(isFirst, isLast) {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const cfg = TIP_CONFIGS[state.size];
+
+    // Crisp plastic "톡/딸깍" snap
+    const osc1 = ctx.createOscillator();
+    const gain1 = ctx.createGain();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(cfg.soundBaseFreq * 1.2, now);
+    osc1.frequency.exponentialRampToValueAtTime(cfg.soundBaseFreq * 0.42, now + 0.045);
+    gain1.gain.setValueAtTime(0.001, now);
+    gain1.gain.linearRampToValueAtTime(0.18, now + 0.004);
+    gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+    osc1.connect(gain1);
+    gain1.connect(ctx.destination);
+    osc1.start(now);
+    osc1.stop(now + 0.07);
+
+    // Subtle click overtone
+    const osc2 = ctx.createOscillator();
+    const gain2 = ctx.createGain();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(cfg.soundBaseFreq * 2.1, now);
+    osc2.frequency.exponentialRampToValueAtTime(cfg.soundBaseFreq * 1.0, now + 0.025);
+    gain2.gain.setValueAtTime(0.001, now);
+    gain2.gain.linearRampToValueAtTime(0.08, now + 0.002);
+    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+    osc2.connect(gain2);
+    gain2.connect(ctx.destination);
+    osc2.start(now);
+    osc2.stop(now + 0.035);
+
+    // Subtle start beep on first tip
+    if (isFirst && !isLast) {
+      const startOsc = ctx.createOscillator();
+      const startGain = ctx.createGain();
+      startOsc.type = 'sine';
+      startOsc.frequency.setValueAtTime(880, now + 0.05);
+      startGain.gain.setValueAtTime(0.001, now + 0.05);
+      startGain.gain.linearRampToValueAtTime(0.06, now + 0.06);
+      startGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      startOsc.connect(startGain);
+      startGain.connect(ctx.destination);
+      startOsc.start(now + 0.05);
+      startOsc.stop(now + 0.23);
+    }
+
+    // Completion chime on last tip
+    if (isLast) {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const t = now + 0.06 + idx * 0.085;
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t);
+        o.stop(t + 0.45);
+      });
+    }
+  }
+
+  function playDropClatterSound() {
+    const ctx = ensureAudio();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const cfg = TIP_CONFIGS[state.size];
+    for (let i = 0; i < 2; i++) {
+      const t = now + i * 0.042;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(cfg.soundBaseFreq * (0.55 - i * 0.1), t);
+      osc.frequency.exponentialRampToValueAtTime(220, t + 0.035);
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(i === 0 ? 0.06 : 0.03, t + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.045);
+    }
+  }
+
+  // ---- LocalStorage Helpers ----
+  function getBestKey(size, count) {
+    return `tip_racking_best_${size}_${count}`;
+  }
+
+  function loadBest(size, count) {
+    try {
+      const raw = localStorage.getItem(getBestKey(size, count));
+      if (!raw) return null;
+      const val = parseFloat(raw);
+      return Number.isFinite(val) && val > 0 ? val : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveBest(size, count, ms) {
+    try {
+      localStorage.setItem(getBestKey(size, count), String(ms));
+    } catch {}
+  }
+
+  // ---- Time Formatting ----
+  function formatTime(ms) {
+    const clamped = Math.max(0, ms);
+    const totalCs = Math.floor(clamped / 10);
+    const cs = totalCs % 100;
+    const totalSec = Math.floor(totalCs / 100);
+    const sec = totalSec % 60;
+    const min = Math.floor(totalSec / 60);
+    return `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+  }
+
+  // ---- Game State ----
+  const state = {
+    size: '10p',
+    targetCount: 96, // 12, 24, 48, 96
+    wells: [], // 96 items: { row, col, label, prefilled, filled, insertAnim }
+    looseTips: [], // { id, x, y, nx, ny, angle, zOrder, wobbling }
+    placedCount: 0,
+    timerState: 'idle', // 'idle' | 'running' | 'done'
+    startTime: 0,
+    elapsedMs: 0,
+    heldTipId: null,
+    heldIsDrag: false,
+    pointerDownTime: 0,
+    pointerDownPos: { x: 0, y: 0 },
+    pointerPos: { x: 0, y: 0 },
+    heldDisplayPos: { x: 0, y: 0 },
+    heldAngle: -0.35,
+    hoveredTipId: null,
+    hoveredWellIdx: -1,
+    effects: [], // ripples, floating labels, confetti
+    confetti: [],
+    fallingTips: [], // mid-air dropped tips animating down
+    dragSpeed: 0,
+    smoothedSpeed: 0,
+    lastMoveTime: 0,
+    lastMovePos: { x: 0, y: 0 },
+    slipRisk: 0,
+    dropCount: 0,
+    benchNoiseCanvas: null
+  };
+
+  // Drag physics threshold (px/s): steady hand drags safely, fast flicks slip & drop!
+  const SLIP_SPEED_THRESHOLD = 920;
+
+  function getBulkHeapCount() {
+    const baseHeap = state.size === '10p' ? 185 : state.size === '200p' ? 165 : 145;
+    return Math.max(baseHeap, state.targetCount + 64);
+  }
+
+  function randomHeapCoord() {
+    // Natural poured-pile distribution clustered toward the center of the tray
+    const u1 = Math.random();
+    const u2 = Math.random();
+    const r = Math.pow(u1, 0.72) * 0.48;
+    const theta = u2 * Math.PI * 2;
+    const nx = 0.5 + Math.cos(theta) * r * (0.94 + Math.random() * 0.14);
+    const ny = 0.5 + Math.sin(theta) * r * (0.92 + Math.random() * 0.16);
+    return {
+      nx: Math.max(0.05, Math.min(0.95, nx)),
+      ny: Math.max(0.05, Math.min(0.95, ny))
+    };
+  }
+
+  // ---- DOM Elements ----
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageEl = document.getElementById('stage');
+  const brandDot = document.getElementById('brandDot');
+  const timerDot = document.getElementById('timerDot');
+  const timerText = document.getElementById('timerText');
+  const timerStatus = document.getElementById('timerStatus');
+  const progressText = document.getElementById('progressText');
+  const timerDotMobile = document.getElementById('timerDotMobile');
+  const timerTextMobile = document.getElementById('timerTextMobile');
+  const progressTextMobile = document.getElementById('progressTextMobile');
+  const shuffleBtn = document.getElementById('shuffleBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const fsIconEnter = document.getElementById('fsIconEnter');
+  const fsIconExit = document.getElementById('fsIconExit');
+  const fsLabel = document.getElementById('fsLabel');
+
+  const titlePrefix = document.getElementById('titlePrefix');
+  const titleMain = document.getElementById('titleMain');
+  const progressLabel = document.getElementById('progressLabel');
+  const hintText = document.getElementById('hintText');
+  const modalBadge = document.getElementById('modalBadge');
+  const modalTimeLabel = document.getElementById('modalTimeLabel');
+  const modalCountLabel = document.getElementById('modalCountLabel');
+  const modalAvgLabel = document.getElementById('modalAvgLabel');
+  const modalBestLabel = document.getElementById('modalBestLabel');
+  const modalNewBestEl = document.getElementById('modalNewBest');
+  const otherGamesWrap = document.getElementById('otherGamesWrap');
+  const otherGamesBtn = document.getElementById('otherGamesBtn');
+  const otherGamesBtnLabel = document.getElementById('otherGamesBtnLabel');
+  const otherGamesCaret = document.getElementById('otherGamesCaret');
+  const otherGamesMenu = document.getElementById('otherGamesMenu');
+  const otherGamesList = document.getElementById('otherGamesList');
+  const soundBtn = document.getElementById('soundBtn');
+  const soundIconOn = document.getElementById('soundIconOn');
+  const soundIconOff = document.getElementById('soundIconOff');
+  const completeModal = document.getElementById('completeModal');
+  const modalAccentBar = document.getElementById('modalAccentBar');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalRank = document.getElementById('modalRank');
+  const modalTime = document.getElementById('modalTime');
+  const modalNewBest = document.getElementById('modalNewBest');
+  const modalCount = document.getElementById('modalCount');
+  const modalAvg = document.getElementById('modalAvg');
+  const modalBest = document.getElementById('modalBest');
+  const modalRetryBtn = document.getElementById('modalRetryBtn');
+  const modalNextBtn = document.getElementById('modalNextBtn');
+  const hintBadge = document.getElementById('hintBadge');
+
+  // ---- Layout Metrics ----
+  let W = 800;
+  let H = 600;
+  let dpr = 1;
+  let layout = {};
+
+  function computeLayout() {
+    const pad = Math.max(12, Math.min(24, Math.min(W, H) * 0.03));
+    const isPortrait = W < 680 || H > W * 1.12;
+
+    if (!isPortrait) {
+      // Landscape: Bulk tray on left (34%), 96-well rack on right (66%)
+      const bulkW = Math.max(200, Math.min(W * 0.34, 420));
+      const rackAvailW = W - bulkW - pad * 3;
+      const rackAvailH = H - pad * 2 - 44; // space for open hinged lid above
+
+      // Standard 96-well rack aspect ratio (12x8 grid plus side margins & front latch)
+      const lidRatio = 0.27;
+      const bodyWByWidth = rackAvailW * 0.94;
+      const bodyWByHeight = (rackAvailH / (0.72 + lidRatio)) * 0.96;
+      const rackW = Math.max(280, Math.min(bodyWByWidth, bodyWByHeight, 760));
+      const rackH = rackW * 0.68;
+      const lidH = rackH * 0.34;
+
+      const totalRackH = rackH + lidH + 6;
+      const rackX = pad + bulkW + pad + (rackAvailW - rackW) / 2;
+      const rackY = Math.max(pad + lidH + 14, (H - totalRackH) / 2 + lidH + 6);
+
+      const bulkH = Math.min(H - pad * 2 - 28, Math.max(rackH + lidH * 0.55, 280));
+      const bulkX = pad;
+      const bulkY = Math.max(pad, (H - bulkH) / 2 - 6);
+
+      layout = {
+        isPortrait: false,
+        bulk: { x: bulkX, y: bulkY, w: bulkW, h: bulkH },
+        rack: { x: rackX, y: rackY, w: rackW, h: rackH, lidH },
+        pitch: 0,
+        gridX: 0,
+        gridY: 0,
+        gridW: 0,
+        gridH: 0
+      };
+    } else {
+      // Portrait / Narrow: 96-well rack on top, Bulk tray below — fit everything cleanly on one screen
+      const pPad = Math.max(8, Math.min(16, Math.min(W, H) * 0.02));
+      const rackAvailW = W - pPad * 2;
+      const rackAvailH = H * 0.52;
+      const lidRatio = 0.22;
+      const rackWByWidth = rackAvailW * 0.98;
+      const rackWByHeight = (rackAvailH / (0.68 * (1 + lidRatio)));
+      const rackW = Math.max(210, Math.min(rackWByWidth, rackWByHeight));
+      const rackH = rackW * 0.68;
+      const lidH = rackH * lidRatio;
+      const rackX = (W - rackW) / 2;
+      const rackY = pPad + lidH + 6;
+
+      const bulkY = rackY + rackH + Math.max(10, H * 0.018);
+      const bulkH = Math.max(110, H - bulkY - pPad);
+      const bulkX = pPad;
+      const bulkW = W - pPad * 2;
+
+      layout = {
+        isPortrait: true,
+        bulk: { x: bulkX, y: bulkY, w: bulkW, h: bulkH },
+        rack: { x: rackX, y: rackY, w: rackW, h: rackH, lidH },
+        pitch: 0,
+        gridX: 0,
+        gridY: 0,
+        gridW: 0,
+        gridH: 0
+      };
+    }
+
+    // Inner grid inside the rack body
+    const r = layout.rack;
+    const insetLeft = r.w * 0.088;
+    const insetRight = r.w * 0.048;
+    const insetTop = r.h * 0.125;
+    const insetBottom = r.h * 0.145;
+    const trayX = r.x + insetLeft;
+    const trayY = r.y + insetTop;
+    const trayW = r.w - insetLeft - insetRight;
+    const trayH = r.h - insetTop - insetBottom;
+    const pitchX = trayW / COLS;
+    const pitchY = trayH / ROWS;
+    const pitch = Math.min(pitchX, pitchY);
+
+    layout.gridX = trayX + (trayW - pitch * COLS) / 2;
+    layout.gridY = trayY + (trayH - pitch * ROWS) / 2;
+    layout.gridW = pitch * COLS;
+    layout.gridH = pitch * ROWS;
+    layout.pitch = pitch;
+
+    // Sync loose tip pixel positions from normalized coordinates
+    const b = layout.bulk;
+    const margin = Math.max(16, Math.min(28, b.w * 0.09));
+    for (const t of state.looseTips) {
+      t.x = b.x + margin + t.nx * Math.max(10, b.w - margin * 2);
+      t.y = b.y + 42 + t.ny * Math.max(10, b.h - 62);
+    }
+  }
+
+  function getWellCenter(row, col) {
+    return {
+      x: layout.gridX + (col + 0.5) * layout.pitch,
+      y: layout.gridY + (row + 0.5) * layout.pitch
+    };
+  }
+
+  function createBenchNoise() {
+    const off = document.createElement('canvas');
+    off.width = 160;
+    off.height = 160;
+    const octx = off.getContext('2d');
+    octx.fillStyle = '#dde5ed';
+    octx.fillRect(0, 0, 160, 160);
+    for (let i = 0; i < 1600; i++) {
+      const x = Math.random() * 160;
+      const y = Math.random() * 160;
+      const a = Math.random() * 0.045;
+      octx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(51,65,85,${a})`;
+      octx.fillRect(x, y, 1.5, 1.5);
+    }
+    state.benchNoiseCanvas = off;
+  }
+
+  // ---- Initialize / Reset Round ----
+  function initRound() {
+    completeModal.classList.add('hidden');
+    state.timerState = 'idle';
+    state.startTime = 0;
+    state.elapsedMs = 0;
+    state.placedCount = 0;
+    state.heldTipId = null;
+    state.heldIsDrag = false;
+    state.hoveredTipId = null;
+    state.hoveredWellIdx = -1;
+    state.effects = [];
+    state.confetti = [];
+    state.fallingTips = [];
+    state.dragSpeed = 0;
+    state.smoothedSpeed = 0;
+    state.slipRisk = 0;
+    state.dropCount = 0;
+
+    // Prepare 96 wells; if targetCount < 96, prefill remaining rows so the box looks realistic
+    state.wells = [];
+    const emptyIndices = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const idx = r * COLS + c;
+        let isEmpty = true;
+        if (state.targetCount === 48) {
+          isEmpty = r < 4; // top 4 rows (A-D) empty, E-H already filled
+        } else if (state.targetCount === 24) {
+          isEmpty = r < 2; // top 2 rows (A-B) empty, C-H already filled
+        } else if (state.targetCount === 12) {
+          isEmpty = r === 0; // top row (A) empty, B-H already filled
+        }
+        state.wells.push({
+          row: r,
+          col: c,
+          label: `${ROW_LABELS[r]}${c + 1}`,
+          prefilled: !isEmpty,
+          filled: !isEmpty,
+          insertAnim: 0
+        });
+        if (isEmpty) emptyIndices.push(idx);
+      }
+    }
+
+    // Create an abundant heaped mound of bulk tips (far more than targetCount)
+    state.looseTips = [];
+    const totalBulk = getBulkHeapCount();
+    for (let i = 0; i < totalBulk; i++) {
+      const c = randomHeapCoord();
+      const tip = {
+        id: i + 1,
+        nx: c.nx,
+        ny: c.ny,
+        x: 0,
+        y: 0,
+        angle: (Math.random() * Math.PI * 2),
+        zOrder: i
+      };
+      state.looseTips.push(tip);
+    }
+
+    computeLayout();
+    updateUI();
+  }
+
+  function shuffleLooseTips() {
+    if (state.timerState === 'done') return;
+    if (state.heldTipId !== null) {
+      state.heldTipId = null;
+    }
+    const b = layout.bulk;
+    const margin = Math.max(16, Math.min(28, b.w * 0.09));
+    for (const t of state.looseTips) {
+      const c = randomHeapCoord();
+      t.nx = c.nx;
+      t.ny = c.ny;
+      t.x = b.x + margin + t.nx * Math.max(10, b.w - margin * 2);
+      t.y = b.y + 42 + t.ny * Math.max(10, b.h - 62);
+      t.angle = Math.random() * Math.PI * 2;
+    }
+    playDropClatterSound();
+  }
+
+  function applyLanguage() {
+    const d = L();
+    document.documentElement.lang = currentLang;
+    document.title = d.docTitle;
+    if (titlePrefix) titlePrefix.textContent = d.titlePrefix;
+    if (titleMain) titleMain.textContent = d.titleMain;
+    if (progressLabel) progressLabel.textContent = d.progressLabel;
+    if (hintText) hintText.textContent = d.hint;
+
+    shuffleBtn.textContent = d.shuffle;
+    shuffleBtn.title = d.shuffleTitle;
+    resetBtn.textContent = d.reset;
+    resetBtn.title = d.resetTitle;
+    fullscreenBtn.title = d.fullscreenTitle;
+    fullscreenBtn.setAttribute('aria-label', d.fullscreenTitle);
+    const isFull = document.body.classList.contains('app-fullscreen');
+    fsLabel.textContent = isFull ? d.exitFullscreen : d.fullscreen;
+    soundBtn.title = d.soundTitle;
+    soundBtn.setAttribute('aria-label', d.soundTitle);
+
+    // Desktop quantity buttons show unit; mobile stays ultra-compact
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      const n = btn.dataset.count;
+      const inMobileBar = !!btn.closest('.lg\\:hidden');
+      btn.textContent = inMobileBar ? n : `${n}${d.countUnit}`;
+    });
+
+    // Language switcher active state
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      const active = btn.dataset.lang === currentLang;
+      btn.className = active
+        ? 'lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap shrink-0 bg-slate-900 text-white shadow-sm'
+        : 'lang-btn px-1.5 py-1 rounded-md text-[10px] sm:text-[11px] font-semibold transition-all whitespace-nowrap shrink-0 text-slate-500 hover:text-slate-800';
+    });
+
+    renderOtherGamesList();
+
+    // Modal static labels
+    if (modalBadge) modalBadge.textContent = d.modalBadge;
+    if (modalTimeLabel) modalTimeLabel.textContent = d.modalTimeLabel;
+    if (modalNewBestEl) modalNewBestEl.textContent = d.modalNewBest;
+    if (modalCountLabel) modalCountLabel.textContent = d.modalCountLabel;
+    if (modalAvgLabel) modalAvgLabel.textContent = d.modalAvgLabel;
+    if (modalBestLabel) modalBestLabel.textContent = d.modalBestLabel;
+    modalRetryBtn.textContent = d.modalRetry;
+
+    // If modal is currently open, re-translate dynamic completion text immediately
+    if (!completeModal.classList.contains('hidden')) {
+      const cfg = TIP_CONFIGS[state.size];
+      const avgSec = (state.elapsedMs / 1000) / state.targetCount;
+      modalTitle.textContent = d.modalTitle(cfg.name);
+      modalRank.textContent = getRankLabel(state.size, avgSec);
+      modalCount.textContent = `${state.targetCount}${d.countUnit}`;
+      modalAvg.textContent = `${avgSec.toFixed(2)}${d.secUnit}`;
+      modalNextBtn.textContent = d.modalNext(cfg.next);
+    }
+  }
+
+  // ---- Other Games Bar (auto-loads from hyunas42/4Public/Games) ----
+  const GAMES_BASE_URL = 'https://hyunas42.github.io/4Public/Games/';
+  const GAMES_API_URL = 'https://api.github.com/repos/hyunas42/4Public/contents/Games';
+  const KNOWN_GAMES = [
+    {
+      rawName: 'BreakingBioPhD',
+      label: 'Breaking Bio PhD',
+      url: GAMES_BASE_URL + 'BreakingBioPhD/'
+    }
+  ];
+
+  function mergeGamesList(liveItems) {
+    const map = new Map();
+    for (const item of [...KNOWN_GAMES, ...(liveItems || [])]) {
+      const k = normGameKey(item.rawName || item.label);
+      if (!k || isCurrentGameEntry(item.rawName || item.label, item.url)) continue;
+      if (!map.has(k)) map.set(k, item);
+    }
+    return Array.from(map.values());
+  }
+
+  let otherGamesState = { status: 'loaded', items: mergeGamesList([]) }; // Instant render, no waiting
+
+  function normGameKey(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/\.html$/i, '')
+      .replace(/[\s_-]+/g, '');
+  }
+
+  function isCurrentGameEntry(entryName, targetUrl) {
+    const key = normGameKey(entryName);
+    if (!key || key === 'games') return true;
+
+    const selfAliases = new Set([
+      'insertingtips',
+      'insertingtip',
+      'inserttips',
+      'inserttip',
+      'tiprackinggame',
+      'tipracking',
+      'pipettetip',
+      'pipettetips',
+      '팁꼽기',
+      '팁꼽기게임',
+      '한땀한땀팁꼽기'
+    ]);
+    if (selfAliases.has(key)) return true;
+    if (/insert(ing)?tips?/i.test(key)) return true;
+
+    try {
+      const here = new URL(window.location.href);
+      const herePath = decodeURIComponent(here.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '');
+      const hereLeaf = normGameKey(herePath.split('/').filter(Boolean).pop() || '');
+      if (hereLeaf && hereLeaf !== 'games' && hereLeaf === key) return true;
+
+      if (targetUrl) {
+        const dest = new URL(targetUrl, window.location.href);
+        const destPath = decodeURIComponent(dest.pathname).replace(/index\.html$/i, '').replace(/\/+$/, '');
+        if (here.origin === dest.origin && herePath.toLowerCase() === destPath.toLowerCase()) return true;
+        const destLeaf = normGameKey(destPath.split('/').filter(Boolean).pop() || '');
+        if (destLeaf === 'games' || selfAliases.has(destLeaf) || /insert(ing)?tips?/i.test(destLeaf)) return true;
+      }
+    } catch {}
+    return false;
+  }
+
+  function setGamesMenuOpen(open) {
+    if (!otherGamesMenu || !otherGamesBtn) return;
+    otherGamesMenu.classList.toggle('hidden', !open);
+    otherGamesBtn.setAttribute('aria-expanded', String(open));
+    if (otherGamesCaret) {
+      otherGamesCaret.style.transform = open ? 'rotate(180deg)' : 'rotate(0deg)';
+    }
+  }
+
+  function renderOtherGamesList() {
+    const d = L();
+    if (otherGamesBtnLabel) otherGamesBtnLabel.textContent = d.otherGamesLabel;
+    if (!otherGamesList) return;
+    otherGamesList.innerHTML = '';
+
+    if (otherGamesState.status === 'loading') {
+      const s = document.createElement('span');
+      s.className = 'text-[11px] text-slate-500 px-2.5 py-2';
+      s.textContent = d.gamesLoading;
+      otherGamesList.appendChild(s);
+      return;
+    }
+
+    const visibleItems = otherGamesState.items.filter(it => !isCurrentGameEntry(it.rawName || it.label, it.url));
+    if (otherGamesState.status === 'loaded' && visibleItems.length > 0) {
+      for (const item of visibleItems) {
+        const a = document.createElement('a');
+        a.href = withLangParam(item.url); // Same-tab navigation + pass current language
+        a.className = 'w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-800 hover:bg-indigo-50 hover:text-indigo-700 transition whitespace-nowrap';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = item.label;
+        const arrow = document.createElement('span');
+        arrow.className = 'text-slate-400 text-[11px]';
+        arrow.textContent = '→';
+        a.appendChild(nameSpan);
+        a.appendChild(arrow);
+        otherGamesList.appendChild(a);
+      }
+      if (!navigator.onLine) {
+        const note = document.createElement('span');
+        note.className = 'text-[10px] text-slate-400 px-2.5 pt-1.5 pb-1';
+        note.textContent = d.offlineNotice;
+        otherGamesList.appendChild(note);
+      }
+      return;
+    }
+
+    const msg = document.createElement('span');
+    msg.className = 'text-[11px] text-slate-500 px-2.5 py-2';
+    msg.textContent = otherGamesState.status === 'error' ? d.gamesFallback : d.gamesEmpty;
+    otherGamesList.appendChild(msg);
+  }
+
+  async function loadOtherGames() {
+    try {
+      const cached = sessionStorage.getItem('tip_racking_other_games_v5');
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed)) {
+          otherGamesState = { status: 'loaded', items: mergeGamesList(parsed) };
+          renderOtherGamesList();
+          return;
+        }
+      }
+    } catch {}
+
+    if (!navigator.onLine) {
+      otherGamesState = { status: 'loaded', items: mergeGamesList([]) };
+      renderOtherGamesList();
+      return;
+    }
+
+    try {
+      const res = await fetch(GAMES_API_URL, { headers: { Accept: 'application/vnd.github.v3+json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      if (!Array.isArray(data)) throw new Error('Invalid list');
+      const liveItems = data
+        .filter(entry => {
+          if (!entry || !entry.name || entry.name.startsWith('.')) return false;
+          const isDir = entry.type === 'dir';
+          const isHtml = entry.type === 'file' && entry.name.toLowerCase().endsWith('.html') && entry.name.toLowerCase() !== 'index.html';
+          if (!isDir && !isHtml) return false;
+          const url = GAMES_BASE_URL + encodeURIComponent(entry.name) + (isDir ? '/' : '');
+          if (isCurrentGameEntry(entry.name, url)) return false;
+          return true;
+        })
+        .map(entry => {
+          const isDir = entry.type === 'dir';
+          const url = GAMES_BASE_URL + encodeURIComponent(entry.name) + (isDir ? '/' : '');
+          const label = entry.name.replace(/\.html$/i, '').replace(/[-_]+/g, ' ');
+          return { rawName: entry.name, label, url };
+        });
+      const items = mergeGamesList(liveItems);
+      otherGamesState = { status: 'loaded', items };
+      try { sessionStorage.setItem('tip_racking_other_games_v5', JSON.stringify(items)); } catch {}
+    } catch {
+      otherGamesState = { status: 'loaded', items: mergeGamesList([]) };
+    }
+    renderOtherGamesList();
+  }
+
+  function updateUI() {
+    const cfg = TIP_CONFIGS[state.size];
+    const d = L();
+
+    // Brand dot
+    brandDot.className = `w-3 h-3 rounded-full ${cfg.dotClass} ring-2 ${cfg.ringClass} transition-colors`;
+
+    // Tip size tabs
+    document.querySelectorAll('.size-btn').forEach(btn => {
+      const active = btn.dataset.size === state.size;
+      if (active) {
+        btn.className = 'size-btn px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 shrink-0 bg-white text-slate-900 shadow-sm ring-1 ring-slate-200';
+      } else {
+        btn.className = 'size-btn px-2 sm:px-2.5 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition-all whitespace-nowrap flex items-center gap-1 shrink-0 text-slate-500 hover:text-slate-800';
+      }
+    });
+
+    // Count buttons
+    document.querySelectorAll('.count-btn').forEach(btn => {
+      const active = Number(btn.dataset.count) === state.targetCount;
+      if (active) {
+        btn.className = 'count-btn px-2 py-1 rounded-md text-[11px] font-bold transition-all whitespace-nowrap bg-white text-slate-900 shadow-sm ring-1 ring-slate-200';
+      } else {
+        btn.className = 'count-btn px-2 py-1 rounded-md text-[11px] font-semibold transition-all whitespace-nowrap text-slate-500 hover:text-slate-800';
+      }
+    });
+
+    // Progress (desktop + mobile)
+    progressText.textContent = `${state.placedCount}/${state.targetCount}`;
+    if (progressTextMobile) progressTextMobile.textContent = `${state.placedCount}/${state.targetCount}`;
+
+    // Timer visuals (desktop + mobile)
+    const formatted = formatTime(state.elapsedMs);
+    timerText.textContent = formatted;
+    if (timerTextMobile) timerTextMobile.textContent = formatted;
+    if (state.timerState === 'idle') {
+      timerDot.className = 'w-2 h-2 rounded-full bg-slate-500 shrink-0';
+      timerStatus.textContent = d.timerIdle;
+      timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-slate-200';
+      if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-slate-500 shrink-0';
+      if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-slate-200';
+    } else if (state.timerState === 'running') {
+      timerDot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-dot shrink-0';
+      timerStatus.textContent = d.timerRunning;
+      timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-emerald-300';
+      if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 live-dot shrink-0';
+      if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-emerald-300';
+    } else {
+      timerDot.className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+      timerStatus.textContent = d.timerDone;
+      timerText.className = 'tabular-nums font-mono text-sm sm:text-base font-bold tracking-wide text-amber-300';
+      if (timerDotMobile) timerDotMobile.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+      if (timerTextMobile) timerTextMobile.className = 'tabular-nums font-mono text-xs font-bold tracking-wide text-amber-300';
+    }
+
+    applyLanguage();
+
+    // Show '다른 게임 보러가기' button next to title only when NOT actively playing
+    if (otherGamesWrap) {
+      const showBtn = state.timerState !== 'running';
+      otherGamesWrap.classList.toggle('hidden', !showBtn);
+      if (!showBtn) setGamesMenuOpen(false);
+    }
+
+    // Hint badge fades gently once started
+    if (state.placedCount > 0 || state.heldTipId !== null) {
+      hintBadge.style.opacity = '0.6';
+    } else {
+      hintBadge.style.opacity = '1';
+    }
+  }
+
+  // ---- Completion Flow ----
+  function getRankLabel(size, avgSec) {
+    const d = L();
+    if (avgSec < 0.85) return d.rank0;
+    if (avgSec < 1.25) return d.rank1;
+    if (avgSec < 1.8) return d.rank2;
+    if (avgSec < 2.6) return d.rank3;
+    return d.rank4;
+  }
+
+  function spawnConfetti() {
+    const colors = ['#e11d48', '#facc15', '#38bdf8', '#10b981', '#a855f7', '#fb923c'];
+    const r = layout.rack;
+    for (let i = 0; i < 65; i++) {
+      const cx = r.x + r.w * (0.2 + Math.random() * 0.6);
+      const cy = r.y + r.h * (0.2 + Math.random() * 0.4);
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 130 + Math.random() * 280;
+      state.confetti.push({
+        x: cx,
+        y: cy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 180,
+        size: 4 + Math.random() * 5,
+        color: colors[i % colors.length],
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 10,
+        life: 1.6 + Math.random() * 0.8,
+        maxLife: 2.4
+      });
+    }
+  }
+
+  function finishRound() {
+    const finalMs = performance.now() - state.startTime;
+    state.elapsedMs = finalMs;
+    state.timerState = 'done';
+    state.heldTipId = null;
+    updateUI();
+    spawnConfetti();
+
+    const cfg = TIP_CONFIGS[state.size];
+    const prevBest = loadBest(state.size, state.targetCount);
+    const isNewBest = prevBest === null || finalMs < prevBest;
+    if (isNewBest) {
+      saveBest(state.size, state.targetCount, finalMs);
+    }
+    const bestToShow = isNewBest ? finalMs : prevBest;
+    const avgSec = (finalMs / 1000) / state.targetCount;
+
+    modalAccentBar.style.background = cfg.accentHex;
+    const d = L();
+    modalTitle.textContent = d.modalTitle(cfg.name);
+    modalRank.textContent = getRankLabel(state.size, avgSec);
+    modalTime.textContent = formatTime(finalMs);
+    modalCount.textContent = `${state.targetCount}${d.countUnit}`;
+    modalAvg.textContent = `${avgSec.toFixed(2)}${d.secUnit}`;
+    modalBest.textContent = bestToShow !== null ? formatTime(bestToShow) : '-';
+    modalNewBest.classList.toggle('hidden', !isNewBest);
+    modalNextBtn.textContent = d.modalNext(cfg.next);
+
+    // Show immediately after completion
+    completeModal.classList.remove('hidden');
+  }
+
+  // ---- Hit Testing ----
+  function getTipDims() {
+    const cfg = TIP_CONFIGS[state.size];
+    const base = Math.max(24, Math.min(44, layout.pitch * 1.15));
+    return {
+      len: base * cfg.tipLengthFactor * 1.18,
+      wid: Math.max(7, base * 0.27 * cfg.tipWidthFactor)
+    };
+  }
+
+  function hitTestTip(px, py) {
+    const dims = getTipDims();
+    const halfLen = dims.len * 0.62;
+    const halfWid = Math.max(14, dims.wid * 1.4); // generous touch/mouse hit radius
+    // Search top-most first
+    const sorted = [...state.looseTips].sort((a, b) => b.zOrder - a.zOrder);
+    for (const tip of sorted) {
+      const dx = px - tip.x;
+      const dy = py - tip.y;
+      const cos = Math.cos(-tip.angle);
+      const sin = Math.sin(-tip.angle);
+      const lx = dx * cos - dy * sin;
+      const ly = dx * sin + dy * cos;
+      if (Math.abs(lx) <= halfWid && Math.abs(ly) <= halfLen) {
+        return tip;
+      }
+    }
+    return null;
+  }
+
+  function hitTestWell(px, py) {
+    let bestIdx = -1;
+    let bestDist = layout.pitch * 0.66;
+    for (let i = 0; i < state.wells.length; i++) {
+      const w = state.wells[i];
+      if (w.filled) continue;
+      const c = getWellCenter(w.row, w.col);
+      const d = Math.hypot(px - c.x, py - c.y);
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  function tryPlaceHeldTip(wellIdx) {
+    const tipIdx = state.looseTips.findIndex(t => t.id === state.heldTipId);
+    if (tipIdx === -1 || wellIdx < 0) return false;
+    const well = state.wells[wellIdx];
+    if (!well || well.filled) return false;
+
+    // Remove tip from bench pile
+    state.looseTips.splice(tipIdx, 1);
+    state.heldTipId = null;
+    state.heldIsDrag = false;
+    state.hoveredWellIdx = -1;
+
+    well.filled = true;
+    well.insertAnim = 1.0;
+    state.placedCount += 1;
+
+    const isFirst = state.placedCount === 1 && state.timerState === 'idle';
+    const isLast = state.placedCount >= state.targetCount;
+
+    if (isFirst) {
+      state.startTime = performance.now();
+      state.elapsedMs = 0;
+      state.timerState = 'running';
+    }
+
+    const c = getWellCenter(well.row, well.col);
+    state.effects.push({
+      type: 'ripple',
+      x: c.x,
+      y: c.y,
+      life: 0.42,
+      maxLife: 0.42,
+      color: TIP_CONFIGS[state.size].accentHex
+    });
+    state.effects.push({
+      type: 'label',
+      x: c.x,
+      y: c.y - layout.pitch * 0.45,
+      text: isFirst ? `${well.label} · START!` : well.label,
+      life: isFirst ? 0.95 : 0.55,
+      maxLife: isFirst ? 0.95 : 0.55,
+      color: isFirst ? '#059669' : '#1e293b'
+    });
+
+    playInsertSound(isFirst, isLast);
+    updateUI();
+
+    if (isLast) {
+      finishRound();
+    }
+    return true;
+  }
+
+  function returnHeldTipToBench(px, py, reason = 'release') {
+    const tip = state.looseTips.find(t => t.id === state.heldTipId);
+    if (!tip) return;
+    const b = layout.bulk;
+    const margin = Math.max(18, Math.min(30, b.w * 0.09));
+    const startX = state.heldDisplayPos.x;
+    const startY = state.heldDisplayPos.y;
+    const startAngle = state.heldAngle;
+
+    // Where it lands back in the bulk pile
+    const insideBulk = px >= b.x + 6 && px <= b.x + b.w - 6 && py >= b.y + 30 && py <= b.y + b.h - 6;
+    let landX, landY;
+    if (insideBulk) {
+      landX = Math.max(b.x + margin, Math.min(b.x + b.w - margin, px));
+      landY = Math.max(b.y + 42, Math.min(b.y + b.h - 20, py));
+      tip.nx = (landX - (b.x + margin)) / Math.max(10, b.w - margin * 2);
+      tip.ny = (landY - (b.y + 42)) / Math.max(10, b.h - 62);
+    } else {
+      const c = randomHeapCoord();
+      tip.nx = c.nx;
+      tip.ny = c.ny;
+      landX = b.x + margin + tip.nx * Math.max(10, b.w - margin * 2);
+      landY = b.y + 42 + tip.ny * Math.max(10, b.h - 62);
+    }
+    tip.x = landX;
+    tip.y = landY;
+    tip.angle = startAngle + (Math.random() - 0.5) * 0.9;
+
+    // Add brief falling visual if dropped outside the bulk tray
+    const dist = Math.hypot(startX - landX, startY - landY);
+    if (!insideBulk || reason === 'slip' || dist > 26) {
+      state.fallingTips.push({
+        tipId: tip.id,
+        sx: startX,
+        sy: startY,
+        tx: landX,
+        ty: landY,
+        sa: startAngle,
+        ta: tip.angle,
+        life: 0.28,
+        maxLife: 0.28
+      });
+    }
+
+    if (reason === 'slip' || (!insideBulk && reason === 'release')) {
+      state.dropCount += 1;
+      state.effects.push({
+        type: 'label',
+        x: startX,
+        y: startY - 18,
+        text: reason === 'slip' ? L().slipped : L().dropped,
+        life: 0.72,
+        maxLife: 0.72,
+        color: '#dc2626'
+      });
+    }
+
+    state.heldTipId = null;
+    state.heldIsDrag = false;
+    state.dragSpeed = 0;
+    state.smoothedSpeed = 0;
+    state.slipRisk = 0;
+    state.hoveredWellIdx = -1;
+    canvas.className = '';
+    playDropClatterSound();
+  }
+
+  // ---- Pointer Events ----
+  function getCanvasCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top
+    };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (state.timerState === 'done') return;
+    ensureAudio();
+    const pos = getCanvasCoords(e);
+    state.pointerPos = pos;
+    state.pointerDownPos = pos;
+    state.pointerDownTime = performance.now();
+
+    // Direct drag-only: must hold down and drag carefully!
+    const hit = hitTestTip(pos.x, pos.y);
+    if (hit) {
+      state.heldTipId = hit.id;
+      state.heldIsDrag = true;
+      state.heldDisplayPos = { x: hit.x, y: hit.y };
+      state.heldAngle = hit.angle;
+      state.lastMoveTime = performance.now();
+      state.lastMovePos = { x: pos.x, y: pos.y };
+      state.dragSpeed = 0;
+      state.smoothedSpeed = 0;
+      state.slipRisk = 0;
+      const maxZ = state.looseTips.reduce((m, t) => Math.max(m, t.zOrder), 0);
+      hit.zOrder = maxZ + 1;
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      playPickupSound();
+      updateUI();
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const pos = getCanvasCoords(e);
+    const now = performance.now();
+    state.pointerPos = pos;
+
+    if (state.heldTipId !== null && state.heldIsDrag) {
+      const dtSec = Math.max(0.008, (now - state.lastMoveTime) / 1000);
+      const dist = Math.hypot(pos.x - state.lastMovePos.x, pos.y - state.lastMovePos.y);
+      const instSpeed = dist / dtSec;
+      state.dragSpeed = instSpeed;
+      state.smoothedSpeed = state.smoothedSpeed * 0.62 + instSpeed * 0.38;
+      state.lastMoveTime = now;
+      state.lastMovePos = { x: pos.x, y: pos.y };
+      state.slipRisk = 0;
+
+      // No speed limit: keep gripping the tip even on very fast drags!
+
+      state.hoveredWellIdx = hitTestWell(pos.x, pos.y);
+      state.hoveredTipId = null;
+      canvas.className = 'dragging';
+    } else {
+      const hit = hitTestTip(pos.x, pos.y);
+      state.hoveredTipId = hit ? hit.id : null;
+      state.hoveredWellIdx = -1;
+      canvas.className = hit ? 'hover-tip' : '';
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (state.heldTipId === null) return;
+    const pos = getCanvasCoords(e);
+
+    const wellIdx = hitTestWell(pos.x, pos.y);
+    if (wellIdx !== -1) {
+      tryPlaceHeldTip(wellIdx);
+      return;
+    }
+
+    // Released before reaching an empty well -> drop the tip immediately!
+    returnHeldTipToBench(pos.x, pos.y, 'release');
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    if (state.heldTipId !== null) {
+      returnHeldTipToBench(state.pointerPos.x, state.pointerPos.y, 'release');
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    if (state.heldTipId !== null) {
+      returnHeldTipToBench(state.pointerPos.x, state.pointerPos.y, 'release');
+    }
+  });
+
+  // ---- Control Buttons ----
+  if (otherGamesBtn && otherGamesMenu) {
+    otherGamesBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = otherGamesMenu.classList.contains('hidden');
+      if (willOpen) {
+        renderOtherGamesList();
+        if (otherGamesState.status === 'error') {
+          otherGamesState.status = 'loading';
+          renderOtherGamesList();
+          loadOtherGames();
+        }
+      }
+      setGamesMenuOpen(willOpen);
+    });
+    document.addEventListener('click', (e) => {
+      if (!otherGamesMenu.classList.contains('hidden') && !otherGamesWrap.contains(e.target)) {
+        setGamesMenuOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') setGamesMenuOpen(false);
+    });
+  }
+  document.querySelectorAll('.lang-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextLang = btn.dataset.lang;
+      if (!I18N[nextLang] || nextLang === currentLang) return;
+      currentLang = nextLang;
+      saveLang(currentLang);
+      // Zero-lag instant UI update + canvas picks up L() on next frame
+      updateUI();
+    });
+  });
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      state.size = btn.dataset.size;
+      initRound();
+    });
+  });
+
+  document.querySelectorAll('.count-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      state.targetCount = Number(btn.dataset.count);
+      initRound();
+    });
+  });
+
+  shuffleBtn.addEventListener('click', () => {
+    ensureAudio();
+    shuffleLooseTips();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    ensureAudio();
+    initRound();
+  });
+
+  function updateFullscreenUI(isFull) {
+    document.documentElement.classList.toggle('app-fullscreen', isFull);
+    document.body.classList.toggle('app-fullscreen', isFull);
+    if (isFull) window.scrollTo(0, 0);
+    fsIconEnter.classList.toggle('hidden', isFull);
+    fsIconExit.classList.toggle('hidden', !isFull);
+    fsLabel.textContent = isFull ? L().exitFullscreen : L().fullscreen;
+    requestAnimationFrame(resize);
+    setTimeout(resize, 140);
+  }
+
+  let pseudoFullscreen = false;
+  function toggleFullscreen() {
+    const doc = document;
+    const el = doc.documentElement;
+    const fsElement = doc.fullscreenElement || doc.webkitFullscreenElement;
+    if (!fsElement && !pseudoFullscreen) {
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) {
+        Promise.resolve(req.call(el)).then(() => {
+          updateFullscreenUI(true);
+        }).catch(() => {
+          pseudoFullscreen = true;
+          updateFullscreenUI(true);
+        });
+      } else {
+        // iOS Safari fallback: compact maximized view
+        pseudoFullscreen = true;
+        updateFullscreenUI(true);
+      }
+    } else {
+      const exit = doc.exitFullscreen || doc.webkitExitFullscreen;
+      if (fsElement && exit) {
+        Promise.resolve(exit.call(doc)).catch(() => {}).finally(() => {
+          pseudoFullscreen = false;
+          updateFullscreenUI(false);
+        });
+      } else {
+        pseudoFullscreen = false;
+        updateFullscreenUI(false);
+      }
+    }
+  }
+
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFull) pseudoFullscreen = false;
+    updateFullscreenUI(isFull);
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    const isFull = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (!isFull) pseudoFullscreen = false;
+    updateFullscreenUI(isFull);
+  });
+
+
+
+  soundBtn.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundIconOn.classList.toggle('hidden', !soundEnabled);
+    soundIconOff.classList.toggle('hidden', soundEnabled);
+    if (soundEnabled) ensureAudio();
+  });
+
+  modalRetryBtn.addEventListener('click', () => {
+    ensureAudio();
+    initRound();
+  });
+
+  modalNextBtn.addEventListener('click', () => {
+    ensureAudio();
+    state.size = TIP_CONFIGS[state.size].next;
+    initRound();
+  });
+
+  // ---- Drawing Helpers ----
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawLabBench() {
+    if (state.benchNoiseCanvas) {
+      const pattern = ctx.createPattern(state.benchNoiseCanvas, 'repeat');
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = '#dde5ed';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // Soft overhead lab lighting vignette
+    const grad = ctx.createRadialGradient(W * 0.56, H * 0.35, 30, W * 0.5, H * 0.5, Math.max(W, H) * 0.78);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
+    grad.addColorStop(1, 'rgba(100, 116, 139, 0.22)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle bench grid line (like silicone lab mat / tile seam)
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+    ctx.lineWidth = 1;
+    const step = 48;
+    for (let x = step; x < W; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = step; y < H; y += step) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+  }
+
+  function drawBulkTray() {
+    const b = layout.bulk;
+    const cfg = TIP_CONFIGS[state.size];
+
+    // Tray shadow
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 8;
+    roundRectPath(ctx, b.x, b.y, b.w, b.h, 16);
+    ctx.fillStyle = cfg.bulkTrayBg;
+    ctx.fill();
+    ctx.restore();
+
+    // Rim border
+    roundRectPath(ctx, b.x, b.y, b.w, b.h, 16);
+    ctx.strokeStyle = cfg.bulkTrayRim;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Inner recessed lip
+    roundRectPath(ctx, b.x + 8, b.y + 34, b.w - 16, b.h - 42, 11);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.30)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Header bar text inside tray
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#334155';
+    ctx.font = '700 12px "Inter", "Pretendard", sans-serif';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(L().bulkTitle(cfg.labelText), b.x + 14, b.y + 18);
+
+    ctx.textAlign = 'right';
+    ctx.font = '700 11px "Inter", "Pretendard", sans-serif';
+    ctx.fillStyle = cfg.accentHex;
+    ctx.fillText(L().bulkRemain(state.looseTips.length), b.x + b.w - 14, b.y + 18);
+    ctx.restore();
+
+    // Soft mound depth shading under the piled heap
+    if (state.looseTips.length > 0) {
+      const cx = b.x + b.w * 0.5;
+      const cy = b.y + 34 + (b.h - 42) * 0.5;
+      const rx = Math.max(40, (b.w - 32) * 0.44);
+      const ry = Math.max(36, (b.h - 60) * 0.44);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(1, ry / rx);
+      const mg = ctx.createRadialGradient(0, 0, rx * 0.12, 0, 0, rx);
+      mg.addColorStop(0, 'rgba(15, 23, 42, 0.14)');
+      mg.addColorStop(0.55, 'rgba(15, 23, 42, 0.06)');
+      mg.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath();
+      ctx.arc(0, 0, rx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Empty message when all tips are racked
+    if (state.looseTips.length === 0 && state.heldTipId === null) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#64748b';
+      ctx.font = '700 14px "Inter", "Pretendard", sans-serif';
+      ctx.fillText(L().allRacked, b.x + b.w / 2, b.y + b.h / 2 + 12);
+      ctx.restore();
+    }
+  }
+
+  function drawPipetteTip(x, y, angle, scale, elevated, isHovered) {
+    const cfg = TIP_CONFIGS[state.size];
+    const dims = getTipDims();
+    const L = dims.len * scale;
+    const Wtop = dims.wid * scale;
+    const Wbot = Math.max(1.8, dims.wid * 0.16 * scale);
+    const collarH = L * 0.13;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // Shadow
+    ctx.save();
+    ctx.translate(elevated ? 8 : 2.5, elevated ? 13 : 3.5);
+    ctx.fillStyle = elevated ? 'rgba(15, 23, 42, 0.24)' : 'rgba(15, 23, 42, 0.14)';
+    ctx.beginPath();
+    ctx.moveTo(-Wtop * 0.54, -L * 0.5);
+    ctx.lineTo(Wtop * 0.54, -L * 0.5);
+    ctx.lineTo(Wbot * 0.52, L * 0.5);
+    ctx.lineTo(-Wbot * 0.52, L * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Hover glow outline
+    if (isHovered && !elevated) {
+      ctx.save();
+      ctx.strokeStyle = cfg.accentHex;
+      ctx.lineWidth = 2.6;
+      ctx.globalAlpha = 0.65;
+      ctx.beginPath();
+      ctx.moveTo(-Wtop * 0.62, -L * 0.53);
+      ctx.lineTo(Wtop * 0.62, -L * 0.53);
+      ctx.lineTo(Wbot * 0.9, L * 0.53);
+      ctx.lineTo(-Wbot * 0.9, L * 0.53);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Tapered polypropylene cone body
+    ctx.beginPath();
+    ctx.moveTo(-Wtop * 0.46, -L * 0.5 + collarH * 0.4);
+    ctx.lineTo(Wtop * 0.46, -L * 0.5 + collarH * 0.4);
+    ctx.lineTo(Wtop * 0.34, -L * 0.04);
+    ctx.lineTo(Wbot * 0.5, L * 0.5);
+    ctx.lineTo(-Wbot * 0.5, L * 0.5);
+    ctx.lineTo(-Wtop * 0.34, -L * 0.04);
+    ctx.closePath();
+    ctx.fillStyle = cfg.tipBody;
+    ctx.fill();
+    ctx.strokeStyle = cfg.tipBodyEdge;
+    ctx.lineWidth = 0.95;
+    ctx.stroke();
+
+    // Specular glossy highlight down the barrel
+    ctx.beginPath();
+    ctx.moveTo(-Wtop * 0.24, -L * 0.42);
+    ctx.lineTo(-Wtop * 0.06, -L * 0.42);
+    ctx.lineTo(-Wbot * 0.1, L * 0.42);
+    ctx.lineTo(-Wtop * 0.18, -L * 0.02);
+    ctx.closePath();
+    ctx.fillStyle = cfg.tipHighlight;
+    ctx.globalAlpha = 0.65;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    // Graduation ring marks (realistic lab pipette tips!)
+    ctx.strokeStyle = cfg.tipGradRing;
+    ctx.lineWidth = 0.85;
+    const rings = state.size === '10p' ? [0.18] : state.size === '200p' ? [-0.08, 0.16] : [-0.14, 0.06, 0.24];
+    for (const ry of rings) {
+      const yPos = L * ry;
+      const t = (yPos + L * 0.5) / L;
+      const rw = (Wtop * 0.46) * (1 - t * 0.72);
+      ctx.beginPath();
+      ctx.moveTo(-rw, yPos);
+      ctx.lineTo(rw, yPos);
+      ctx.stroke();
+    }
+
+    // Upper collar / flange rim (where the pipette shaft mounts)
+    roundRectPath(ctx, -Wtop * 0.54, -L * 0.5, Wtop * 1.08, collarH, 2.2);
+    ctx.fillStyle = cfg.tipCollar;
+    ctx.fill();
+    ctx.strokeStyle = cfg.tipBodyEdge;
+    ctx.lineWidth = 0.9;
+    ctx.stroke();
+
+    // Fine bore opening hint at very tip end
+    ctx.fillStyle = cfg.tipCollarInner;
+    ctx.globalAlpha = 0.35;
+    ctx.fillRect(-Wbot * 0.32, L * 0.46, Wbot * 0.64, L * 0.04);
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function drawTipRackBox() {
+    const r = layout.rack;
+    const cfg = TIP_CONFIGS[state.size];
+
+    // 1. Open hinged transparent polycarbonate lid folded back (120° angle)
+    const lidX = r.x + r.w * 0.015;
+    const lidW = r.w * 0.97;
+    const lidY = r.y - r.lidH;
+    const lidH = r.lidH;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.10)';
+    ctx.shadowBlur = 12;
+    ctx.shadowOffsetY = 4;
+    roundRectPath(ctx, lidX, lidY, lidW, lidH + 8, 12);
+    ctx.fillStyle = cfg.rackLidTint;
+    ctx.fill();
+    ctx.restore();
+
+    roundRectPath(ctx, lidX, lidY, lidW, lidH + 8, 12);
+    ctx.strokeStyle = cfg.rackLidBorder;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Lid diagonal polycarbonate reflection
+    ctx.save();
+    roundRectPath(ctx, lidX + 2, lidY + 2, lidW - 4, lidH, 10);
+    ctx.clip();
+    const lg = ctx.createLinearGradient(lidX, lidY, lidX + lidW * 0.6, lidY + lidH);
+    lg.addColorStop(0, 'rgba(255,255,255,0.45)');
+    lg.addColorStop(0.42, 'rgba(255,255,255,0.08)');
+    lg.addColorStop(0.55, 'rgba(255,255,255,0.32)');
+    lg.addColorStop(1, 'rgba(255,255,255,0.0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(lidX, lidY, lidW, lidH);
+    ctx.restore();
+
+    // Embossed text inside lid
+    ctx.save();
+    ctx.fillStyle = 'rgba(51, 65, 85, 0.36)';
+    ctx.font = `700 ${Math.max(10, Math.round(r.w * 0.022))}px "Inter", "Pretendard", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`PIPETTE TIP RACK · ${cfg.labelText} · 96 WELLS`, r.x + r.w / 2, lidY + lidH * 0.52);
+    ctx.restore();
+
+    // Hinge pins connecting lid to body
+    const hingePositions = [0.16, 0.84];
+    for (const hp of hingePositions) {
+      const hx = r.x + r.w * hp - r.w * 0.055;
+      roundRectPath(ctx, hx, r.y - 5, r.w * 0.11, 10, 3);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+
+    // 2. Main outer rack box body
+    ctx.save();
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.24)';
+    ctx.shadowBlur = 24;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 12;
+    roundRectPath(ctx, r.x, r.y, r.w, r.h, 14);
+    ctx.fillStyle = cfg.rackWallOuter;
+    ctx.fill();
+    ctx.restore();
+
+    // Box side bevel / depth at bottom
+    roundRectPath(ctx, r.x, r.y + r.h - 16, r.w, 16, 14);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.08)';
+    ctx.fill();
+
+    roundRectPath(ctx, r.x, r.y, r.w, r.h, 14);
+    ctx.strokeStyle = cfg.rackWallEdge;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Front snap latch tab (center bottom rim)
+    const latchW = r.w * 0.19;
+    const latchH = Math.max(9, r.h * 0.04);
+    roundRectPath(ctx, r.x + (r.w - latchW) / 2, r.y + r.h - latchH * 0.65, latchW, latchH, 4);
+    ctx.fillStyle = cfg.rackTrayShade;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 3. Color-coded inner 96-well deck tray
+    const deckPad = Math.max(5, layout.pitch * 0.14);
+    const deckX = layout.gridX - deckPad;
+    const deckY = layout.gridY - deckPad;
+    const deckW = layout.gridW + deckPad * 2;
+    const deckH = layout.gridH + deckPad * 2;
+
+    roundRectPath(ctx, deckX, deckY, deckW, deckH, 8);
+    ctx.fillStyle = cfg.rackTrayTop;
+    ctx.fill();
+    ctx.strokeStyle = cfg.rackTrayShade;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Top-left recessed bevel shadow on tray
+    ctx.save();
+    roundRectPath(ctx, deckX, deckY, deckW, deckH, 8);
+    ctx.clip();
+    const trayGrad = ctx.createLinearGradient(deckX, deckY, deckX, deckY + deckH);
+    trayGrad.addColorStop(0, 'rgba(255,255,255,0.22)');
+    trayGrad.addColorStop(0.5, 'rgba(255,255,255,0.0)');
+    trayGrad.addColorStop(1, 'rgba(0,0,0,0.12)');
+    ctx.fillStyle = trayGrad;
+    ctx.fillRect(deckX, deckY, deckW, deckH);
+    ctx.restore();
+
+    // 4. Column (1-12) and Row (A-H) alphanumeric coordinates
+    const labelFont = Math.max(9, Math.round(layout.pitch * 0.30));
+    ctx.save();
+    ctx.fillStyle = '#334155';
+    ctx.font = `700 ${labelFont}px "Inter", "Pretendard", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let c = 0; c < COLS; c++) {
+      const cx = layout.gridX + (c + 0.5) * layout.pitch;
+      ctx.fillText(String(c + 1), cx, deckY - Math.max(10, layout.pitch * 0.32));
+    }
+    for (let row = 0; row < ROWS; row++) {
+      const cy = layout.gridY + (row + 0.5) * layout.pitch;
+      ctx.fillText(ROW_LABELS[row], deckX - Math.max(11, layout.pitch * 0.36), cy);
+    }
+    ctx.restore();
+
+    // 5. Realistic Lab Masking Tape Label on Bottom-Left Rim
+    const tapeW = r.w * 0.25;
+    const tapeH = Math.max(15, r.h * 0.068);
+    const tapeX = r.x + r.w * 0.08;
+    const tapeY = r.y + r.h - tapeH - Math.max(5, r.h * 0.025);
+    ctx.save();
+    ctx.fillStyle = cfg.tapeColor;
+    ctx.shadowColor = 'rgba(0,0,0,0.12)';
+    ctx.shadowBlur = 3;
+    ctx.fillRect(tapeX, tapeY, tapeW, tapeH);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(tapeX, tapeY, tapeW, tapeH);
+    ctx.save();
+    ctx.fillStyle = cfg.tapeText;
+    ctx.font = `800 ${Math.max(9, Math.round(tapeH * 0.56))}px "Inter", "Pretendard", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${cfg.labelText}  RNase-Free`, tapeX + tapeW / 2, tapeY + tapeH / 2 + 0.5);
+    ctx.restore();
+
+    // Coordinate indicator on bottom-right rim when hovering a well
+    if (state.hoveredWellIdx !== -1) {
+      const hw = state.wells[state.hoveredWellIdx];
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 ${Math.max(10, Math.round(tapeH * 0.58))}px "Inter", "Pretendard", sans-serif`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`WELL ${hw.label}`, r.x + r.w - r.w * 0.06, tapeY + tapeH / 2 + 0.5);
+      ctx.restore();
+    }
+
+    // 6. Individual 96 Wells & Seated Tips
+    const holeR = layout.pitch * cfg.wellHoleRatio;
+    const collarR = layout.pitch * 0.385 * cfg.collarScale;
+
+    for (let i = 0; i < state.wells.length; i++) {
+      const w = state.wells[i];
+      const c = getWellCenter(w.row, w.col);
+      const isHovered = i === state.hoveredWellIdx && !w.filled;
+
+      // Subtle tray recess waffle ring
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, Math.max(layout.pitch * 0.43, holeR + 2.2), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.07)';
+      ctx.fill();
+
+      // Inner dark cylindrical well bore
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, holeR, 0, Math.PI * 2);
+      ctx.fillStyle = cfg.wellBore;
+      ctx.fill();
+
+      // Bevel highlight on lower bore rim
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, holeR + 1.2, 0, Math.PI * 2);
+      ctx.strokeStyle = cfg.wellRim;
+      ctx.lineWidth = isHovered ? 2.4 : 1.0;
+      ctx.globalAlpha = isHovered ? 1 : 0.45;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Hover target guide ring when holding a tip
+      if (isHovered) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, layout.pitch * 0.48, 0, Math.PI * 2);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2.6;
+        ctx.setLineDash([4, 3]);
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Seated Pipette Tip (top-down realistic flange collar + inner bore + gloss)
+      if (w.filled) {
+        const animScale = w.insertAnim > 0 ? 1 + Math.sin(w.insertAnim * Math.PI) * 0.22 : 1;
+        const cr = collarR * animScale;
+
+        // Soft cast shadow on tray
+        ctx.beginPath();
+        ctx.arc(c.x + 1.3, c.y + 2.2, cr * 1.02, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
+        ctx.fill();
+
+        // Outer flanged rim
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, cr, 0, Math.PI * 2);
+        ctx.fillStyle = cfg.tipCollar;
+        ctx.fill();
+        ctx.strokeStyle = cfg.tipBodyEdge;
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // Inner bevel wall
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, cr * 0.66, 0, Math.PI * 2);
+        ctx.fillStyle = w.prefilled ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.45)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        // Deep central cone opening
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, cr * 0.44, 0, Math.PI * 2);
+        ctx.fillStyle = cfg.tipCollarInner;
+        ctx.fill();
+
+        // Gloss dot on upper-left rim
+        ctx.beginPath();
+        ctx.arc(c.x - cr * 0.42, c.y - cr * 0.42, Math.max(1.2, cr * 0.16), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.fill();
+      }
+    }
+  }
+
+  function drawEffects() {
+    for (const ef of state.effects) {
+      const p = 1 - ef.life / ef.maxLife;
+      const alpha = Math.max(0, 1 - p);
+      if (ef.type === 'ripple') {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, layout.pitch * (0.34 + p * 0.52), 0, Math.PI * 2);
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 3 * alpha;
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.stroke();
+        ctx.restore();
+      } else if (ef.type === 'label') {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.font = '800 12px "Inter", "Pretendard", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = 'rgba(15,23,42,0.75)';
+        ctx.lineWidth = 3.2;
+        ctx.strokeText(ef.text, ef.x, ef.y - p * 18);
+        ctx.fillText(ef.text, ef.x, ef.y - p * 18);
+        ctx.restore();
+      }
+    }
+
+    for (const cf of state.confetti) {
+      const alpha = Math.min(1, cf.life / 0.5);
+      ctx.save();
+      ctx.translate(cf.x, cf.y);
+      ctx.rotate(cf.rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = cf.color;
+      ctx.fillRect(-cf.size / 2, -cf.size * 0.35, cf.size, cf.size * 0.7);
+      ctx.restore();
+    }
+  }
+
+  // ---- Main Render Loop ----
+  let lastFrameTime = performance.now();
+
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
+    // Live timer update
+    if (state.timerState === 'running') {
+      state.elapsedMs = now - state.startTime;
+      const ft = formatTime(state.elapsedMs);
+      timerText.textContent = ft;
+      if (timerTextMobile) timerTextMobile.textContent = ft;
+    }
+
+    // Animate well seating bounce
+    for (const w of state.wells) {
+      if (w.insertAnim > 0) {
+        w.insertAnim = Math.max(0, w.insertAnim - dt * 4.5);
+      }
+    }
+
+    // Snappy follow for fast hand movement
+    if (state.heldTipId !== null) {
+      const followRate = Math.min(1, dt * 45);
+      state.heldDisplayPos.x += (state.pointerPos.x - state.heldDisplayPos.x) * followRate;
+      state.heldDisplayPos.y += (state.pointerPos.y - state.heldDisplayPos.y) * followRate;
+      const targetAngle = state.hoveredWellIdx !== -1 ? 0 : -0.18;
+      state.heldAngle += (targetAngle - state.heldAngle) * Math.min(1, dt * 20);
+      state.slipRisk = 0;
+    }
+
+    // Update falling tip animations
+    for (let i = state.fallingTips.length - 1; i >= 0; i--) {
+      state.fallingTips[i].life -= dt;
+      if (state.fallingTips[i].life <= 0) {
+        state.fallingTips.splice(i, 1);
+      }
+    }
+
+    // Update effects
+    for (let i = state.effects.length - 1; i >= 0; i--) {
+      state.effects[i].life -= dt;
+      if (state.effects[i].life <= 0) state.effects.splice(i, 1);
+    }
+    for (let i = state.confetti.length - 1; i >= 0; i--) {
+      const cf = state.confetti[i];
+      cf.vy += 420 * dt;
+      cf.x += cf.vx * dt;
+      cf.y += cf.vy * dt;
+      cf.rot += cf.vr * dt;
+      cf.life -= dt;
+      if (cf.life <= 0) state.confetti.splice(i, 1);
+    }
+
+    // Render scene
+    ctx.clearRect(0, 0, W, H);
+    drawLabBench();
+    drawBulkTray();
+    drawTipRackBox();
+
+    // Draw loose tips in Z-order (excluding held & currently falling tips)
+    const fallingIds = new Set(state.fallingTips.map(f => f.tipId));
+    const sorted = [...state.looseTips].sort((a, b) => a.zOrder - b.zOrder);
+    for (const tip of sorted) {
+      if (tip.id === state.heldTipId || fallingIds.has(tip.id)) continue;
+      drawPipetteTip(tip.x, tip.y, tip.angle, 1.0, false, tip.id === state.hoveredTipId);
+    }
+
+    // Draw mid-air falling tips dropping back into the tray
+    for (const f of state.fallingTips) {
+      const p = 1 - f.life / f.maxLife;
+      const ease = 1 - Math.pow(1 - p, 2);
+      const fx = f.sx + (f.tx - f.sx) * ease;
+      const fy = f.sy + (f.ty - f.sy) * ease + Math.sin(p * Math.PI) * 18;
+      const fa = f.sa + (f.ta - f.sa) * ease;
+      const fs = 1.12 - ease * 0.12;
+      drawPipetteTip(fx, fy, fa, fs, p < 0.75, false);
+    }
+
+    // Draw effects
+    drawEffects();
+
+    // Draw held tip on top with elevated shadow
+    if (state.heldTipId !== null) {
+      const scale = state.hoveredWellIdx !== -1 ? 1.04 : 1.12;
+      drawPipetteTip(state.heldDisplayPos.x, state.heldDisplayPos.y, state.heldAngle, scale, true, false);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // ---- Resize Handling ----
+  function resize() {
+    const rect = stageEl.getBoundingClientRect();
+    W = Math.max(300, rect.width);
+    const isFull = document.body.classList.contains('app-fullscreen');
+    const isMobileLike = window.innerWidth <= 768;
+    if (isFull) {
+      H = Math.max(240, rect.height);
+      canvas.style.height = '100%';
+    } else {
+      const minH = isMobileLike ? 720 : 520;
+      H = Math.max(minH, rect.height);
+      canvas.style.height = `${H}px`;
+    }
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    computeLayout();
+  }
+
+  window.addEventListener('resize', resize);
+
+  window.addEventListener('load', () => {
+    createBenchNoise();
+    resize();
+    initRound();
+    loadOtherGames();
+    window.addEventListener('online', () => { loadOtherGames(); });
+    window.addEventListener('offline', () => { renderOtherGamesList(); });
+    requestAnimationFrame(frame);
+
+    // Register Service Worker for true offline URL launch on GitHub Pages
+    try {
+      if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      }
+    } catch {}
+  });
+})();
+</script>
+</body>
+</html>
