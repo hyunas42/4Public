@@ -1457,6 +1457,8 @@
       '(조건별 data ÷ Ctrl 0h AV)': { en: '(Each condition data ÷ Ctrl 0h AV)', ja: '(条件別データ ÷ Ctrl 0h AV)' },
       '선택 항목 복사': { en: 'Copy Selected Items', ja: '選択項目のコピー' },
       '복사할 폴더를 선택하세요.': { en: 'Select a destination folder to copy to.', ja: 'コピー先のフォルダを選択してください。' },
+      '항목 이동 중': { en: 'Moving items', ja: '項目を移動中' },
+      '폴더로 드래그': { en: 'Drop on folder', ja: 'フォルダへドロップ' },
       '로컬 저장됨 ✓': { en: 'Saved Locally ✓', ja: 'ローカル保存済み ✓' },
       '현재 로그인되어 있지 않습니다. 계정 클라우드에 저장할지, 이 브라우저에만 로컬 저장할지 선택해 주세요.': { en: 'You are not signed in. Choose whether to save to your cloud account or locally in this browser.', ja: '現在ログインしていません。クラウドアカウントに保存するか、このブラウザにローカル保存するか選択してください。' },
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
@@ -9318,7 +9320,7 @@
               <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
             </div>
             <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
-            ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${allVisibleSelected ? '선택 해제' : '전체 선택'}</button>` : ''}
+            ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${trText('전체 선택')}</button>` : ''}
           </div>
         </div>
         ${totalSelected > 0 ? `
@@ -9632,6 +9634,9 @@
           state.library = state.library.filter(x => !dropFileIds.has(x.id));
           state.libSelectedIds = [];
           state.libSelectedFolderIds = [];
+          if (typeof deleteExperimentsFromFirestore === 'function' && dropFileIds.size > 0) {
+            deleteExperimentsFromFirestore([...dropFileIds]);
+          }
           saveLibrary();
           document.getElementById('libCountBadge').textContent = state.library.length;
           renderLibrary();
@@ -9774,9 +9779,28 @@
         if (typeof window._pushAppTabHistory === 'function') window._pushAppTabHistory('library');
         state.current = deepClone(found);
         ensureSheets(state.current, false);
+        const _cm = state.current.calcMode;
+        const _tp = state.current.type;
+        if (_cm === 'bsa_std' || _tp === 'bsa') state.activeTopCategory = 'bsa';
+        else if (_cm === 'delta_ct' || _cm === 'xenograft' || _tp === 'qpcr' || _tp === 'xenograft') state.activeTopCategory = 'special';
+        else {
+          state.activeTopCategory = 'compare';
+          if (!state.current.subPreset) {
+            if (_tp === 'ratio') state.current.subPreset = state.current.useTime ? 'time_point' : 'expression';
+            else if (_tp === 'single') state.current.subPreset = 'proliferation_assay';
+            else if (_tp === 'change') state.current.subPreset = 'migration_assay';
+          }
+        }
+        try {
+          localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+            topCat: state.activeTopCategory,
+            type: state.current.type,
+            subPreset: state.current.subPreset || ''
+          }));
+        } catch (_) {}
         state.setupDraft = null;
         state.savedDataExp = deepClone(state.current);
-        state.activeCellLine = state.current.cellLines[0];
+        state.activeCellLine = (state.current.cellLines && state.current.cellLines[0]) || 'Cell 1';
         state.activeTimeIdx = 0;
         state.activeTab = 'data';
         renderAll();
@@ -9805,7 +9829,10 @@
       // HTML5 drag-and-drop: drag files/folders directly onto folder cards or breadcrumb!
       wrap.querySelectorAll('.lib-item').forEach(el => {
         el.addEventListener('dragstart', (e) => {
+          clearTimeout(window._libHoldTimer);
+          window._libHoldTimer = null;
           if (window._libHoldActive) { e.preventDefault(); return; }
+          if (window._libMoveDragActive) { window._libMoveDragActive = false; removeDragBadge(); }
           const kind = el.dataset.kind;
           const id = el.dataset.id;
           let fileIds = [];
@@ -9865,6 +9892,7 @@
       };
 
       // Hold-to-multi-select (220ms press pulse!) + drag across cards
+      // When already in multi-select mode and pressing a selected item, hold/drag MOVES instead of deselecting!
       wrap.querySelectorAll('.lib-item').forEach(el => {
         el.addEventListener('pointerdown', (e) => {
           window._lastLibPtrType = e.pointerType || 'mouse';
@@ -9874,33 +9902,45 @@
           const id = el.dataset.id;
           clearTimeout(window._libHoldTimer);
           window._libHoldActive = false;
+          window._libMoveDragActive = false;
+          window._libMoveDropFid = undefined;
           window._libHoldStartX = e.clientX;
           window._libHoldStartY = e.clientY;
           window._libHoldDraftF = new Set(state.libSelectedIds);
           window._libHoldDraftD = new Set(state.libSelectedFolderIds);
           const curChecked = kind === 'folder' ? window._libHoldDraftD.has(id) : window._libHoldDraftF.has(id);
-          window._libHoldMode = !curChecked;
+          const hasMultiSel = (window._libHoldDraftF.size + window._libHoldDraftD.size) > 0;
           const _holdMs = e.pointerType === 'touch' ? 280 : 220;
 
+          if (hasMultiSel && curChecked) {
+            // Selected item pressed in multi-select mode: long-press enters move-drag mode (keep draggable="true" for instant mouse drag!)
+            window._libHoldTimer = setTimeout(() => {
+              window._libMoveDragActive = true;
+              window._libSuppressClick = true;
+              if (navigator.vibrate) { try { navigator.vibrate(14); } catch (_) {} }
+              const cnt = window._libHoldDraftF.size + window._libHoldDraftD.size;
+              showDragBadge(`${trText('항목 이동 중')} · ${cnt} (${trText('폴더로 드래그')})`);
+            }, _holdMs);
+            return;
+          }
+
+          window._libHoldMode = true;
           window._libHoldTimer = setTimeout(() => {
             window._libHoldActive = true;
             window._libSuppressClick = true;
             window._libHoldLastEl = el;
             el.setAttribute('draggable', 'false');
             if (navigator.vibrate) { try { navigator.vibrate(12); } catch (_) {} }
-            if (kind === 'folder') {
-              if (window._libHoldMode) window._libHoldDraftD.add(id); else window._libHoldDraftD.delete(id);
-            } else {
-              if (window._libHoldMode) window._libHoldDraftF.add(id); else window._libHoldDraftF.delete(id);
-            }
+            if (kind === 'folder') window._libHoldDraftD.add(id);
+            else window._libHoldDraftF.add(id);
             el.classList.add('lib-hold-pulse');
-            applyItemVisual(el, window._libHoldMode);
+            applyItemVisual(el, true);
             const cnt = window._libHoldDraftF.size + window._libHoldDraftD.size;
-            showDragBadge(`${window._libHoldMode ? '다중 선택 중' : '선택 해제 중'} · ${cnt}개`);
+            showDragBadge(`${trText('다중 선택 중')} · ${cnt}개`);
           }, _holdMs);
         });
         el.addEventListener('pointermove', (e) => {
-          if (!window._libHoldActive && window._libHoldTimer) {
+          if (!window._libHoldActive && !window._libMoveDragActive && window._libHoldTimer) {
             if (Math.hypot(e.clientX - window._libHoldStartX, e.clientY - window._libHoldStartY) > 8) {
               clearTimeout(window._libHoldTimer);
               window._libHoldTimer = null;
@@ -10005,11 +10045,47 @@
             renderLibrary();
           }
         });
-        // Touch-drag multi-select via elementFromPoint (pointerenter doesn't fire on touch screens)
+        const _highlightMoveDropAt = (x, y) => {
+          document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+          window._libMoveDropFid = undefined;
+          const elAt = document.elementFromPoint(x, y);
+          if (!elAt) return;
+          const fCard = elAt.closest('.lib-folder-card[data-id]');
+          const navBtn = elAt.closest('.lib-nav-btn[data-navfid]');
+          const selFlds = new Set(state.libSelectedFolderIds || []);
+          if (fCard) {
+            const tfid = fCard.dataset.id;
+            if (tfid && !selFlds.has(tfid)) {
+              fCard.classList.add('lib-drop-target');
+              window._libMoveDropFid = tfid;
+            }
+          } else if (navBtn) {
+            const nfid = navBtn.dataset.navfid;
+            navBtn.classList.add('lib-drop-target');
+            window._libMoveDropFid = nfid === 'ALL' ? null : nfid;
+          }
+        };
+        const _finishMoveDrag = () => {
+          const dropFid = window._libMoveDropFid;
+          window._libMoveDragActive = false;
+          window._libMoveDropFid = undefined;
+          document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+          removeDragBadge();
+          if (dropFid !== undefined) {
+            moveItemsToFolder([...(state.libSelectedIds || [])], [...(state.libSelectedFolderIds || [])], dropFid);
+          }
+        };
+        // Touch-drag multi-select & move-drag via elementFromPoint (pointerenter doesn't fire on touch screens)
         document.addEventListener('touchmove', (e) => {
-          if (!window._libHoldActive || !e.touches || !e.touches.length) return;
-          e.preventDefault();
+          if (!e.touches || !e.touches.length) return;
           const t = e.touches[0];
+          if (window._libMoveDragActive) {
+            e.preventDefault();
+            _highlightMoveDropAt(t.clientX, t.clientY);
+            return;
+          }
+          if (!window._libHoldActive) return;
+          e.preventDefault();
           const hitEl = document.elementFromPoint(t.clientX, t.clientY)?.closest('#libraryList .lib-item');
           if (!hitEl || hitEl === window._libHoldLastEl) return;
           window._libHoldLastEl = hitEl;
@@ -10023,12 +10099,21 @@
           hitEl.classList.add('lib-hold-pulse');
           applyItemVisual(hitEl, window._libHoldMode);
           const cnt = window._libHoldDraftF.size + window._libHoldDraftD.size;
-          showDragBadge(`${window._libHoldMode ? '다중 선택 중' : '선택 해제 중'} · ${cnt}개`);
+          showDragBadge(`${trText('다중 선택 중')} · ${cnt}개`);
         }, { passive: false });
+        document.addEventListener('pointerup', () => {
+          if (window._libMoveDragActive) { _finishMoveDrag(); }
+        });
         document.addEventListener('pointercancel', () => {
           clearTimeout(window._libHoldTimer);
           window._libHoldTimer = null;
           window._libHoldLastEl = null;
+          if (window._libMoveDragActive) {
+            window._libMoveDragActive = false;
+            window._libMoveDropFid = undefined;
+            document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+            removeDragBadge();
+          }
           if (window._libHoldActive) {
             window._libHoldActive = false;
             removeDragBadge();
@@ -10083,6 +10168,10 @@
           };
         });
         document.addEventListener('pointermove', (e) => {
+          if (window._libMoveDragActive && e.pointerType !== 'touch') {
+            _highlightMoveDropAt(e.clientX, e.clientY);
+            return;
+          }
           if (window._libHoldActive && e.pointerType !== 'touch') {
             const hitEl = document.elementFromPoint(e.clientX, e.clientY)?.closest('#libraryList .lib-item');
             if (hitEl && hitEl !== window._libHoldLastEl) {
@@ -12681,11 +12770,90 @@
       return true;
     }
 
+    let fbFolderSyncTimer = null;
+    let fbUnsubExps = null;
+    let fbUnsubProf = null;
+    let fbSuppressRemoteUntil = 0;
+
+    function _persistLocalLibrarySnapshot() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          library: Array.isArray(state.library) ? state.library : [],
+          folders: Array.isArray(state.libFolders) ? state.libFolders : [],
+          currentId: state.current ? state.current.id : null
+        }));
+      } catch (_) {}
+    }
+
+    function stopFirestoreRealtimeListeners() {
+      try { if (fbUnsubExps) fbUnsubExps(); } catch (_) {}
+      try { if (fbUnsubProf) fbUnsubProf(); } catch (_) {}
+      fbUnsubExps = null;
+      fbUnsubProf = null;
+    }
+
+    function startFirestoreRealtimeListeners() {
+      stopFirestoreRealtimeListeners();
+      if (!fbReady || !fbDb || !fbUser) return;
+      const uidStr = fbUser.uid;
+      try {
+        fbUnsubExps = fbDb.collection('users').doc(uidStr).collection('experiments')
+          .onSnapshot(snap => {
+            if (!fbUser || fbUser.uid !== uidStr) return;
+            if (snap.metadata && snap.metadata.hasPendingWrites) return;
+            if (Date.now() < fbSuppressRemoteUntil) return;
+            const cloudItems = [];
+            snap.forEach(doc => {
+              const d = doc.data();
+              if (d && d.data) {
+                try {
+                  const exp = JSON.parse(d.data);
+                  if (exp && exp.id) cloudItems.push(exp);
+                } catch (_) {}
+              }
+            });
+            state.library = cloudItems;
+            _persistLocalLibrarySnapshot();
+            const badge = document.getElementById('libCountBadge');
+            if (badge) badge.textContent = state.library.length;
+            setCloudStatus('동기화됨');
+            if (state.activeTab === 'library') renderLibrary();
+          }, err => {
+            console.warn('Firestore experiments listener error:', err);
+          });
+      } catch (err) {
+        console.warn('Firestore experiments listener init error:', err);
+      }
+      try {
+        fbUnsubProf = fbDb.collection('users').doc(uidStr)
+          .onSnapshot(profDoc => {
+            if (!fbUser || fbUser.uid !== uidStr || !profDoc.exists) return;
+            if (profDoc.metadata && profDoc.metadata.hasPendingWrites) return;
+            if (Date.now() < fbSuppressRemoteUntil) return;
+            const profData = profDoc.data();
+            if (profData && Array.isArray(profData.libFolders)) {
+              state.libFolders = profData.libFolders;
+              _persistLocalLibrarySnapshot();
+              if (state.activeTab === 'library') renderLibrary();
+            }
+            if (profData && profData.customLeaves && typeof profData.customLeaves === 'object') {
+              try { localStorage.setItem(CUSTOM_LEAVES_KEY, JSON.stringify(profData.customLeaves)); } catch (_) {}
+              if (typeof renderPresetGrid === 'function') renderPresetGrid();
+            }
+          }, err => {
+            console.warn('Firestore profile listener error:', err);
+          });
+      } catch (err) {
+        console.warn('Firestore profile listener init error:', err);
+      }
+    }
+
     function scheduleFirestoreSync() {
       if (!fbReady || !fbDb || !fbUser) return;
       if (fbSyncTimer) clearTimeout(fbSyncTimer);
+      fbSuppressRemoteUntil = Date.now() + 2500;
       setCloudStatus('동기화 중...');
-      fbSyncTimer = setTimeout(() => { syncLibraryToFirestore(); }, 600);
+      fbSyncTimer = setTimeout(() => { fbSyncTimer = null; syncLibraryToFirestore(); }, 450);
     }
 
     async function syncFavPresetsToFirestore(allFavs) {
@@ -12703,20 +12871,24 @@
 
     async function syncLibraryToFirestore() {
       if (!fbReady || !fbDb || !fbUser) return;
+      fbSuppressRemoteUntil = Date.now() + 2500;
       try {
         const col = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
-        const batch = fbDb.batch();
-        const items = state.library || [];
-        items.forEach(exp => {
-          if (!exp || !exp.id) return;
-          batch.set(col.doc(String(exp.id)), {
-            title: exp.title || '',
-            type: exp.type || '',
-            data: JSON.stringify(exp),
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true });
-        });
-        await batch.commit();
+        const items = (state.library || []).filter(exp => exp && exp.id);
+        const CHUNK = 400;
+        for (let i = 0; i < items.length; i += CHUNK) {
+          const batch = fbDb.batch();
+          items.slice(i, i + CHUNK).forEach(exp => {
+            batch.set(col.doc(String(exp.id)), {
+              title: exp.title || '',
+              type: exp.type || '',
+              folderId: exp.folderId || null,
+              data: JSON.stringify(exp),
+              updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true });
+          });
+          await batch.commit();
+        }
         setCloudStatus('동기화됨');
       } catch (err) {
         console.warn('Firestore sync error:', err);
@@ -12726,26 +12898,39 @@
 
     async function deleteExperimentsFromFirestore(ids) {
       if (!fbReady || !fbDb || !fbUser || !Array.isArray(ids) || !ids.length) return;
+      fbSuppressRemoteUntil = Date.now() + 2500;
       try {
         const col = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
-        const batch = fbDb.batch();
-        ids.forEach(id => batch.delete(col.doc(String(id))));
-        await batch.commit();
+        const CHUNK = 400;
+        for (let i = 0; i < ids.length; i += CHUNK) {
+          const batch = fbDb.batch();
+          ids.slice(i, i + CHUNK).forEach(id => batch.delete(col.doc(String(id))));
+          await batch.commit();
+        }
       } catch (err) {
         console.warn('Firestore delete error:', err);
         setCloudStatus('동기화 오류', true);
       }
     }
 
-    async function saveFoldersToFirestore() {
+    function saveFoldersToFirestore() {
       if (!fbReady || !fbDb || !fbUser) return;
-      try {
-        await fbDb.collection('users').doc(fbUser.uid).set({
-          libFolders: Array.isArray(state.libFolders) ? state.libFolders : []
-        }, { merge: true });
-      } catch (err) {
-        console.warn('Firestore folders save error:', err);
-      }
+      if (fbFolderSyncTimer) clearTimeout(fbFolderSyncTimer);
+      fbSuppressRemoteUntil = Date.now() + 2500;
+      fbFolderSyncTimer = setTimeout(async () => {
+        fbFolderSyncTimer = null;
+        if (!fbReady || !fbDb || !fbUser) return;
+        try {
+          const cleanFolders = JSON.parse(JSON.stringify(Array.isArray(state.libFolders) ? state.libFolders : []));
+          await fbDb.collection('users').doc(fbUser.uid).set({
+            libFolders: cleanFolders,
+            foldersUpdatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          }, { merge: true });
+        } catch (err) {
+          console.warn('Firestore folders save error:', err);
+          setCloudStatus('동기화 오류', true);
+        }
+      }, 300);
     }
 
     async function loadLibraryFromFirestore() {
@@ -12764,14 +12949,6 @@
           }
         });
         state.library = cloudItems;
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            library: state.library,
-            currentId: state.current ? state.current.id : null
-          }));
-        } catch (_) {}
-        const badge = document.getElementById('libCountBadge');
-        if (badge) badge.textContent = state.library.length;
         try {
           const profDoc = await fbDb.collection('users').doc(fbUser.uid).get();
           const profData = profDoc.exists ? profDoc.data() : null;
@@ -12795,12 +12972,25 @@
             if (typeof renderPresetGrid === 'function') renderPresetGrid();
           }
         } catch (_) {}
+        _persistLocalLibrarySnapshot();
+        const badge = document.getElementById('libCountBadge');
+        if (badge) badge.textContent = state.library.length;
         setCloudStatus('동기화됨');
         renderLibrary();
+        startFirestoreRealtimeListeners();
       } catch (err) {
         console.warn('Firestore load error:', err);
         setCloudStatus('동기화 오류', true);
       }
+    }
+
+    if (!window._fbVisibilitySyncBound) {
+      window._fbVisibilitySyncBound = true;
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && fbReady && fbDb && fbUser && state.activeTab === 'library' && !fbSyncTimer && !fbFolderSyncTimer) {
+          loadLibraryFromFirestore();
+        }
+      });
     }
 
     function initFirebaseFromConfig(cfg) {
@@ -12848,6 +13038,7 @@
               loadLibraryFromFirestore();
             }
           } else {
+            stopFirestoreRealtimeListeners();
             updateLibraryAuthUI();
           }
         });
