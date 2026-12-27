@@ -1434,6 +1434,8 @@
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
+      '평균 (AV)': { en: 'Average (AV)', ja: '平均 (AV)' },
+      'qPCR 결과 행·열 전환': { en: 'Transpose qPCR Model', ja: 'qPCRモデル行列入替' },
       '이미지 다운로드': { en: 'Include Images', ja: '画像ダウンロード' },
       '설정': { en: 'Settings', ja: '設定' },
       '화면 테마': { en: 'Theme', ja: 'テーマ' },
@@ -3077,13 +3079,13 @@
       const sideMerges = [];
       let maxColUsed = 15;
       let maxRowUsed = r + 1;
-      let _xenoRowCursor = 1; // Always start model headers on row 2 (index 1), never row 1 (index 0)
+      let _xenoRowCursor = 2; // Start model headers on row 3 (index 2), leaving rows 1-2 clear
 
       metrics.forEach((mt, mi) => {
         const idxCol = _xenoStackVert ? baseSumCol0 : (baseSumCol0 + mi * stride);
         if (_xenoTrans) {
           const gCol0 = idxCol + 1;
-          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 1;
+          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 2;
           const nsHdrR = nsTitleR + 1;
           const nsDataStartR = nsHdrR + 1;
           set(nsTitleR, idxCol, mt.label);
@@ -3152,7 +3154,7 @@
           // Non-transposed Xenograft layout (Rows = Groups, Cols = Rep 1..N + AV)
           const curNsAvCol = idxCol + 1 + nRep;
           const curStAvCol = idxCol + 1 + nRep;
-          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 1;
+          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 2;
           const nonStdHdrR = nsTitleR + 1;
           set(nsTitleR, idxCol, mt.label);
           sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: curNsAvCol });
@@ -3414,30 +3416,68 @@
           });
         }
 
-        // Bottom Prism-ready transposed tables (one per Target, arranged horizontally side-by-side)
+        // Bottom Prism-ready tables (supports transpose + per-group AV + vertical stacking when wide)
+        const _qpcrTrans = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : false;
         const prismStartR = Math.max(rawEndR, tgtBlockStarts[T - 1] + calcRowShift + G - 1) + 2;
         const firstPrismHdrR = prismStartR;
         const prismBaseCol = 2; // Start at Column C (col index 2)
-        const prismStride = G + 2; // (label col + G group cols) + 1 blank spacer col
+        const prismW = _qpcrTrans ? (1 + nRep + 1) : (1 + G); // transposed: label + nRep + AV; default: label + G
+        const prismStride = prismW + 1;
+        const prismStackVert = T > 1 && ((T * prismStride - 1) > 14);
+        let maxPrismR = prismStartR;
+        let maxPrismC = prismBaseCol + prismW;
+        let pRowCursor = prismStartR;
         for (let ti = 0; ti < T; ti++) {
           const tName = valLbls[ti];
           const cBaseR = tgtBlockStarts[ti] + calcRowShift;
-          const pHdrR = prismStartR;
-          const pCol0 = prismBaseCol + ti * prismStride;
+          const pHdrR = prismStackVert ? pRowCursor : prismStartR;
+          const pCol0 = prismStackVert ? prismBaseCol : (prismBaseCol + ti * prismStride);
           targetMeta[ti].prismHdrR = pHdrR;
           targetMeta[ti].prismCol0 = pCol0;
+          targetMeta[ti].prismTransposed = _qpcrTrans;
           qSet(pHdrR, pCol0, T > 1 ? `[${tName}] Prism` : 'Prism');
-          groups.forEach((g, gi) => qSet(pHdrR, pCol0 + 1 + gi, g));
-          for (let rep = 0; rep < nRep; rep++) {
-            const pRow = pHdrR + 1 + rep;
-            qSet(pRow, pCol0, `Rel Exp_${rep + 1}`);
+          if (_qpcrTrans) {
+            // Rows = Groups, Cols = Rel Exp_1..N + AV
+            for (let rep = 0; rep < nRep; rep++) qSet(pHdrR, pCol0 + 1 + rep, `Rel Exp_${rep + 1}`);
+            const pAvCol = pCol0 + 1 + nRep;
+            qSet(pHdrR, pAvCol, 'AV');
             groups.forEach((g, gi) => {
-              qSet(pRow, pCol0 + 1 + gi, `=${cellAddr(cBaseR + gi, compCol0 + rep)}`);
+              const pRow = pHdrR + 1 + gi;
+              qSet(pRow, pCol0, g);
+              for (let rep = 0; rep < nRep; rep++) {
+                qSet(pRow, pCol0 + 1 + rep, `=${cellAddr(cBaseR + gi, compCol0 + rep)}`);
+              }
+              qSet(pRow, pAvCol, `=IFERROR(AVERAGE(${cellAddr(pRow, pCol0 + 1)}:${cellAddr(pRow, pCol0 + nRep)}),"")`);
             });
+            targetMeta[ti].prismAvCol = pAvCol;
+            repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pHdrR + G, c2: pAvCol });
+            maxPrismR = Math.max(maxPrismR, pHdrR + G + 1);
+            maxPrismC = Math.max(maxPrismC, pAvCol + 1);
+            if (prismStackVert) pRowCursor = pHdrR + G + 2;
+          } else {
+            // Default: Cols = Groups, Rows = Rel Exp_1..N + AV
+            groups.forEach((g, gi) => qSet(pHdrR, pCol0 + 1 + gi, g));
+            for (let rep = 0; rep < nRep; rep++) {
+              const pRow = pHdrR + 1 + rep;
+              qSet(pRow, pCol0, `Rel Exp_${rep + 1}`);
+              groups.forEach((g, gi) => {
+                qSet(pRow, pCol0 + 1 + gi, `=${cellAddr(cBaseR + gi, compCol0 + rep)}`);
+              });
+            }
+            const pAvR = pHdrR + 1 + nRep;
+            qSet(pAvR, pCol0, 'AV');
+            groups.forEach((g, gi) => {
+              const gc = pCol0 + 1 + gi;
+              qSet(pAvR, gc, `=IFERROR(AVERAGE(${cellAddr(pHdrR + 1, gc)}:${cellAddr(pHdrR + nRep, gc)}),"")`);
+            });
+            targetMeta[ti].prismAvR = pAvR;
+            repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pAvR, c2: pCol0 + G });
+            maxPrismR = Math.max(maxPrismR, pAvR + 1);
+            maxPrismC = Math.max(maxPrismC, pCol0 + G + 1);
+            if (prismStackVert) pRowCursor = pAvR + 2;
           }
-          repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pHdrR + nRep, c2: pCol0 + G });
         }
-        const curPrismR = prismStartR + 1 + nRep + 1;
+        const curPrismR = maxPrismR + 1;
 
         const qBlk = {
           tIdx: 0, tLabel: '', hdrR: 0, sumCol0: dCqCol0,
@@ -3450,6 +3490,7 @@
           stDataStartR: tgtBlockStarts[0] + calcRowShift,
           compDataStartR: tgtBlockStarts[0] + calcRowShift,
           prismHdrR: firstPrismHdrR,
+          prismTransposed: _qpcrTrans,
           nsSdCol: -1, stSdCol: -1, stTCol: -1,
           groups, ctrlName, nRep, ctrlIdx,
           qpcrPivot: true
@@ -3457,10 +3498,10 @@
         return {
           cells: qCells,
           rows: curPrismR + 1,
-          cols: Math.max(compAvgCol + 1, prismBaseCol + T * prismStride - 1, 10),
+          cols: Math.max(compAvgCol + 1, maxPrismC, 10),
           meta: {
             ...qBlk,
-            qpcrPivot: true, qSchemaV: QPCR_SCHEMA_V, qInputCells, qpcrLinkedCells, sideMerges, repBoxes,
+            qpcrPivot: true, prismTransposed: _qpcrTrans, qSchemaV: QPCR_SCHEMA_V, qInputCells, qpcrLinkedCells, sideMerges, repBoxes,
             rawHdrR, rawStartR, rawEndR,
             targetCount: T, targetMeta,
             sampleCol: 1, timeCol: -1, vStartCol: 2, vAvCol: -1, rStartCol: -1, rAvCol: -1, vSubCol: -1, rSubCol: -1, bgCol0: -1,
@@ -3471,7 +3512,8 @@
                 ...qBlk,
                 targetIdx: ti,
                 targetLabel: tm.tName,
-                transposed: true,
+                transposed: !_qpcrTrans,
+                prismTransposed: _qpcrTrans,
                 gCol0: tm.prismCol0 + 1,
                 prismCol0: tm.prismCol0,
                 prismHdrR: tm.prismHdrR,
@@ -4505,6 +4547,7 @@
           const bgMap = {};
           const oldGroups = Array.isArray(m.groups) ? m.groups.map(g => String(g || '').trim()).filter(Boolean) : [];
           const seenGroups = [];
+          const seqTiCounter = new Map();
           const dayRowMap = _buildDayRowMap(sh, m);
           const repByRowMap = _buildRepByRowMap(m);
           const vBaseNames = vColsArr.map((vc, vi) => _targetBaseName(sh, vc, techs, vi));
@@ -4566,6 +4609,9 @@
               const _rowRepFromMeta = repByRowMap.get(r);
               const repNum = (typeof _rowRepFromMeta === 'number' && _rowRepFromMeta >= 1) ? _rowRepFromMeta : _parsedSR.rep;
               if (gName && !seenGroups.includes(gName)) seenGroups.push(gName);
+              const _tiKey = `${gName}|${repNum}`;
+              const _rowTi = seqTiCounter.get(_tiKey) || 0;
+              seqTiCounter.set(_tiKey, _rowTi + 1);
               for (let w = 0; w < techs; w++) {
                 vColsArr.forEach((vc, vi) => {
                   if (typeof vc !== 'number' || vc < 0) return;
@@ -4574,12 +4620,15 @@
                     const tBase = vBaseNames[vi];
                     dataMap[`RAW|G:${gName}|REP:${repNum}|T:${tLbl}|N:${tBase}|W:${w}`] = v;
                     dataMap[`RAW|G:${gName}|REP:${repNum}|T:${tLbl}|I:${vi}|W:${w}`] = v;
+                    dataMap[`RAW|G:${gName}|REP:${repNum}|TI:${_rowTi}|N:${tBase}|W:${w}`] = v;
+                    dataMap[`RAW|G:${gName}|REP:${repNum}|TI:${_rowTi}|I:${vi}|W:${w}`] = v;
                   }
                 });
                 if (rStart >= 0) {
                   const rv = sh.cells[`${r},${rStart + w}`];
                   if (rv !== undefined && rv !== null && rv !== '' && !(typeof rv === 'string' && rv.startsWith('='))) {
                     dataMap[`RAW|G:${gName}|REP:${repNum}|T:${tLbl}|R|W:${w}`] = rv;
+                    dataMap[`RAW|G:${gName}|REP:${repNum}|TI:${_rowTi}|R|W:${w}`] = rv;
                   }
                 }
               }
@@ -4625,7 +4674,8 @@
                 const rr = bStart + gi;
                 const grp = String(sh.cells[`${rr},1`] || (m.groups && m.groups[gi]) || '').trim();
                 for (let rep = 0; rep < nR; rep++) {
-                  const v = snap.qpcrByName[`${tName}|${grp}|${rep}`];
+                  let v = snap.qpcrByName[`${tName}|${grp}|${rep}`];
+                  if (v === undefined && snap.qpcrByIdx) v = snap.qpcrByIdx[`${b}|${gi}|${rep}`];
                   if (v !== undefined) sh.cells[`${rr},${2 + rep}`] = v;
                 }
               }
@@ -4668,6 +4718,7 @@
             }
           }
 
+          const seqTiCounterR = new Map();
           let curDayLblR = '';
           let prevWasBgR = false;
           let bgBlockIdxR = -1;
@@ -4720,6 +4771,9 @@
               const gName = _parsedSR.grp;
               const _rowRepFromMeta = repByRowMap.get(r);
               const repNum = (typeof _rowRepFromMeta === 'number' && _rowRepFromMeta >= 1) ? _rowRepFromMeta : _parsedSR.rep;
+              const _tiKeyR = `${gName}|${repNum}`;
+              const _rowTiR = seqTiCounterR.get(_tiKeyR) || 0;
+              seqTiCounterR.set(_tiKeyR, _rowTiR + 1);
               const candGroups = grpRenameMap[gName] ? [gName, grpRenameMap[gName]] : [gName];
               for (let w = 0; w < techs; w++) {
                 vColsArrR.forEach((vc, vi) => {
@@ -4731,6 +4785,10 @@
                     if (val !== undefined) break;
                     val = snap.dataMap[`RAW|G:${cg}|REP:${repNum}|T:${tLbl}|I:${vi}|W:${w}`];
                     if (val !== undefined) break;
+                    val = snap.dataMap[`RAW|G:${cg}|REP:${repNum}|TI:${_rowTiR}|N:${tBase}|W:${w}`];
+                    if (val !== undefined) break;
+                    val = snap.dataMap[`RAW|G:${cg}|REP:${repNum}|TI:${_rowTiR}|I:${vi}|W:${w}`];
+                    if (val !== undefined) break;
                   }
                   if (val !== undefined) sh.cells[`${r},${vc + w}`] = val;
                 });
@@ -4738,6 +4796,8 @@
                   let rVal;
                   for (const cg of candGroups) {
                     rVal = snap.dataMap[`RAW|G:${cg}|REP:${repNum}|T:${tLbl}|R|W:${w}`];
+                    if (rVal !== undefined) break;
+                    rVal = snap.dataMap[`RAW|G:${cg}|REP:${repNum}|TI:${_rowTiR}|R|W:${w}`];
                     if (rVal !== undefined) break;
                   }
                   if (rVal !== undefined) sh.cells[`${r},${rStart + w}`] = rVal;
@@ -6795,23 +6855,41 @@
         if (!sh || !sh.cells || !sh.meta) return;
         if (!sh.meta.changedKeys) sh.meta.changedKeys = {};
         const m = sh.meta;
-        const blocks = Array.isArray(m.timeBlocks) ? m.timeBlocks : [];
-        // Update block metadata and unified summary rows for this timepoint
-        const blk = blocks[tIdx];
-        if (blk) {
-          blk.tLabel = cleanNew;
+        const updateTimeBlock = (blk, bIdx) => {
+          if (!blk || blk.qpcrPivot) return;
           if (blk.transposed) {
-            groups.forEach((g, gi) => {
-              const gc = (blk.nsColByG && blk.nsColByG[g] !== undefined) ? blk.nsColByG[g] : ((blk.gCol0 ?? (blk.sumCol0 + 1)) + gi);
-              const lbl = cleanNew ? `${g}_${cleanNew}` : `${g}_${tIdx + 1}`;
-              const kNs = `${blk.nonStdHdrR},${gc}`;
-              const kSt = `${blk.stdHdrR},${gc}`;
-              sh.cells[kNs] = lbl;
-              sh.cells[kSt] = lbl;
-              sh.meta.changedKeys[kNs] = true;
-              sh.meta.changedKeys[kSt] = true;
-            });
-          } else {
+            const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
+            if (Array.isArray(blk.colItems) && blk.colItems.length) {
+              blk.colItems.forEach((ci, idx) => {
+                if (ci && ci.tIdx === tIdx) {
+                  ci.tLabel = cleanNew;
+                  const lbl = cleanNew ? `${ci.g}_${cleanNew}` : `${ci.g}_${tIdx + 1}`;
+                  ci.label = lbl;
+                  const gc = gCol0 + idx;
+                  const kNs = `${blk.nonStdHdrR},${gc}`;
+                  const kSt = `${blk.stdHdrR},${gc}`;
+                  sh.cells[kNs] = lbl;
+                  sh.cells[kSt] = lbl;
+                  sh.meta.changedKeys[kNs] = true;
+                  sh.meta.changedKeys[kSt] = true;
+                }
+              });
+            } else if (bIdx === tIdx) {
+              blk.tLabel = cleanNew;
+              groups.forEach((g, gi) => {
+                const gc = (blk.nsColByG && blk.nsColByG[g] !== undefined) ? blk.nsColByG[g] : (gCol0 + gi);
+                const lbl = cleanNew ? `${g}_${cleanNew}` : `${g}_${tIdx + 1}`;
+                const kNs = `${blk.nonStdHdrR},${gc}`;
+                const kSt = `${blk.stdHdrR},${gc}`;
+                sh.cells[kNs] = lbl;
+                sh.cells[kSt] = lbl;
+                sh.meta.changedKeys[kNs] = true;
+                sh.meta.changedKeys[kSt] = true;
+              });
+            }
+            if (bIdx === tIdx) blk.tLabel = cleanNew;
+          } else if (bIdx === tIdx) {
+            blk.tLabel = cleanNew;
             groups.forEach(g => {
               const nsR = blk.nsRowByG && blk.nsRowByG[g];
               const stR = blk.stRowByG && blk.stRowByG[g];
@@ -6827,6 +6905,15 @@
               }
             });
           }
+        };
+        const blocks = Array.isArray(m.timeBlocks) ? m.timeBlocks : [];
+        blocks.forEach((blk, bIdx) => updateTimeBlock(blk, bIdx));
+        if (Array.isArray(m.multiTargets)) {
+          m.multiTargets.forEach(mt => {
+            if (mt && Array.isArray(mt.blocks)) {
+              mt.blocks.forEach((mb, mbi) => updateTimeBlock(mb, mbi));
+            }
+          });
         }
         // Update ALL raw Time column cells matching oldLabel or this tIdx row position
         if (m.useSideBgByDay && Array.isArray(m.sideBgTimeRows) && m.sideBgTimeRows.length) {
@@ -6846,7 +6933,9 @@
             if (!sv || /^BG/i.test(sv) || /^Set\s+\d+/i.test(sv)) continue;
             const k = `${rr},${tc}`;
             const curVal = String(sh.cells[k] || '').trim();
-            const _rt = rawPosToGT(rawIdx, Math.max(1, groups.length), tCount, m.timeLayout || getTimeLayout(exp)).tIdx;
+            const _rt = m.groupByGroup
+              ? (rawIdx % tCount)
+              : rawPosToGT(rawIdx, Math.max(1, groups.length), tCount, m.timeLayout || getTimeLayout(exp)).tIdx;
             if (_rt === tIdx || (oldLabel && curVal === oldLabel)) {
               sh.cells[k] = cleanNew;
               sh.meta.changedKeys[k] = true;
@@ -6863,17 +6952,24 @@
         const m = sheet.meta;
         const G = (Array.isArray(m.groups) && m.groups.length) || 1;
         const nRep = m.nRep || 1;
-        const blkSize = nRep * G;
         const T = m.targetCount || 1;
         const lk = m.qpcrLinkedCells && m.qpcrLinkedCells[`${editedPos.r},${editedPos.c}`];
         if (lk === 'ref') {
           const newLbl = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
           if (newLbl) {
             exp.refLabel = newLbl;
-            sheet.cells[`${m.rawStartR},0`] = newLbl;
-            const dCqHdrR = Math.max(0, m.rawStartR + G - 2);
-            sheet.cells[`${dCqHdrR},${m.sumCol0}`] = `Cq(Target)-Cq(${newLbl})`;
-            renderSetupForm(); renderStrip(); return;
+            Object.values(exp.sheets || {}).forEach(sh => {
+              if (!sh || !sh.cells || !sh.meta || !sh.meta.qpcrPivot) return;
+              const sm = sh.meta;
+              if (!sm.changedKeys) sm.changedKeys = {};
+              const sG = (Array.isArray(sm.groups) && sm.groups.length) || G;
+              sh.cells[`${sm.rawStartR},0`] = newLbl;
+              sm.changedKeys[`${sm.rawStartR},0`] = true;
+              const dCqHdrR = Math.max(0, sm.rawStartR + sG - 2);
+              sh.cells[`${dCqHdrR},${sm.sumCol0}`] = `Cq(Target)-Cq(${newLbl})`;
+              sm.changedKeys[`${dCqHdrR},${sm.sumCol0}`] = true;
+            });
+            renderSetupForm(); renderStrip(); return true;
           }
         } else if (lk && lk.type === 'val') {
           const newLbl = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
@@ -6881,14 +6977,29 @@
             if (!Array.isArray(exp.valLabels)) exp.valLabels = [exp.valLabel || 'Target'];
             exp.valLabels[lk.ti] = newLbl;
             if (lk.ti === 0) exp.valLabel = newLbl;
-            const tm = Array.isArray(m.targetMeta) ? m.targetMeta[lk.ti] : null;
-            if (tm) {
-              sheet.cells[`${tm.rawStartR},0`] = newLbl;
-              if (T > 1) {
-                sheet.cells[`${tm.prismHdrR},${tm.prismCol0 ?? 2}`] = `[${newLbl}] Prism`;
+            Object.values(exp.sheets || {}).forEach(sh => {
+              if (!sh || !sh.cells || !sh.meta || !sh.meta.qpcrPivot) return;
+              const sm = sh.meta;
+              if (!sm.changedKeys) sm.changedKeys = {};
+              const sT = sm.targetCount || T;
+              const tm = Array.isArray(sm.targetMeta) ? sm.targetMeta[lk.ti] : null;
+              if (tm) {
+                tm.tName = newLbl;
+                sh.cells[`${tm.rawStartR},0`] = newLbl;
+                sm.changedKeys[`${tm.rawStartR},0`] = true;
+                if (sT > 1) {
+                  sh.cells[`${tm.prismHdrR},${tm.prismCol0 ?? 2}`] = `[${newLbl}] Prism`;
+                  sm.changedKeys[`${tm.prismHdrR},${tm.prismCol0 ?? 2}`] = true;
+                }
               }
-            }
-            renderSetupForm(); renderStrip(); return;
+              if (Array.isArray(sm.multiTargets) && sm.multiTargets[lk.ti]) {
+                sm.multiTargets[lk.ti].targetLabel = newLbl;
+                if (Array.isArray(sm.multiTargets[lk.ti].blocks) && sm.multiTargets[lk.ti].blocks[0]) {
+                  sm.multiTargets[lk.ti].blocks[0].targetLabel = newLbl;
+                }
+              }
+            });
+            renderSetupForm(); renderStrip(); return true;
           }
         } else if (lk && lk.type === 'group') {
           const rawNew = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
@@ -6904,19 +7015,44 @@
               const oi = exp.groupOrder.indexOf(oldName);
               if (oi >= 0) exp.groupOrder[oi] = newName;
             }
-            m.groups[gi] = newName;
-            if (m.ctrlName === oldName) m.ctrlName = newName;
-            if (Array.isArray(m.timeBlocks) && m.timeBlocks[0]) {
-              m.timeBlocks[0].groups[gi] = newName;
-              if (m.timeBlocks[0].ctrlName === oldName) m.timeBlocks[0].ctrlName = newName;
-            }
-            for (let b = 0; b < 1 + T; b++) {
-              sheet.cells[`${m.rawStartR + b * G + gi},1`] = newName;
-            }
-            (m.targetMeta || []).forEach(tm => {
-              sheet.cells[`${tm.prismHdrR},${(tm.prismCol0 ?? 2) + 1 + gi}`] = newName;
+            Object.values(exp.sheets || {}).forEach(sh => {
+              if (!sh || !sh.cells || !sh.meta || !sh.meta.qpcrPivot) return;
+              const sm = sh.meta;
+              if (!sm.changedKeys) sm.changedKeys = {};
+              const sG = (Array.isArray(sm.groups) && sm.groups.length) || G;
+              const sT = sm.targetCount || T;
+              if (Array.isArray(sm.groups) && gi < sm.groups.length) sm.groups[gi] = newName;
+              if (sm.ctrlName === oldName) sm.ctrlName = newName;
+              if (Array.isArray(sm.timeBlocks) && sm.timeBlocks[0]) {
+                if (Array.isArray(sm.timeBlocks[0].groups) && gi < sm.timeBlocks[0].groups.length) sm.timeBlocks[0].groups[gi] = newName;
+                if (sm.timeBlocks[0].ctrlName === oldName) sm.timeBlocks[0].ctrlName = newName;
+              }
+              if (Array.isArray(sm.multiTargets)) {
+                sm.multiTargets.forEach(mt => {
+                  const mb = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
+                  if (mb) {
+                    if (Array.isArray(mb.groups) && gi < mb.groups.length) mb.groups[gi] = newName;
+                    if (mb.ctrlName === oldName) mb.ctrlName = newName;
+                  }
+                });
+              }
+              for (let b = 0; b < 1 + sT; b++) {
+                const gk = `${sm.rawStartR + b * sG + gi},1`;
+                sh.cells[gk] = newName;
+                sm.changedKeys[gk] = true;
+              }
+              (sm.targetMeta || []).forEach(tm => {
+                const isTr = !!(tm.prismTransposed ?? sm.prismTransposed);
+                const pk = isTr
+                  ? `${tm.prismHdrR + 1 + gi},${tm.prismCol0 ?? 2}`
+                  : `${tm.prismHdrR},${(tm.prismCol0 ?? 2) + 1 + gi}`;
+                sh.cells[pk] = newName;
+                sm.changedKeys[pk] = true;
+              });
             });
-            renderSetupForm(); renderStrip(); return false;
+            if (state.cmpA === oldName) state.cmpA = newName;
+            if (state.cmpB === oldName) state.cmpB = newName;
+            renderSetupForm(); renderStrip(); return true;
           }
         }
         return false;
@@ -7060,7 +7196,7 @@
         if (dtHit) {
           const newT = String(sheet.cells[`${editedPos.r},${editedPos.c}`] || '').trim();
           const oldT = (exp.timeLabels && exp.timeLabels[dtHit.tIdx] !== undefined) ? String(exp.timeLabels[dtHit.tIdx]) : '';
-          if (newT !== oldT) renameTimeEverywhere(exp, dtHit.tIdx, oldT, newT);
+          if (newT && newT !== oldT) renameTimeEverywhere(exp, dtHit.tIdx, oldT, newT);
           renderStrip(); renderDataHeader(); if (typeof renderSetupForm === 'function') renderSetupForm();
           return true;
         }
@@ -7178,9 +7314,18 @@
             const blk = blocks[ti];
             if (blk.transposed) {
               const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
+              if (editedPos.r !== blk.nonStdHdrR && editedPos.r !== blk.stdHdrR) continue;
+              if (Array.isArray(blk.colItems) && blk.colItems.length) {
+                const cIdxItem = editedPos.c - gCol0;
+                const ciObj = (cIdxItem >= 0 && cIdxItem < blk.colItems.length) ? blk.colItems[cIdxItem] : null;
+                if (!ciObj || ciObj.g !== oldName) continue;
+                const rawVal = sheet.cells[`${editedPos.r},${editedPos.c}`];
+                const cleanVal = rawVal != null ? stripAnyTimeSuffix(rawVal, ciObj.tIdx || ti) : '';
+                if (cleanVal && !cleanVal.startsWith('=') && cleanVal !== oldName) { detected = cleanVal; break; }
+                continue;
+              }
               const gc = (blk.nsColByG && blk.nsColByG[oldName] !== undefined) ? blk.nsColByG[oldName] : (gCol0 + gi);
               if (editedPos.c !== gc) continue;
-              if (editedPos.r !== blk.nonStdHdrR && editedPos.r !== blk.stdHdrR) continue;
               const rawVal = sheet.cells[`${editedPos.r},${gc}`];
               const cleanVal = rawVal != null ? stripAnyTimeSuffix(rawVal, ti) : '';
               if (cleanVal && !cleanVal.startsWith('=') && cleanVal !== oldName) { detected = cleanVal; break; }
@@ -7212,7 +7357,7 @@
             for (let rr = 1; rr < (sheet.rows || 200); rr++) {
               const sv = String(sheet.cells[`${rr},${sCol}`] || '').trim();
               if (!sv || /^BG/i.test(sv) || /^Set\s+\d+/i.test(sv)) continue;
-              if (rr === editedPos.r) { foundTIdx = rawPosToGT(rawIdx, Math.max(1, allGroups(exp).length), tCount, m.timeLayout || getTimeLayout(exp)).tIdx; break; }
+              if (rr === editedPos.r) { foundTIdx = m.groupByGroup ? (rawIdx % tCount) : rawPosToGT(rawIdx, Math.max(1, allGroups(exp).length), tCount, m.timeLayout || getTimeLayout(exp)).tIdx; break; }
               rawIdx++;
             }
             if (foundTIdx >= 0 && foundTIdx < exp.timeLabels.length && newT !== exp.timeLabels[foundTIdx]) {
@@ -8920,7 +9065,7 @@
       if (dnWrap) dnWrap.classList.toggle('hidden', isQpcrDH);
       const btTr = document.getElementById('btnToggleTranspose');
       if (btTr) {
-        btTr.classList.toggle('hidden', isQpcrDH);
+        btTr.classList.remove('hidden');
         const _defT = (exp.calcMode === 'xenograft' || exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
         const _isT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
         btTr.classList.toggle('bg-indigo-50', _isT);
