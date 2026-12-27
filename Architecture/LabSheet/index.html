@@ -2227,14 +2227,20 @@
       if (el) el.textContent = state.library.length;
     }
     function clearLibDropTargets() {
-      clearLibDropTargets();
+      document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
     }
     function pushAppNavHistory() {
-      pushAppNavHistory();
+      try { history.pushState({ appNav: true, tab: state.activeTab }, ''); } catch (_) {}
     }
 
     function persistLastMode(type, subPreset, topCat) {
-      persistLastMode(type || '', subPreset || '', topCat || state.activeTopCategory || 'compare');
+      try {
+        localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+          topCat: topCat || state.activeTopCategory || 'compare',
+          type: type || '',
+          subPreset: subPreset || ''
+        }));
+      } catch (_) {}
     }
 
     function buildSingleComparePairs(rows, getVals) {
