@@ -3798,17 +3798,20 @@
       const _defaultTrans = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!useTime);
       const _wantTransposed = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defaultTrans;
       if (_wantTransposed) {
-        // Side-by-side transposed summary tables (matches Xenograft.xlsx: G:J for Value 1, blank K, L:O for Value 2)
-        const stride = 1 + (groups.length * tCount) + 1; // idx + cols + 1 blank separator
+        // Transposed summary tables: stack vertically when multi-target width would be too wide horizontally
+        const blockW = 1 + (groups.length * tCount);
+        const stride = blockW + 1; // idx + cols + 1 blank separator
+        const stackVertically = vCount > 1 && ((vCount * stride - 1) > 14);
         const allTimeBlocks = [];
         const multiTargets = [];
         let maxColUsed = 14;
         let maxRowUsed = r + 2;
+        let vRowCursor = 0;
 
         for (let vi = 0; vi < vCount; vi++) {
           const curVAvCol = vAvCols[vi];
           const curVSubCol = hasBgCols ? vSubCols[vi] : -1;
-          const idxCol = sumCol0 + vi * stride;
+          const idxCol = stackVertically ? sumCol0 : (sumCol0 + vi * stride);
           const gCol0 = idxCol + 1;
           const colItems = [];
           const nsColByTime = Array.from({ length: tCount }, () => ({}));
@@ -3841,8 +3844,8 @@
             return `$${colLetter(rc)}$${nsAvR + 1}`;
           };
 
-          const nsTitleR = vCount > 1 ? 0 : 1;
-          const nsHdrR = 1;
+          const nsTitleR = stackVertically ? vRowCursor : (vCount > 1 ? 0 : 1);
+          const nsHdrR = stackVertically ? (nsTitleR + 1) : 1;
           if (vCount > 1) {
             set(nsTitleR, idxCol, _vLbls[vi]);
             if (colItems.length > 0) sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: gCol0 + colItems.length - 1 });
@@ -3851,7 +3854,7 @@
             set(nsTitleR, idxCol, 'Non-Standard');
           }
           colItems.forEach((ci, idx) => set(nsHdrR, gCol0 + idx, ci.label));
-          const nsDataStartR = 2;
+          const nsDataStartR = nsHdrR + 1;
           for (let rep = 0; rep < nRep; rep++) {
             const rr = nsDataStartR + rep;
             set(rr, idxCol, rep + 1);
@@ -3909,7 +3912,7 @@
           for (let tIdx = 0; tIdx < tCount; tIdx++) {
             const tLabel = useTime ? (exp.timeLabels[tIdx] || `T${tIdx + 1}`) : '';
             const blk = {
-              tIdx, tLabel, hdrR: 1, sumCol0: idxCol, gCol0,
+              tIdx, tLabel, hdrR: nsHdrR, sumCol0: idxCol, gCol0,
               nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
               nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
               nsRowCount: nRep + 1, stRowCount: nRep + 1,
@@ -3927,6 +3930,7 @@
           multiTargets.push({ targetIdx: vi, targetLabel: _vLbls[vi], blocks: tBlocksForV });
           maxColUsed = Math.max(maxColUsed, gCol0 + colItems.length + 1);
           maxRowUsed = Math.max(maxRowUsed, stAvR + 3);
+          if (stackVertically) vRowCursor = stAvR + 2;
         }
         const first = allTimeBlocks[0];
         return {
@@ -3937,18 +3941,20 @@
         };
       }
 
-      // Non-transposed summary tables: side-by-side blocks per Value (matching Xenograft.xlsx)
+      // Non-transposed summary tables: stack vertically when multi-target width would be too wide horizontally
       const ntStride = 1 + nRep + 1 + 1; // label + reps + AV + 1 blank separator
+      const ntStackVert = vCount > 1 && ((vCount * ntStride - 1) > 14);
       const allTimeBlocksNT = [];
       const multiTargetsNT = [];
       let sumRowPtr = 10;
+      let ntRowCursor = 0;
       let maxCols = 14;
       let firstNsRowByTime = nsRowByTime;
 
       for (let vi = 0; vi < vCount; vi++) {
         const curVAvCol = vAvCols[vi];
         const curVSubCol = hasBgCols ? vSubCols[vi] : -1;
-        const curSumCol0 = sumCol0 + vi * ntStride;
+        const curSumCol0 = ntStackVert ? sumCol0 : (sumCol0 + vi * ntStride);
         const curNsAvCol = curSumCol0 + 1 + nRep;
         const curStAvCol = curSumCol0 + 1 + nRep;
         const curStTCol = curStAvCol + 1;
@@ -3956,8 +3962,8 @@
         const curStRowByTime = Array.from({ length: tCount }, () => ({}));
         if (vi === 0) firstNsRowByTime = curNsRowByTime;
 
-        const nsTitleR = 0;
-        const nonStdHdrR = 1;
+        const nsTitleR = ntStackVert ? ntRowCursor : 0;
+        const nonStdHdrR = nsTitleR + 1;
         if (vCount > 1) {
           set(nsTitleR, curSumCol0, _vLbls[vi]);
           sideMerges.push({ r1: nsTitleR, c1: curSumCol0, r2: nsTitleR, c2: curNsAvCol });
@@ -4022,6 +4028,7 @@
         });
 
         sumRowPtr = Math.max(sumRowPtr, stCurR + 1);
+        if (ntStackVert) ntRowCursor = stCurR + 2;
         maxCols = Math.max(maxCols, curStAvCol + 2);
         const tBlocksForV = [];
         for (let tIdx = 0; tIdx < tCount; tIdx++) {
@@ -4132,7 +4139,18 @@
           return map;
         });
         m.nsRowByTime = nsRowByTime;
-        m.timeBlocks.forEach((b, tIdx) => {
+        const _allRewriteTargets = (Array.isArray(m.multiTargets) && m.multiTargets.length)
+          ? m.multiTargets.map(mt => mt.blocks || []).filter(arr => arr.length)
+          : [m.timeBlocks];
+        _allRewriteTargets.forEach(_targetBlocks => {
+          const _curNsRowByTime = _targetBlocks.map(b => {
+            const map = {};
+            b.groups.forEach((g, gi) => {
+              map[g] = (b.nsRowByG && b.nsRowByG[g] !== undefined) ? b.nsRowByG[g] : (b.nonStdHdrR + 1 + gi);
+            });
+            return map;
+          });
+          _targetBlocks.forEach((b, tIdx) => {
           if (b.qpcrPivot) return;
           if (b.transposed) {
             if (tIdx > 0) return;
@@ -4175,12 +4193,13 @@
             const nsR = (b.nsRowByG && b.nsRowByG[g] !== undefined) ? b.nsRowByG[g] : (b.nonStdHdrR + 1 + gi);
             for (let rep = 0; rep < b.nRep; rep++) {
               const va = cellAddr(nsR, b.sumCol0 + 1 + rep);
-              const refAddr = getStdRefAddr(exp.normMode, tIdx, g, rep, b.ctrlName, nsRowByTime, b.sumCol0, b.nsAvCol);
+              const refAddr = getStdRefAddr(exp.normMode, tIdx, g, rep, b.ctrlName, _curNsRowByTime, b.sumCol0, b.nsAvCol);
               sheet.cells[`${stR},${b.sumCol0 + 1 + rep}`] = exp.calcMode === 'delta_ct'
                 ? `=IFERROR(POWER(2,-(${va}-${refAddr})),"")`
                 : `=IFERROR(${va}/${refAddr},"")`;
             }
           });
+        });
         });
       });
     }
