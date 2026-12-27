@@ -9447,10 +9447,20 @@
         if (window._lastLibPtrType === 'touch') return true;
         return !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
       };
-      const _isLibQuickDbl = (kind, id) => {
+      const _clearLibClickGuard = () => {
+        clearTimeout(window._libHoldTimer);
+        window._libHoldTimer = null;
+        window._libLastClick = null;
+        window._libSuppressClick = false;
+      };
+      const _isLibQuickDbl = (kind, id, detail) => {
+        if (detail >= 2) {
+          window._libLastClick = null;
+          return true;
+        }
         const now = Date.now();
         const prev = window._libLastClick;
-        if (prev && prev.kind === kind && prev.id === id && (now - prev.ts) < 420) {
+        if (prev && prev.kind === kind && prev.id === id && (now - prev.ts) < 550) {
           window._libLastClick = null;
           return true;
         }
@@ -9461,9 +9471,13 @@
         const fid = el.dataset.id;
         attachDropZone(el, fid);
         el.addEventListener('click', (e) => {
-          if (window._libSuppressClick) { window._libSuppressClick = false; return; }
           if (e.target.closest('button')) return;
-          if ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('folder', fid)) {
+          clearTimeout(window._libHoldTimer);
+          window._libHoldTimer = null;
+          if (window._libSuppressClick && e.detail < 2) { window._libSuppressClick = false; return; }
+          window._libSuppressClick = false;
+          if ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('folder', fid, e.detail)) {
+            _clearLibClickGuard();
             _openLibFolder(fid);
             return;
           }
@@ -9474,6 +9488,8 @@
         });
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
+          e.preventDefault();
+          _clearLibClickGuard();
           _openLibFolder(fid);
         });
       });
@@ -9532,6 +9548,7 @@
         }, '삭제', true);
       }));
 
+      window._openLibFolder = _openLibFolder;
       // File: single-tap open in touch/app (when no selection active), desktop single-click select + double-click open
       const _openLibFile = (id) => {
         const found = state.library.find(x => x.id === id);
@@ -9554,17 +9571,24 @@
         persistLastMode(state.current.type, state.current.subPreset || '', state.activeTopCategory);
         state.setupDraft = null;
         state.savedDataExp = deepClone(state.current);
+        state.libSelectedIds = [];
+        state.libSelectedFolderIds = [];
         state.activeCellLine = (state.current.cellLines && state.current.cellLines[0]) || 'Cell 1';
         state.activeTimeIdx = 0;
         state.activeTab = 'data';
         renderAll();
       };
+      window._openLibFile = _openLibFile;
       wrap.querySelectorAll('.lib-file-card').forEach(el => {
         const id = el.dataset.id;
         el.addEventListener('click', (e) => {
-          if (window._libSuppressClick) { window._libSuppressClick = false; return; }
           if (e.target.closest('button')) return;
-          if ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('file', id)) {
+          clearTimeout(window._libHoldTimer);
+          window._libHoldTimer = null;
+          if (window._libSuppressClick && e.detail < 2) { window._libSuppressClick = false; return; }
+          window._libSuppressClick = false;
+          if ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('file', id, e.detail)) {
+            _clearLibClickGuard();
             _openLibFile(id);
             return;
           }
@@ -9575,6 +9599,8 @@
         });
         el.addEventListener('dblclick', (e) => {
           if (e.target.closest('button')) return;
+          e.preventDefault();
+          _clearLibClickGuard();
           _openLibFile(id);
         });
       });
@@ -9719,6 +9745,22 @@
       // Rubber-band / marquee drag selection starting from empty grid space
       if (!window._libMarqueeBound) {
         window._libMarqueeBound = true;
+        document.addEventListener('dblclick', (e) => {
+          if (state.activeTab !== 'library') return;
+          if (e.target.closest('button, input, select, a')) return;
+          const card = e.target.closest('#libraryList .lib-item[data-id]');
+          if (!card) return;
+          e.preventDefault();
+          clearTimeout(window._libHoldTimer);
+          window._libHoldTimer = null;
+          window._libLastClick = null;
+          window._libSuppressClick = false;
+          if (card.dataset.kind === 'folder' && typeof window._openLibFolder === 'function') {
+            window._openLibFolder(card.dataset.id);
+          } else if (card.dataset.kind === 'file' && typeof window._openLibFile === 'function') {
+            window._openLibFile(card.dataset.id);
+          }
+        });
         window.libGoUpFolder = () => {
           if (!state.libActiveFolder || state.libActiveFolder === 'ALL') return false;
           const curF = (state.libFolders || []).find(f => f.id === state.libActiveFolder);
