@@ -70,7 +70,7 @@
       box-sizing: border-box;
     }
     .xl-col-hdr {
-      background: #f1f5f9;
+      background-color: #f1f5f9 !important;
       color: #475569;
       font-weight: 600;
       font-size: 11px;
@@ -78,12 +78,14 @@
       cursor: pointer;
       position: sticky;
       top: 0;
-      z-index: 10;
+      z-index: 21;
+      background-clip: padding-box;
+      opacity: 1 !important;
     }
-    .xl-col-hdr:hover { background: #e2e8f0; }
-    .xl-col-hdr.hdr-active { background: #dbeafe; color: #1d4ed8; }
+    .xl-col-hdr:hover { background-color: #e2e8f0 !important; }
+    .xl-col-hdr.hdr-active { background-color: #dbeafe !important; color: #1d4ed8; }
     .xl-row-hdr {
-      background: #f1f5f9;
+      background-color: #f1f5f9 !important;
       color: #475569;
       font-weight: 600;
       font-size: 11px;
@@ -91,19 +93,23 @@
       cursor: pointer;
       width: 42px;
       position: sticky;
-      left: 0;
-      z-index: 9;
-    }
-    .xl-row-hdr:hover { background: #e2e8f0; }
-    .xl-row-hdr.hdr-active { background: #dbeafe; color: #1d4ed8; }
-    .xl-corner {
-      background: #e2e8f0;
-      width: 42px;
-      position: sticky;
-      top: 0;
       left: 0;
       z-index: 20;
+      background-clip: padding-box;
+      opacity: 1 !important;
+    }
+    .xl-row-hdr:hover { background-color: #e2e8f0 !important; }
+    .xl-row-hdr.hdr-active { background-color: #dbeafe !important; color: #1d4ed8; }
+    .xl-corner {
+      background-color: #e2e8f0 !important;
+      width: 42px;
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 30;
       cursor: pointer;
+      background-clip: padding-box;
+      opacity: 1 !important;
     }
     .xl-cell {
       cursor: cell;
@@ -166,10 +172,10 @@
     .xl-cell.tint-bg { background: #e2e8f0; }
     .xl-cell.tint-input { background: #fef9c3; }
     .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
-    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 18; }
-    .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; box-shadow: 0 2px 0 #cbd5e1; }
-    .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; }
-    .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 16; }
+    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 22; background-color: #f1f5f9 !important; opacity: 1 !important; }
+    .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; background-color: #ffffff; background-clip: padding-box; box-shadow: 0 2px 0 #cbd5e1; opacity: 1 !important; }
+    .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; background-color: #ffffff; background-clip: padding-box; box-shadow: 2px 0 0 #cbd5e1; opacity: 1 !important; }
+    .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 13; background-color: #ffffff; background-clip: padding-box; box-shadow: 2px 2px 0 #cbd5e1; opacity: 1 !important; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
     .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
     .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
@@ -1476,6 +1482,9 @@
       '오프라인 (로컬 저장됨)': { en: 'Offline (saved locally)', ja: 'オフライン（ローカル保存）' },
       '오프라인 대기 중': { en: 'Offline — pending sync', ja: 'オフライン（同期待ち）' },
       '연결 복구 — 자동 동기화 완료': { en: 'Back online — auto-synced', ja: '再接続 — 自動同期完了' },
+      '일반': { en: 'Exp', ja: '一般' },
+      'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
+      '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
       '로그인 자동 해제': { en: 'Auto Sign-Out', ja: '自動ログアウト' },
       '자동 해제 시간 (5분~24시간)': { en: 'Idle timeout (5 min–24 hr)', ja: '自動解除時間（5分〜24時間）' },
       '이 기기에만 별도로 저장됩니다.': { en: 'Saved separately on this device only.', ja: 'この端末ごとに個別に保存されます。' },
@@ -5943,31 +5952,30 @@
           updateGridSelectionOnly(getActiveSheet());
           focusXlScroll()
         });
-        tbl.addEventListener('mouseover', (e) => {
-          const td = e.target.closest('.xl-cell');
-          if (!td) return;
-          const r = Number(td.dataset.r), c = Number(td.dataset.c);
+        const _applyXlHoverAt = (r, c) => {
           if (gridState.filling) {
             const sel = getSelBounds();
             const dRow = Math.max(sel.r1 - r, r - sel.r2, 0);
             const dCol = Math.max(sel.c1 - c, c - sel.c2, 0);
+            let nextTarget = null;
             if (dCol >= dRow && dCol > 0) {
-              gridState.fillTarget = {
+              nextTarget = {
                 dir: c > sel.c2 ? 'right' : 'left',
                 r1: sel.r1, r2: sel.r2,
                 c1: c > sel.c2 ? sel.c1 : c,
                 c2: c > sel.c2 ? c : sel.c2
               };
             } else if (dRow > dCol && dRow > 0) {
-              gridState.fillTarget = {
+              nextTarget = {
                 dir: r > sel.r2 ? 'down' : 'up',
                 r1: r > sel.r2 ? sel.r1 : r,
                 r2: r > sel.r2 ? r : sel.r2,
                 c1: sel.c1, c2: sel.c2
               };
-            } else {
-              gridState.fillTarget = null;
             }
+            const prev = gridState.fillTarget;
+            if (JSON.stringify(prev) === JSON.stringify(nextTarget)) return;
+            gridState.fillTarget = nextTarget;
             renderExcelGrid();
             return;
           }
@@ -5996,6 +6004,64 @@
           if (gridState.focus.r === r && gridState.focus.c === c) return;
           gridState.focus = { r, c };
           updateGridSelectionOnly(getActiveSheet());
+        };
+        if (!window._xlAutoScrollBound) {
+          window._xlAutoScrollBound = true;
+          window._xlDragPtrX = 0;
+          window._xlDragPtrY = 0;
+          window._xlAutoScrollRaf = 0;
+          const _stepXlAutoScroll = () => {
+            window._xlAutoScrollRaf = 0;
+            const activeDrag = gridState.filling || gridState.dragging || (gridState.ctrlDrag && gridState.ctrlDrag.active) || (_formulaPickState && _formulaPickState.dragging);
+            if (!activeDrag) return;
+            const sc = document.getElementById('xlScroll');
+            if (!sc) return;
+            const rect = sc.getBoundingClientRect();
+            const px = window._xlDragPtrX;
+            const py = window._xlDragPtrY;
+            const EDGE = 36;
+            const TOP_EDGE = rect.top + 28;
+            const LEFT_EDGE = rect.left + 44;
+            let dx = 0, dy = 0;
+            if (py > rect.bottom - EDGE) dy = Math.min(20, Math.max(3, (py - (rect.bottom - EDGE)) * 0.45 + 3));
+            else if (py < TOP_EDGE + EDGE) dy = -Math.min(20, Math.max(3, ((TOP_EDGE + EDGE) - py) * 0.45 + 3));
+            if (px > rect.right - EDGE) dx = Math.min(22, Math.max(3, (px - (rect.right - EDGE)) * 0.45 + 3));
+            else if (px < LEFT_EDGE + EDGE) dx = -Math.min(22, Math.max(3, ((LEFT_EDGE + EDGE) - px) * 0.45 + 3));
+            if (dx !== 0 || dy !== 0) {
+              const prevL = sc.scrollLeft, prevT = sc.scrollTop;
+              sc.scrollLeft = Math.max(0, sc.scrollLeft + dx);
+              sc.scrollTop = Math.max(0, sc.scrollTop + dy);
+              if (sc.scrollLeft !== prevL || sc.scrollTop !== prevT) {
+                const cx = Math.min(rect.right - 8, Math.max(LEFT_EDGE + 4, px));
+                const cy = Math.min(rect.bottom - 8, Math.max(TOP_EDGE + 4, py));
+                const hit = document.elementFromPoint(cx, cy)?.closest('.xl-cell');
+                if (hit && typeof window._xlApplyHoverAt === 'function') {
+                  window._xlApplyHoverAt(Number(hit.dataset.r), Number(hit.dataset.c));
+                }
+              }
+            }
+            window._xlAutoScrollRaf = requestAnimationFrame(_stepXlAutoScroll);
+          };
+          window.addEventListener('mousemove', (ev) => {
+            window._xlDragPtrX = ev.clientX;
+            window._xlDragPtrY = ev.clientY;
+            const activeDrag = gridState.filling || gridState.dragging || (gridState.ctrlDrag && gridState.ctrlDrag.active) || (_formulaPickState && _formulaPickState.dragging);
+            if (activeDrag && !window._xlAutoScrollRaf) {
+              window._xlAutoScrollRaf = requestAnimationFrame(_stepXlAutoScroll);
+            }
+          }, { passive: true });
+          window.addEventListener('mouseup', () => {
+            if (window._xlAutoScrollRaf) { cancelAnimationFrame(window._xlAutoScrollRaf); window._xlAutoScrollRaf = 0; }
+          });
+          window.addEventListener('blur', () => {
+            if (window._xlAutoScrollRaf) { cancelAnimationFrame(window._xlAutoScrollRaf); window._xlAutoScrollRaf = 0; }
+          });
+        }
+        window._xlApplyHoverAt = _applyXlHoverAt;
+        tbl.addEventListener('mouseover', (e) => {
+          const td = e.target.closest('.xl-cell');
+          if (!td) return;
+          _applyXlHoverAt(Number(td.dataset.r), Number(td.dataset.c));
         });
         tbl.addEventListener('dblclick', (e) => {
           if (e.target.closest('.xl-editor')) return;
@@ -8714,18 +8780,57 @@
       if (goWrap) {
         const ordered = allGroups(exp);
         exp.groupOrder = [...ordered];
+        const maxCtrlNum = Math.min(ordered.length, Math.max(1, (exp.ctrlGroups || []).length + 1));
         goWrap.innerHTML = ordered.map((g, oi) => {
-          const isCtrl = exp.ctrlGroups.includes(g);
+          const cIdx = (exp.ctrlGroups || []).indexOf(g);
+          const isCtrl = cIdx >= 0;
           const chipCls = isCtrl
             ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
             : 'bg-slate-50 border-slate-200 text-slate-700';
-          return `<div draggable="true" data-gidx="${oi}" class="gorder-chip inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-grab active:cursor-grabbing select-none transition ${chipCls}">
+          const ctrlOpts = [`<option value="-1" ${!isCtrl ? 'selected' : ''}>${trText('일반')}</option>`];
+          for (let k = 0; k < maxCtrlNum; k++) {
+            ctrlOpts.push(`<option value="${k}" ${cIdx === k ? 'selected' : ''}>Ctrl ${k + 1}</option>`);
+          }
+          return `<div draggable="true" data-gidx="${oi}" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-grab active:cursor-grabbing select-none transition ${chipCls}">
             <span class="text-slate-400 text-[10px] leading-none">⋮⋮</span>
-            <span>${escapeHtml(g)}${isCtrl ? ' <span class="text-[9px] text-indigo-600">(Ctrl)</span>' : ''}</span>
+            <span>${escapeHtml(g)}</span>
+            <select data-gctrl-num="${oi}" title="${trText('Control 번호 지정')}" class="px-1 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${isCtrl ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'}">${ctrlOpts.join('')}</select>
             <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="-1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${oi === 0 ? 'disabled' : ''}>←</button>
             <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${oi === ordered.length - 1 ? 'disabled' : ''}>→</button>
           </div>`;
         }).join('');
+        goWrap.querySelectorAll('select[data-gctrl-num]').forEach(sel => {
+          sel.addEventListener('mousedown', (e) => e.stopPropagation());
+          sel.addEventListener('dragstart', (e) => e.preventDefault());
+          sel.addEventListener('change', (e) => {
+            e.stopPropagation();
+            const gIdx = Number(sel.dataset.gctrlNum);
+            const targetCtrlIdx = Number(sel.value);
+            const gName = ordered[gIdx];
+            if (!gName) return;
+            const prevOrder = [...ordered];
+            const nextCtrls = (exp.ctrlGroups || []).filter(x => x !== gName);
+            const nextExps = (exp.expGroups || []).filter(x => x !== gName);
+            if (targetCtrlIdx < 0) {
+              if (nextCtrls.length === 0) {
+                sel.value = String((exp.ctrlGroups || []).indexOf(gName));
+                if (typeof showTopNotice === 'function') showTopNotice(trText('최소 1개의 Control이 필요합니다.'), true);
+                return;
+              }
+              nextExps.push(gName);
+            } else {
+              const insertAt = Math.min(targetCtrlIdx, nextCtrls.length);
+              nextCtrls.splice(insertAt, 0, gName);
+            }
+            exp.ctrlGroups = nextCtrls;
+            exp.expGroups = nextExps;
+            exp.groupOrder = prevOrder;
+            exp.primaryCtrlIdx = 0;
+            rebuildAllSheets(exp, false);
+            renderSetupForm();
+            renderStrip();
+          });
+        });
         let dragFromIdx = -1;
         goWrap.querySelectorAll('.gorder-chip').forEach(chip => {
           chip.addEventListener('dragstart', (e) => {
