@@ -782,7 +782,7 @@
             </div>
             <div id="dataNormWrap" class="flex items-center gap-1.5 pl-2.5 border-l border-slate-200 flex-wrap">
               <span class="text-[11px] font-semibold text-slate-500">정규화 기준:</span>
-              <select id="selDataNormMode" class="px-2 py-0.5 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-medium">
+              <select id="selDataNormMode" class="max-w-[260px] sm:max-w-[340px] truncate px-2 py-0.5 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-medium">
                 <option value="ctrl_avg">1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)</option>
                 <option value="t0_per_group">2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)</option>
                 <option value="t0_ctrl">3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)</option>
@@ -4292,20 +4292,7 @@
         const m = String(sLbl || '').trim().match(/^(.+)_(\d+)$/);
         return m ? { grp: m[1].trim(), rep: Number(m[2]) } : { grp: String(sLbl || '').trim(), rep: 1 };
       };
-      const _inferLegacyVCols = (sh, m, sCol, techs) => {
-        if (Array.isArray(m.vStartCols) && m.vStartCols.length) return m.vStartCols;
-        if (typeof m.vStartCol === 'number' && m.vStartCol >= 0) return [m.vStartCol];
-        const cols = [];
-        for (let c = sCol + 1; c < (sh.cols || 20); c++) {
-          const h = String((sh.cells && sh.cells[`0,${c}`]) || '').trim();
-          if (!h || /^(time|rep|group|non-standard|standard|bg|loading)/i.test(h)) continue;
-          if (h.endsWith('_AV') || h.endsWith('-BG') || h === 'ΔCq' || h === '(Be-Af)/Be') break;
-          cols.push(c);
-          if (techs > 1) c += (techs - 1);
-          break;
-        }
-        return cols;
-      };
+
       const _buildDayRowMap = (sh, m) => {
         const map = new Map();
         if (m && Array.isArray(m.sideBgTimeRows)) {
@@ -4377,7 +4364,7 @@
           const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
           const tCol = typeof m.timeCol === 'number' ? m.timeCol : -1;
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
-          const vColsArr = _inferLegacyVCols(sh, m, sCol, techs);
+          const vColsArr = (Array.isArray(m.vStartCols) && m.vStartCols.length) ? m.vStartCols : (vStart >= 0 ? [vStart] : []);
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
           if (m.xenograftMode && m.xenoInputCells) {
@@ -4510,7 +4497,7 @@
             dataMap,
             bgMap,
             sideBgMap,
-            oldGroups: seenGroups.length ? seenGroups : oldGroups,
+            oldGroups: oldGroups.length ? oldGroups : seenGroups,
             oldHasTime
           };
         });
@@ -4562,7 +4549,7 @@
           const sCol = typeof m.sampleCol === 'number' ? m.sampleCol : 0;
           const tCol = typeof m.timeCol === 'number' ? m.timeCol : -1;
           const vStart = typeof m.vStartCol === 'number' ? m.vStartCol : -1;
-          const vColsArrR = _inferLegacyVCols(sh, m, sCol, techs);
+          const vColsArrR = (Array.isArray(m.vStartCols) && m.vStartCols.length) ? m.vStartCols : (vStart >= 0 ? [vStart] : []);
           const rStart = typeof m.rStartCol === 'number' ? m.rStartCol : -1;
           const techs = Math.max(1, Number(m.techs) || 1);
           const dayRowMapR = _buildDayRowMap(sh, m);
