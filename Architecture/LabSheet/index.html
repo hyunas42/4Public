@@ -258,10 +258,10 @@
     .xl-scroll {
       position: relative;
       overflow: auto;
-      contain: paint;
+      z-index: 0;
       isolation: isolate;
-      overscroll-behavior: contain;
-      -webkit-overflow-scrolling: auto;
+      overscroll-behavior: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .xl-scroll, .xl-scroll table, .xl-scroll td, .xl-scroll th, .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
       color-scheme: light !important;
@@ -478,20 +478,20 @@
   <!-- Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
     <div class="relative w-full px-3 sm:px-6 py-2 sm:py-0 sm:h-14 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
-      <a id="btnBrandRefresh" href="" onclick="if(!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0){ event.preventDefault(); window.location.reload(); }" onpointerdown="this.href = window.location.href;" class="flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left no-underline" title="새로고침 (휠 클릭: 새 탭)">
+      <a id="btnBrandRefresh" href="" onclick="if(!event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0){ event.preventDefault(); window.location.reload(); }" onpointerdown="this.href = window.location.href;" class="order-1 sm:order-none flex items-center gap-2 sm:gap-2.5 shrink-0 whitespace-nowrap cursor-pointer hover:opacity-85 active:scale-[0.98] transition text-left no-underline" title="새로고침 (휠 클릭: 새 탭)">
         <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
           <i data-lucide="flask-conical" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
         </div>
         <h1 class="text-sm sm:text-base font-bold text-slate-900 tracking-tight whitespace-nowrap">LabSheet Studio</h1>
       </a>
 
-      <div class="relative shrink-0 order-3 w-full sm:order-none sm:w-auto sm:ml-1 flex items-center justify-between sm:block" id="workshopMenuWrap">
+      <div class="relative shrink-0 order-2 ml-auto sm:order-none sm:ml-1 flex items-center" id="workshopMenuWrap">
         <button id="btnWorkshopMenu" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition whitespace-nowrap">
           <i data-lucide="compass" class="w-3.5 h-3.5"></i>
           <span>제작자의 공방</span>
           <i data-lucide="chevron-down" class="w-3 h-3"></i>
         </button>
-        <div id="workshopDropdown" class="hidden absolute left-0 top-full mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
+        <div id="workshopDropdown" class="hidden absolute right-0 sm:right-auto sm:left-0 top-full mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
           <a href="https://dailybiologyandhumansociety.pages.dev/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
             <span class="truncate">DBHS (Daily Biology)</span>
             <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
@@ -507,14 +507,17 @@
         </div>
       </div>
 
-      <button id="btnHeaderLogout" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800 text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0" title="로그아웃">
-        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-        <span class="hidden sm:inline">로그아웃</span>
-        <span id="lblHeaderIdleTimer" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-emerald-200">10:00</span>
-      </button>
-      <button id="btnHeaderSync" type="button" class="hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition shrink-0" title="지금 동기화" aria-label="지금 동기화">
-        <svg id="icoHeaderSync" viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-      </button>
+      <div id="headerMobileBtnsRow" class="order-3 w-full flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100 sm:flex-nowrap sm:order-none sm:w-auto sm:pt-0 sm:border-t-0 sm:contents">
+        <div class="flex items-center gap-1.5 shrink-0 sm:contents">
+          <button id="btnHeaderLogout" type="button" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-700 bg-slate-800 text-white hover:bg-slate-900 transition whitespace-nowrap shrink-0" title="로그아웃">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">로그아웃</span>
+            <span id="lblHeaderIdleTimer" class="font-mono-num text-[10px] px-1.5 py-0.5 rounded bg-white/15 text-emerald-200">10:00</span>
+          </button>
+          <button id="btnHeaderSync" type="button" class="hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition shrink-0" title="지금 동기화" aria-label="지금 동기화">
+            <svg id="icoHeaderSync" viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+        </div>
 
       <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-lg md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
         <button data-tab="setup" class="tab-btn px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
@@ -562,6 +565,7 @@
         <button id="btnSettings" type="button" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap">
           <i data-lucide="settings" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">설정</span>
         </button>
+      </div>
       </div>
     </div>
 
@@ -1046,6 +1050,7 @@
       <button type="button" data-cm-action="ins-col-right" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">오른쪽에 열 추가</button>
     </div>
     <button type="button" data-cm-action="paste" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">붙여넣기 (Ctrl+V)</button>
+    <button type="button" data-cm-action="paste-values" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">값만 붙여넣기 (Ctrl+Shift+V)</button>
     <button type="button" data-cm-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">복사 (Ctrl+C)</button>
     <button type="button" data-cm-action="cut" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">잘라내기 (Ctrl+X)</button>
     <button type="button" data-cm-action="copy-img" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100 mb-0.5">이미지로 복사</button>
@@ -1655,6 +1660,7 @@
       '초기화': { en: 'Reset', ja: 'リセット' },
       '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
       '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
+      '값만 붙여넣기 (Ctrl+Shift+V)': { en: 'Paste Values Only (Ctrl+Shift+V)', ja: '値のみ貼り付け (Ctrl+Shift+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
       'Background (Blank) 구분 기준': { en: 'Background (Blank) Scope', ja: 'Background (Blank) 区分基準' },
       '시행·날짜별 개별 BG (시행·날짜마다 별도 Blank)': { en: 'Per-trial & timepoint BG (separate Blank each day/rep)', ja: '試行・日付別個別 BG (日付・試行ごと別Blank)' },
@@ -6496,33 +6502,78 @@
       if (cnt > 0) toast(`${cnt}개 셀을 지웠습니다.`);
     }
 
-    function pasteTsvAtActive(text) {
-      if (!text) return;
+    function _normClipText(s) {
+      return String(s || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n+$/, '');
+    }
+
+    function pasteTsvAtActive(text, opts = {}) {
+      const valuesOnly = !!(opts && opts.valuesOnly);
+      const clip = window._xlClip;
+      const normIn = _normClipText(text);
+      const useInternal = !!(clip && clip.rows && clip.rows.length && (
+        !text || normIn === _normClipText(clip.evalTsv) || normIn === _normClipText(clip.rawTsv)
+      ));
+      if (!text && !useInternal) return;
       const sheet = getActiveSheet();
-      const rows = text.replace(/\r/g, '').split('\n');
-      if (rows.length > 1 && rows[rows.length - 1] === '') rows.pop();
       const startR = gridState.active.r, startC = gridState.active.c;
       pushUndo(sheet);
       let maxR = sheet.rows, maxC = sheet.cols;
       const pastedCoords = [];
-      rows.forEach((line, dr) => {
-        const vals = line.split('\t');
-        vals.forEach((v, dc) => {
-          const rr = startR + dr, cc = startC + dc;
-          if (rr >= maxR) maxR = rr + 1;
-          if (cc >= maxC) maxC = cc + 1;
-          const t = v.trim();
-          if (t === '') delete sheet.cells[`${rr},${cc}`];
-          else {
-            sheet.cells[`${rr},${cc}`] = t;
-            pastedCoords.push({ r: rr, c: cc });
+      let rowCount = 0;
+      let colCount = 0;
+      if (useInternal) {
+        const drOff = startR - clip.r1;
+        const dcOff = startC - clip.c1;
+        rowCount = clip.rows.length;
+        colCount = clip.rows[0] ? clip.rows[0].length : 0;
+        for (let dr = 0; dr < clip.rows.length; dr++) {
+          const rItems = clip.rows[dr];
+          for (let dc = 0; dc < rItems.length; dc++) {
+            const rr = startR + dr, cc = startC + dc;
+            if (rr >= maxR) maxR = rr + 1;
+            if (cc >= maxC) maxC = cc + 1;
+            const item = rItems[dc];
+            let nextVal = '';
+            if (valuesOnly) {
+              nextVal = item.val;
+            } else if (item.isFormula) {
+              nextVal = clip.isCut ? String(item.raw) : shiftFormula(String(item.raw), drOff, dcOff);
+            } else {
+              nextVal = item.raw === undefined || item.raw === null ? '' : String(item.raw);
+            }
+            const t = nextVal.trim();
+            if (t === '') delete sheet.cells[`${rr},${cc}`];
+            else {
+              sheet.cells[`${rr},${cc}`] = t;
+              pastedCoords.push({ r: rr, c: cc });
+            }
           }
+        }
+        if (clip.isCut) clip.isCut = false;
+      } else {
+        const rows = text.replace(/\r/g, '').split('\n');
+        if (rows.length > 1 && rows[rows.length - 1] === '') rows.pop();
+        rowCount = rows.length;
+        colCount = rows[0] ? rows[0].split('\t').length : 0;
+        rows.forEach((line, dr) => {
+          const vals = line.split('\t');
+          vals.forEach((v, dc) => {
+            const rr = startR + dr, cc = startC + dc;
+            if (rr >= maxR) maxR = rr + 1;
+            if (cc >= maxC) maxC = cc + 1;
+            const t = v.trim();
+            if (t === '') delete sheet.cells[`${rr},${cc}`];
+            else {
+              sheet.cells[`${rr},${cc}`] = t;
+              pastedCoords.push({ r: rr, c: cc });
+            }
+          });
         });
-      });
+      }
       sheet.rows = maxR;
       sheet.cols = maxC;
       gridState.anchor = { r: startR, c: startC };
-      gridState.focus = { r: startR + rows.length - 1, c: startC + (rows[0] ? rows[0].split('\t').length - 1 : 0) };
+      gridState.focus = { r: startR + Math.max(0, rowCount - 1), c: startC + Math.max(0, colCount - 1) };
       // Sync linked red cells (groups, targets, HKG, headers) for ALL pasted cells (single or multi-cell)
       let anySynced = false;
       pastedCoords.forEach(pos => {
@@ -6536,7 +6587,12 @@
       if (anySynced) { renderSetupForm(); renderDataHeader(); renderStrip(); }
       renderExcelGrid();
       renderAnalysisAndChart();
-      toast(`${rows.length}행 붙여넣기 완료`);
+      const lang = getLang();
+      if (valuesOnly) {
+        toast(lang === 'en' ? `Pasted values (${rowCount} row(s))` : (lang === 'ja' ? `${rowCount}行の値のみ貼り付け完了` : `${rowCount}행 값만 붙여넣기 완료`));
+      } else {
+        toast(lang === 'en' ? `Pasted (${rowCount} row(s))` : (lang === 'ja' ? `${rowCount}行を貼り付け完了` : `${rowCount}행 붙여넣기 완료`));
+      }
     }
 
     function fillDirection(dir) {
@@ -9743,7 +9799,15 @@
         showInputModal('파일 이름 변경', '파일 이름 변경:', found.title || '', (next) => {
           found.title = next;
           found.updatedAt = Date.now();
-          if (state.current && state.current.id === found.id) state.current.title = next;
+          if (state.current && state.current.id === found.id) {
+            state.current.title = next;
+            const _it = document.getElementById('inpTitle'); if (_it) _it.value = next;
+            const _bt = document.getElementById('inpBsaTitle'); if (_bt) _bt.value = next;
+            const _dt = document.getElementById('inpDataTitle'); if (_dt) _dt.value = next;
+            renderSetupForm();
+            renderDataHeader();
+            renderAnalysisAndChart();
+          }
           saveLibrary({ dirtyExpIds: [found.id], dirtyFolders: false, immediate: true });
           renderLibrary();
         }, '확인');
@@ -11004,32 +11068,52 @@
     }
 
     function bindEvents() {
-      function getSelectionTSV() {
+      function captureSelectionClip(isCut = false) {
         const exp = state.current;
         if (!exp) return '';
         const sh = getSheet(exp, state.activeCellLine);
         if (!sh) return '';
         const sel = getSelBounds();
-        const lines = [];
+        const rows = [];
+        const evalLines = [];
+        const rawLines = [];
         for (let r = sel.r1; r <= sel.r2; r++) {
-          const cols = [];
+          const rowItems = [];
+          const evalCols = [];
+          const rawCols = [];
           for (let c = sel.c1; c <= sel.c2; c++) {
             const raw = sh.cells[`${r},${c}`];
-            if (raw === undefined || raw === null || raw === '') { cols.push(''); continue; }
-            const isF = typeof raw === 'string' && raw.startsWith('=');
+            const hasVal = !(raw === undefined || raw === null || raw === '');
+            const isF = hasVal && typeof raw === 'string' && raw.startsWith('=');
             const ev = isF ? evalCell(sh, r, c) : raw;
-            cols.push(ev === undefined || ev === null ? '' : String(ev));
+            const valStr = (!hasVal || ev === undefined || ev === null) ? '' : String(ev);
+            const rawStr = !hasVal ? '' : String(raw);
+            rowItems.push({ raw: hasVal ? raw : '', val: valStr, isFormula: isF });
+            evalCols.push(valStr);
+            rawCols.push(rawStr);
           }
-          lines.push(cols.join('\t'));
+          rows.push(rowItems);
+          evalLines.push(evalCols.join('\t'));
+          rawLines.push(rawCols.join('\t'));
         }
-        return lines.join('\n');
+        const evalTsv = evalLines.join('\n');
+        const rawTsv = rawLines.join('\n');
+        window._xlClip = {
+          r1: sel.r1, c1: sel.c1, r2: sel.r2, c2: sel.c2,
+          rows, evalTsv, rawTsv, isCut: !!isCut, sheetKey: state.activeCellLine
+        };
+        window._lastCopiedTSV = evalTsv;
+        return evalTsv;
+      }
+      function getSelectionTSV() {
+        return captureSelectionClip(false);
       }
       document.addEventListener('copy', (e) => {
         if (state.activeTab !== 'data' || gridState.editing) return;
         if (document.activeElement && document.activeElement.closest('.xl-editor, input, textarea, [contenteditable="true"]')) return;
         const selTxt = window.getSelection ? String(window.getSelection()) : '';
         if (selTxt && selTxt.trim()) return;
-        const tsv = getSelectionTSV();
+        const tsv = captureSelectionClip(false);
         if (!tsv) return;
         e.preventDefault();
         if (e.clipboardData) { e.clipboardData.setData('text/plain', tsv); }
@@ -11040,7 +11124,7 @@
         if (document.activeElement && document.activeElement.closest('.xl-editor, input, textarea, [contenteditable="true"]')) return;
         const selTxt = window.getSelection ? String(window.getSelection()) : '';
         if (selTxt && selTxt.trim()) return;
-        const tsv = getSelectionTSV();
+        const tsv = captureSelectionClip(true);
         if (!tsv) return;
         e.preventDefault();
         if (e.clipboardData) { e.clipboardData.setData('text/plain', tsv); }
@@ -11181,37 +11265,42 @@
         const _cpBtn = _cm.querySelector('[data-cm-action="copy"]');
         if (_cpBtn) _cpBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const tsv = getSelectionTSV();
-          if (tsv) { window._lastCopiedTSV = tsv; copySelectionWithImage(tsv, false); }
+          const tsv = captureSelectionClip(false);
+          if (tsv) { copySelectionWithImage(tsv, false); }
           _cm.classList.add('hidden');
         });
         const _cutBtn = _cm.querySelector('[data-cm-action="cut"]');
         if (_cutBtn) _cutBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const tsv = getSelectionTSV();
-          if (tsv) { window._lastCopiedTSV = tsv; copySelectionWithImage(tsv, false); }
+          const tsv = captureSelectionClip(true);
+          if (tsv) { copySelectionWithImage(tsv, false); }
           clearSelectedCells();
           _cm.classList.add('hidden');
         });
         const _cpImgBtn = _cm.querySelector('[data-cm-action="copy-img"]');
         if (_cpImgBtn) _cpImgBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          copySelectionWithImage(getSelectionTSV(), true);
+          copySelectionWithImage(captureSelectionClip(false), true);
           _cm.classList.add('hidden');
         });
-        const _paBtn = _cm.querySelector('[data-cm-action="paste"]');
-        if (_paBtn) _paBtn.addEventListener('click', async (e) => {
-          e.stopPropagation();
+        async function triggerPasteFromMenu(valuesOnly) {
           _cm.classList.add('hidden');
           try {
             if (navigator.clipboard && navigator.clipboard.readText) {
               const t = await navigator.clipboard.readText();
-              if (t) { pasteTsvAtActive(t); return; }
+              if (t) { pasteTsvAtActive(t, { valuesOnly }); return; }
             }
           } catch (_) {}
+          // If internal clip exists and clipboard read is blocked, paste internal clip directly
+          if (window._xlClip && window._xlClip.rows && window._xlClip.rows.length) {
+            pasteTsvAtActive(window._xlClip.evalTsv, { valuesOnly });
+            return;
+          }
           // Iframe fallback: show a tiny focused paste box so Excel Ctrl+V always works
           const lang = getLang();
-          const title = lang === 'en' ? 'Paste from Excel' : (lang === 'ja' ? 'Excelから貼り付け' : '엑셀 값 붙여넣기');
+          const title = valuesOnly
+            ? (lang === 'en' ? 'Paste Values Only' : (lang === 'ja' ? '値のみ貼り付け' : '값만 붙여넣기'))
+            : (lang === 'en' ? 'Paste from Excel' : (lang === 'ja' ? 'Excelから貼り付け' : '엑셀 값 붙여넣기'));
           const hint = lang === 'en' ? 'Press Ctrl+V below to paste directly into the selected cell.' : (lang === 'ja' ? '下の欄で Ctrl+V を押すと選択セルに貼り付けられます。' : '아래 칸에서 Ctrl+V를 누르면 선택한 셀부터 바로 들어갑니다.');
           const okLbl = lang === 'en' ? 'Apply' : (lang === 'ja' ? '適用' : '적용');
           const cancelLbl = lang === 'en' ? 'Cancel' : (lang === 'ja' ? 'キャンセル' : '취소');
@@ -11224,12 +11313,12 @@
                 const bx = document.getElementById('xlPasteBox');
                 const val = bx ? bx.value : '';
                 closeModal();
-                if (val) pasteTsvAtActive(val);
+                if (val) pasteTsvAtActive(val, { valuesOnly });
               }}
             ],
             () => {
               const bx = document.getElementById('xlPasteBox');
-              if (bx && bx.value) pasteTsvAtActive(bx.value);
+              if (bx && bx.value) pasteTsvAtActive(bx.value, { valuesOnly });
             }
           );
           setTimeout(() => {
@@ -11241,10 +11330,20 @@
               if (t) {
                 pe.preventDefault();
                 closeModal();
-                pasteTsvAtActive(t);
+                pasteTsvAtActive(t, { valuesOnly });
               }
             });
           }, 30);
+        }
+        const _paBtn = _cm.querySelector('[data-cm-action="paste"]');
+        if (_paBtn) _paBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerPasteFromMenu(false);
+        });
+        const _paValBtn = _cm.querySelector('[data-cm-action="paste-values"]');
+        if (_paValBtn) _paValBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          triggerPasteFromMenu(true);
         });
         _cm.querySelectorAll('.xl-fmt-btn').forEach(btn => {
           btn.addEventListener('click', (e) => {
@@ -11361,12 +11460,11 @@
         else if (ctrl && (key.toLowerCase() === 'c' || key.toLowerCase() === 'x')) {
           const selTxt = window.getSelection ? String(window.getSelection()) : '';
           if (selTxt && selTxt.trim()) return;
-          const tsv = getSelectionTSV();
-          if (!tsv) return;
           const isCut = key.toLowerCase() === 'x';
+          const tsv = captureSelectionClip(isCut);
+          if (!tsv) return;
           const prevEl = document.activeElement;
           const ta = document.createElement('textarea');
-          window._lastCopiedTSV = tsv;
           ta.value = tsv;
           ta.setAttribute('readonly', '');
           ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none;';
@@ -11390,6 +11488,7 @@
           }
           try { (prevEl && prevEl.focus ? prevEl : document.getElementById('xlScroll')).focus(); } catch (_) {}
         }
+        else if (ctrl && e.shiftKey && key.toLowerCase() === 'v') { window._xlPasteValuesNext = Date.now(); }
         else if (ctrl && key.toLowerCase() === 'd') { e.preventDefault(); fillDirection('down'); }
         else if (ctrl && key.toLowerCase() === 'r') { e.preventDefault(); fillDirection('right'); }
         else if (ctrl && key.toLowerCase() === 'z') { e.preventDefault(); if (e.repeat) return; if (e.shiftKey) doRedo(); else doUndo(); }
@@ -11419,11 +11518,13 @@
       }
       document.addEventListener('paste', (e) => {
         if (state.activeTab !== 'data' || gridState.editing || isTypingTarget(e.target)) return;
+        const valuesOnly = !!(window._xlPasteValuesNext && (Date.now() - window._xlPasteValuesNext) < 500);
+        window._xlPasteValuesNext = 0;
         const text = extractClipboardTSV(e.clipboardData || window.clipboardData);
         if (text) {
           e.preventDefault();
           e.stopPropagation();
-          pasteTsvAtActive(text);
+          pasteTsvAtActive(text, { valuesOnly });
         }
       }, true);
 
