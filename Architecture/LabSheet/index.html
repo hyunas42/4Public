@@ -8810,12 +8810,20 @@
             }
             ctrlWidget = `<select data-gctrl-num="${oi}" title="${trText('Control 번호 지정')}" class="px-1 py-0.5 rounded border border-slate-300 bg-white text-slate-600 text-[10px] font-semibold cursor-pointer">${ctrlOpts.join('')}</select>`;
           }
-          return `<div draggable="true" data-gidx="${oi}" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-grab active:cursor-grabbing select-none transition ${chipCls}">
+          if (isCtrl) {
+            return `<div draggable="false" data-gidx="${oi}" data-gisctrl="1" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-default select-none transition ${chipCls}">
+              <span>${escapeHtml(g)}</span>
+              ${ctrlWidget}
+            </div>`;
+          }
+          const prevMovable = oi > 0 && !(exp.ctrlGroups || []).includes(ordered[oi - 1]);
+          const nextMovable = oi < ordered.length - 1 && !(exp.ctrlGroups || []).includes(ordered[oi + 1]);
+          return `<div draggable="true" data-gidx="${oi}" data-gisctrl="0" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-grab active:cursor-grabbing select-none transition ${chipCls}">
             <span class="text-slate-400 text-[10px] leading-none">⋮⋮</span>
             <span>${escapeHtml(g)}</span>
             ${ctrlWidget}
-            <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="-1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${oi === 0 ? 'disabled' : ''}>←</button>
-            <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${oi === ordered.length - 1 ? 'disabled' : ''}>→</button>
+            <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="-1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${!prevMovable ? 'disabled' : ''}>←</button>
+            <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${!nextMovable ? 'disabled' : ''}>→</button>
           </div>`;
         }).join('');
         goWrap.querySelectorAll('select[data-gctrl-num]').forEach(sel => {
@@ -8848,6 +8856,7 @@
         let dragFromIdx = -1;
         goWrap.querySelectorAll('.gorder-chip').forEach(chip => {
           chip.addEventListener('dragstart', (e) => {
+            if (chip.dataset.gisctrl === '1') { e.preventDefault(); return; }
             dragFromIdx = Number(chip.dataset.gidx);
             chip.classList.add('opacity-50');
             if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFromIdx)); }
@@ -8857,6 +8866,7 @@
             goWrap.querySelectorAll('.gorder-chip').forEach(c => c.classList.remove('opacity-50', 'ring-2', 'ring-indigo-500'));
           });
           chip.addEventListener('dragover', (e) => {
+            if (chip.dataset.gisctrl === '1' || dragFromIdx < 0) return;
             e.preventDefault();
             if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
             const toIdx = Number(chip.dataset.gidx);
@@ -8868,9 +8878,11 @@
           chip.addEventListener('drop', (e) => {
             e.preventDefault();
             chip.classList.remove('ring-2', 'ring-indigo-500');
+            if (chip.dataset.gisctrl === '1') return;
             const toIdx = Number(chip.dataset.gidx);
             if (dragFromIdx < 0 || dragFromIdx === toIdx) return;
             const arr = allGroups(exp);
+            if ((exp.ctrlGroups || []).includes(arr[dragFromIdx]) || (exp.ctrlGroups || []).includes(arr[toIdx])) return;
             const [moved] = arr.splice(dragFromIdx, 1);
             arr.splice(toIdx, 0, moved);
             exp.groupOrder = arr;
@@ -8887,6 +8899,7 @@
             const arr = allGroups(exp);
             const tgt = idx + dir;
             if (tgt < 0 || tgt >= arr.length) return;
+            if ((exp.ctrlGroups || []).includes(arr[idx]) || (exp.ctrlGroups || []).includes(arr[tgt])) return;
             [arr[idx], arr[tgt]] = [arr[tgt], arr[idx]];
             exp.groupOrder = arr;
             rebuildAllSheets(exp, false);
