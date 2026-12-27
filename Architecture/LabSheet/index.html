@@ -3036,7 +3036,7 @@
           groups.forEach((g, gi) => set(nsHdrR, gCol0 + gi, g));
           for (let rep = 0; rep < nRep; rep++) {
             const rr = nsDataStartR + rep;
-            set(rr, idxCol, rep + 1);
+            set(rr, idxCol, `Rep ${rep + 1}`);
             groups.forEach((g, gi) => {
               const sr = rawRowsByG[g][rep];
               set(rr, gCol0 + gi, `=IFERROR(${cellAddr(sr, mt.srcCol)},"")`);
@@ -3059,7 +3059,7 @@
           const ctrlRefAddr = `$${colLetter(gCol0 + ctrlIdx)}$${nsAvR + 1}`;
           for (let rep = 0; rep < nRep; rep++) {
             const rr = stDataStartR + rep;
-            set(rr, idxCol, rep + 1);
+            set(rr, idxCol, `Rep ${rep + 1}`);
             groups.forEach((g, gi) => {
               const gc = gCol0 + gi;
               const refA = exp.normMode === 'paired_rep' ? `${colLetter(gCol0 + ctrlIdx)}$${nsDataStartR + rep + 1}` : ctrlRefAddr;
@@ -3860,7 +3860,7 @@
         const multiTargets = [];
         let maxColUsed = 14;
         let maxRowUsed = r + 2;
-        let vRowCursor = 0;
+        let vRowCursor = 1;
 
         for (let vi = 0; vi < vCount; vi++) {
           const curVAvCol = vAvCols[vi];
@@ -3898,8 +3898,8 @@
             return `$${colLetter(rc)}$${nsAvR + 1}`;
           };
 
-          const nsTitleR = stackVertically ? vRowCursor : (vCount > 1 ? 0 : 1);
-          const nsHdrR = stackVertically ? (nsTitleR + 1) : 1;
+          const nsTitleR = stackVertically ? vRowCursor : 1;
+          const nsHdrR = (stackVertically || vCount > 1) ? (nsTitleR + 1) : 1;
           if (vCount > 1) {
             set(nsTitleR, idxCol, _vLbls[vi]);
             if (colItems.length > 0) sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: gCol0 + colItems.length - 1 });
@@ -3911,7 +3911,7 @@
           const nsDataStartR = nsHdrR + 1;
           for (let rep = 0; rep < nRep; rep++) {
             const rr = nsDataStartR + rep;
-            set(rr, idxCol, rep + 1);
+            set(rr, idxCol, `Rep ${rep + 1}`);
             colItems.forEach((ci, idx) => {
               const sr = rawRowsByTime[ci.tIdx][ci.g][rep];
               let f = '';
@@ -3944,7 +3944,7 @@
           const stDataStartR = stHdrR + 1;
           for (let rep = 0; rep < nRep; rep++) {
             const rr = stDataStartR + rep;
-            set(rr, idxCol, rep + 1);
+            set(rr, idxCol, `Rep ${rep + 1}`);
             colItems.forEach((ci, idx) => {
               const gc = gCol0 + idx;
               const nsAddr = cellAddr(nsDataStartR + rep, gc);
@@ -4001,7 +4001,7 @@
       const allTimeBlocksNT = [];
       const multiTargetsNT = [];
       let sumRowPtr = 10;
-      let ntRowCursor = 0;
+      let ntRowCursor = 1;
       let maxCols = 14;
       let firstNsRowByTime = nsRowByTime;
 
@@ -4016,7 +4016,7 @@
         const curStRowByTime = Array.from({ length: tCount }, () => ({}));
         if (vi === 0) firstNsRowByTime = curNsRowByTime;
 
-        const nsTitleR = ntStackVert ? ntRowCursor : 0;
+        const nsTitleR = ntStackVert ? ntRowCursor : (vCount > 1 ? 1 : 0);
         const nonStdHdrR = nsTitleR + 1;
         if (vCount > 1) {
           set(nsTitleR, curSumCol0, _vLbls[vi]);
