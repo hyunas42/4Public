@@ -291,6 +291,7 @@
     html.theme-dark .hover\:bg-white:hover { background-color: #334155 !important; color: #f8fafc !important; }
     html.theme-dark .hover\:bg-slate-50:hover, html.theme-dark .hover\:bg-slate-100:hover { background-color: #334155 !important; }
     html.theme-dark .theme-opt-btn:not(.bg-indigo-600) { background-color: #0f172a !important; color: #e2e8f0 !important; border-color: #475569 !important; }
+    html.theme-dark #dataTopBar { background-color: rgba(15, 23, 42, 0.95) !important; border-color: #334155 !important; }
     html.theme-dark #btnSettings, html.theme-dark #btnToggleTranspose { background-color: #0f172a !important; color: #f1f5f9 !important; border-color: #475569 !important; }
     html.theme-dark #btnToggleTranspose.bg-indigo-50 { background-color: #312e81 !important; color: #e0e7ff !important; border-color: #6366f1 !important; }
     html.theme-dark .xl-cell, html.theme-dark .xl-cell span, html.theme-dark .xl-cell div { color: #0f172a; }
@@ -503,7 +504,7 @@
     </div>
   </header>
 
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-4 space-y-3">
 
     <!-- VIEW 1: SETUP -->
     <section id="view-setup" class="space-y-5">
@@ -756,42 +757,40 @@
 
     <!-- VIEW 2: EXCEL-LIKE SPREADSHEET & ANALYSIS -->
     <section id="view-data" class="hidden space-y-2">
-      <!-- Cell Line & Experiment Info Bar (compact, above Excel grid) -->
-      <div class="bg-white border border-slate-200 rounded-xl px-3 py-1.5 space-y-1.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-1 min-w-[220px]">
-            <label class="text-[11px] font-semibold text-slate-500 shrink-0" for="inpDataTitle">실험 제목:</label>
-            <input id="inpDataTitle" type="text" placeholder="실험 제목 입력 (엑셀 파일명)" class="flex-1 min-w-[160px] max-w-md px-2.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
+      <!-- Single-Row Sticky Toolbar (Title, Cell Line, Norm 1-4, Transpose, Image Export) -->
+      <div id="dataTopBar" class="sticky top-0 sm:top-14 z-20 bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
+        <div class="flex flex-wrap xl:flex-nowrap items-center gap-2">
+          <div class="flex items-center gap-1.5 shrink-0">
+            <label class="text-[11px] font-semibold text-slate-500 whitespace-nowrap" for="inpDataTitle">실험 제목:</label>
+            <input id="inpDataTitle" type="text" placeholder="실험 제목 입력 (엑셀 파일명)" class="w-44 sm:w-52 px-2.5 py-1 text-xs font-semibold text-slate-900 border border-slate-200 rounded-md bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500" />
           </div>
-          <div id="exportImgOpts" class="flex items-center gap-2 text-[11px] text-slate-600 shrink-0">
+          <div id="dataSubBar" class="flex items-center gap-2 flex-wrap xl:flex-nowrap pl-2 border-l border-slate-200 min-w-0">
+            <div id="dataCellLineWrap" class="flex items-center gap-1 flex-nowrap shrink-0">
+              <span class="text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Cell Line:</span>
+              <div id="dataCellLineTabs" class="flex items-center gap-1 flex-nowrap"></div>
+              <button id="btnDataAddCL" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition shrink-0" title="Cell Line 추가">+</button>
+            </div>
+            <div id="dataTargetWrap" class="hidden flex items-center gap-1 flex-nowrap pl-2 border-l border-slate-200 shrink-0">
+              <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap">측정 항목:</span>
+              <div id="dataTargetTabs" class="flex items-center gap-1 flex-nowrap"></div>
+            </div>
+            <div id="dataNormWrap" class="flex items-center gap-1.5 pl-2 border-l border-slate-200 shrink-0">
+              <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap">정규화 기준:</span>
+              <select id="selDataNormMode" class="w-14 px-1.5 py-0.5 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-semibold text-center cursor-pointer" title="1. Control group 1st control AV | 2. Each group 1st control_AV | 3. Each condition 1st control_AV | 4. Each biological rep. control_AV">
+                <option value="ctrl_avg" title="1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)">1</option>
+                <option value="t0_per_group" title="2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)">2</option>
+                <option value="t0_ctrl" title="3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)">3</option>
+                <option value="paired_rep" title="4. Each biological rep. control_AV (Rep i ÷ Ctrl i)">4</option>
+              </select>
+            </div>
+            <button id="btnToggleTranspose" type="button" class="px-2 py-0.5 text-[11px] font-medium rounded-md border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 transition flex items-center gap-1 whitespace-nowrap shrink-0" title="비표준/표준 모델 표의 행·열을 전환합니다">
+              <i data-lucide="arrow-left-right" class="w-3 h-3"></i><span>모델 행·열 전환</span>
+            </button>
+          </div>
+          <div id="exportImgOpts" class="flex items-center gap-2 text-[11px] text-slate-600 shrink-0 ml-auto whitespace-nowrap pl-2 border-l border-slate-200">
             <span class="font-semibold text-slate-500">이미지 다운로드</span>
             <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkExportChart" type="checkbox" checked class="accent-indigo-600 rounded cursor-pointer" /><span>Chart</span></label>
             <label class="inline-flex items-center gap-1 cursor-pointer select-none"><input id="chkExportStats" type="checkbox" checked class="accent-indigo-600 rounded cursor-pointer" /><span>t test</span></label>
-          </div>
-        </div>
-        <div id="dataSubBar" class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <div id="dataCellLineWrap" class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[11px] font-semibold text-slate-500 uppercase">Cell Line:</span>
-              <div id="dataCellLineTabs" class="flex items-center gap-1 flex-wrap"></div>
-              <button id="btnDataAddCL" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition" title="Cell Line 추가">+</button>
-            </div>
-            <div id="dataTargetWrap" class="hidden flex items-center gap-1.5 flex-wrap pl-2.5 border-l border-slate-200">
-              <span class="text-[11px] font-semibold text-slate-500">측정 항목:</span>
-              <div id="dataTargetTabs" class="flex items-center gap-1 flex-wrap"></div>
-            </div>
-            <div id="dataNormWrap" class="flex items-center gap-1.5 pl-2.5 border-l border-slate-200 flex-wrap">
-              <span class="text-[11px] font-semibold text-slate-500">정규화 기준:</span>
-              <select id="selDataNormMode" class="max-w-[260px] sm:max-w-[340px] truncate px-2 py-0.5 text-[11px] border border-slate-200 rounded-md bg-slate-50 text-slate-800 font-medium">
-                <option value="ctrl_avg">1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)</option>
-                <option value="t0_per_group">2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)</option>
-                <option value="t0_ctrl">3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)</option>
-                <option value="paired_rep">4. Each biological rep. control_AV (Rep i ÷ Ctrl i)</option>
-              </select>
-              <button id="btnToggleTranspose" type="button" class="px-2 py-0.5 text-[11px] font-medium rounded-md border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 transition flex items-center gap-1" title="비표준/표준 모델 표의 행·열을 전환합니다">
-                <i data-lucide="arrow-left-right" class="w-3 h-3"></i><span>모델 행·열 전환</span>
-              </button>
-            </div>
           </div>
           <div id="normHintData" class="hidden"></div>
         </div>
@@ -1426,11 +1425,6 @@
       '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)': { en: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)', ja: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)' },
       '로컬 저장됨 ✓': { en: 'Saved Locally ✓', ja: 'ローカル保存済み ✓' },
       '현재 로그인되어 있지 않습니다. 계정 클라우드에 저장할지, 이 브라우저에만 로컬 저장할지 선택해 주세요.': { en: 'You are not signed in. Choose whether to save to your cloud account or locally in this browser.', ja: '現在ログインしていません。クラウドアカウントに保存するか、このブラウザにローカル保存するか選択してください。' },
-      '회원탈퇴 확인': { en: 'Confirm Account Deletion', ja: '退会確認' },
-      '계정을 삭제하면 되돌릴 수 없습니다.': { en: 'Deleting your account cannot be undone.', ja: 'アカウントを削除すると元に戻せません。' },
-      '계속하려면 아래 문구를 정확히 따라 입력하세요.': { en: 'To continue, type the phrase below exactly.', ja: '続行するには下の文言を正確に入力してください。' },
-      '위 문구를 그대로 입력하세요': { en: 'Type the phrase above exactly', ja: '上の文言をそのまま入力してください' },
-      '계정 영구 삭제': { en: 'Permanently Delete Account', ja: 'アカウントを完全に削除' },
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
@@ -1472,9 +1466,6 @@
       '영문·숫자·._-, 3자 이상': { en: 'Letters, digits, ._-, 3+ chars', ja: '英数字・._-、3文字以上' },
       '유의성: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.': { en: 'Significance: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · Formulas edited in the sheet are preserved in Excel export.', ja: '有意差: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · シートで編集した数式はExcelダウンロード時にそのまま保持されます。' },
       '시트 생성': { en: 'Generate Sheet', ja: 'シート作成' },
-      'BSA 정량 시트 생성': { en: 'Generate BSA Sheet', ja: 'BSA定量シート作成' },
-      '실험 날짜': { en: 'Date', ja: '実験日' },
-      '추가': { en: 'Add', ja: '追加' },
       '소분류 추가': { en: 'Add Assay Type', ja: '小分類を追加' },
       '새 소분류 이름을 입력하세요:': { en: 'Enter a name for the new assay type:', ja: '新しい小分類名を入力してください:' },
       '새 폴더': { en: 'New Folder', ja: '新しいフォルダ' },
@@ -1485,7 +1476,6 @@
       '파일 이름 변경:': { en: 'Rename file:', ja: 'ファイル名を変更:' },
       '선택 복사': { en: 'Copy Selected', ja: '選択をコピー' },
       '선택 저장': { en: 'Save Selected', ja: '選択を保存' },
-      '선택 삭제': { en: 'Delete Selected', ja: '選択を削除' },
       '전체 Cell Line 비교': { en: 'Compare All Cell Lines', ja: '全Cell Line比較' },
       '표준': { en: 'Normalized', ja: '標準' },
       '비표준': { en: 'Raw', ja: '非標準' },
@@ -1537,9 +1527,7 @@
       '복구용 이메일 (선택)': { en: 'Recovery Email (Optional)', ja: '復元用メールアドレス（任意）' },
       '예: user@example.com (비밀번호 분실 시 본인 확인용)': { en: 'e.g., user@example.com (for account recovery)', ja: '例: user@example.com（パスワード紛失時の確認用）' },
       '일반 아이디로 가입할 경우, 분실 시 관리자 확인용으로 계정에 저장됩니다.': { en: 'Stored on your account for verification if you forget your password.', ja: 'パスワード紛失時の確認用としてアカウントに保存されます。' },
-      '취소': { en: 'Cancel', ja: 'キャンセル' },
       '초기화': { en: 'Reset', ja: 'リセット' },
-      '닫기': { en: 'Close', ja: '閉じる' },
       '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
       '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
@@ -1563,7 +1551,6 @@
       '설정이 반영되었습니다.': { en: 'Setup changes applied.', ja: '設定が反映されました。' },
       '현재 설정으로 시트를 다시 반영했습니다.': { en: 'Sheet refreshed with current setup.', ja: '現在の設定でシートを更新しました。' },
       '저장됨 ✓': { en: 'Saved ✓', ja: '保存済み ✓' },
-      '다운로드': { en: 'Download', ja: 'ダウンロード' },
       '백업': { en: 'Backup', ja: 'バックアップ' },
       '언어': { en: 'Language', ja: '言語' },
       '휴지통': { en: 'Trash', ja: 'ゴミ箱' },
@@ -1578,7 +1565,6 @@
       '삭제 일시': { en: 'Deleted', ja: '削除日時' },
       '폴더': { en: 'Folder', ja: 'フォルダ' },
       '파일': { en: 'File', ja: 'ファイル' },
-      '제목 없음': { en: 'Untitled', ja: '無題' },
       '위에 행 추가': { en: 'Insert row above', ja: '上に行を挿入' },
       '아래에 행 추가': { en: 'Insert row below', ja: '下に行を挿入' },
       '왼쪽에 열 추가': { en: 'Insert column left', ja: '左に列を挿入' },
@@ -1601,8 +1587,6 @@
       '전체 그룹 간 1:1 T-test': { en: 'All Pairwise 6-Variant T-test', ja: '全グループ 1:1 T-test' },
       '직접 선택 6종 T-test': { en: 'Custom Pair 6-Variant T-test', ja: '直接選択 6種 T-test' },
       '각 그룹 내 첫 시점 대비 6종 T-test': { en: 'Within-Group vs First Timepoint T-test', ja: '各グループ初回時点比 T-test' },
-      '시점별 6종 T-test (vs 기준 Control)': { en: '6-Variant T-test by Time (vs Ctrl)', ja: '時点別 6種 T-test (基準 Ctrl 比)' },
-      '전체 선택': { en: 'Select All', ja: 'すべて選択' },
       '선택 해제': { en: 'Clear Selection', ja: '選択解除' },
       '선택 항목 삭제': { en: 'Delete Selected', ja: '選択を削除' },
       '기본 정보 · 그룹 구성': { en: 'Info & Group Setup', ja: '基本情報・グループ構成' },
@@ -1617,7 +1601,6 @@
       '대조군 보정 비율 (BG 제외)': { en: 'Reference Ratio (BG subtracted)', ja: '対照補正比率 (BG除外)' },
       '측정값 비교 (BG 제외)': { en: 'Value Comparison (BG subtracted)', ja: '測定値比較 (BG除外)' },
       '측정값 그대로 비교': { en: 'Direct Value Comparison', ja: '測定値そのまま比較' },
-      '전후 변화율 비교': { en: 'Before / After Change Rate', ja: '前後変化率比較' },
       'qPCR 계산법': { en: 'qPCR Method', ja: 'qPCR 計算方法' },
       '1개 고정': { en: 'Fixed to 1', ja: '1個固定' },
       '측정 항목:': { en: 'Target:', ja: '測定項目:' },
@@ -1625,7 +1608,6 @@
       'Loading Ctrl 대비': { en: 'vs Loading Ctrl', ja: 'Loading Ctrl 比' },
       'OD · 증식 · 생존율': { en: 'OD · Prolif · Viability', ja: 'OD・増殖・生存率' },
       'Colony · Count 등': { en: 'Colony · Count', ja: 'Colony・Count 等' },
-      'Scratch · Wound healing': { en: 'Scratch · Closure', ja: 'Scratch・閉鎖率' },
       '2⁻ΔΔCq 상대 발현': { en: '2⁻ΔΔCq Fold Change', ja: '2⁻ΔΔCq 相対発現' },
       'BG 적용 방식': { en: 'BG Mode', ja: 'BG 適用方式' },
       '전체 공통 BG (평균)': { en: 'Shared Average BG', ja: '全体共通 BG (平均)' },
@@ -1660,18 +1642,10 @@
       '측정값 비교 (BG 선택)': { en: 'Value Comparison (Optional BG)', ja: '測定値比較 (BG 任意)' },
       'OD · Proliferation · Colony formation': { en: 'OD · Proliferation · Colony formation', ja: 'OD・Proliferation・Colony formation' },
       'Scratch · Wound healing': { en: 'Scratch · Wound healing', ja: 'Scratch・Wound healing' },
-      '측정값 상대비교': { en: 'Relative Comparison', ja: '測定値 相対比較' },
-      '측정값 직접비교': { en: 'Direct Comparison', ja: '測定値 直接比較' },
-      'qPCR 계산': { en: 'qPCR Calculation', ja: 'qPCR 計算' },
-      '실험 삭제': { en: 'Delete Experiment', ja: '実験を削除' },
       '확인': { en: 'Confirm', ja: '確認' },
-      '취소': { en: 'Cancel', ja: 'キャンセル' },
-      '삭제': { en: 'Delete', ja: '削除' },
-      '닫기': { en: 'Close', ja: '閉じる' },
       '안내': { en: 'Info', ja: '案内' },
       '복제': { en: 'Duplicate', ja: '複製' },
       '다운로드': { en: 'Download', ja: 'ダウンロード' },
-      '시트 생성 · 편집하러 가기': { en: 'Go to Sheet & Analysis', ja: 'シート作成・編集へ' },
       '새 실험': { en: 'New Assay', ja: '新規実験' },
       '랜덤 예시 채우기': { en: 'Fill Demo', ja: 'デモ値入力' },
       '값 비우기': { en: 'Clear Values', ja: '値をクリア' },
@@ -1756,7 +1730,6 @@
       '계산된 통계 요약': { en: 'Statistics Summary', ja: '統計サマリー' },
 
       // Library View
-      '저장된 실험이 없습니다.': { en: 'No saved experiments.', ja: '保存された実験はありません。' },
       '열기': { en: 'Open', ja: '開く' },
       '실험 삭제': { en: 'Delete Experiment', ja: '実験削除' },
       '취소': { en: 'Cancel', ja: 'キャンセル' },
@@ -3013,6 +2986,10 @@
       return out;
     }
 
+    function getDefaultTransposed(exp) {
+      if (!exp) return false;
+      return exp.calcMode === 'xenograft' || exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime;
+    }
     function buildXenograftSheet(exp, cellLine, fillDemo = false) {
       const cells = {};
       const set = (rr, cc, vv) => { cells[`${rr},${cc}`] = vv; };
@@ -3079,13 +3056,13 @@
       const sideMerges = [];
       let maxColUsed = 15;
       let maxRowUsed = r + 1;
-      let _xenoRowCursor = 2; // Start model headers on row 3 (index 2), leaving rows 1-2 clear
+      let _xenoRowCursor = 1; // Start model headers on row 2 (index 1)
 
       metrics.forEach((mt, mi) => {
         const idxCol = _xenoStackVert ? baseSumCol0 : (baseSumCol0 + mi * stride);
         if (_xenoTrans) {
           const gCol0 = idxCol + 1;
-          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 2;
+          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 1;
           const nsHdrR = nsTitleR + 1;
           const nsDataStartR = nsHdrR + 1;
           set(nsTitleR, idxCol, mt.label);
@@ -3154,7 +3131,7 @@
           // Non-transposed Xenograft layout (Rows = Groups, Cols = Rep 1..N + AV)
           const curNsAvCol = idxCol + 1 + nRep;
           const curStAvCol = idxCol + 1 + nRep;
-          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 2;
+          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 1;
           const nonStdHdrR = nsTitleR + 1;
           set(nsTitleR, idxCol, mt.label);
           sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: curNsAvCol });
@@ -3822,8 +3799,7 @@
         const gelIdx = isPerGel ? Math.min(gelCount - 1, Math.floor(rep / _effSpG)) : 0;
         if (!gelRawRows[gelIdx]) gelRawRows[gelIdx] = [];
 
-        if (false) {
-        } else {
+        {
           const repByTimeItems = Array.from({ length: tCount }, () => []);
           if (useTime && _tLayout === 'by_time') {
             for (let tIdx = 0; tIdx < tCount; tIdx++) groups.forEach((g, gi) => {
@@ -4553,8 +4529,10 @@
           const vBaseNames = vColsArr.map((vc, vi) => _targetBaseName(sh, vc, techs, vi));
           let curDayLbl = '';
           let prevWasBg = false;
+          let prevBgTime = null;
           let bgBlockIdx = -1;
           let bgBi = 0;
+          let flatBgIdx = 0;
           const oldHasTime = (tCol >= 0) || dayRowMap.size > 0;
 
           const _maxScanR = Math.max(sh.rows || 200, ...Object.keys(sh.cells).map(k => (Number(k.split(',')[0]) || 0) + 1));
@@ -4574,9 +4552,11 @@
               : (tCol >= 0 ? String(sh.cells[`${r},${tCol}`] || '').trim() : '');
             const isBg = /^BG(?:_\d+)?$/i.test(sLbl);
             if (isBg) {
-              if (!prevWasBg) { bgBlockIdx++; bgBi = 0; }
+              if (!prevWasBg || tLbl !== prevBgTime) { bgBlockIdx++; bgBi = 0; }
               else bgBi++;
               prevWasBg = true;
+              prevBgTime = tLbl;
+              const _curFlatBg = flatBgIdx++;
               for (let w = 0; w < techs; w++) {
                 vColsArr.forEach((vc, vi) => {
                   if (typeof vc !== 'number' || vc < 0) return;
@@ -4585,6 +4565,8 @@
                     const tBase = vBaseNames[vi];
                     bgMap[`BLK:${bgBlockIdx}|T:${tLbl}|BI:${bgBi}|N:${tBase}|W:${w}`] = v;
                     bgMap[`BLK:${bgBlockIdx}|T:${tLbl}|BI:${bgBi}|I:${vi}|W:${w}`] = v;
+                    bgMap[`FLAT:${_curFlatBg}|N:${tBase}|W:${w}`] = v;
+                    bgMap[`FLAT:${_curFlatBg}|I:${vi}|W:${w}`] = v;
                     if (bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|N:${tBase}|W:${w}`] === undefined) bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|N:${tBase}|W:${w}`] = v;
                     if (bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|I:${vi}|W:${w}`] === undefined) bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|I:${vi}|W:${w}`] = v;
                     if (tLbl) {
@@ -4597,6 +4579,7 @@
                   const rv = sh.cells[`${r},${rStart + w}`];
                   if (rv !== undefined && rv !== null && rv !== '' && !(typeof rv === 'string' && rv.startsWith('='))) {
                     bgMap[`BLK:${bgBlockIdx}|T:${tLbl}|BI:${bgBi}|R|W:${w}`] = rv;
+                    bgMap[`FLAT:${_curFlatBg}|R|W:${w}`] = rv;
                     if (bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|R|W:${w}`] === undefined) bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|R|W:${w}`] = rv;
                     if (tLbl && bgMap[`T:${tLbl}|BI:${bgBi}|R|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|R|W:${w}`] = rv;
                   }
@@ -4721,8 +4704,10 @@
           const seqTiCounterR = new Map();
           let curDayLblR = '';
           let prevWasBgR = false;
+          let prevBgTimeR = null;
           let bgBlockIdxR = -1;
           let bgBiR = 0;
+          let flatBgIdxR = 0;
 
           const _maxScanR = Math.max(sh.rows || 200, ...Object.keys(sh.cells).map(k => (Number(k.split(',')[0]) || 0) + 1));
           for (let r = 1; r < _maxScanR; r++) {
@@ -4741,9 +4726,11 @@
               : (tCol >= 0 ? String(sh.cells[`${r},${tCol}`] || '').trim() : '');
             const isBg = /^BG(?:_\d+)?$/i.test(sLbl);
             if (isBg) {
-              if (!prevWasBgR) { bgBlockIdxR++; bgBiR = 0; }
+              if (!prevWasBgR || tLbl !== prevBgTimeR) { bgBlockIdxR++; bgBiR = 0; }
               else bgBiR++;
               prevWasBgR = true;
+              prevBgTimeR = tLbl;
+              const _curFlatBgR = flatBgIdxR++;
               if (snap.bgMap) {
                 for (let w = 0; w < techs; w++) {
                   vColsArrR.forEach((vc, vi) => {
@@ -4755,12 +4742,15 @@
                     if (val === undefined && tLbl) val = snap.bgMap[`T:${tLbl}|BI:${bgBiR}|I:${vi}|W:${w}`];
                     if (val === undefined) val = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|N:${tBase}|W:${w}`];
                     if (val === undefined) val = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|I:${vi}|W:${w}`];
+                    if (val === undefined) val = snap.bgMap[`FLAT:${_curFlatBgR}|N:${tBase}|W:${w}`];
+                    if (val === undefined) val = snap.bgMap[`FLAT:${_curFlatBgR}|I:${vi}|W:${w}`];
                     if (val !== undefined) sh.cells[`${r},${vc + w}`] = val;
                   });
                   if (rStart >= 0) {
                     let rVal = snap.bgMap[`BLK:${bgBlockIdxR}|T:${tLbl}|BI:${bgBiR}|R|W:${w}`];
                     if (rVal === undefined && tLbl) rVal = snap.bgMap[`T:${tLbl}|BI:${bgBiR}|R|W:${w}`];
                     if (rVal === undefined) rVal = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|R|W:${w}`];
+                    if (rVal === undefined) rVal = snap.bgMap[`FLAT:${_curFlatBgR}|R|W:${w}`];
                     if (rVal !== undefined) sh.cells[`${r},${rStart + w}`] = rVal;
                   }
                 }
@@ -5039,10 +5029,8 @@
           sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
           rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
           colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
-            migration_assay: { groupByGroup: true },
-            scratch_assay: { groupByGroup: true },
-            migration_assay: { groupByGroup: true },
-            scratch_assay: { groupByGroup: true }
+          migration_assay: { groupByGroup: true },
+          scratch_assay: { groupByGroup: true }
         };
         const _lp = state.current.subPreset && _INIT_LEAF_PATCHES[state.current.subPreset];
         if (_lp) {
@@ -8069,26 +8057,7 @@
       if (chartInstance) { chartInstance.destroy(); chartInstance = null; }
 
       state.chartScope = 'single';
-      if (false) {
-        const datasets = exp.cellLines.map((cl, ci) => {
-          const st = extractStatsFromSheet(exp, cl, state.activeTimeIdx);
-          const color = COLORS[ci % COLORS.length];
-          return {
-            label: cl,
-            data: st.rows.map(rw => { const v = isStdMetric ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0); }),
-            backgroundColor: activeChartType === 'line' ? color + '22' : color + 'cc',
-            borderColor: color,
-            borderWidth: activeChartType === 'line' ? 2.5 : 0,
-            borderRadius: activeChartType === 'bar' ? 5 : 0,
-            pointRadius: activeChartType === 'line' ? 4 : 0,
-            tension: 0,
-            spanGaps: true
-          };
-        });
-        notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-        document.getElementById('chartSubtitle').textContent = `${trText('전체 Cell Line 비교')} (${trText(isStdMetric ? '표준' : '비표준')})`;
-        chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: groups, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
-      } else if (exp.useTime) {
+      if (exp.useTime) {
         const datasets = groups.map((g, gi) => {
           const color = COLORS[gi % COLORS.length];
           return {
@@ -9066,8 +9035,7 @@
       const btTr = document.getElementById('btnToggleTranspose');
       if (btTr) {
         btTr.classList.remove('hidden');
-        const _defT = (exp.calcMode === 'xenograft' || exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
-        const _isT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
+        const _isT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : getDefaultTransposed(exp);
         btTr.classList.toggle('bg-indigo-50', _isT);
         btTr.classList.toggle('border-indigo-300', _isT);
         btTr.classList.toggle('text-indigo-700', _isT);
@@ -11411,10 +11379,10 @@
       }
       const _bttEl = document.getElementById('btnToggleTranspose');
       if (_bttEl) _bttEl.addEventListener('click', () => {
+        if (typeof commitInlineEditor === 'function') commitInlineEditor();
         pushUndo();
         const exp = state.current;
-        const _defT = (exp.calcMode === 'xenograft' || exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
-        const curT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
+        const curT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : getDefaultTransposed(exp);
         exp.summaryTransposed = !curT;
         rebuildAllSheets(exp, false);
         state.savedDataExp = _cloneExp(exp);
@@ -11599,7 +11567,7 @@
               delete cur.summaryTransposed;
               const _LEAF_RESET_PATCH = {
                 expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
-                time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_time', normMode: 't0_per_group', summaryTransposed: false },
+                time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
                 multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] },
                 proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
                 sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
