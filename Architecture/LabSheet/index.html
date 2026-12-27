@@ -12903,7 +12903,7 @@
     }
 
     const SYNC_DEVICE_ID = 'dev_' + Math.random().toString(36).slice(2, 10);
-    const FOLDERS_META_DOC_ID = '__labsheet_folders__';
+    const FOLDERS_META_DOC_ID = 'labsheet_folders_meta';
     const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
     let fbFolderSyncTimer = null;
     let fbUnsubExps = null;
@@ -13094,9 +13094,9 @@
     }
 
     function _parseCloudExpDoc(doc) {
-      if (!doc || doc.id === FOLDERS_META_DOC_ID) return null;
+      if (!doc || doc.id === FOLDERS_META_DOC_ID || doc.id === '__labsheet_folders__') return null;
       const d = doc.data();
-      if (!d || d.isSystemMeta || d.type === '__folders__' || !d.data) return null;
+      if (!d || d.isSystemMeta || d.type === '__folders__' || d.type === 'labsheet_folders_meta' || !d.data) return null;
       try {
         const exp = JSON.parse(d.data);
         if (!exp || !exp.id) return null;
@@ -13376,7 +13376,7 @@
         });
         const metaPayloadObj = {
           isSystemMeta: true,
-          type: '__folders__',
+          type: 'labsheet_folders_meta',
           libFolders: cleanFoldersArr,
           libFolderMap: folderMapPatch,
           libFolderTombstones: prunedFolderTombs,
@@ -13388,7 +13388,7 @@
         // Primary write inside experiments subcollection using the EXACT same 7-field schema as experiment docs
         await metaRef.set({
           title: FOLDERS_META_DOC_ID,
-          type: '__folders__',
+          type: 'labsheet_folders_meta',
           folderId: null,
           clientUpdatedAt: now,
           updatedBy: SYNC_DEVICE_ID,
@@ -13486,17 +13486,22 @@
             if (typeof renderSetupForm === 'function') renderSetupForm();
           }
         }
-        // Apply primary __labsheet_folders__ metadata from experiments subcollection
+        // Apply primary labsheet_folders_meta metadata from experiments subcollection
+        const remoteFolderIds = new Set();
         if (expFolderMeta) {
-          _applyProfileData(expFolderMeta, false, true);
+          const { remoteFolders: _rf } = _extractRemoteFoldersAndTombs(expFolderMeta);
+          _rf.forEach(f => { if (f && f.id) remoteFolderIds.add(String(f.id)); });
+          // Pass preserveLocal=true so unsynced local folders are never wiped (tombstones handle real deletions)
+          _applyProfileData(expFolderMeta, true, true);
         }
         if (expRes.status === 'fulfilled') {
           state.library = _mergeExperimentsLWW(state.library, cloudItems, state.libFileTombstones, fbDirtyExpIds);
           const reconstructed = _reconstructFoldersFromExps(state.library);
-          if ((!hasFolderMetaInExp || reconstructed) && Array.isArray(state.libFolders) && state.libFolders.length > 0) {
-            // One-time auto-migration of existing local/legacy/reconstructed folders into experiments/__labsheet_folders__
+          const hasUnuploadedLocalFolders = Array.isArray(state.libFolders) && state.libFolders.some(f => f && f.id && !remoteFolderIds.has(String(f.id)));
+          if ((!hasFolderMetaInExp || reconstructed || hasUnuploadedLocalFolders) && Array.isArray(state.libFolders) && state.libFolders.length > 0) {
+            // Auto-migrate / push any local, legacy, or reconstructed folders into experiments/labsheet_folders_meta
             state.libFolders.forEach(f => { if (f && f.id) fbDirtyFolderIds.add(String(f.id)); });
-            flushFoldersToFirestore();
+            await flushFoldersToFirestore();
           }
         }
         _persistLocalLibrarySnapshot();
