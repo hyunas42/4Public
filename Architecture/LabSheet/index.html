@@ -1378,6 +1378,13 @@
     };
 
     const STORAGE_KEY = 'labsheet_studio_v5_clean';
+    let activeLibraryUid = null;
+    function getLibraryStorageKey(uid = activeLibraryUid) {
+      return uid ? `${STORAGE_KEY}_uid_${uid}` : `${STORAGE_KEY}_local`;
+    }
+    function getTrashStorageKey(uid = activeLibraryUid) {
+      return uid ? `labsheet_trash_v1_uid_${uid}` : `labsheet_trash_v1_local`;
+    }
     const FAV_PRESET_KEY = 'labsheet_fav_presets_v1';
     // =========================================================================
     // I18N ENGINE (Lag-free KO / EN / JP dictionary, WeakMap original backup)
@@ -4878,7 +4885,7 @@
         });
       }
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        localStorage.setItem(getLibraryStorageKey(), JSON.stringify({
           library: state.library,
           folders: Array.isArray(state.libFolders) ? state.libFolders : [],
           folderTombstones: state.libFolderTombstones,
@@ -4902,13 +4909,13 @@
     const TRASH_STORAGE_KEY = 'labsheet_trash_v1';
     function loadTrash() {
       try {
-        const raw = localStorage.getItem(TRASH_STORAGE_KEY);
+        const raw = localStorage.getItem(getTrashStorageKey());
         const arr = raw ? JSON.parse(raw) : [];
         return Array.isArray(arr) ? arr : [];
       } catch (_) { return []; }
     }
     function saveTrash() {
-      try { localStorage.setItem(TRASH_STORAGE_KEY, JSON.stringify(state.trash || [])); } catch (_) {}
+      try { localStorage.setItem(getTrashStorageKey(), JSON.stringify(state.trash || [])); } catch (_) {}
       updateTrashBadge();
     }
     function updateTrashBadge() {
@@ -5060,7 +5067,7 @@
     function loadInitialState() {
       let loaded = null;
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = localStorage.getItem(getLibraryStorageKey(null));
         if (raw) loaded = JSON.parse(raw);
       } catch (e) {}
 
@@ -13083,7 +13090,7 @@
 
     function _persistLocalLibrarySnapshot() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        localStorage.setItem(getLibraryStorageKey(), JSON.stringify({
           library: Array.isArray(state.library) ? state.library : [],
           folders: Array.isArray(state.libFolders) ? state.libFolders : [],
           folderTombstones: state.libFolderTombstones || {},
@@ -13091,6 +13098,37 @@
           currentId: state.current ? state.current.id : null
         }));
       } catch (_) {}
+    }
+
+    function loadLibraryForScope(uidOrNull, forceReload = false) {
+      const nextUid = uidOrNull ? String(uidOrNull) : null;
+      if (!forceReload && activeLibraryUid === nextUid && window._libScopeInitialized) return;
+      window._libScopeInitialized = true;
+      if (fbSyncTimer) { clearTimeout(fbSyncTimer); fbSyncTimer = null; }
+      if (fbFolderSyncTimer) { clearTimeout(fbFolderSyncTimer); fbFolderSyncTimer = null; }
+      fbDirtyExpIds.clear();
+      fbDirtyFolderIds.clear();
+      fbDeletedFolderIds.clear();
+      fbHasExpFolderMeta = false;
+      fbLastServerPullAt = 0;
+      activeLibraryUid = nextUid;
+      let loaded = null;
+      try {
+        const raw = localStorage.getItem(getLibraryStorageKey(nextUid));
+        if (raw) loaded = JSON.parse(raw);
+      } catch (_) {}
+      state.library = (loaded && Array.isArray(loaded.library)) ? loaded.library : [];
+      state.libFolders = (loaded && Array.isArray(loaded.folders)) ? loaded.folders : [];
+      state.libFolderTombstones = (loaded && loaded.folderTombstones && typeof loaded.folderTombstones === 'object') ? loaded.folderTombstones : {};
+      state.libFileTombstones = (loaded && loaded.fileTombstones && typeof loaded.fileTombstones === 'object') ? loaded.fileTombstones : {};
+      state.libActiveFolder = 'ALL';
+      state.libSelectedIds = [];
+      state.libSelectedFolderIds = [];
+      state.trash = loadTrash();
+      state.trashSelectedIds = [];
+      updateTrashBadge();
+      const badge = document.getElementById('libCountBadge');
+      if (badge) badge.textContent = state.library.length;
     }
 
     function _parseCloudExpDoc(doc) {
@@ -13435,13 +13473,15 @@
 
     async function loadLibraryFromFirestore(force = false) {
       if (!fbReady || !fbDb || !fbUser) return { ok: false, error: 'not-signed-in' };
+      const targetUid = fbUser.uid;
+      if (activeLibraryUid !== targetUid) loadLibraryForScope(targetUid, true);
       const now = Date.now();
       if (!force && (now - fbLastServerPullAt) < 1500) return { ok: true, skipped: true };
       fbLastServerPullAt = now;
       setCloudStatus('동기화 중...');
       try {
-        const expCol = fbDb.collection('users').doc(fbUser.uid).collection('experiments');
-        const userRef = fbDb.collection('users').doc(fbUser.uid);
+        const expCol = fbDb.collection('users').doc(targetUid).collection('experiments');
+        const userRef = fbDb.collection('users').doc(targetUid);
         const withTimeout = (p, ms = 6000) => Promise.race([
           p,
           new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
@@ -13450,6 +13490,7 @@
           ? withTimeout(ref.get({ source: 'server' }), 4500).catch(() => withTimeout(ref.get(), 4500))
           : withTimeout(ref.get(), 6000);
         const [expRes, profRes] = await Promise.allSettled([fetchDocOrCol(expCol), fetchDocOrCol(userRef)]);
+        if (!fbUser || fbUser.uid !== targetUid || activeLibraryUid !== targetUid) return { ok: false, error: 'scope-changed' };
         let firstErr = null;
         let hasFolderMetaInExp = false;
         let expFolderMeta = null;
@@ -13611,6 +13652,7 @@
             }
             recordUserActivity(true);
             setAuthMsg('');
+            loadLibraryForScope(fbUser.uid, true);
             updateLibraryAuthUI();
             if (state.activeTab === 'library') renderLibrary();
             if (pendingSaveAfterLogin) {
@@ -13618,17 +13660,19 @@
               const _lm = document.getElementById('loginModalOverlay');
               if (_lm) { _lm.classList.add('hidden'); _lm.classList.remove('flex'); }
               saveCurrentExpToLibrary(true);
-              startFirestoreRealtimeListeners();
+              loadLibraryFromFirestore(true).finally(() => {
+                if (fbReady && fbDb && fbUser) startFirestoreRealtimeListeners();
+              });
             } else {
-              fbHasExpFolderMeta = false;
               loadLibraryFromFirestore(true).finally(() => {
                 if (fbReady && fbDb && fbUser) startFirestoreRealtimeListeners();
               });
             }
           } else {
-            fbHasExpFolderMeta = false;
             stopFirestoreRealtimeListeners();
+            loadLibraryForScope(null, true);
             updateLibraryAuthUI();
+            if (state.activeTab === 'library') renderLibrary();
           }
         });
         updateSettingsFbUI();
@@ -13744,6 +13788,7 @@
           if (fbAuth && fbUser) { try { fbAuth.signOut(); } catch (_) {} }
           fbReady = false;
           fbUser = null;
+          loadLibraryForScope(null, true);
           updateSettingsFbUI();
           updateLibraryAuthUI();
           renderLibrary();
@@ -13977,6 +14022,7 @@
         btnBypass.addEventListener('click', () => {
           fbLocalBypass = true;
           try { sessionStorage.setItem('labsheet_local_bypass_v1', '1'); } catch (_) {}
+          loadLibraryForScope(null, true);
           renderLibrary();
         });
       }
