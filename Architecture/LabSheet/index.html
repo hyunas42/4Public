@@ -4451,15 +4451,20 @@
                     const tBase = vBaseNames[vi];
                     bgMap[`BLK:${bgBlockIdx}|T:${tLbl}|BI:${bgBi}|N:${tBase}|W:${w}`] = v;
                     bgMap[`BLK:${bgBlockIdx}|T:${tLbl}|BI:${bgBi}|I:${vi}|W:${w}`] = v;
-                    if (bgMap[`T:${tLbl}|BI:${bgBi}|N:${tBase}|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|N:${tBase}|W:${w}`] = v;
-                    if (bgMap[`T:${tLbl}|BI:${bgBi}|I:${vi}|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|I:${vi}|W:${w}`] = v;
+                    if (bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|N:${tBase}|W:${w}`] === undefined) bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|N:${tBase}|W:${w}`] = v;
+                    if (bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|I:${vi}|W:${w}`] === undefined) bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|I:${vi}|W:${w}`] = v;
+                    if (tLbl) {
+                      if (bgMap[`T:${tLbl}|BI:${bgBi}|N:${tBase}|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|N:${tBase}|W:${w}`] = v;
+                      if (bgMap[`T:${tLbl}|BI:${bgBi}|I:${vi}|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|I:${vi}|W:${w}`] = v;
+                    }
                   }
                 });
                 if (rStart >= 0) {
                   const rv = sh.cells[`${r},${rStart + w}`];
                   if (rv !== undefined && rv !== null && rv !== '' && !(typeof rv === 'string' && rv.startsWith('='))) {
                     bgMap[`BLK:${bgBlockIdx}|T:${tLbl}|BI:${bgBi}|R|W:${w}`] = rv;
-                    if (bgMap[`T:${tLbl}|BI:${bgBi}|R|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|R|W:${w}`] = rv;
+                    if (bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|R|W:${w}`] === undefined) bgMap[`BLK:${bgBlockIdx}|BI:${bgBi}|R|W:${w}`] = rv;
+                    if (tLbl && bgMap[`T:${tLbl}|BI:${bgBi}|R|W:${w}`] === undefined) bgMap[`T:${tLbl}|BI:${bgBi}|R|W:${w}`] = rv;
                   }
                 }
               }
@@ -4602,11 +4607,14 @@
                     if (val === undefined) val = snap.bgMap[`BLK:${bgBlockIdxR}|T:${tLbl}|BI:${bgBiR}|I:${vi}|W:${w}`];
                     if (val === undefined && tLbl) val = snap.bgMap[`T:${tLbl}|BI:${bgBiR}|N:${tBase}|W:${w}`];
                     if (val === undefined && tLbl) val = snap.bgMap[`T:${tLbl}|BI:${bgBiR}|I:${vi}|W:${w}`];
+                    if (val === undefined) val = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|N:${tBase}|W:${w}`];
+                    if (val === undefined) val = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|I:${vi}|W:${w}`];
                     if (val !== undefined) sh.cells[`${r},${vc + w}`] = val;
                   });
                   if (rStart >= 0) {
                     let rVal = snap.bgMap[`BLK:${bgBlockIdxR}|T:${tLbl}|BI:${bgBiR}|R|W:${w}`];
                     if (rVal === undefined && tLbl) rVal = snap.bgMap[`T:${tLbl}|BI:${bgBiR}|R|W:${w}`];
+                    if (rVal === undefined) rVal = snap.bgMap[`BLK:${bgBlockIdxR}|BI:${bgBiR}|R|W:${w}`];
                     if (rVal !== undefined) sh.cells[`${r},${rStart + w}`] = rVal;
                   }
                 }
