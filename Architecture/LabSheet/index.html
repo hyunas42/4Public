@@ -39,7 +39,10 @@
       -webkit-user-select: none;
     }
     .xl-table {
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
+      border-top: 1px solid #cbd5e1;
+      border-left: 1px solid #cbd5e1;
       table-layout: fixed;
       width: max-content;
       min-width: 100%;
@@ -61,7 +64,10 @@
     }
     .xl-table th,
     .xl-table td {
-      border: 1px solid #d1d5db;
+      border-top: 0;
+      border-left: 0;
+      border-right: 1px solid #d1d5db;
+      border-bottom: 1px solid #d1d5db;
       height: 26px;
       padding: 0 6px;
       white-space: nowrap;
@@ -79,6 +85,8 @@
       position: sticky;
       top: 0;
       z-index: 21;
+      border-right: 1px solid #cbd5e1 !important;
+      border-bottom: 1.5px solid #94a3b8 !important;
       background-clip: padding-box;
       opacity: 1 !important;
     }
@@ -95,6 +103,8 @@
       position: sticky;
       left: 0;
       z-index: 20;
+      border-right: 1.5px solid #94a3b8 !important;
+      border-bottom: 1px solid #cbd5e1 !important;
       background-clip: padding-box;
       opacity: 1 !important;
     }
@@ -108,6 +118,8 @@
       left: 0;
       z-index: 30;
       cursor: pointer;
+      border-right: 1.5px solid #94a3b8 !important;
+      border-bottom: 1.5px solid #94a3b8 !important;
       background-clip: padding-box;
       opacity: 1 !important;
     }
@@ -172,10 +184,10 @@
     .xl-cell.tint-bg { background: #e2e8f0; }
     .xl-cell.tint-input { background: #fef9c3; }
     .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
-    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 22; background-color: #f1f5f9 !important; opacity: 1 !important; }
-    .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; background-color: #ffffff; background-clip: padding-box; box-shadow: 0 2px 0 #cbd5e1; opacity: 1 !important; }
-    .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; background-color: #ffffff; background-clip: padding-box; box-shadow: 2px 0 0 #cbd5e1; opacity: 1 !important; }
-    .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 13; background-color: #ffffff; background-clip: padding-box; box-shadow: 2px 2px 0 #cbd5e1; opacity: 1 !important; }
+    .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 22; background-color: #f1f5f9 !important; border-right: 2px solid #64748b !important; border-bottom: 1.5px solid #94a3b8 !important; opacity: 1 !important; }
+    .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; background-color: #ffffff; background-clip: padding-box; border-bottom: 2px solid #64748b !important; box-shadow: 0 1px 0 #94a3b8; opacity: 1 !important; }
+    .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; background-color: #ffffff; background-clip: padding-box; border-right: 2px solid #64748b !important; box-shadow: 1px 0 0 #94a3b8; opacity: 1 !important; }
+    .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 13; background-color: #ffffff; background-clip: padding-box; border-right: 2px solid #64748b !important; border-bottom: 2px solid #64748b !important; box-shadow: 1px 1px 0 #94a3b8; opacity: 1 !important; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
     .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
     .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
@@ -1483,6 +1495,7 @@
       '오프라인 대기 중': { en: 'Offline — pending sync', ja: 'オフライン（同期待ち）' },
       '연결 복구 — 자동 동기화 완료': { en: 'Back online — auto-synced', ja: '再接続 — 自動同期完了' },
       '일반': { en: 'Exp', ja: '一般' },
+      'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
       '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
       '로그인 자동 해제': { en: 'Auto Sign-Out', ja: '自動ログアウト' },
@@ -8780,21 +8793,27 @@
       if (goWrap) {
         const ordered = allGroups(exp);
         exp.groupOrder = [...ordered];
-        const maxCtrlNum = Math.min(ordered.length, Math.max(1, (exp.ctrlGroups || []).length + 1));
+        const ctrlLimit = Math.max(0, (exp.ctrlGroups || []).length);
         goWrap.innerHTML = ordered.map((g, oi) => {
           const cIdx = (exp.ctrlGroups || []).indexOf(g);
           const isCtrl = cIdx >= 0;
           const chipCls = isCtrl
             ? 'bg-indigo-50 border-indigo-200 text-indigo-800'
             : 'bg-slate-50 border-slate-200 text-slate-700';
-          const ctrlOpts = [`<option value="-1" ${!isCtrl ? 'selected' : ''}>${trText('일반')}</option>`];
-          for (let k = 0; k < maxCtrlNum; k++) {
-            ctrlOpts.push(`<option value="${k}" ${cIdx === k ? 'selected' : ''}>Ctrl ${k + 1}</option>`);
+          let ctrlWidget = '';
+          if (isCtrl) {
+            ctrlWidget = `<span title="${trText('Control 슬롯 고정')}" class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-semibold select-none">Ctrl ${cIdx + 1}</span>`;
+          } else if (ctrlLimit > 0) {
+            const ctrlOpts = [`<option value="-1" selected>${trText('일반')}</option>`];
+            for (let k = 0; k < ctrlLimit; k++) {
+              ctrlOpts.push(`<option value="${k}">Ctrl ${k + 1}</option>`);
+            }
+            ctrlWidget = `<select data-gctrl-num="${oi}" title="${trText('Control 번호 지정')}" class="px-1 py-0.5 rounded border border-slate-300 bg-white text-slate-600 text-[10px] font-semibold cursor-pointer">${ctrlOpts.join('')}</select>`;
           }
           return `<div draggable="true" data-gidx="${oi}" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-grab active:cursor-grabbing select-none transition ${chipCls}">
             <span class="text-slate-400 text-[10px] leading-none">⋮⋮</span>
             <span>${escapeHtml(g)}</span>
-            <select data-gctrl-num="${oi}" title="${trText('Control 번호 지정')}" class="px-1 py-0.5 rounded border text-[10px] font-semibold cursor-pointer ${isCtrl ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-300'}">${ctrlOpts.join('')}</select>
+            ${ctrlWidget}
             <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="-1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${oi === 0 ? 'disabled' : ''}>←</button>
             <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${oi === ordered.length - 1 ? 'disabled' : ''}>→</button>
           </div>`;
@@ -8805,22 +8824,17 @@
           sel.addEventListener('change', (e) => {
             e.stopPropagation();
             const gIdx = Number(sel.dataset.gctrlNum);
-            const targetCtrlIdx = Number(sel.value);
+            const targetSlot = Number(sel.value);
             const gName = ordered[gIdx];
-            if (!gName) return;
+            if (!gName || targetSlot < 0 || targetSlot >= ctrlLimit) return;
             const prevOrder = [...ordered];
-            const nextCtrls = (exp.ctrlGroups || []).filter(x => x !== gName);
+            const nextCtrls = [...(exp.ctrlGroups || [])];
+            const prevOwner = nextCtrls[targetSlot];
+            if (prevOwner === gName) return;
+            nextCtrls[targetSlot] = gName;
             const nextExps = (exp.expGroups || []).filter(x => x !== gName);
-            if (targetCtrlIdx < 0) {
-              if (nextCtrls.length === 0) {
-                sel.value = String((exp.ctrlGroups || []).indexOf(gName));
-                if (typeof showTopNotice === 'function') showTopNotice(trText('최소 1개의 Control이 필요합니다.'), true);
-                return;
-              }
-              nextExps.push(gName);
-            } else {
-              const insertAt = Math.min(targetCtrlIdx, nextCtrls.length);
-              nextCtrls.splice(insertAt, 0, gName);
+            if (prevOwner && !nextCtrls.includes(prevOwner) && !nextExps.includes(prevOwner)) {
+              nextExps.push(prevOwner);
             }
             exp.ctrlGroups = nextCtrls;
             exp.expGroups = nextExps;
