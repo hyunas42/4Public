@@ -1,15 +1,24 @@
-const CACHE_NAME = 'blot-editor-offline-v1';
-const APP_SHELL = ['./', './index.html'];
+const CACHE_NAME = 'blot-editor-offline-v2';
 const CDN_LIBS = [
   'https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.min.js',
   'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',
   'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
 ];
 
+const getScopeIndexUrl = () => new URL('index.html', self.registration.scope).href;
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then(async (cache) => {
-      await cache.addAll(APP_SHELL);
+      const scopeUrl = self.registration.scope;
+      const indexUrl = getScopeIndexUrl();
+
+      // Cache app shell robustly using absolute scope URLs (safe with spaces like "Blot%20editor")
+      await Promise.allSettled([scopeUrl, indexUrl].map(async (url) => {
+        const res = await fetch(url, { cache: 'reload' });
+        if (res.ok) await cache.put(url, res.clone());
+      }));
+
       // Best-effort caching of CDN libs so TIFF/PPTX can also work offline after first visit
       await Promise.allSettled(
         CDN_LIBS.map(async (url) => {
@@ -46,13 +55,20 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res.ok) {
             const copy = res.clone();
-            caches.open(CACHE_NAME).then((c) => c.put('./index.html', copy));
+            caches.open(CACHE_NAME).then((c) => {
+              c.put(getScopeIndexUrl(), copy.clone());
+              c.put(self.registration.scope, copy);
+            });
           }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match('./index.html');
-          return cached || caches.match('./');
+          const cache = await caches.open(CACHE_NAME);
+          return (
+            (await cache.match(getScopeIndexUrl(), { ignoreSearch: true })) ||
+            (await cache.match(self.registration.scope, { ignoreSearch: true })) ||
+            (await cache.match(req, { ignoreSearch: true }))
+          );
         })
     );
     return;
