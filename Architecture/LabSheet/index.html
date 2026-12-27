@@ -247,14 +247,14 @@
       cursor: pointer;
     }
     /* Force light color-scheme on spreadsheet grid across ALL devices (prevents mobile auto-dark inversion) */
+    #xlScroll,
     .xl-scroll {
       position: relative;
       overflow: auto;
-      contain: layout paint;
+      contain: paint;
       isolation: isolate;
       overscroll-behavior: contain;
-      transform: translateZ(0);
-      -webkit-overflow-scrolling: touch;
+      -webkit-overflow-scrolling: auto;
     }
     .xl-scroll, .xl-scroll table, .xl-scroll td, .xl-scroll th, .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
       color-scheme: light !important;
@@ -892,7 +892,7 @@
         </div>
 
         <!-- Interactive Excel Grid -->
-        <div id="xlScroll" class="overflow-auto table-scroll max-h-[700px] relative bg-slate-100 xl-wrap" tabindex="0">
+        <div id="xlScroll" class="xl-scroll overflow-auto table-scroll max-h-[700px] relative bg-slate-100 xl-wrap" tabindex="0">
           <table id="xlTable" class="xl-table"></table>
         </div>
       </div>
@@ -1014,7 +1014,7 @@
 
       <!-- Signed-in / Local Library Workspace -->
       <div id="libMainContent" class="space-y-5">
-        <div id="libCellFilterBar" class="flex items-center gap-1.5 flex-wrap"></div>
+        <div id="libCellFilterBar" class="relative flex items-center justify-between gap-2 flex-wrap min-h-[34px] w-full"></div>
         <div id="libraryList" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 select-none"></div>
 
         <div id="libLocalBypassBar" class="hidden bg-slate-100 border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
@@ -9269,19 +9269,17 @@
       }
 
       fBar.innerHTML = `
-        <div class="flex items-center gap-2 flex-wrap min-w-0">
-          <div class="flex items-center gap-2 min-w-0">${breadcrumbHtml}</div>
-          <div class="inline-flex items-center gap-1.5 flex-wrap shrink-0">
-            <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
-              <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
-              <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
-            </div>
-            <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
-            ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${trText('전체 선택')}</button>` : ''}
+        <div class="flex items-center gap-2 min-w-0 z-10">${breadcrumbHtml}</div>
+        <div class="inline-flex items-center gap-1.5 flex-wrap shrink-0 md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
+          <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
+            <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
+            <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
           </div>
+          <button id="btnLibNewFolder" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold border border-dashed border-indigo-300 text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition">+ 폴더</button>
+          ${totalVisible ? `<button id="btnLibToggleAll" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition">${trText('전체 선택')}</button>` : ''}
         </div>
         ${totalSelected > 0 ? `
-          <div class="ml-auto flex items-center gap-1.5 flex-wrap">
+          <div class="ml-auto flex items-center gap-1.5 flex-wrap z-10">
             <button id="btnLibClearSel" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">${trText('선택 해제')}</button>
             <button id="btnLibBulkMove" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">${trText('이동')} (${totalSelected})</button>
             <button id="btnLibBulkDup" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-700 text-white hover:bg-slate-800 transition">${trText('복사')} (${totalSelected})</button>
