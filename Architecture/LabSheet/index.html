@@ -32,10 +32,6 @@
     .xl-wrap {
       outline: none;
     }
-    body.xl-dragging .xl-wrap {
-      user-select: none;
-      -webkit-user-select: none;
-    }
     .xl-table {
       border-collapse: collapse;
       table-layout: fixed;
@@ -165,11 +161,9 @@
     .xl-cell.tint-input { background: #fef9c3; }
     .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
     .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 18; }
-    .xl-col-hdr.xl-freeze-c1 { position: sticky; left: 88px; z-index: 18; box-shadow: 2px 0 0 #cbd5e1; }
     .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; box-shadow: 0 2px 0 #cbd5e1; }
     .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; }
-    .xl-cell.xl-freeze-c1 { position: sticky; left: 88px; z-index: 11; box-shadow: 2px 0 0 #cbd5e1; }
-    .xl-cell.xl-freeze-r0.xl-freeze-c0, .xl-cell.xl-freeze-r0.xl-freeze-c1 { z-index: 16; }
+    .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 16; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
     .xl-cell.xl-box-b { border-bottom: 2px solid #0f172a !important; }
     .xl-cell.xl-box-l { border-left: 2px solid #0f172a !important; }
@@ -201,11 +195,6 @@
     .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
     .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
     .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-    @keyframes fadeInUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-toast { animation: fadeInUp 0.18s ease-out; }
     .sig-star { font-weight: 700; font-size: 11px; }
     .tab-btn { white-space: nowrap; }
 
@@ -234,14 +223,9 @@
       cursor: pointer;
     }
     /* Force light color-scheme on spreadsheet grid across ALL devices (prevents mobile auto-dark inversion) */
-    .xl-scroll, .xl-scroll table, .xl-scroll td, .xl-scroll th, .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
+    .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
       color-scheme: light !important;
       forced-color-adjust: none !important;
-    }
-    html.theme-dark .xl-scroll, html.theme-dark .xl-scroll table { background: #ffffff !important; border-color: #475569 !important; }
-    html.theme-dark .xl-scroll tbody td.xl-cell {
-      background-color: #ffffff;
-      color: #0f172a;
     }
     .xl-cell.xl-ref-pick {
       outline: 2px dashed #4f46e5 !important;
@@ -249,7 +233,6 @@
       background-color: rgba(99, 102, 241, 0.14) !important;
       z-index: 4;
     }
-    html.theme-dark .xl-scroll input.xl-editor,
     html.theme-dark input.xl-editor,
     html.theme-dark textarea.xl-editor {
       background-color: #ffffff !important;
@@ -1446,7 +1429,6 @@
       '복사': { en: 'Copy', ja: 'コピー' },
       '이 폴더가 비어 있습니다.': { en: 'This folder is empty.', ja: 'このフォルダは空です。' },
       '+ 폴더': { en: '+ Folder', ja: '+ フォルダ' },
-      '+폴더': { en: '+ Folder', ja: '+ フォルダ' },
       '백업(JSON)': { en: 'Backup (JSON)', ja: 'バックアップ(JSON)' },
       '불러오기': { en: 'Import', ja: '読み込み' },
       '사용 가능한 아이디입니다.': { en: 'This username is available.', ja: '使用できるIDです。' },
@@ -1456,14 +1438,8 @@
       '사전 중복 확인 권한이 없어 가입 시 서버에서 최종 중복 확인됩니다.': { en: 'Pre-check unavailable; duplicate username will be verified upon sign-up.', ja: '事前確認ができないため、登録時にサーバーで重複を確認します。' },
       '중복 확인 중 오류가 발생했습니다. 가입 시 다시 확인됩니다.': { en: 'Error checking availability. It will be rechecked on sign-up.', ja: '重複確認中にエラーが発生しました。登録時に再確認されます。' },
       '아이디 또는 비밀번호가 일치하지 않습니다.': { en: 'Incorrect username or password.', ja: 'IDまたはパスワードが正しくありません。' },
-      '클라우드 저장됨 ✓': { en: 'Saved to Cloud ✓', ja: 'クラウド保存済み ✓' },
-      '클라우드 저장됨': { en: 'Saved to Cloud', ja: 'クラウド保存済み' },
       '클라우드에 저장됨': { en: 'Saved to cloud', ja: 'クラウドに保存されました' },
       '로컬에 저장됨': { en: 'Saved locally', ja: 'ローカルに保存されました' },
-      '1. (기본값 1) Control group 1st control AV (모든 data ÷ control group 1st Control_AV)': { en: '1. (Default 1) Control group 1st control AV (All data ÷ control group 1st Control_AV)', ja: '1. (既定1) Control group 1st control AV (全データ ÷ control group 1st Control_AV)' },
-      '2. (기본값 2) Each group 1st control_AV (그룹별 data ÷ 동일 group 1st Control_AV)': { en: '2. (Default 2) Each group 1st control_AV (Each group data ÷ same group 1st Control_AV)', ja: '2. (既定2) Each group 1st control_AV (グループ別データ ÷ 同group 1st Control_AV)' },
-      '3. Each condition 1st control_AV (조건별 data ÷ Ctrl 0h AV)': { en: '3. Each condition 1st control_AV (Each condition data ÷ Ctrl 0h AV)', ja: '3. Each condition 1st control_AV (条件別データ ÷ Ctrl 0h AV)' },
-      '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)': { en: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)', ja: '4. Each biological rep. control_AV (Rep i ÷ Ctrl i)' },
       '1. (기본값 1) Control group 1st control AV': { en: '1. (Default 1) Control group 1st control AV', ja: '1. (既定1) Control group 1st control AV' },
       '(모든 data ÷ control group 1st Control_AV)': { en: '(All data ÷ control group 1st Control_AV)', ja: '(全データ ÷ control group 1st Control_AV)' },
       '2. (기본값 2) Each group 1st control_AV': { en: '2. (Default 2) Each group 1st control_AV', ja: '2. (既定2) Each group 1st control_AV' },
@@ -1474,18 +1450,15 @@
       '항목 이동 중': { en: 'Moving items', ja: '項目を移動中' },
       '폴더로 드래그': { en: 'Drop on folder', ja: 'フォルダへドロップ' },
       '지금 동기화': { en: 'Sync now', ja: '今すぐ同期' },
-      '로컬 저장됨 ✓': { en: 'Saved Locally ✓', ja: 'ローカル保存済み ✓' },
       '현재 로그인되어 있지 않습니다. 계정 클라우드에 저장할지, 이 브라우저에만 로컬 저장할지 선택해 주세요.': { en: 'You are not signed in. Choose whether to save to your cloud account or locally in this browser.', ja: '現在ログインしていません。クラウドアカウントに保存するか、このブラウザにローカル保存するか選択してください。' },
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
       '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
-      '평균 (AV)': { en: 'Average (AV)', ja: '平均 (AV)' },
       '선택 해제': { en: 'Deselect', ja: '選択解除' },
       '이동': { en: 'Move', ja: '移動' },
       '선택 항목 이동': { en: 'Move Selected Items', ja: '選択項目の移動' },
       '이동할 폴더를 선택하세요.': { en: 'Select a destination folder.', ja: '移動先フォルダを選択してください。' },
       '최상위 (전체)': { en: 'Root (All)', ja: 'ルート（全体）' },
-      'qPCR 결과 행·열 전환': { en: 'Transpose qPCR Model', ja: 'qPCRモデル行列入替' },
       '이미지 다운로드': { en: 'Include Images', ja: '画像ダウンロード' },
       '설정': { en: 'Settings', ja: '設定' },
       '화면 테마': { en: 'Theme', ja: 'テーマ' },
@@ -1498,21 +1471,16 @@
       '로그인하면 어느 기기에서나 저장된 실험을 불러올 수 있습니다.': { en: 'Sign in to access your saved experiments from any device.', ja: 'ログインするとどの端末からでも保存した実験を開けます。' },
       'Google로 로그인': { en: 'Sign in with Google', ja: 'Googleでログイン' },
       '또는': { en: 'or', ja: 'または' },
-      '이메일 주소': { en: 'Email address', ja: 'メールアドレス' },
-      '비밀번호 (6자 이상)': { en: 'Password (6+ chars)', ja: 'パスワード（6文字以上）' },
       '로그인': { en: 'Sign In', ja: 'ログイン' },
       '회원가입': { en: 'Sign Up', ja: '新規登録' },
       '로그아웃': { en: 'Sign Out', ja: 'ログアウト' },
-      '로컬 실험 업로드': { en: 'Upload Local Experiments', ja: 'ローカル実験をアップロード' },
       '새로고침': { en: 'Refresh', ja: '更新' },
       '동기화됨': { en: 'Synced', ja: '同期済み' },
       '동기화 중...': { en: 'Syncing...', ja: '同期中...' },
       '동기화 오류': { en: 'Sync Error', ja: '同期エラー' },
       'Firebase 클라우드 미연결 (로컬 저장 모드)': { en: 'Firebase Cloud Not Connected (Local Mode)', ja: 'Firebase未接続（ローカル保存モード）' },
       '설정에서 연결': { en: 'Connect in Settings', ja: '設定で接続' },
-      'Firebase 연동 설정 (선택)': { en: 'Firebase Sync Config (Optional)', ja: 'Firebase連携設定（任意）' },
       '미연결': { en: 'Disconnected', ja: '未接続' },
-      '연결됨': { en: 'Connected', ja: '接続済み' },
       '연결': { en: 'Connect', ja: '接続' },
       '해제': { en: 'Disconnect', ja: '解除' },
       '로컬로 이용하기': { en: 'Use Locally', ja: 'ローカルで利用する' },
@@ -1520,7 +1488,6 @@
       '로그인하기': { en: 'Sign In', ja: 'ログインする' },
       '아이디 (영문·숫자·._-, 3자 이상)': { en: 'Username (letters, digits, ._-)', ja: 'ID（英数字・._-、3文字以上）' },
       '영문·숫자·._-, 3자 이상': { en: 'Letters, digits, ._-, 3+ chars', ja: '英数字・._-、3文字以上' },
-      '유의성: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.': { en: 'Significance: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · Formulas edited in the sheet are preserved in Excel export.', ja: '有意差: * p<0.05, ** p<0.01, *** p<0.001, **** p<0.0001 · シートで編集した数式はExcelダウンロード時にそのまま保持されます。' },
       '시트 생성': { en: 'Generate Sheet', ja: 'シート作成' },
       '소분류 추가': { en: 'Add Assay Type', ja: '小分類を追加' },
       '새 소분류 이름을 입력하세요:': { en: 'Enter a name for the new assay type:', ja: '新しい小分類名を入力してください:' },
@@ -1530,34 +1497,22 @@
       '폴더 이름 변경:': { en: 'Rename folder:', ja: 'フォルダ名を変更:' },
       '파일 이름 변경': { en: 'Rename File', ja: 'ファイル名変更' },
       '파일 이름 변경:': { en: 'Rename file:', ja: 'ファイル名を変更:' },
-      '선택 복사': { en: 'Copy Selected', ja: '選択をコピー' },
       '선택 저장': { en: 'Save Selected', ja: '選択を保存' },
       '전체 Cell Line 비교': { en: 'Compare All Cell Lines', ja: '全Cell Line比較' },
       '표준': { en: 'Normalized', ja: '標準' },
       '비표준': { en: 'Raw', ja: '非標準' },
       '조건/시점별 추이': { en: 'Trend by Condition / Time', ja: '条件・時点別推移' },
-      '실제 이메일 입력도 가능합니다.': { en: 'Real email addresses also work.', ja: '実際のメールアドレスも使えます。' },
-      '아이디/비밀번호 찾기': { en: 'Find ID / Password', ja: 'ID・パスワード確認' },
-      '아이디 / 비밀번호 찾기': { en: 'Find ID / Password', ja: 'ID・パスワード確認' },
-      '비밀번호 찾기': { en: 'Reset Password', ja: 'パスワード再設定' },
-      '아이디 찾기': { en: 'Find ID', ja: 'ID確認' },
-      '가입한 이메일 또는 아이디 입력': { en: 'Enter registered email or username', ja: '登録メールまたはIDを入力' },
-      '재설정 안내 / 메일 발송': { en: 'Send Reset Email / Help', ja: '再設定メール送信・案内' },
       '회원탈퇴': { en: 'Delete Account', ja: 'アカウント削除' },
       '계정 관리': { en: 'Account', ja: 'アカウント管理' },
       '실험 Data 저장': { en: 'Save Experiment Data', ja: '実験データを保存' },
       '저장된 실험 Data': { en: 'Saved Experiment Data', ja: '保存された実験データ' },
-      '저장된 실험 관리': { en: 'Experiment Management', ja: '保存された実験管理' },
       '실험 Data 저장 방식 선택': { en: 'Choose Save Location', ja: '保存方法を選択' },
       '로그인해서 저장': { en: 'Sign In & Save', ja: 'ログインして保存' },
       '로컬 저장': { en: 'Save Locally', ja: 'ローカル保存' },
       '로그인 상태 확인 중...': { en: 'Checking sign-in status...', ja: 'ログイン状態を確認中...' },
       'BSA 정량': { en: 'BSA Quantification', ja: 'BSA定量' },
-      '사용자 설정': { en: 'Custom Preset', ja: 'ユーザー設定' },
-      '자유 구성': { en: 'Flexible Setup', ja: '自由構成' },
       '측정값 비교': { en: 'Value Comparison', ja: '測定値比較' },
       '상대 · 직접 · 변화율': { en: 'Ratio · Direct · Change', ja: '相対・直接・変化率' },
-      '세부 방식 선택': { en: 'Select Sub-mode', ja: '詳細方式を選択' },
       'BSA 정량 설정': { en: 'BSA Quantification Setup', ja: 'BSA定量設定' },
       'BSA 정량 시트 생성': { en: 'Create BSA Sheet', ja: 'BSAシート作成' },
       '자동 계산': { en: 'Auto', ja: '自動計算' },
@@ -1576,13 +1531,6 @@
       '비밀번호 (4자 이상)': { en: 'Password (4+ chars)', ja: 'パスワード（4文字以上）' },
       '가입 완료': { en: 'Create Account', ja: '登録完了' },
       '잊은 아이디/비밀번호는 찾을 수 없으니 잘 기억해놓으시길 바랍니다.': { en: 'Forgotten usernames/passwords cannot be recovered. Please remember them carefully.', ja: '忘れたID・パスワードは復元できないため、必ず覚えておいてください。' },
-      '가입 시 등록한 이메일 입력': { en: 'Enter registered email', ja: '登録したメールアドレスを入力' },
-      '아이디 메일 발송': { en: 'Send ID by Email', ja: 'IDをメールで送信' },
-      '아이디 (또는 가입한 이메일)': { en: 'Username (or registered email)', ja: 'ID（または登録メール）' },
-      '복구용 이메일 주소': { en: 'Recovery email address', ja: '復元用メールアドレス' },
-      '복구용 이메일 (선택)': { en: 'Recovery Email (Optional)', ja: '復元用メールアドレス（任意）' },
-      '예: user@example.com (비밀번호 분실 시 본인 확인용)': { en: 'e.g., user@example.com (for account recovery)', ja: '例: user@example.com（パスワード紛失時の確認用）' },
-      '일반 아이디로 가입할 경우, 분실 시 관리자 확인용으로 계정에 저장됩니다.': { en: 'Stored on your account for verification if you forget your password.', ja: 'パスワード紛失時の確認用としてアカウントに保存されます。' },
       '초기화': { en: 'Reset', ja: 'リセット' },
       '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
       '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
@@ -1594,15 +1542,12 @@
       '그룹별 시점 연속 (예: CHX assay — 한 그룹의 모든 시간대)': { en: 'Group-first (e.g., CHX assay — all timepoints per group)', ja: '群ごと時点連続 (例: CHX assay)' },
       '시점별 그룹 연속 (예: Proliferation/Sensitivity — 한 시간대의 모든 그룹)': { en: 'Time-first (e.g., Proliferation/Sensitivity — all groups per timepoint)', ja: '時点ごと群連続 (例: Proliferation/Sensitivity)' },
       '그룹 표시 순서 (← / →)': { en: 'Group Display Order (← / →)', ja: 'グループ表示順 (← / →)' },
-      '(기본값 1) Control 평균 = 1 (모든 값 ÷ Ctrl 평균)': { en: '(Default 1) Control Mean = 1 (All ÷ Ctrl Mean)', ja: '(既定1) Control平均 = 1 (全値 ÷ Ctrl平均)' },
-      '(기본값 2) 각 그룹 처음(0h) = 1 (그룹별 값 ÷ 자기 0h)': { en: '(Default 2) Each Group 0h = 1 (Group ÷ Own 0h)', ja: '(既定2) 各群初期(0h) = 1 (群別値 ÷ 自群0h)' },
       '붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.': { en: 'Edit the red cells first to update linked entries and experiment settings, then fill in the yellow cells.', ja: 'まず赤い文字のセルを編集して関連項目と実験設定を合わせてから、黄色のセルに値を入力してください。' },
       // Navigation & Header
       '실험 설정': { en: 'Setup', ja: '実験設定' },
       '시트 편집 · 분석': { en: 'Sheet & Analysis', ja: 'シート編集・分析' },
       '실험 관리': { en: 'Library', ja: '実験管理' },
       '저장': { en: 'Save', ja: '保存' },
-      '정규화 기준 설명': { en: 'Normalization Info', ja: '正規化基準の説明' },
       '설정 반영': { en: 'Apply Setup', ja: '設定を反映' },
       '설정이 반영되었습니다.': { en: 'Setup changes applied.', ja: '設定が反映されました。' },
       '현재 설정으로 시트를 다시 반영했습니다.': { en: 'Sheet refreshed with current setup.', ja: '現在の設定でシートを更新しました。' },
@@ -1627,47 +1572,24 @@
       '오른쪽에 열 추가': { en: 'Insert column right', ja: '右に列を挿入' },
       '엑셀 다운로드': { en: 'Export Excel', ja: 'Excel出力' },
       '제작자의 공방': { en: "Creator's Studio", ja: '制作者の工房' },
-      '비율 정량 (Target / Ref)': { en: 'Ratio (Target / Ref)', ja: '比率定量 (Target / Ref)' },
-      '단일 값 (BG 차감 / Count)': { en: 'Single Value (BG / Count)', ja: '単一値 (BG差引 / Count)' },
-      '전후 변화율 ((Be−Af)/Be)': { en: 'Before/After Rate', ja: '前後変化率 ((Be−Af)/Be)' },
-      'RT-qPCR (2⁻ΔΔCq)': { en: 'RT-qPCR (2⁻ΔΔCq)', ja: 'RT-qPCR (2⁻ΔΔCq)' },
       '막대': { en: 'Bar', ja: '棒' },
       '꺾은선': { en: 'Line', ja: '折れ線' },
-      '비교 방식:': { en: 'Compare:', ja: '比較:' },
       '기준 Ctrl 대비': { en: 'vs Primary Ctrl', ja: '基準 Ctrl 比' },
       '전체 그룹 간 1:1 비교': { en: 'All Pairwise', ja: '全グループ 1:1' },
       '직접 선택 (A vs B)': { en: 'Custom (A vs B)', ja: '直接選択 (A vs B)' },
       '각 그룹 내 0h 대비': { en: 'Within Group vs 0h', ja: '各グループ 0h 比' },
       '비교 조합': { en: 'Comparison', ja: '比較ペア' },
-      '비교 조합 / 시점': { en: 'Pair / Time', ja: '比較 / 時点' },
-      '전체 그룹 간 1:1 T-test': { en: 'All Pairwise 6-Variant T-test', ja: '全グループ 1:1 T-test' },
-      '직접 선택 6종 T-test': { en: 'Custom Pair 6-Variant T-test', ja: '直接選択 6種 T-test' },
-      '각 그룹 내 첫 시점 대비 6종 T-test': { en: 'Within-Group vs First Timepoint T-test', ja: '各グループ初回時点比 T-test' },
       '선택 항목 삭제': { en: 'Delete Selected', ja: '選択を削除' },
       '기본 정보 · 그룹 구성': { en: 'Info & Group Setup', ja: '基本情報・グループ構成' },
       '측정 항목 (Protein / 값) · 계산 방식': { en: 'Measurements (Protein / Value) & Formula', ja: '測定項目 (Protein / 値)・計算方式' },
-      '측정 단백질 / 값': { en: 'Target Protein / Value', ja: '測定タンパク質 / 値' },
-      '보정 / 대조 항목': { en: 'Loading / Reference', ja: '補正 / 対照項目' },
       'Prism 통계 분석 (t-test / ANOVA)': { en: 'Prism Statistics (t-test / ANOVA)', ja: 'Prism 統計分析 (t-test / ANOVA)' },
       'Prism 통계 자동 분석 (t-test / ANOVA)': { en: 'Auto Prism Stats (t-test / ANOVA)', ja: 'Prism 統計自動分析 (t-test / ANOVA)' },
       '자동 (Prism 권장)': { en: 'Auto (Prism Default)', ja: '自動 (Prism 推奨)' },
       '비교:': { en: 'Compare:', ja: '比較:' },
       '계산 방식': { en: 'Calculation Method', ja: '計算方式' },
-      '대조군 보정 비율 (BG 제외)': { en: 'Reference Ratio (BG subtracted)', ja: '対照補正比率 (BG除外)' },
-      '측정값 비교 (BG 제외)': { en: 'Value Comparison (BG subtracted)', ja: '測定値比較 (BG除外)' },
-      '측정값 그대로 비교': { en: 'Direct Value Comparison', ja: '測定値そのまま比較' },
-      'qPCR 계산법': { en: 'qPCR Method', ja: 'qPCR 計算方法' },
-      '1개 고정': { en: 'Fixed to 1', ja: '1個固定' },
       '측정 항목:': { en: 'Target:', ja: '測定項目:' },
       '계산 방식 선택': { en: 'Select Calculation Method', ja: '計算方式を選択' },
       'Loading Ctrl 대비': { en: 'vs Loading Ctrl', ja: 'Loading Ctrl 比' },
-      'OD · 증식 · 생존율': { en: 'OD · Prolif · Viability', ja: 'OD・増殖・生存率' },
-      'Colony · Count 등': { en: 'Colony · Count', ja: 'Colony・Count 等' },
-      '2⁻ΔΔCq 상대 발현': { en: '2⁻ΔΔCq Fold Change', ja: '2⁻ΔΔCq 相対発現' },
-      'BG 적용 방식': { en: 'BG Mode', ja: 'BG 適用方式' },
-      '전체 공통 BG (평균)': { en: 'Shared Average BG', ja: '全体共通 BG (平均)' },
-      'Gel / 세트별 개별 BG (자동 분배)': { en: 'Per-Gel / Set BG (Auto-split)', ja: 'Gel・セット別個別 BG (自動配分)' },
-      'Gel / 세트별 개별 BG': { en: 'Per-Gel / Set BG', ja: 'Gel・セット別個別 BG' },
       'Set 수': { en: 'Set Count', ja: 'Set 数' },
       '실험 제목:': { en: 'Title:', ja: '実験タイトル:' },
       '소수점 자리수': { en: 'Decimal Places', ja: '小数点桁数' },
@@ -1676,126 +1598,49 @@
       'Cell Line 추가': { en: 'Add Cell Line', ja: 'Cell Lineを追加' },
       '이름 수정': { en: 'Rename', ja: '名前変更' },
       'Cell Line 삭제': { en: 'Delete Cell Line', ja: 'Cell Lineを削除' },
-      '굵게 (Ctrl+B)': { en: 'Bold (Ctrl+B)', ja: '太字 (Ctrl+B)' },
-      '더블클릭: 이름 수정': { en: 'Double-click: rename', ja: 'ダブルクリック: 名前変更' },
-      '더블클릭하여 이름 수정': { en: 'Double-click to rename', ja: 'ダブルクリックして名前変更' },
-      '1자리': { en: '1 digit', ja: '1桁' },
-      '2자리': { en: '2 digits', ja: '2桁' },
-      '3자리': { en: '3 digits', ja: '3桁' },
-      '4자리': { en: '4 digits', ja: '4桁' },
-      '5자리': { en: '5 digits', ja: '5桁' },
-      '6자리': { en: '6 digits', ja: '6桁' },
       '실험 제목 입력 (엑셀 파일명)': { en: 'Experiment title (Excel filename)', ja: '実験タイトル入力 (Excelファイル名)' },
-      'Control 평균 = 1 (모든 값 ÷ Ctrl 평균)': { en: 'Control Mean = 1 (All ÷ Ctrl mean)', ja: 'Control平均 = 1 (全値 ÷ Ctrl平均)' },
-      '같은 시점 Control = 1 (시점별 값 ÷ 그 시점 Ctrl)': { en: 'Same-Time Control = 1 (Value ÷ Ctrl at same t)', ja: '同時点Control = 1 (時点別値 ÷ 同時点Ctrl)' },
-      '처음(0h) Control = 1 (모든 값 ÷ Ctrl 0h)': { en: 'Initial (0h) Control = 1 (All ÷ Ctrl 0h)', ja: '初期(0h)Control = 1 (全値 ÷ Ctrl 0h)' },
-      '각 그룹 처음(0h) = 1 (그룹별 값 ÷ 자기 0h)': { en: 'Each Group 0h = 1 (Group ÷ its own 0h)', ja: '各群の初期(0h) = 1 (群別値 ÷ 自群0h)' },
-      '같은 Rep끼리 비교 (Rep_i ÷ Ctrl_i)': { en: 'Paired Replicates (Rep_i ÷ Ctrl_i)', ja: '対応Rep比較 (Rep_i ÷ Ctrl_i)' },
       '클릭하여 Set 수 입력': { en: 'Click to enter set count', ja: 'クリックしてSet数を入力' },
       'Set 감소': { en: 'Decrease sets', ja: 'Set を減らす' },
       'Set 증가': { en: 'Increase sets', ja: 'Set を増やす' },
-      '측정값 비교 (BG 선택)': { en: 'Value Comparison (Optional BG)', ja: '測定値比較 (BG 任意)' },
       'OD · Proliferation · Colony formation': { en: 'OD · Proliferation · Colony formation', ja: 'OD・Proliferation・Colony formation' },
       'Scratch · Wound healing': { en: 'Scratch · Wound healing', ja: 'Scratch・Wound healing' },
       '확인': { en: 'Confirm', ja: '確認' },
       '안내': { en: 'Info', ja: '案内' },
-      '복제': { en: 'Duplicate', ja: '複製' },
       '다운로드': { en: 'Download', ja: 'ダウンロード' },
-      '새 실험': { en: 'New Assay', ja: '新規実験' },
-      '랜덤 예시 채우기': { en: 'Fill Demo', ja: 'デモ値入力' },
-      '값 비우기': { en: 'Clear Values', ja: '値をクリア' },
 
       // Setup View
-      '실험 종류': { en: 'Assay Type', ja: '実験タイプ' },
       '세팅 저장': { en: 'Save Preset', ja: '設定保存' },
-      '저장값 불러오기': { en: 'Load Preset', ja: '設定読込' },
-      'Western Blot 발현 비교': { en: 'Western Blot Expression', ja: 'Western Blot 発現比較' },
-      '다중 그룹 비교': { en: 'Multi-Group Comparison', ja: '複数グループ比較' },
-      'Time-Course / 안정성': { en: 'Time-Course / Stability', ja: 'Time-Course / 安定性' },
-      '약물 처리 / Paired': { en: 'Drug Treatment / Paired', ja: '薬剤処理 / Paired' },
-      '사용자 지정 실험': { en: 'Custom Assay', ja: 'カスタム実験' },
 
       '실험 제목 (파일명 / 시트명)': { en: 'Title (File / Sheet)', ja: '実験タイトル (ファイル/シート名)' },
-      '타겟 / 측정 항목명': { en: 'Target / Readout', ja: 'ターゲット / 測定項目名' },
-      '예: Target A, OD 450nm': { en: 'e.g. Target A, OD 450nm', ja: '例: Target A, OD 450nm' },
       '실험 날짜': { en: 'Date', ja: '実験日' },
-      '측정값 컬럼 라벨': { en: 'Value Column Label', ja: '測定値列ラベル' },
-      '보정/대조 컬럼 라벨': { en: 'Reference Column Label', ja: '補正/対照列ラベル' },
-      '비표준 모델 계산 방식': { en: 'Raw Calculation Mode', ja: '非標準モデル計算式' },
-      '(Value - BG) / (Ref - BG)': { en: '(Value - BG) / (Ref - BG)', ja: '(Value - BG) / (Ref - BG)' },
-      'Value - BG (Blank 차감)': { en: 'Value - BG (Blank subtract)', ja: 'Value - BG (Blank差引)' },
-      'Value 그대로 (Count / %)': { en: 'Raw Value (Count / %)', ja: 'Value そのまま (Count / %)' },
-      'ΔCq → 2^(-ΔΔCq) (RT-qPCR)': { en: 'ΔCq → 2^(-ΔΔCq) (RT-qPCR)', ja: 'ΔCq → 2^(-ΔΔCq) (RT-qPCR)' },
-      '(Before - After) / Before (폐쇄율)': { en: '(Before - After) / Before (Closure)', ja: '(Before - After) / Before (閉鎖率)' },
 
-      '표준 모델 정규화 기준': { en: 'Normalization Reference', ja: '標準モデル正規化基準' },
-      '각 그룹 0h = 1 (Ctrl=1, Drug=1)': { en: 'Each Group 0h = 1 (Ctrl=1, Drug=1)', ja: '各グループ 0h = 1 (Ctrl=1, Drug=1)' },
-      '기준 Ctrl 0h = 1 (모두 Ctrl 0h 대비)': { en: 'Ref Ctrl 0h = 1 (All vs Ctrl 0h)', ja: '基準 Ctrl 0h = 1 (全体 vs Ctrl 0h)' },
-      '각 시점별 Ctrl = 1 (Exp_t / Ctrl_t)': { en: 'Ctrl = 1 per Timepoint (Exp_t / Ctrl_t)', ja: '各時点 Ctrl = 1 (Exp_t / Ctrl_t)' },
-      '단일 Ctrl 평균 = 1 (Exp / Ctrl_AV)': { en: 'Ctrl Mean = 1 (Exp / Ctrl_AV)', ja: '単一 Ctrl 平均 = 1 (Exp / Ctrl_AV)' },
-      '짝지음 (Rep_i / Ctrl_i)': { en: 'Paired by Rep (Rep_i / Ctrl_i)', ja: 'ペア (Rep_i / Ctrl_i)' },
-      '기준 Ctrl 0h = 1': { en: 'Ref Ctrl 0h = 1', ja: '基準 Ctrl 0h = 1' },
-      '각 시점별 Ctrl = 1': { en: 'Ctrl = 1 per Timepoint', ja: '各時点 Ctrl = 1' },
-      '단일 Ctrl 평균 = 1': { en: 'Ctrl Mean = 1', ja: '単一 Ctrl 平均 = 1' },
-
-      'Ctrl 그룹': { en: 'Ctrl Groups', ja: 'Ctrl グループ' },
-      'Exp 그룹': { en: 'Exp Groups', ja: 'Exp グループ' },
       'Day / Timepoint / 농도·조건 축 포함': { en: 'Include Day / Timepoint / Dose axis', ja: 'Day / Timepoint / 濃度・条件軸を含む' },
       '개수': { en: 'Count', ja: '個数' },
-      '기준 Control 그룹': { en: 'Reference Control', ja: '基準 Control' },
-      '6종 T-test 자동 병기': { en: 'All 6 T-tests included', ja: '6種 T-test 自動併記' },
       'Cell Line 관리 (시트 분리)': { en: 'Cell Lines (1 Sheet Each)', ja: 'Cell Line 管理 (シート分離)' },
       '추가': { en: 'Add', ja: '追加' },
-      '그룹 이름 지정': { en: 'Group Names', ja: 'グループ名' },
-      '생성 구조 미리보기': { en: 'Sheet Preview', ja: '生成構造プレビュー' },
-      '시트 생성 · 편집하러 가기': { en: 'Open Sheet Editor', ja: 'シート作成・編集へ' },
-      '시점 연속 입력 + BG 별도 분리': { en: 'Contiguous timepoints + separate BG', ja: '時点連続入力 + BG分離' },
-      '6종 T-test 자동 산출': { en: 'All 6 T-test variants', ja: '6種 T-test 自動算出' },
 
       // Data / Sheet View
-      '시점:': { en: 'Time:', ja: '時点:' },
       '정규화 기준:': { en: 'Normalize:', ja: '正規化:' },
-      '설정대로 표 재생성': { en: 'Rebuild Sheet', ja: '設定で再生成' },
-      '선택/표 복사': { en: 'Copy Selection', ja: '選択/表コピー' },
       '선택 삭제': { en: 'Clear Sel', ja: '選択削除' },
-      '아래 채우기': { en: 'Fill Down', ja: '下へ埋める' },
-      '우측 채우기': { en: 'Fill Right', ja: '右へ埋める' },
-      '+행': { en: '+Row', ja: '+行' },
-      '+열': { en: '+Col', ja: '+列' },
       '전체 선택': { en: 'Select All', ja: '全選択' },
-      '실행 취소 (Ctrl+Z)': { en: 'Undo (Ctrl+Z)', ja: '元に戻す (Ctrl+Z)' },
-      '다시 실행 (Ctrl+Y)': { en: 'Redo (Ctrl+Y)', ja: 'やり直す (Ctrl+Y)' },
-      '선택 영역 지우기 (Delete)': { en: 'Clear selection (Delete)', ja: '選択範囲を削除 (Delete)' },
-      '아래로 채우기 (Ctrl+D)': { en: 'Fill down (Ctrl+D)', ja: '下方向にコピー (Ctrl+D)' },
-      '오른쪽 채우기 (Ctrl+R)': { en: 'Fill right (Ctrl+R)', ja: '右方向にコピー (Ctrl+R)' },
-      '현재 설정에 맞게 표 레이아웃을 새로 생성 (값은 초기화)': { en: 'Rebuild layout from settings (clears values)', ja: '現在の設定でレイアウトを再生成 (値初期化)' },
       '값 또는 수식 입력 (예: =AVERAGE(B2:D2), =B2-C2, =POWER(2,-(B2-C2)))': { en: 'Value or formula (e.g. =AVERAGE(B2:D2), =B2-C2)', ja: '値または数式 (例: =AVERAGE(B2:D2), =B2-C2)' },
 
       // Analysis & Charts
       '시각화 미리보기': { en: 'Chart Preview', ja: 'グラフプレビュー' },
-      '현재 Cell Line': { en: 'Current Cell Line', ja: '現在の Cell Line' },
       '전체 Cell Line': { en: 'All Cell Lines', ja: '全 Cell Line' },
       '표준 모델': { en: 'Normalized', ja: '標準モデル' },
       '비표준 모델': { en: 'Raw / Non-std', ja: '非標準モデル' },
       '데이터 없음': { en: 'No data', ja: 'データなし' },
       '비표준 AV': { en: 'Raw AV', ja: '非標準 AV' },
       '표준 AV': { en: 'Norm AV', ja: '標準 AV' },
-      '6종 T-test 전체 결과 (vs 기준 Control)': { en: 'All 6 T-tests (vs Reference Ctrl)', ja: '6種 T-test 全結果 (vs 基準 Ctrl)' },
-      '시점별 6종 T-test (vs 기준 Control)': { en: '6 T-tests by Timepoint (vs Ctrl)', ja: '時点別 6種 T-test (vs 基準 Ctrl)' },
-      '계산된 통계 요약': { en: 'Statistics Summary', ja: '統計サマリー' },
 
       // Library View
       '열기': { en: 'Open', ja: '開く' },
-      '실험 삭제': { en: 'Delete Experiment', ja: '実験削除' },
       '취소': { en: 'Cancel', ja: 'キャンセル' },
       '삭제': { en: 'Delete', ja: '削除' },
       '닫기': { en: 'Close', ja: '閉じる' },
-      '백업 다운로드 (JSON)': { en: 'Backup (JSON)', ja: 'バックアップ (JSON)' },
-      '복원 (JSON)': { en: 'Restore (JSON)', ja: '復元 (JSON)' },
-      '전체 엑셀 다운로드': { en: 'Export All Excel', ja: '全件Excel出力' },
 
       // Toasts & dynamic messages
-      '세팅 저장 완료': { en: 'Preset saved', ja: '設定を保存しました' },
       '세팅 초기화': { en: 'Reset Settings', ja: '設定を初期化' },
       '세팅을 초기화하시겠습니까?': { en: 'Reset settings to defaults?', ja: '設定を初期化しますか？' },
       'Group별 모아보기': { en: 'Group by Group', ja: 'Group別にまとめる' },
@@ -1811,17 +1656,12 @@
       '항목 선택': { en: 'Select Target', ja: '項目選択' },
       '이름순': { en: 'Name', ja: '名前順' },
       '생성일순': { en: 'Date', ja: '作成日順' },
-      '저장된 세팅 적용': { en: 'Preset loaded', ja: '保存設定を適用しました' },
       '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
       '되돌릴 작업이 없습니다.': { en: 'Nothing to undo.', ja: '元に戻す操作がありません。' },
       '다시 실행할 작업이 없습니다.': { en: 'Nothing to redo.', ja: 'やり直す操作がありません。' },
       '실행 취소 (Undo)': { en: 'Undone', ja: '元に戻しました' },
       '다시 실행 (Redo)': { en: 'Redone', ja: 'やり直しました' },
-      '저장된 실험이 없습니다.': { en: 'No saved experiments.', ja: '保存された実験はありません。' },
       '추가 목록을 불러오지 못했습니다.': { en: 'Could not load extra links.', ja: '追加リンクを読み込めませんでした。' },
-      '임의의 테스트 수치를 채웠습니다. (Ctrl+Z로 복구 가능)': { en: 'Filled demo values. (Ctrl+Z to undo)', ja: 'デモ値を入力しました。(Ctrl+Zで元に戻す)' },
-      '빈 양식으로 초기화했습니다. (Ctrl+Z로 복구 가능)': { en: 'Reset to blank sheet. (Ctrl+Z to undo)', ja: '空シートに初期化しました。(Ctrl+Zで元に戻す)' },
-      '현재 설정에 맞게 모든 시트를 재생성했습니다. (Ctrl+Z로 복구 가능)': { en: 'Rebuilt all sheets. (Ctrl+Z to undo)', ja: '全シートを再生成しました。(Ctrl+Zで元に戻す)' },
       '유효하지 않은 JSON 파일입니다.': { en: 'Invalid JSON file.', ja: '無効なJSONファイルです。' },
       'Excel 라이브러리를 불러오지 못했습니다.': { en: 'Excel library failed to load.', ja: 'Excelライブラリを読み込めませんでした。' },
       '제목 없음': { en: 'Untitled', ja: '無題' }
@@ -4829,6 +4669,54 @@
       }
     }
 
+    const DEFAULT_LEAF_PATCHES = {
+      expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
+      time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
+      multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] },
+      proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
+      sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
+      rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
+      colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
+      migration_assay: { groupByGroup: true },
+      scratch_assay: { groupByGroup: true },
+      xenograft: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] }
+    };
+
+    function applyLeafPatchToExp(cur, pt) {
+      if (!cur || !pt) return;
+      if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
+      if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
+      if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
+      if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
+      if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
+      if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
+      if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
+      if (pt.normMode) cur.normMode = pt.normMode;
+      if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
+      if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
+      if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
+      if (pt.valLabel) cur.valLabel = pt.valLabel;
+      if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
+      if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
+      if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
+    }
+
+    function persistLastMode(exp = state.current, topCat = state.activeTopCategory) {
+      if (!exp) return;
+      try {
+        localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
+          topCat: topCat || 'compare',
+          type: exp.type,
+          subPreset: exp.subPreset || ''
+        }));
+      } catch (_) {}
+    }
+
+    function persistCurrentSession(alsoLastMode = false) {
+      persistCurrentSession(false);
+      if (alsoLastMode) persistLastMode(state.current, state.activeTopCategory);
+    }
+
     function saveLibrary(opts) {
       const o = opts || {};
       const now = Date.now();
@@ -5067,32 +4955,7 @@
         if (state.current.type === 'change' && !state.current.subPreset) state.current.subPreset = 'migration_assay';
         // Always reset groupByGroup & setup to preset+leaf default first so unsaved toggles revert on F5!
         state.current.groupByGroup = !!_dRest.groupByGroup;
-        const _INIT_LEAF_PATCHES = {
-          expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
-          time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
-          multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] },
-          proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
-          sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
-          rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
-          colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
-          migration_assay: { groupByGroup: true },
-          scratch_assay: { groupByGroup: true }
-        };
-        const _lp = state.current.subPreset && _INIT_LEAF_PATCHES[state.current.subPreset];
-        if (_lp) {
-          if (typeof _lp.groupByGroup === 'boolean') state.current.groupByGroup = _lp.groupByGroup;
-          if (typeof _lp.repCount === 'number') state.current.repCount = _lp.repCount;
-          if (Array.isArray(_lp.expGroups)) state.current.expGroups = [..._lp.expGroups];
-          if (typeof _lp.techCount === 'number') state.current.techCount = _lp.techCount;
-          if (typeof _lp.bgCount === 'number') state.current.bgCount = _lp.bgCount;
-          if (_lp.bgMode !== undefined) state.current.bgMode = _lp.bgMode;
-          if (typeof _lp.useTime === 'boolean') state.current.useTime = _lp.useTime;
-          if (_lp.timeLayout) state.current.timeLayout = _lp.timeLayout;
-          if (_lp.normMode) state.current.normMode = _lp.normMode;
-          if (Array.isArray(_lp.timeLabels)) state.current.timeLabels = [..._lp.timeLabels];
-          if (typeof _lp.setsPerGel === 'number') state.current.setsPerGel = _lp.setsPerGel;
-          if (typeof _lp.summaryTransposed === 'boolean') state.current.summaryTransposed = _lp.summaryTransposed;
-        }
+        applyLeafPatchToExp(state.current, state.current.subPreset && DEFAULT_LEAF_PATCHES[state.current.subPreset]);
         const _allFavRest = loadFavPresets();
         const _restKey = state.current.subPreset ? `${state.current.type}::${state.current.subPreset}` : state.current.type;
         const _restFav = _allFavRest[_restKey];
@@ -8213,24 +8076,7 @@
           }
           if (_pickedLeaf) {
             _leafName = _pickedLeaf.name;
-            if (_pickedLeaf.patch) {
-              const pt = _pickedLeaf.patch;
-              if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
-              if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
-              if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
-              if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
-              if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
-              if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
-              if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
-              if (pt.normMode) cur.normMode = pt.normMode;
-              if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
-              if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
-              if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
-              if (pt.valLabel) cur.valLabel = pt.valLabel;
-              if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
-              if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
-              if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
-            }
+            if (_pickedLeaf.patch) applyLeafPatchToExp(cur, _pickedLeaf.patch);
           }
         } else {
           cur.subPreset = '';
@@ -8256,13 +8102,7 @@
         const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
         const btEl = document.getElementById('inpBsaTitle'); if (btEl) btEl.value = cur.title;
         const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
-        try {
-          localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
-            topCat: state.activeTopCategory || 'compare',
-            type: cur.type,
-            subPreset: cur.subPreset || ''
-          }));
-        } catch (_) {}
+        persistLastMode(cur);
         rebuildAllSheets(cur, false);
         renderPresetGrid();
         renderSetupForm();
@@ -8414,24 +8254,7 @@
                 cur.expGroups = Array.isArray(baseD.expGroups) && baseD.expGroups.length ? [...baseD.expGroups] : ['Group 1'];
                 cur.groupByGroup = !!baseD.groupByGroup;
                 delete cur.summaryTransposed;
-                if (leafObj.patch) {
-                  const pt = leafObj.patch;
-                  if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
-                  if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
-                  if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
-                  if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
-                  if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
-                  if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
-                  if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
-                  if (pt.normMode) cur.normMode = pt.normMode;
-                  if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
-                  if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
-                  if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
-                  if (pt.valLabel) cur.valLabel = pt.valLabel;
-                  if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
-                  if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
-              if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
-                }
+                if (leafObj.patch) applyLeafPatchToExp(cur, leafObj.patch);
                 const _leafFav = loadFavPresets()[`${activeSubId}::${leafId}`];
                 if (_leafFav) {
                   applyFavPresetToExp(cur, _leafFav);
@@ -8442,13 +8265,7 @@
                 cur.title = `${_lym}_${leafObj.name}`;
                 const _itL = document.getElementById('inpTitle'); if (_itL) _itL.value = cur.title;
                 const _dtL = document.getElementById('inpDataTitle'); if (_dtL) _dtL.value = cur.title;
-                try {
-                  localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
-                    topCat: state.activeTopCategory || 'compare',
-                    type: cur.type,
-                    subPreset: cur.subPreset || ''
-                  }));
-                } catch (_) {}
+                persistLastMode(cur);
                 rebuildAllSheets(cur, false);
                 renderPresetGrid();
                 renderSetupForm();
@@ -11862,34 +11679,7 @@
               if (Array.isArray(d.timeLabels) && d.timeLabels.length) cur.timeLabels = [...d.timeLabels];
               cur.normMode = d.normMode || (cur.useTime ? 't0_per_group' : 'ctrl_avg');
               delete cur.summaryTransposed;
-              const _LEAF_RESET_PATCH = {
-                expression: { setsPerGel: 1, expGroups: ['Exp 1'], repCount: 6, techCount: 1, bgCount: 2, bgMode: '', useTime: false, groupByGroup: false },
-                time_point: { setsPerGel: 4, expGroups: ['Exp 1'], repCount: 1, useTime: true, timeLabels: ['0h', '3h', '6h', '9h', '12h'], timeLayout: 'by_group', bgMode: 'per_set', normMode: 't0_per_group', summaryTransposed: false },
-                multi_target: { setsPerGel: 4, expGroups: ['Exp 1', 'Exp 2', 'Exp 3', 'Exp 4'], repCount: 1, valLabel: 'Target 1', valLabels: ['Target 1'] },
-                proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
-                sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
-                rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
-                colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
-                xenograft: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] }
-              };
-              const pt = curSub && _LEAF_RESET_PATCH[curSub];
-              if (pt) {
-                if (typeof pt.setsPerGel === 'number') cur.setsPerGel = pt.setsPerGel;
-                if (typeof pt.repCount === 'number') cur.repCount = pt.repCount;
-                if (typeof pt.techCount === 'number') cur.techCount = pt.techCount;
-                if (typeof pt.bgCount === 'number') cur.bgCount = pt.bgCount;
-                if (pt.bgMode !== undefined) cur.bgMode = pt.bgMode;
-                if (typeof pt.useTime === 'boolean') cur.useTime = pt.useTime;
-                if (pt.timeLayout) cur.timeLayout = pt.timeLayout;
-                if (pt.normMode) cur.normMode = pt.normMode;
-                if (Array.isArray(pt.timeLabels)) cur.timeLabels = [...pt.timeLabels];
-                if (Array.isArray(pt.expGroups)) cur.expGroups = [...pt.expGroups];
-                if (Array.isArray(pt.ctrlGroups)) cur.ctrlGroups = [...pt.ctrlGroups];
-                if (pt.valLabel) cur.valLabel = pt.valLabel;
-                if (Array.isArray(pt.valLabels)) cur.valLabels = [...pt.valLabels];
-                if (typeof pt.summaryTransposed === 'boolean') cur.summaryTransposed = pt.summaryTransposed;
-              if (typeof pt.groupByGroup === 'boolean') cur.groupByGroup = pt.groupByGroup;
-              }
+              applyLeafPatchToExp(cur, curSub && DEFAULT_LEAF_PATCHES[curSub]);
               cur.sheets = {};
               ensureSheets(cur, false);
               renderPresetGrid();
