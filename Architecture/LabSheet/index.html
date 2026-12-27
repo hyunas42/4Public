@@ -185,7 +185,7 @@
     .xl-cell.tint-input { background: #fef9c3; }
     .xl-cell.tint-day { background: #e6f4ea; font-weight: 700; border: 1px solid #0f172a; }
     .xl-col-hdr.xl-freeze-c0 { position: sticky; left: 42px; z-index: 22; background-color: #f1f5f9 !important; border-right: 2px solid #64748b !important; border-bottom: 1.5px solid #94a3b8 !important; opacity: 1 !important; }
-    .xl-cell.xl-freeze-r0 { position: sticky; top: 24px; z-index: 12; background-color: #ffffff; background-clip: padding-box; border-bottom: 2px solid #64748b !important; box-shadow: 0 1px 0 #94a3b8; opacity: 1 !important; }
+    .xl-cell.xl-freeze-r0 { position: sticky; top: 26px; z-index: 12; background-color: #ffffff; background-clip: padding-box; border-bottom: 2px solid #64748b !important; box-shadow: 0 1px 0 #94a3b8; opacity: 1 !important; }
     .xl-cell.xl-freeze-c0 { position: sticky; left: 42px; z-index: 11; background-color: #ffffff; background-clip: padding-box; border-right: 2px solid #64748b !important; box-shadow: 1px 0 0 #94a3b8; opacity: 1 !important; }
     .xl-cell.xl-freeze-r0.xl-freeze-c0 { z-index: 13; background-color: #ffffff; background-clip: padding-box; border-right: 2px solid #64748b !important; border-bottom: 2px solid #64748b !important; box-shadow: 1px 1px 0 #94a3b8; opacity: 1 !important; }
     .xl-cell.xl-box-t { border-top: 2px solid #0f172a !important; }
@@ -247,6 +247,15 @@
       cursor: pointer;
     }
     /* Force light color-scheme on spreadsheet grid across ALL devices (prevents mobile auto-dark inversion) */
+    .xl-scroll {
+      position: relative;
+      overflow: auto;
+      contain: layout paint;
+      isolation: isolate;
+      overscroll-behavior: contain;
+      transform: translateZ(0);
+      -webkit-overflow-scrolling: touch;
+    }
     .xl-scroll, .xl-scroll table, .xl-scroll td, .xl-scroll th, .xl-cell, .xl-col-hdr, .xl-row-hdr, .xl-corner, input.xl-editor, textarea.xl-editor {
       color-scheme: light !important;
       forced-color-adjust: none !important;
@@ -669,13 +678,19 @@
           </div>
 
           <div class="border-t border-slate-100 pt-4 space-y-3">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-slate-800">Set</span>
-              <div class="inline-flex items-center border border-slate-300 rounded-md bg-white overflow-hidden shadow-xs">
-                <button id="btnSetDec" type="button" class="px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition select-none" aria-label="Set 감소">−</button>
-                <button id="btnSetVal" type="button" class="px-2.5 py-0.5 text-xs font-semibold font-mono-num text-indigo-700 hover:bg-indigo-50 border-x border-slate-200 transition select-none" title="클릭하여 Set 수 입력">(1회)</button>
-                <input id="inpSetsPerGel" type="number" min="1" max="20" class="hidden w-12 px-1.5 py-0.5 text-xs font-semibold font-mono-num text-center text-indigo-700 border-x border-slate-200 focus:outline-none focus:bg-indigo-50" />
-                <button id="btnSetInc" type="button" class="px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition select-none" aria-label="Set 증가">+</button>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-800">Set</span>
+                <div class="inline-flex items-center border border-slate-300 rounded-md bg-white overflow-hidden shadow-xs">
+                  <button id="btnSetDec" type="button" class="px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition select-none" aria-label="Set 감소">−</button>
+                  <button id="btnSetVal" type="button" class="px-2.5 py-0.5 text-xs font-semibold font-mono-num text-indigo-700 hover:bg-indigo-50 border-x border-slate-200 transition select-none" title="클릭하여 Set 수 입력">(1회)</button>
+                  <input id="inpSetsPerGel" type="number" min="1" max="20" class="hidden w-12 px-1.5 py-0.5 text-xs font-semibold font-mono-num text-center text-indigo-700 border-x border-slate-200 focus:outline-none focus:bg-indigo-50" />
+                  <button id="btnSetInc" type="button" class="px-2 py-0.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition select-none" aria-label="Set 증가">+</button>
+                </div>
+              </div>
+              <div id="groupByGroupToggleWrap" class="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 p-0.5 gap-0.5 text-[11px]" role="group" aria-label="입력 방식">
+                <button id="btnInputModeByRep" type="button" data-gbg="0" class="px-2 py-0.5 rounded font-medium transition cursor-pointer select-none whitespace-nowrap">Biological rep.별 입력</button>
+                <button id="btnInputModeByGroup" type="button" data-gbg="1" class="px-2 py-0.5 rounded font-medium transition cursor-pointer select-none whitespace-nowrap">Group별 입력</button>
               </div>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -713,15 +728,9 @@
             </div>
             <div>
               <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">그룹 표시 순서 (← / →)</div>
-                <button id="btnToggleGroupByGroup" type="button" class="px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer select-none">
-                  Group별 모아보기
-                </button>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Control 지정</div>
               </div>
               <div id="groupOrderWrap" class="flex flex-wrap items-center gap-1.5"></div>
-            </div>
-            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <div class="text-[11px] text-slate-500 font-mono-num">Prism 통계 자동 분석 (t-test / ANOVA)</div>
             </div>
           </div>
 
@@ -1495,6 +1504,9 @@
       '오프라인 대기 중': { en: 'Offline — pending sync', ja: 'オフライン（同期待ち）' },
       '연결 복구 — 자동 동기화 완료': { en: 'Back online — auto-synced', ja: '再接続 — 自動同期完了' },
       '일반': { en: 'Exp', ja: '一般' },
+      'Control 지정': { en: 'Assign Control', ja: 'Control指定' },
+      'Biological rep.별 입력': { en: 'By Biological rep.', ja: 'Biological rep.別入力' },
+      'Group별 입력': { en: 'By Group', ja: 'Group別入力' },
       'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
       '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
@@ -8777,17 +8789,22 @@
       if (_refSec) _refSec.classList.toggle('hidden', _isXeno);
       const _refCntWrap = document.getElementById('inpRefCount')?.parentElement;
       if (_refCntWrap) _refCntWrap.classList.toggle('hidden', _isSpecialSetup);
-      const _gbgBtnWrap = document.getElementById('btnToggleGroupByGroup');
-      if (_gbgBtnWrap) _gbgBtnWrap.classList.toggle('hidden', _isQpcrSetup);
-
-      const _gbgBtn = document.getElementById('btnToggleGroupByGroup');
-      if (_gbgBtn) {
-        const _gbgOn = !!exp.groupByGroup;
-        _gbgBtn.className = _gbgOn
-          ? 'px-2 py-0.5 rounded-md text-[11px] font-medium border border-indigo-600 bg-indigo-600 text-white shadow-xs transition cursor-pointer select-none'
-          : 'px-2 py-0.5 rounded-md text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition cursor-pointer select-none';
-        _gbgBtn.textContent = trText('Group별 모아보기');
-        _gbgBtn.setAttribute('aria-pressed', _gbgOn ? 'true' : 'false');
+      const _gbgWrap = document.getElementById('groupByGroupToggleWrap');
+      if (_gbgWrap) _gbgWrap.classList.toggle('hidden', _isQpcrSetup);
+      const _gbgOn = !!exp.groupByGroup;
+      const _btnRep = document.getElementById('btnInputModeByRep');
+      const _btnGrp = document.getElementById('btnInputModeByGroup');
+      const _activeCls = 'px-2 py-0.5 rounded font-semibold bg-indigo-600 text-white shadow-xs transition cursor-pointer select-none whitespace-nowrap';
+      const _idleCls = 'px-2 py-0.5 rounded font-medium text-slate-600 hover:text-slate-900 transition cursor-pointer select-none whitespace-nowrap';
+      if (_btnRep) {
+        _btnRep.className = !_gbgOn ? _activeCls : _idleCls;
+        _btnRep.textContent = trText('Biological rep.별 입력');
+        _btnRep.setAttribute('aria-pressed', !_gbgOn ? 'true' : 'false');
+      }
+      if (_btnGrp) {
+        _btnGrp.className = _gbgOn ? _activeCls : _idleCls;
+        _btnGrp.textContent = trText('Group별 입력');
+        _btnGrp.setAttribute('aria-pressed', _gbgOn ? 'true' : 'false');
       }
       const goWrap = document.getElementById('groupOrderWrap');
       if (goWrap) {
@@ -8810,25 +8827,12 @@
             }
             ctrlWidget = `<select data-gctrl-num="${oi}" title="${trText('Control 번호 지정')}" class="px-1 py-0.5 rounded border border-slate-300 bg-white text-slate-600 text-[10px] font-semibold cursor-pointer">${ctrlOpts.join('')}</select>`;
           }
-          if (isCtrl) {
-            return `<div draggable="false" data-gidx="${oi}" data-gisctrl="1" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-default select-none transition ${chipCls}">
-              <span>${escapeHtml(g)}</span>
-              ${ctrlWidget}
-            </div>`;
-          }
-          const prevMovable = oi > 0 && !(exp.ctrlGroups || []).includes(ordered[oi - 1]);
-          const nextMovable = oi < ordered.length - 1 && !(exp.ctrlGroups || []).includes(ordered[oi + 1]);
-          return `<div draggable="true" data-gidx="${oi}" data-gisctrl="0" class="gorder-chip inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium cursor-grab active:cursor-grabbing select-none transition ${chipCls}">
-            <span class="text-slate-400 text-[10px] leading-none">⋮⋮</span>
+          return `<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[11px] font-medium select-none ${chipCls}">
             <span>${escapeHtml(g)}</span>
             ${ctrlWidget}
-            <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="-1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${!prevMovable ? 'disabled' : ''}>←</button>
-            <button type="button" tabindex="-1" data-gmove="${oi}" data-dir="1" class="px-0.5 text-slate-400 hover:text-indigo-600 disabled:opacity-25" ${!nextMovable ? 'disabled' : ''}>→</button>
           </div>`;
         }).join('');
         goWrap.querySelectorAll('select[data-gctrl-num]').forEach(sel => {
-          sel.addEventListener('mousedown', (e) => e.stopPropagation());
-          sel.addEventListener('dragstart', (e) => e.preventDefault());
           sel.addEventListener('change', (e) => {
             e.stopPropagation();
             const gIdx = Number(sel.dataset.gctrlNum);
@@ -8848,60 +8852,6 @@
             exp.expGroups = nextExps;
             exp.groupOrder = prevOrder;
             exp.primaryCtrlIdx = 0;
-            rebuildAllSheets(exp, false);
-            renderSetupForm();
-            renderStrip();
-          });
-        });
-        let dragFromIdx = -1;
-        goWrap.querySelectorAll('.gorder-chip').forEach(chip => {
-          chip.addEventListener('dragstart', (e) => {
-            if (chip.dataset.gisctrl === '1') { e.preventDefault(); return; }
-            dragFromIdx = Number(chip.dataset.gidx);
-            chip.classList.add('opacity-50');
-            if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', String(dragFromIdx)); }
-          });
-          chip.addEventListener('dragend', () => {
-            dragFromIdx = -1;
-            goWrap.querySelectorAll('.gorder-chip').forEach(c => c.classList.remove('opacity-50', 'ring-2', 'ring-indigo-500'));
-          });
-          chip.addEventListener('dragover', (e) => {
-            if (chip.dataset.gisctrl === '1' || dragFromIdx < 0) return;
-            e.preventDefault();
-            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-            const toIdx = Number(chip.dataset.gidx);
-            if (toIdx !== dragFromIdx) chip.classList.add('ring-2', 'ring-indigo-500');
-          });
-          chip.addEventListener('dragleave', () => {
-            chip.classList.remove('ring-2', 'ring-indigo-500');
-          });
-          chip.addEventListener('drop', (e) => {
-            e.preventDefault();
-            chip.classList.remove('ring-2', 'ring-indigo-500');
-            if (chip.dataset.gisctrl === '1') return;
-            const toIdx = Number(chip.dataset.gidx);
-            if (dragFromIdx < 0 || dragFromIdx === toIdx) return;
-            const arr = allGroups(exp);
-            if ((exp.ctrlGroups || []).includes(arr[dragFromIdx]) || (exp.ctrlGroups || []).includes(arr[toIdx])) return;
-            const [moved] = arr.splice(dragFromIdx, 1);
-            arr.splice(toIdx, 0, moved);
-            exp.groupOrder = arr;
-            rebuildAllSheets(exp, false);
-            renderSetupForm();
-            renderStrip();
-          });
-        });
-        goWrap.querySelectorAll('button[data-gmove]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const idx = Number(btn.dataset.gmove);
-            const dir = Number(btn.dataset.dir);
-            const arr = allGroups(exp);
-            const tgt = idx + dir;
-            if (tgt < 0 || tgt >= arr.length) return;
-            if ((exp.ctrlGroups || []).includes(arr[idx]) || (exp.ctrlGroups || []).includes(arr[tgt])) return;
-            [arr[idx], arr[tgt]] = [arr[tgt], arr[idx]];
-            exp.groupOrder = arr;
             rebuildAllSheets(exp, false);
             renderSetupForm();
             renderStrip();
@@ -11940,15 +11890,16 @@
       if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
       document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
 
-      const _btnToggleGbg = document.getElementById('btnToggleGroupByGroup');
-      if (_btnToggleGbg) {
-        _btnToggleGbg.addEventListener('click', () => {
-          state.current.groupByGroup = !state.current.groupByGroup;
+      document.querySelectorAll('#groupByGroupToggleWrap [data-gbg]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.gbg === '1';
+          if (!!state.current.groupByGroup === next) return;
+          state.current.groupByGroup = next;
           rebuildAllSheets(state.current, false);
           renderSetupForm();
           if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
         });
-      }
+      });
       const _btnResetFav = document.getElementById('btnResetFavPreset');
       if (_btnResetFav) {
         _btnResetFav.addEventListener('click', (ev) => {
