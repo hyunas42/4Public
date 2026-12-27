@@ -4712,9 +4712,32 @@
       } catch (_) {}
     }
 
-    function persistCurrentSession(alsoLastMode = false) {
-      persistCurrentSession(false);
+    function persistCurrentSession(alsoLastMode = false, alsoTab = false) {
+      try {
+        if (alsoTab) sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
+        sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
+          current: state.current,
+          activeTab: state.activeTab,
+          activeCellLine: state.activeCellLine,
+          activeTopCategory: state.activeTopCategory || null
+        }));
+      } catch (_) {}
       if (alsoLastMode) persistLastMode(state.current, state.activeTopCategory);
+    }
+    function focusXlScroll() {
+      const el = document.getElementById('xlScroll');
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); } catch (_) { el.focus(); }
+    }
+    function updateLibCountBadge() {
+      const badge = document.getElementById('libCountBadge');
+      if (badge) badge.textContent = state.library.length;
+    }
+    function clearLibDropTargets() {
+      document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+    }
+    function refreshDataTabIfActive() {
+      if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
     }
 
     function saveLibrary(opts) {
@@ -5311,26 +5334,7 @@
       html += '</tbody>';
       tbl.innerHTML = html;
 
-      // Update formula bar & selection stats
-      const activeRaw = sheet.cells[`${gridState.active.r},${gridState.active.c}`];
-      document.getElementById('fxAddr').textContent = cellAddr(gridState.active.r, gridState.active.c);
-      if (!gridState.editing) {
-        document.getElementById('fxInput').value = activeRaw !== undefined && activeRaw !== null ? String(activeRaw) : '';
-      }
-
-      const selNums = [];
-      for (let r = sel.r1; r <= sel.r2; r++) {
-        for (let c = sel.c1; c <= sel.c2; c++) {
-          const n = toNum(evalCell(sheet, r, c, new Set(), _evalCache));
-          if (Number.isFinite(n)) selNums.push(n);
-        }
-      }
-      const statsBar = document.getElementById('selStatsBar');
-      if (selNums.length >= 2) {
-        statsBar.innerHTML = `<span>개수:${selNums.length}</span><span>평균:${fmtNum(mean(selNums), 3)}</span><span>합:${fmtNum(selNums.reduce((a, b) => a + b, 0), 3)}</span>`;
-      } else {
-        statsBar.innerHTML = `<span>${cellAddr(sel.r1, sel.c1)}${(sel.r1 !== sel.r2 || sel.c1 !== sel.c2) ? ':' + cellAddr(sel.r2, sel.c2) : ''}</span>`;
-      }
+      updateFormulaBarAndSelectionStats(sheet, sel, _evalCache, Infinity);
 
       attachGridListeners(tbl, sheet);
     }
@@ -5433,18 +5437,21 @@
           td.appendChild(fh);
         }
       });
+      updateFormulaBarAndSelectionStats(sheet, sel, sheet._lastEvalCache || null, 400);
+    }
+
+    function updateFormulaBarAndSelectionStats(sheet, sel, evalCache, maxCells = 400) {
       const activeRaw = sheet.cells[`${gridState.active.r},${gridState.active.c}`];
       document.getElementById('fxAddr').textContent = cellAddr(gridState.active.r, gridState.active.c);
       if (!gridState.editing) {
         document.getElementById('fxInput').value = activeRaw !== undefined && activeRaw !== null ? String(activeRaw) : '';
       }
-      const cache = sheet._lastEvalCache || null;
       const selNums = [];
       const totalCells = (sel.r2 - sel.r1 + 1) * (sel.c2 - sel.c1 + 1);
-      if (totalCells <= 400) {
+      if (totalCells <= maxCells) {
         for (let r = sel.r1; r <= sel.r2; r++) {
           for (let c = sel.c1; c <= sel.c2; c++) {
-            const n = toNum(evalCell(sheet, r, c, new Set(), cache));
+            const n = toNum(evalCell(sheet, r, c, new Set(), evalCache));
             if (Number.isFinite(n)) selNums.push(n);
           }
         }
@@ -5465,7 +5472,7 @@
         gridState.focus = { r: sheet.rows - 1, c: sheet.cols - 1 };
         gridState.active = { r: 0, c: 0 };
         renderExcelGrid();
-        try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+        focusXlScroll();
       });
 
       tbl.querySelectorAll('[data-resizecol]').forEach(handle => {
@@ -5547,7 +5554,7 @@
             gridState.anchor = { r: 0, c };
             gridState.focus = { r: sheet.rows - 1, c };
             updateGridSelectionOnly(sheet);
-            try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+            focusXlScroll();
             return;
           }
           gridState.extraCells = [];
@@ -5561,7 +5568,7 @@
           }
           _colDragState = { active: true, startC: gridState.anchor.c };
           updateGridSelectionOnly(sheet);
-          try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+          focusXlScroll();
           const onOver = (ev) => {
             if (!_colDragState.active) return;
             const hit = ev.target.closest('[data-colhdr]');
@@ -5610,7 +5617,7 @@
             gridState.anchor = { r, c: 0 };
             gridState.focus = { r, c: sheet.cols - 1 };
             updateGridSelectionOnly(sheet);
-            try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+            focusXlScroll();
             return;
           }
           gridState.extraCells = [];
@@ -5624,7 +5631,7 @@
           }
           let _rowDragActive = true;
           updateGridSelectionOnly(sheet);
-          try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+          focusXlScroll();
           const onRowOver = (ev) => {
             if (!_rowDragActive) return;
             const hit = ev.target.closest('[data-rowhdr]');
@@ -5728,7 +5735,7 @@
             gridState.focus = { r, c };
             gridState.dragging = false;
             updateGridSelectionOnly(getActiveSheet());
-            try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+            focusXlScroll();
             return;
           }
           gridState.active = { r, c };
@@ -5751,7 +5758,7 @@
             gridState.dragging = true;
           }
           updateGridSelectionOnly(getActiveSheet());
-          try { document.getElementById('xlScroll').focus({ preventScroll: true }); } catch (_) { document.getElementById('xlScroll').focus(); }
+          focusXlScroll();
         });
         tbl.addEventListener('mouseover', (e) => {
           const td = e.target.closest('.xl-cell');
@@ -7396,6 +7403,69 @@
       return { groups, rows };
     }
 
+    function buildTimeComparePairs(exp, groups, ctrlName, allStatsByT, getVals) {
+      const pairs = [];
+      const ciCtrl = Math.max(0, groups.indexOf(ctrlName));
+      const orderedIdxs = [ciCtrl, ...groups.map((_, i) => i).filter(i => i !== ciCtrl)];
+      if (state.compareMode === 'all_pairs') {
+        for (let oi = 0; oi < orderedIdxs.length; oi++) {
+          const i = orderedIdxs[oi];
+          for (let oj = oi + 1; oj < orderedIdxs.length; oj++) {
+            const j = orderedIdxs[oj];
+            exp.timeLabels.forEach((tl, ti) => {
+              pairs.push({ label: `${groups[i]} vs ${groups[j]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[i]), bVals: getVals(allStatsByT[ti].rows[j]) });
+            });
+          }
+        }
+      } else if (state.compareMode === 'custom_pair') {
+        const ai = groups.indexOf(state.cmpA), bi = groups.indexOf(state.cmpB);
+        if (ai >= 0 && bi >= 0 && ai !== bi) {
+          exp.timeLabels.forEach((tl, ti) => {
+            pairs.push({ label: `${groups[ai]} vs ${groups[bi]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ai]), bVals: getVals(allStatsByT[ti].rows[bi]) });
+          });
+        }
+      } else if (state.compareMode === 'vs_t0') {
+        const t0Lbl = exp.timeLabels[0];
+        orderedIdxs.forEach(gi => {
+          const g = groups[gi];
+          const baseVals = getVals(allStatsByT[0].rows[gi]);
+          for (let ti = 1; ti < exp.timeLabels.length; ti++) {
+            pairs.push({ label: `${g} · ${t0Lbl} vs ${exp.timeLabels[ti]}`, aVals: baseVals, bVals: getVals(allStatsByT[ti].rows[gi]) });
+          }
+        });
+      } else {
+        orderedIdxs.forEach(gi => {
+          if (gi === ciCtrl) return;
+          const g = groups[gi];
+          exp.timeLabels.forEach((tl, ti) => {
+            pairs.push({ label: `${ctrlName} vs ${g} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ciCtrl]), bVals: getVals(allStatsByT[ti].rows[gi]) });
+          });
+        });
+      }
+      return pairs;
+    }
+
+    function buildSingleComparePairs(rows, getVals) {
+      const pairs = [];
+      if (state.compareMode === 'all_pairs') {
+        for (let i = 0; i < rows.length; i++) {
+          for (let j = i + 1; j < rows.length; j++) {
+            pairs.push({ label: `${rows[i].group} vs ${rows[j].group}`, aVals: getVals(rows[i]), bVals: getVals(rows[j]) });
+          }
+        }
+      } else if (state.compareMode === 'custom_pair') {
+        const a = rows.find(r => r.group === state.cmpA);
+        const b = rows.find(r => r.group === state.cmpB);
+        if (a && b && a !== b) pairs.push({ label: `${a.group} vs ${b.group}`, aVals: getVals(a), bVals: getVals(b) });
+      } else {
+        const ctrlRow = rows.find(r => r.isCtrl) || rows[0];
+        rows.forEach(rw => {
+          if (rw !== ctrlRow) pairs.push({ label: `${ctrlRow.group} vs ${rw.group}`, aVals: getVals(ctrlRow), bVals: getVals(rw) });
+        });
+      }
+      return pairs;
+    }
+
     function renderAnalysisAndChart() {
       const exp = state.current;
       const _acGrid = document.getElementById('analysisChartGrid');
@@ -7717,44 +7787,7 @@
           }
         }
 
-        const pairs = [];
-        const ciCtrl = Math.max(0, groups.indexOf(ctrlName));
-        const orderedIdxs = [ciCtrl, ...groups.map((_, i) => i).filter(i => i !== ciCtrl)];
-        if (state.compareMode === 'all_pairs') {
-          for (let oi = 0; oi < orderedIdxs.length; oi++) {
-            const i = orderedIdxs[oi];
-            for (let oj = oi + 1; oj < orderedIdxs.length; oj++) {
-              const j = orderedIdxs[oj];
-              exp.timeLabels.forEach((tl, ti) => {
-                pairs.push({ label: `${groups[i]} vs ${groups[j]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[i]), bVals: getVals(allStatsByT[ti].rows[j]) });
-              });
-            }
-          }
-        } else if (state.compareMode === 'custom_pair') {
-          const ai = groups.indexOf(state.cmpA), bi = groups.indexOf(state.cmpB);
-          if (ai >= 0 && bi >= 0 && ai !== bi) {
-            exp.timeLabels.forEach((tl, ti) => {
-              pairs.push({ label: `${groups[ai]} vs ${groups[bi]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ai]), bVals: getVals(allStatsByT[ti].rows[bi]) });
-            });
-          }
-        } else if (state.compareMode === 'vs_t0') {
-          const t0Lbl = exp.timeLabels[0];
-          orderedIdxs.forEach(gi => {
-            const g = groups[gi];
-            const baseVals = getVals(allStatsByT[0].rows[gi]);
-            for (let ti = 1; ti < exp.timeLabels.length; ti++) {
-              pairs.push({ label: `${g} · ${t0Lbl} vs ${exp.timeLabels[ti]}`, aVals: baseVals, bVals: getVals(allStatsByT[ti].rows[gi]) });
-            }
-          });
-        } else {
-          orderedIdxs.forEach(gi => {
-            if (gi === ciCtrl) return;
-            const g = groups[gi];
-            exp.timeLabels.forEach((tl, ti) => {
-              pairs.push({ label: `${ctrlName} vs ${g} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ciCtrl]), bVals: getVals(allStatsByT[ti].rows[gi]) });
-            });
-          });
-        }
+        const pairs = buildTimeComparePairs(exp, groups, ctrlName, allStatsByT, getVals);
         const useAdj = pairs.length > 1;
         const postTitle = useAdj ? `Multiple Comparisons (${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? 'Welch' : 'Holm–Šidák')})` : `${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? "Welch's" : 'Unpaired')} t-test`;
         html += buildPairsTable(postTitle, pairMode, pairs, useAdj, 'Adj. P (Holm–Šidák)');
@@ -7787,24 +7820,7 @@
           }
         }
 
-        const pairs = [];
-        if (state.compareMode === 'all_pairs') {
-          for (let i = 0; i < rows.length; i++) {
-            for (let j = i + 1; j < rows.length; j++) {
-              pairs.push({ label: `${rows[i].group} vs ${rows[j].group}`, aVals: getVals(rows[i]), bVals: getVals(rows[j]) });
-            }
-          }
-        } else if (state.compareMode === 'custom_pair') {
-          const a = rows.find(r => r.group === state.cmpA);
-          const b = rows.find(r => r.group === state.cmpB);
-          if (a && b && a !== b) pairs.push({ label: `${a.group} vs ${b.group}`, aVals: getVals(a), bVals: getVals(b) });
-        } else {
-          const ctrlRow = rows.find(r => r.isCtrl) || rows[0];
-          rows.forEach(rw => {
-            if (rw === ctrlRow) return;
-            pairs.push({ label: `${ctrlRow.group} vs ${rw.group}`, aVals: getVals(ctrlRow), bVals: getVals(rw) });
-          });
-        }
+        const pairs = buildSingleComparePairs(rows, getVals);
         const useAdj = pairs.length > 1 || chosenTest === 'oneway';
         const testLabel = pairMode === 'paired' ? 'Paired t-test' : (pairMode === 'welch' ? "Welch's t-test" : (useAdj ? 'Multiple Comparisons (Holm–Šidák)' : 'Unpaired t-test'));
         html += buildPairsTable(testLabel, pairMode, pairs, useAdj && pairs.length > 1, 'Adj. P (Holm–Šidák)');
@@ -7975,19 +7991,12 @@
         _mainEl.classList.toggle('pb-4', _isDataTab);
         _mainEl.classList.toggle('py-5', !_isDataTab);
       }
-      try {
-        sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
-        sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
-          current: state.current,
-          activeCellLine: state.activeCellLine,
-          activeTopCategory: state.activeTopCategory || null
-        }));
-      } catch (_) {}
+      persistCurrentSession(false, true);
       renderStrip();
       renderPresetGrid();
       renderSetupForm();
       renderDataHeader();
-      if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+      refreshDataTabIfActive();
       renderLibrary();
       document.getElementById('libCountBadge').textContent = state.library.length;
       if (window.lucide) lucide.createIcons();
@@ -8459,7 +8468,7 @@
             }
           });
           if (i === 0) syncLabelHeadersInPlace(exp);
-          if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+          refreshDataTabIfActive();
           renderStrip();
         }));
       }
@@ -9565,7 +9574,7 @@
         el.addEventListener('dragend', () => {
           el.classList.remove('opacity-50');
           window._libHtmlDrag = null;
-          document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+          clearLibDropTargets();
         });
       });
 
@@ -9751,7 +9760,7 @@
           }
         });
         const _highlightMoveDropAt = (x, y) => {
-          document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+          clearLibDropTargets();
           window._libMoveDropFid = undefined;
           const elAt = document.elementFromPoint(x, y);
           if (!elAt) return;
@@ -9774,7 +9783,7 @@
           const dropFid = window._libMoveDropFid;
           window._libMoveDragActive = false;
           window._libMoveDropFid = undefined;
-          document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+          clearLibDropTargets();
           removeDragBadge();
           if (dropFid !== undefined) {
             moveItemsToFolder([...(state.libSelectedIds || [])], [...(state.libSelectedFolderIds || [])], dropFid);
@@ -9816,7 +9825,7 @@
           if (window._libMoveDragActive) {
             window._libMoveDragActive = false;
             window._libMoveDropFid = undefined;
-            document.querySelectorAll('.lib-drop-target').forEach(n => n.classList.remove('lib-drop-target'));
+            clearLibDropTargets();
             removeDragBadge();
           }
           if (window._libHoldActive) {
@@ -10226,44 +10235,7 @@
                 accentFg: '#14532d'
               });
             }
-            const pairs = [];
-            const ciCtrl = Math.max(0, groups.indexOf(ctrlName));
-            const orderedIdxs = [ciCtrl, ...groups.map((_, i) => i).filter(i => i !== ciCtrl)];
-            if (state.compareMode === 'all_pairs') {
-              for (let oi = 0; oi < orderedIdxs.length; oi++) {
-                const i = orderedIdxs[oi];
-                for (let oj = oi + 1; oj < orderedIdxs.length; oj++) {
-                  const j = orderedIdxs[oj];
-                  exp.timeLabels.forEach((tl, ti) => {
-                    pairs.push({ label: `${groups[i]} vs ${groups[j]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[i]), bVals: getVals(allStatsByT[ti].rows[j]) });
-                  });
-                }
-              }
-            } else if (state.compareMode === 'custom_pair') {
-              const ai = groups.indexOf(state.cmpA), bi = groups.indexOf(state.cmpB);
-              if (ai >= 0 && bi >= 0 && ai !== bi) {
-                exp.timeLabels.forEach((tl, ti) => {
-                  pairs.push({ label: `${groups[ai]} vs ${groups[bi]} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ai]), bVals: getVals(allStatsByT[ti].rows[bi]) });
-                });
-              }
-            } else if (state.compareMode === 'vs_t0') {
-              const t0Lbl = exp.timeLabels[0];
-              orderedIdxs.forEach(gi => {
-                const g = groups[gi];
-                const baseVals = getVals(allStatsByT[0].rows[gi]);
-                for (let ti = 1; ti < exp.timeLabels.length; ti++) {
-                  pairs.push({ label: `${g} · ${t0Lbl} vs ${exp.timeLabels[ti]}`, aVals: baseVals, bVals: getVals(allStatsByT[ti].rows[gi]) });
-                }
-              });
-            } else {
-              orderedIdxs.forEach(gi => {
-                if (gi === ciCtrl) return;
-                const g = groups[gi];
-                exp.timeLabels.forEach((tl, ti) => {
-                  pairs.push({ label: `${ctrlName} vs ${g} · ${tl}`, aVals: getVals(allStatsByT[ti].rows[ciCtrl]), bVals: getVals(allStatsByT[ti].rows[gi]) });
-                });
-              });
-            }
+            const pairs = buildTimeComparePairs(exp, groups, ctrlName, allStatsByT, getVals);
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
             const useAdj = pairs.length > 1;
@@ -10288,23 +10260,7 @@
                 });
               }
             }
-            const ctrlRow = rows.find(r => r.isCtrl) || rows[0];
-            const pairs = [];
-            if (state.compareMode === 'all_pairs') {
-              for (let i = 0; i < rows.length; i++) {
-                for (let j = i + 1; j < rows.length; j++) {
-                  pairs.push({ label: `${rows[i].group} vs ${rows[j].group}`, aVals: getVals(rows[i]), bVals: getVals(rows[j]) });
-                }
-              }
-            } else if (state.compareMode === 'custom_pair') {
-              const ra = rows.find(r => r.group === state.cmpA);
-              const rb = rows.find(r => r.group === state.cmpB);
-              if (ra && rb && ra !== rb) {
-                pairs.push({ label: `${ra.group} vs ${rb.group}`, aVals: getVals(ra), bVals: getVals(rb) });
-              }
-            } else {
-              rows.forEach(rw => { if (rw !== ctrlRow) pairs.push({ label: `${ctrlRow.group} vs ${rw.group}`, aVals: getVals(ctrlRow), bVals: getVals(rw) }); });
-            }
+            const pairs = buildSingleComparePairs(rows, getVals);
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
             const useAdj = pairs.length > 1;
@@ -11421,13 +11377,7 @@
       document.querySelectorAll('#chartTypeToggle .ctype-btn').forEach(btn => btn.addEventListener('click', () => {
         if (!state.current.chartTypes || typeof state.current.chartTypes !== 'object') state.current.chartTypes = {};
         state.current.chartTypes[state.activeCellLine] = btn.dataset.ctype;
-        try {
-          sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
-            current: state.current,
-            activeCellLine: state.activeCellLine,
-            activeTopCategory: state.activeTopCategory || null
-          }));
-        } catch (_) {}
+        persistCurrentSession(false);
         renderAnalysisAndChart();
       }));
       const _bpi = document.getElementById('btnPrismInfo');
@@ -11636,7 +11586,7 @@
           state.current.groupByGroup = !state.current.groupByGroup;
           rebuildAllSheets(state.current, false);
           renderSetupForm();
-          if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+          refreshDataTabIfActive();
         });
       }
       const _btnResetFav = document.getElementById('btnResetFavPreset');
@@ -11684,7 +11634,7 @@
               ensureSheets(cur, false);
               renderPresetGrid();
               renderSetupForm();
-              if (state.activeTab === 'data') { renderExcelGrid(); renderAnalysisAndChart(); }
+              refreshDataTabIfActive();
               const sp = b.querySelector('span');
               if (sp) { const prev = sp.textContent; sp.textContent = trText('초기화됨 ✓'); setTimeout(() => { sp.textContent = prev; }, 1200); }
             },
@@ -11706,18 +11656,7 @@
           `<p>세팅을 바꾸시겠습니까?</p><p class="text-[11px] text-slate-400 mt-1">적용 대상: <strong>${escapeHtml(pName)}</strong></p>`,
           () => {
             saveFavPreset(saveKey, state.current);
-            try {
-              sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
-                current: state.current,
-                activeCellLine: state.activeCellLine,
-                activeTopCategory: state.activeTopCategory || null
-              }));
-              localStorage.setItem('labsheet_last_mode_v1', JSON.stringify({
-                topCat: state.activeTopCategory || 'compare',
-                type: state.current.type,
-                subPreset: state.current.subPreset || ''
-              }));
-            } catch (_) {}
+            persistCurrentSession(true);
             renderSetupForm();
             const sp = b.querySelector('span');
             if (sp) { const prev = sp.textContent; sp.textContent = '저장됨 ✓'; setTimeout(() => { sp.textContent = prev; }, 1200); }
@@ -12271,14 +12210,7 @@
     }
 
     window.addEventListener('beforeunload', () => {
-      try {
-        sessionStorage.setItem('labsheet_active_tab_v1', state.activeTab);
-        sessionStorage.setItem('labsheet_current_exp_v1', JSON.stringify({
-          current: state.current,
-          activeCellLine: state.activeCellLine,
-          activeTopCategory: state.activeTopCategory || null
-        }));
-      } catch (_) {}
+      persistCurrentSession(false, true);
     });
 
     function startIdleLogoutMonitor() {
@@ -12700,8 +12632,7 @@
       state.trash = loadTrash();
       state.trashSelectedIds = [];
       updateTrashBadge();
-      const badge = document.getElementById('libCountBadge');
-      if (badge) badge.textContent = state.library.length;
+      updateLibCountBadge();
     }
 
     function _parseCloudExpDoc(doc) {
@@ -12797,8 +12728,7 @@
             state.library = _mergeExperimentsLWW(state.library, cloudItems, state.libFileTombstones, fbDirtyExpIds);
             _reconstructFoldersFromExps(state.library);
             _persistLocalLibrarySnapshot();
-            const badge = document.getElementById('libCountBadge');
-            if (badge) badge.textContent = state.library.length;
+            updateLibCountBadge();
             setCloudStatus('동기화됨');
             if (state.activeTab === 'library') renderLibrary();
           }, err => {
@@ -12819,8 +12749,7 @@
             // Never let legacy users/{uid} overwrite primary experiments/__labsheet_folders__
             _applyProfileData(profDoc.data(), true, !fbHasExpFolderMeta);
             _persistLocalLibrarySnapshot();
-            const badge = document.getElementById('libCountBadge');
-            if (badge) badge.textContent = state.library.length;
+            updateLibCountBadge();
             if (state.activeTab === 'library') renderLibrary();
           }, err => {
             console.warn('Firestore profile listener error:', err);
@@ -13096,8 +13025,7 @@
           }
         }
         _persistLocalLibrarySnapshot();
-        const badge = document.getElementById('libCountBadge');
-        if (badge) badge.textContent = state.library.length;
+        updateLibCountBadge();
         if (firstErr) {
           setCloudStatus('동기화 오류', true);
           renderLibrary();
@@ -13298,8 +13226,7 @@
         state.library.unshift(copy);
       }
       saveLibrary({ dirtyExpIds: [copy.id], dirtyFolders: false, immediate: true });
-      const badge = document.getElementById('libCountBadge');
-      if (badge) badge.textContent = state.library.length;
+      updateLibCountBadge();
       if (state.activeTab === 'library') renderLibrary();
       flashSaveBtnDone(trText(syncCloud && fbUser ? '클라우드에 저장됨' : '로컬에 저장됨'));
     }
