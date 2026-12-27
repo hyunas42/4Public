@@ -3068,82 +3068,153 @@
         { label: 'V(mm3)', srcCol: 3 },
         { label: 'weight(mg)', srcCol: 4 }
       ];
-      const stride = 1 + G + 1;
+      const _xenoTrans = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : true;
+      const stride = (_xenoTrans ? (1 + G) : (1 + nRep + 1)) + 1;
+      const _xenoStackVert = metrics.length > 1 && ((metrics.length * stride - 1) > 14);
       const baseSumCol0 = 6; // Column G
       const multiTargets = [];
       const allTimeBlocks = [];
       const sideMerges = [];
       let maxColUsed = 15;
       let maxRowUsed = r + 1;
+      let _xenoRowCursor = 1; // Always start model headers on row 2 (index 1), never row 1 (index 0)
 
       metrics.forEach((mt, mi) => {
-        const idxCol = baseSumCol0 + mi * stride;
-        const gCol0 = idxCol + 1;
-        // Top: Non-Standard (절대정량)
-        const nsTitleR = 0;
-        const nsHdrR = 1;
-        const nsDataStartR = 2;
-        set(nsTitleR, idxCol, mt.label);
-        if (groups.length > 0) sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: gCol0 + groups.length - 1 });
-        set(nsHdrR, idxCol, 'Non-Standard');
-        groups.forEach((g, gi) => set(nsHdrR, gCol0 + gi, g));
-        for (let rep = 0; rep < nRep; rep++) {
-          const rr = nsDataStartR + rep;
-          set(rr, idxCol, rep + 1);
-          groups.forEach((g, gi) => {
-            const sr = rawRowsByG[g][rep];
-            set(rr, gCol0 + gi, `=IFERROR(${cellAddr(sr, mt.srcCol)},"")`);
-          });
-        }
-        const nsAvR = nsDataStartR + nRep;
-        set(nsAvR, idxCol, 'AV');
-        groups.forEach((g, gi) => {
-          const gc = gCol0 + gi;
-          set(nsAvR, gc, `=IFERROR(AVERAGE(${cellAddr(nsDataStartR, gc)}:${cellAddr(nsAvR - 1, gc)}),"")`);
-        });
-
-        // Bottom: Standard (상대정량 = value / Ctrl AV)
-        const stTitleR = nsAvR + 2;
-        const stHdrR = stTitleR + 1;
-        const stDataStartR = stHdrR + 1;
-        set(stTitleR, idxCol, mt.label);
-        if (groups.length > 0) sideMerges.push({ r1: stTitleR, c1: idxCol, r2: stTitleR, c2: gCol0 + groups.length - 1 });
-        set(stHdrR, idxCol, 'Standard');
-        groups.forEach((g, gi) => set(stHdrR, gCol0 + gi, g));
-        const ctrlRefAddr = `$${colLetter(gCol0 + ctrlIdx)}$${nsAvR + 1}`;
-        for (let rep = 0; rep < nRep; rep++) {
-          const rr = stDataStartR + rep;
-          set(rr, idxCol, rep + 1);
+        const idxCol = _xenoStackVert ? baseSumCol0 : (baseSumCol0 + mi * stride);
+        if (_xenoTrans) {
+          const gCol0 = idxCol + 1;
+          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 1;
+          const nsHdrR = nsTitleR + 1;
+          const nsDataStartR = nsHdrR + 1;
+          set(nsTitleR, idxCol, mt.label);
+          if (groups.length > 0) sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: gCol0 + groups.length - 1 });
+          set(nsHdrR, idxCol, 'Non-Standard');
+          groups.forEach((g, gi) => set(nsHdrR, gCol0 + gi, g));
+          for (let rep = 0; rep < nRep; rep++) {
+            const rr = nsDataStartR + rep;
+            set(rr, idxCol, rep + 1);
+            groups.forEach((g, gi) => {
+              const sr = rawRowsByG[g][rep];
+              set(rr, gCol0 + gi, `=IFERROR(${cellAddr(sr, mt.srcCol)},"")`);
+            });
+          }
+          const nsAvR = nsDataStartR + nRep;
+          set(nsAvR, idxCol, 'AV');
           groups.forEach((g, gi) => {
             const gc = gCol0 + gi;
-            set(rr, gc, `=IFERROR(${cellAddr(nsDataStartR + rep, gc)}/${ctrlRefAddr},"")`);
+            set(nsAvR, gc, `=IFERROR(AVERAGE(${cellAddr(nsDataStartR, gc)}:${cellAddr(nsAvR - 1, gc)}),"")`);
           });
-        }
-        const stAvR = stDataStartR + nRep;
-        set(stAvR, idxCol, 'AV');
-        groups.forEach((g, gi) => {
-          const gc = gCol0 + gi;
-          set(stAvR, gc, `=IFERROR(AVERAGE(${cellAddr(stDataStartR, gc)}:${cellAddr(stAvR - 1, gc)}),"")`);
-        });
 
-        const nsColByG = {};
-        groups.forEach((g, gi) => { nsColByG[g] = gCol0 + gi; });
-        const blk = {
-          tIdx: 0, tLabel: '', hdrR: 1, sumCol0: idxCol, gCol0,
-          nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
-          nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
-          nsRowCount: nRep + 1, stRowCount: nRep + 1,
-          nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
-          groups, ctrlName, nRep, ctrlIdx,
-          colItems: groups.map(g => ({ g, tIdx: 0, tLabel: '', label: g })),
-          colCount: G, nsColByTime: [nsColByG], useTime: false,
-          nsColByG, transposed: true,
-          targetIdx: mi, targetLabel: mt.label
-        };
-        if (mi === 0) allTimeBlocks.push(blk);
-        multiTargets.push({ targetIdx: mi, targetLabel: mt.label, blocks: [blk] });
-        maxColUsed = Math.max(maxColUsed, gCol0 + G + 1);
-        maxRowUsed = Math.max(maxRowUsed, stAvR + 2);
+          const stTitleR = nsAvR + 2;
+          const stHdrR = stTitleR + 1;
+          const stDataStartR = stHdrR + 1;
+          set(stTitleR, idxCol, mt.label);
+          if (groups.length > 0) sideMerges.push({ r1: stTitleR, c1: idxCol, r2: stTitleR, c2: gCol0 + groups.length - 1 });
+          set(stHdrR, idxCol, 'Standard');
+          groups.forEach((g, gi) => set(stHdrR, gCol0 + gi, g));
+          const ctrlRefAddr = `$${colLetter(gCol0 + ctrlIdx)}$${nsAvR + 1}`;
+          for (let rep = 0; rep < nRep; rep++) {
+            const rr = stDataStartR + rep;
+            set(rr, idxCol, rep + 1);
+            groups.forEach((g, gi) => {
+              const gc = gCol0 + gi;
+              const refA = exp.normMode === 'paired_rep' ? `${colLetter(gCol0 + ctrlIdx)}$${nsDataStartR + rep + 1}` : ctrlRefAddr;
+              set(rr, gc, `=IFERROR(${cellAddr(nsDataStartR + rep, gc)}/${refA},"")`);
+            });
+          }
+          const stAvR = stDataStartR + nRep;
+          set(stAvR, idxCol, 'AV');
+          groups.forEach((g, gi) => {
+            const gc = gCol0 + gi;
+            set(stAvR, gc, `=IFERROR(AVERAGE(${cellAddr(stDataStartR, gc)}:${cellAddr(stAvR - 1, gc)}),"")`);
+          });
+
+          const nsColByG = {};
+          groups.forEach((g, gi) => { nsColByG[g] = gCol0 + gi; });
+          const blk = {
+            tIdx: 0, tLabel: '', hdrR: nsHdrR, sumCol0: idxCol, gCol0,
+            nonStdHdrR: nsHdrR, stdHdrR: stHdrR,
+            nsTitleR, stTitleR, nsDataStartR, stDataStartR, nsAvR, stAvR,
+            nsRowCount: nRep + 1, stRowCount: nRep + 1,
+            nsAvCol: -1, nsSdCol: -1, stAvCol: -1, stSdCol: -1, stTCol: -1,
+            groups, ctrlName, nRep, ctrlIdx,
+            colItems: groups.map(g => ({ g, tIdx: 0, tLabel: '', label: g })),
+            colCount: G, nsColByTime: [nsColByG], useTime: false,
+            nsColByG, transposed: true,
+            targetIdx: mi, targetLabel: mt.label
+          };
+          if (mi === 0) allTimeBlocks.push(blk);
+          multiTargets.push({ targetIdx: mi, targetLabel: mt.label, blocks: [blk] });
+          maxColUsed = Math.max(maxColUsed, gCol0 + G + 1);
+          maxRowUsed = Math.max(maxRowUsed, stAvR + 2);
+          if (_xenoStackVert) _xenoRowCursor = stAvR + 2;
+        } else {
+          // Non-transposed Xenograft layout (Rows = Groups, Cols = Rep 1..N + AV)
+          const curNsAvCol = idxCol + 1 + nRep;
+          const curStAvCol = idxCol + 1 + nRep;
+          const nsTitleR = _xenoStackVert ? _xenoRowCursor : 1;
+          const nonStdHdrR = nsTitleR + 1;
+          set(nsTitleR, idxCol, mt.label);
+          sideMerges.push({ r1: nsTitleR, c1: idxCol, r2: nsTitleR, c2: curNsAvCol });
+          set(nonStdHdrR, idxCol, 'Non-Standard');
+          for (let rep = 0; rep < nRep; rep++) set(nonStdHdrR, idxCol + 1 + rep, `Rep ${rep + 1}`);
+          set(nonStdHdrR, curNsAvCol, 'AV');
+          const nsRowByG = {};
+          let nsCurR = nonStdHdrR + 1;
+          groups.forEach((g) => {
+            const rr = nsCurR++;
+            nsRowByG[g] = rr;
+            set(rr, idxCol, g);
+            for (let rep = 0; rep < nRep; rep++) {
+              const sr = rawRowsByG[g][rep];
+              set(rr, idxCol + 1 + rep, `=IFERROR(${cellAddr(sr, mt.srcCol)},"")`);
+            }
+            set(rr, curNsAvCol, `=IFERROR(AVERAGE(${cellAddr(rr, idxCol + 1)}:${cellAddr(rr, idxCol + nRep)}),"")`);
+          });
+
+          const stTitleR = nsCurR + 1;
+          const stdHdrR = stTitleR + 1;
+          set(stTitleR, idxCol, mt.label);
+          sideMerges.push({ r1: stTitleR, c1: idxCol, r2: stTitleR, c2: curStAvCol });
+          set(stdHdrR, idxCol, 'Standard');
+          for (let rep = 0; rep < nRep; rep++) set(stdHdrR, idxCol + 1 + rep, `Rep ${rep + 1}`);
+          set(stdHdrR, curStAvCol, 'AV');
+          const stRowByG = {};
+          let stCurR = stdHdrR + 1;
+          const ctrlNsR = nsRowByG[ctrlName] ?? (nonStdHdrR + 1 + ctrlIdx);
+          groups.forEach((g) => {
+            const rr = stCurR++;
+            stRowByG[g] = rr;
+            const nsR = nsRowByG[g];
+            set(rr, idxCol, g);
+            for (let rep = 0; rep < nRep; rep++) {
+              const va = cellAddr(nsR, idxCol + 1 + rep);
+              const refA = exp.normMode === 'paired_rep'
+                ? `${colLetter(idxCol + 1 + rep)}$${ctrlNsR + 1}`
+                : `$${colLetter(curNsAvCol)}$${ctrlNsR + 1}`;
+              set(rr, idxCol + 1 + rep, `=IFERROR(${va}/${refA},"")`);
+            }
+            set(rr, curStAvCol, `=IFERROR(AVERAGE(${cellAddr(rr, idxCol + 1)}:${cellAddr(rr, idxCol + nRep)}),"")`);
+          });
+
+          const blk = {
+            tIdx: 0, tLabel: '', hdrR: nonStdHdrR, sumCol0: idxCol,
+            nonStdHdrR, stdHdrR, nsTitleR, stTitleR,
+            nsRowCount: G, stRowCount: G,
+            nsAvCol: curNsAvCol, nsSdCol: -1, stAvCol: curStAvCol, stSdCol: -1, stTCol: curStAvCol + 1,
+            groups, ctrlName, nRep, ctrlIdx,
+            nsRowByG, stRowByG,
+            nsRows: groups.map(g => nsRowByG[g]),
+            stRows: groups.map(g => stRowByG[g]),
+            unified: true, transposed: false,
+            targetIdx: mi, targetLabel: mt.label
+          };
+          if (mi === 0) allTimeBlocks.push(blk);
+          multiTargets.push({ targetIdx: mi, targetLabel: mt.label, blocks: [blk] });
+          maxColUsed = Math.max(maxColUsed, curStAvCol + 2);
+          maxRowUsed = Math.max(maxRowUsed, stCurR + 2);
+          if (_xenoStackVert) _xenoRowCursor = stCurR + 2;
+        }
       });
 
       const first = allTimeBlocks[0];
@@ -4881,6 +4952,15 @@
         if (rawCur) restored = JSON.parse(rawCur);
       } catch (_) {}
       if (restored && restored.current && typeof restored.current === 'object') {
+        const _savedMatch = restored.current.id ? state.library.find(x => x && x.id === restored.current.id) : null;
+        if (_savedMatch) {
+          // Restore the exact last-saved snapshot from library so F5 never wipes saved settings or cell values
+          state.current = deepClone(_savedMatch);
+          if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
+          if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
+          ensureSheets(state.current, false);
+          state.savedDataExp = deepClone(state.current);
+        } else {
         state.current = restored.current;
         if (state.current.title && /^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(state.current.title).trim())) state.current.title = '';
         if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
@@ -4927,6 +5007,8 @@
           if (_dRest.calcMode) state.current.calcMode = _dRest.calcMode;
         }
         rebuildAllSheets(state.current, false);
+        state.savedDataExp = deepClone(state.current);
+        }
       } else {
         state.current = deepClone(t1);
         try {
@@ -5836,6 +5918,7 @@
     }
 
     function startInlineEdit(r, c, initialChar = null, fromIme = false) {
+      if (gridState.editing) return;
       const sheet = getActiveSheet();
       const td = document.querySelector(`.xl-cell[data-r="${r}"][data-c="${c}"]`);
       if (!td) return;
@@ -5857,6 +5940,9 @@
       inp.addEventListener('compositionend', () => { inp._composing = false; document.getElementById('fxInput').value = inp.value; });
       inp.focus();
       if (initialChar === null && !fromIme) inp.select();
+      else if (initialChar !== null && !fromIme) {
+        try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (_) {}
+      }
 
       const finish = (save, moveDir = null) => {
         if (!gridState.editing) return;
@@ -5907,7 +5993,7 @@
           e.stopPropagation();
           return;
         }
-        if (e.isComposing || e.keyCode === 229) return;
+        if (inp._composing || e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Enter') { e.preventDefault(); finish(true, e.shiftKey ? 'up' : 'down'); }
         else if (e.key === 'Tab') { e.preventDefault(); finish(true, e.shiftKey ? 'tab-left' : 'tab-right'); }
         else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
@@ -6524,16 +6610,44 @@
           if (blk.qpcrPivot) return;
           if (blk.transposed) {
             const gCol0 = blk.gCol0 ?? (blk.sumCol0 + 1);
-            const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
-            const displayLabel = exp.useTime ? `${newName}_${tLabel}` : newName;
-            const gc = (blk.nsColByG && blk.nsColByG[prevG] !== undefined) ? blk.nsColByG[prevG] : (gCol0 + gi);
-            if (blk.nsColByG && prevG !== newName) { delete blk.nsColByG[prevG]; blk.nsColByG[newName] = gc; }
-            const kNs = `${blk.nonStdHdrR},${gc}`;
-            const kSt = `${blk.stdHdrR},${gc}`;
-            sh.cells[kNs] = displayLabel;
-            sh.cells[kSt] = displayLabel;
-            sh.meta.changedKeys[kNs] = true;
-            sh.meta.changedKeys[kSt] = true;
+            if (Array.isArray(blk.colItems) && blk.colItems.length) {
+              blk.colItems.forEach((ci, idx) => {
+                if (ci && (ci.g === prevG || ci.g === oldName)) {
+                  ci.g = newName;
+                  const tLbl = (exp.useTime && ci.tLabel) ? String(ci.tLabel).trim() : '';
+                  const dLbl = (exp.useTime && tLbl) ? `${newName}_${tLbl}` : (exp.useTime ? `${newName}_${(ci.tIdx || 0) + 1}` : newName);
+                  ci.label = dLbl;
+                  const cPos = gCol0 + idx;
+                  const kNs = `${blk.nonStdHdrR},${cPos}`;
+                  const kSt = `${blk.stdHdrR},${cPos}`;
+                  sh.cells[kNs] = dLbl;
+                  sh.cells[kSt] = dLbl;
+                  sh.meta.changedKeys[kNs] = true;
+                  sh.meta.changedKeys[kSt] = true;
+                }
+              });
+            } else {
+              const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
+              const displayLabel = exp.useTime ? `${newName}_${tLabel}` : newName;
+              const gc = (blk.nsColByG && blk.nsColByG[prevG] !== undefined) ? blk.nsColByG[prevG] : (gCol0 + gi);
+              const kNs = `${blk.nonStdHdrR},${gc}`;
+              const kSt = `${blk.stdHdrR},${gc}`;
+              sh.cells[kNs] = displayLabel;
+              sh.cells[kSt] = displayLabel;
+              sh.meta.changedKeys[kNs] = true;
+              sh.meta.changedKeys[kSt] = true;
+            }
+            if (Array.isArray(blk.nsColByTime)) {
+              blk.nsColByTime.forEach(map => {
+                if (!map) return;
+                if (map[prevG] !== undefined && prevG !== newName) { map[newName] = map[prevG]; delete map[prevG]; }
+                else if (map[oldName] !== undefined && oldName !== newName) { map[newName] = map[oldName]; delete map[oldName]; }
+              });
+            }
+            if (blk.nsColByG && prevG !== newName) {
+              if (blk.nsColByG[prevG] !== undefined) { blk.nsColByG[newName] = blk.nsColByG[prevG]; delete blk.nsColByG[prevG]; }
+              else if (blk.nsColByG[oldName] !== undefined) { blk.nsColByG[newName] = blk.nsColByG[oldName]; delete blk.nsColByG[oldName]; }
+            }
             return;
           }
           const tLabel = exp.useTime ? (exp.timeLabels[ti] || blk.tLabel || `T${ti + 1}`) : '';
@@ -6574,16 +6688,42 @@
                 sh.meta.changedKeys[kP] = true;
               } else if (mb.transposed) {
                 const gCol0 = mb.gCol0 ?? (mb.sumCol0 + 1);
-                const tLabel = exp.useTime ? (exp.timeLabels[mti] || mb.tLabel || `T${mti + 1}`) : '';
-                const dLbl = exp.useTime ? `${newName}_${tLabel}` : newName;
-                const gc = (mb.nsColByG && mb.nsColByG[oldName] !== undefined) ? mb.nsColByG[oldName] : (gCol0 + gi);
-                if (mb.nsColByG && oldName !== newName) { delete mb.nsColByG[oldName]; mb.nsColByG[newName] = gc; }
-                const kNs = `${mb.nonStdHdrR},${gc}`;
-                const kSt = `${mb.stdHdrR},${gc}`;
-                sh.cells[kNs] = dLbl;
-                sh.cells[kSt] = dLbl;
-                sh.meta.changedKeys[kNs] = true;
-                sh.meta.changedKeys[kSt] = true;
+                if (Array.isArray(mb.colItems) && mb.colItems.length) {
+                  mb.colItems.forEach((ci, idx) => {
+                    if (ci && ci.g === oldName) {
+                      ci.g = newName;
+                      const tLbl = (exp.useTime && ci.tLabel) ? String(ci.tLabel).trim() : '';
+                      const dLbl = (exp.useTime && tLbl) ? `${newName}_${tLbl}` : (exp.useTime ? `${newName}_${(ci.tIdx || 0) + 1}` : newName);
+                      ci.label = dLbl;
+                      const cPos = gCol0 + idx;
+                      const kNs = `${mb.nonStdHdrR},${cPos}`;
+                      const kSt = `${mb.stdHdrR},${cPos}`;
+                      sh.cells[kNs] = dLbl;
+                      sh.cells[kSt] = dLbl;
+                      sh.meta.changedKeys[kNs] = true;
+                      sh.meta.changedKeys[kSt] = true;
+                    }
+                  });
+                } else {
+                  const tLabel = exp.useTime ? (exp.timeLabels[mti] || mb.tLabel || `T${mti + 1}`) : '';
+                  const dLbl = exp.useTime ? `${newName}_${tLabel}` : newName;
+                  const gc = (mb.nsColByG && mb.nsColByG[oldName] !== undefined) ? mb.nsColByG[oldName] : (gCol0 + gi);
+                  const kNs = `${mb.nonStdHdrR},${gc}`;
+                  const kSt = `${mb.stdHdrR},${gc}`;
+                  sh.cells[kNs] = dLbl;
+                  sh.cells[kSt] = dLbl;
+                  sh.meta.changedKeys[kNs] = true;
+                  sh.meta.changedKeys[kSt] = true;
+                }
+                if (Array.isArray(mb.nsColByTime)) {
+                  mb.nsColByTime.forEach(map => {
+                    if (map && map[oldName] !== undefined && oldName !== newName) { map[newName] = map[oldName]; delete map[oldName]; }
+                  });
+                }
+                if (mb.nsColByG && mb.nsColByG[oldName] !== undefined && oldName !== newName) {
+                  mb.nsColByG[newName] = mb.nsColByG[oldName];
+                  delete mb.nsColByG[oldName];
+                }
               } else {
                 const tLabel = exp.useTime ? (exp.timeLabels[mti] || mb.tLabel || `T${mti + 1}`) : '';
                 const dLbl = exp.useTime ? `${newName}_${tLabel}` : newName;
@@ -6836,6 +6976,17 @@
               const hk = `0,${sm.vStartCols[vi] + w}`;
               sh.cells[hk] = stchs > 1 ? `${clean}_${w + 1}` : clean;
               sm.changedKeys[hk] = true;
+            }
+          }
+          // Also sync derived row-0 headers (AV, -BG, BG (target))
+          if (prev && !sm.qpcrPivot && !sm.xenograftMode) {
+            const maxC = sm.sumCol0 || sh.cols || 20;
+            for (let cc = 0; cc < maxC; cc++) {
+              const hk = `0,${cc}`;
+              const hv = String(sh.cells[hk] || '').trim();
+              if (hv === `${prev}_AV`) { sh.cells[hk] = `${clean}_AV`; sm.changedKeys[hk] = true; }
+              else if (hv === `${prev}-BG`) { sh.cells[hk] = `${clean}-BG`; sm.changedKeys[hk] = true; }
+              else if (hv === `BG (${prev})`) { sh.cells[hk] = `BG (${clean})`; sm.changedKeys[hk] = true; }
             }
           }
           if (Array.isArray(sm.multiTargets) && sm.multiTargets[vi]) {
@@ -8476,6 +8627,7 @@
       }
       const _scm = document.getElementById('selCalcMode'); if (_scm) _scm.value = exp.calcMode;
       if (typeof updateNormHints === 'function') updateNormHints(exp.normMode);
+      if (typeof window._updateApplySetupButtons === 'function') window._updateApplySetupButtons();
       document.getElementById('inpCtrlCount').value = exp.ctrlGroups.length;
       document.getElementById('inpExpCount').value = exp.expGroups.length;
       document.getElementById('inpRepCount').value = exp.repCount;
@@ -8769,7 +8921,7 @@
       const btTr = document.getElementById('btnToggleTranspose');
       if (btTr) {
         btTr.classList.toggle('hidden', isQpcrDH);
-        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
+        const _defT = (exp.calcMode === 'xenograft' || exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
         const _isT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
         btTr.classList.toggle('bg-indigo-50', _isT);
         btTr.classList.toggle('border-indigo-300', _isT);
@@ -10848,7 +11000,7 @@
           setsPerGel: e.setsPerGel, repCount: e.repCount, techCount: e.techCount, bgCount: e.bgCount, bgMode: e.bgMode,
           useTime: !!e.useTime, timeLabels: e.timeLabels, timeLayout: e.timeLayout,
           ctrlGroups: e.ctrlGroups, expGroups: e.expGroups, groupOrder: e.groupOrder,
-          valLabel: e.valLabel, valLabels: e.valLabels, refLabel: e.refLabel,
+          valLabel: e.valLabel, valLabels: e.valLabels, refLabel: e.refLabel, refCount: e.refCount, primaryCtrlIdx: e.primaryCtrlIdx,
           cellLines: e.cellLines, groupByGroup: !!e.groupByGroup, summaryTransposed: !!e.summaryTransposed,
           bsaStdConcs: e.bsaStdConcs, bsaAutoReg: e.bsaAutoReg, bsaSlope: e.bsaSlope, bsaIntercept: e.bsaIntercept, bsaSampleCount: e.bsaSampleCount
         });
@@ -11116,7 +11268,7 @@
       if (_bttEl) _bttEl.addEventListener('click', () => {
         pushUndo();
         const exp = state.current;
-        const _defT = (exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
+        const _defT = (exp.calcMode === 'xenograft' || exp.calcMode === 'closure_rate' || exp.calcMode === 'ratio_bg' || !!exp.useTime);
         const curT = typeof exp.summaryTransposed === 'boolean' ? exp.summaryTransposed : _defT;
         exp.summaryTransposed = !curT;
         rebuildAllSheets(exp, false);
