@@ -518,24 +518,49 @@
     }
     .od-primary-btn:hover { background: #0369a1; }
     .od-primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .adm-clipboard-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.6rem;
-      padding: 0.5rem 1.15rem;
-      background: rgba(14, 165, 233, 0.1);
-      border-bottom: 1px solid var(--border);
-      font-size: 0.78rem;
-      color: var(--text);
-      flex-shrink: 0;
+    .modal-box.adm-compact {
+      max-width: 24rem;
+      height: auto;
+      max-height: none;
     }
-    .adm-clipboard-text {
-      min-width: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .adm-auth-body {
+      padding: 1rem 1.15rem 1.1rem;
+    }
+    .adm-new-folder-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.42rem 0.78rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.78rem;
       font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .adm-new-folder-btn:hover { background: var(--surface-soft); border-color: var(--text-faint); }
+    .adm-list-wrap {
+      position: relative;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .adm-item {
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+    }
+    .adm-item.selected {
+      border-color: #0284c7 !important;
+      background: rgba(14, 165, 233, 0.12) !important;
+      box-shadow: 0 0 0 1px #0284c7;
+    }
+    html.dark .adm-item.selected {
+      border-color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.16) !important;
+      box-shadow: 0 0 0 1px #38bdf8;
     }
     .adm-tile-actions {
       display: flex;
@@ -556,7 +581,6 @@
       border: 1px solid var(--border);
       background: var(--surface);
       min-width: 0;
-      transition: border-color 0.15s ease;
     }
     .adm-folder-wrap:hover { border-color: var(--amber-hover); }
     .adm-folder-main {
@@ -566,6 +590,14 @@
       min-width: 0;
       flex: 1;
       text-align: left;
+    }
+    .adm-marquee {
+      position: fixed;
+      z-index: 60;
+      pointer-events: none;
+      border: 1px solid #0284c7;
+      background: rgba(14, 165, 233, 0.18);
+      border-radius: 2px;
     }
     .od-account-pill {
       font-size: 0.7rem;
@@ -1016,7 +1048,7 @@
 
   <!-- Admin Google Drive Modal -->
   <div id="admModal" class="modal-backdrop hidden">
-    <div class="modal-box" id="admModalBox">
+    <div class="modal-box adm-compact" id="admModalBox">
       <div class="modal-head">
         <div class="modal-head-left">
           <button id="admBackBtn" type="button" aria-label="Back" class="ghost-btn hidden">
@@ -1026,84 +1058,44 @@
             <span data-icon="folderOpen" data-size="16"></span>
           </span>
           <h3 id="admHeaderTitle" class="modal-title truncate">관리자 모드</h3>
-        </div>
-        <div class="modal-head-right">
-          <button id="admRefreshBtn" type="button" aria-label="Refresh" title="Refresh" class="ghost-btn hidden">
-            <span data-icon="refresh" data-size="15"></span>
-          </button>
-          <button id="admNewFolderBtn" type="button" aria-label="New folder" title="New folder" class="ghost-btn hidden">
-            <span data-icon="folderPlus" data-size="16"></span>
-          </button>
-          <button id="admToggleUploadBtn" type="button" class="action-btn primary hidden">
-            <span data-icon="upload" data-size="14"></span>
-            <span data-i18n="upload_btn">업로드</span>
-          </button>
           <button id="admTogglePwBtn" type="button" aria-label="Change password" title="Change password" class="ghost-btn hidden">
             <span data-icon="key" data-size="15"></span>
           </button>
-          <a id="admPreviewDlBtn" href="#" download class="dl-btn hidden">
+        </div>
+        <div class="modal-head-right">
+          <button id="admDlSelectedBtn" type="button" class="action-btn primary hidden">
             <span data-icon="download" data-size="14"></span>
-            <span data-i18n="download">다운로드</span>
-          </a>
-          <button id="admLogoutBtn" type="button" class="action-btn hidden" data-i18n="adm_lock">잠금</button>
+            <span id="admDlSelectedText">다운로드</span>
+          </button>
+          <button id="admRefreshBtn" type="button" aria-label="Refresh" title="Refresh" class="ghost-btn hidden">
+            <span data-icon="refresh" data-size="15"></span>
+          </button>
+          <button id="admNewFolderBtn" type="button" class="adm-new-folder-btn hidden">
+            <span data-icon="folderPlus" data-size="16"></span>
+            <span data-i18n="adm_new_folder">새 폴더</span>
+          </button>
+          <button id="admUploadBtn" type="button" class="action-btn primary hidden">
+            <span data-icon="upload" data-size="14"></span>
+            <span data-i18n="upload_btn">업로드</span>
+          </button>
+          <input id="admUploadFileInput" type="file" multiple class="hidden" />
           <button id="admCloseBtn" type="button" aria-label="Close" class="ghost-btn">
             <span data-icon="close" data-size="16"></span>
           </button>
         </div>
       </div>
 
-      <!-- Password Gate View -->
-      <div id="admAuthView" class="modal-body">
-        <div class="od-auth-wrap">
-          <form id="admAuthForm" class="adm-mini-row">
-            <input id="admPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="adm_pw_placeholder" placeholder="비밀번호 입력" />
-            <button id="admLoginBtn" type="submit" class="action-btn primary" data-i18n="unlock_confirm">확인</button>
-            <button id="admAuthPwBtn" type="button" aria-label="Change password" title="Change password" class="action-btn">
-              <span data-icon="key" data-size="14"></span>
-            </button>
-          </form>
-          <p id="admAuthStatus" class="panel-msg"></p>
-
-          <form id="unlockPanel" class="inline-panel hidden" style="border:1px solid var(--border);border-radius:0.65rem;">
-            <div class="adm-mini-row">
-              <input id="unlockPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="unlock_placeholder" placeholder="비공개 영역 비밀번호" />
-              <button id="submitUnlockBtn" type="submit" class="action-btn primary" data-i18n="unlock_confirm">확인</button>
-              <button id="cancelUnlockBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
-            </div>
-            <p id="unlockStatus" class="panel-msg" style="margin-top:0.4rem;"></p>
-          </form>
-
-          <form id="pwPanel" class="inline-panel hidden" style="border:1px solid var(--border);border-radius:0.65rem;">
-            <div class="panel-grid three">
-              <input id="curPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="cur_pw_placeholder" placeholder="현재 비밀번호" />
-              <input id="newPwInput" type="password" required autocomplete="new-password" class="field-input" data-i18n-placeholder="new_pw_placeholder" placeholder="새 비밀번호" />
-              <input id="confirmPwInput" type="password" required autocomplete="new-password" class="field-input" data-i18n-placeholder="confirm_pw_placeholder" placeholder="새 비밀번호 확인" />
-            </div>
-            <div class="panel-row">
-              <p id="pwStatus" class="panel-msg"></p>
-              <div class="panel-actions">
-                <button id="cancelPwBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
-                <button id="submitPwBtn" type="submit" class="action-btn primary" data-i18n="change_pw_btn">변경</button>
-              </div>
-            </div>
-          </form>
-        </div>
+      <!-- Compact Password Gate View -->
+      <div id="admAuthView" class="adm-auth-body">
+        <form id="admAuthForm" class="adm-mini-row">
+          <input id="admPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="adm_pw_placeholder" placeholder="비밀번호 입력" />
+          <button id="admLoginBtn" type="submit" class="action-btn primary" data-i18n="unlock_confirm">확인</button>
+        </form>
+        <p id="admAuthStatus" class="panel-msg" style="margin-top:0.45rem;"></p>
       </div>
 
       <!-- Connected Browser Views -->
       <div id="admBreadcrumb" class="breadcrumbs hidden"></div>
-
-      <!-- Clipboard Bar (Copy / Cut / Paste) -->
-      <div id="admClipboardBar" class="adm-clipboard-bar hidden">
-        <span id="admClipboardText" class="adm-clipboard-text"></span>
-        <div style="display:flex;align-items:center;gap:0.4rem;flex-shrink:0;">
-          <button id="admPasteBtn" type="button" class="action-btn primary">
-            <span data-icon="paste" data-size="13"></span>
-            <span data-i18n="adm_paste">여기에 붙여넣기</span>
-          </button>
-          <button id="admClearClipBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
-        </div>
-      </div>
 
       <!-- New Folder Panel -->
       <form id="admNewFolderPanel" class="inline-panel hidden">
@@ -1111,7 +1103,7 @@
           <input id="admNewFolderInput" type="text" required class="field-input" data-i18n-placeholder="od_folder_placeholder" placeholder="새 폴더 이름" />
           <div style="display:flex;align-items:center;gap:0.45rem;">
             <button id="admCancelFolderBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
-            <button id="admCreateFolderBtn" type="submit" class="action-btn primary" data-i18n="od_create">만들기</button>
+            <button id="admCreateFolderBtn" type="submit" class="action-btn primary" data-i18n="unlock_confirm">확인</button>
           </div>
         </div>
       </form>
@@ -1127,20 +1119,6 @@
         </div>
       </form>
 
-      <!-- Upload Panel -->
-      <form id="admUploadPanel" class="inline-panel hidden">
-        <div class="panel-grid">
-          <input id="admUploadFileInput" type="file" required multiple class="field-input" />
-        </div>
-        <div class="panel-row">
-          <p id="admUploadStatus" class="panel-msg" data-i18n="upload_limit">파일을 이 창에 끌어다 놓거나 선택하면 업로드됩니다 (대용량 지원).</p>
-          <div class="panel-actions">
-            <button id="admCancelUploadBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
-            <button id="admSubmitUploadBtn" type="submit" class="action-btn primary" data-i18n="upload_btn">업로드</button>
-          </div>
-        </div>
-      </form>
-
       <!-- Password Change Panel -->
       <form id="admPwPanel" class="inline-panel hidden">
         <div class="panel-grid three">
@@ -1149,7 +1127,7 @@
           <input id="admConfirmPwInput" type="password" required autocomplete="new-password" class="field-input" data-i18n-placeholder="confirm_pw_placeholder" placeholder="새 비밀번호 확인" />
         </div>
         <div class="panel-row">
-          <p id="admPwStatus" class="panel-msg" data-i18n="pw_hint">비밀번호를 변경하면 즉시 적용됩니다.</p>
+          <p id="admPwStatus" class="panel-msg"></p>
           <div class="panel-actions">
             <button id="admCancelPwBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
             <button id="admSubmitPwBtn" type="submit" class="action-btn primary" data-i18n="change_pw_btn">변경</button>
@@ -1158,16 +1136,14 @@
       </form>
 
       <div id="admToast" class="files-toast hidden"></div>
-      <div id="admListView" class="modal-body hidden"></div>
-      <div id="admPreviewView" class="preview-wrap hidden">
-        <iframe id="admPreviewFrame" title="Admin File Preview" src="about:blank" class="preview-frame"></iframe>
-      </div>
+      <div id="admListView" class="modal-body adm-list-wrap hidden"></div>
 
       <div id="admDropOverlay" class="drop-overlay hidden">
         <span data-icon="upload" data-size="28"></span>
         <span data-i18n="drop_overlay">여기에 놓으면 현재 폴더에 업로드됩니다</span>
       </div>
     </div>
+    <div id="admMarquee" class="adm-marquee hidden"></div>
   </div>
 
   <script>
@@ -1297,6 +1273,7 @@
         adm_folder_ok: '폴더를 만들었습니다.',
         adm_sync: '동기화',
         adm_synced: '동기화되었습니다.',
+        adm_new_folder: '새 폴더',
         pw_placeholder: '업로드 비밀번호',
         cur_pw_placeholder: '현재 비밀번호',
         new_pw_placeholder: '새 비밀번호',
@@ -1377,6 +1354,7 @@
         adm_folder_ok: 'Folder created.',
         adm_sync: 'Sync',
         adm_synced: 'Synced.',
+        adm_new_folder: 'New folder',
         pw_placeholder: 'Upload password',
         cur_pw_placeholder: 'Current password',
         new_pw_placeholder: 'New password',
@@ -1457,6 +1435,7 @@
         adm_folder_ok: 'フォルダーを作成しました。',
         adm_sync: '同期',
         adm_synced: '同期しました。',
+        adm_new_folder: '新規フォルダー',
         pw_placeholder: 'アップロードパスワード',
         cur_pw_placeholder: '現在のパスワード',
         new_pw_placeholder: '新しいパスワード',
@@ -1600,6 +1579,7 @@
 
     function renderBreadcrumbs() {
       const bc = document.getElementById('filesBreadcrumb');
+      bc.classList.toggle('hidden', folderStack.length <= 1);
       bc.innerHTML = folderStack.map((item, idx) => {
         const isLast = idx === folderStack.length - 1;
         return `
@@ -1634,7 +1614,7 @@
       document.getElementById('filesBackBtn').classList.toggle('hidden', folderStack.length <= 1);
       document.getElementById('toggleUploadBtn').classList.toggle('hidden', !unlockedPw);
       document.getElementById('previewDownloadBtn').classList.add('hidden');
-      document.getElementById('filesBreadcrumb').classList.remove('hidden');
+      document.getElementById('filesBreadcrumb').classList.toggle('hidden', folderStack.length <= 1);
       document.getElementById('filesListView').classList.remove('hidden');
       document.getElementById('filesPreviewView').classList.add('hidden');
       document.getElementById('previewFrame').src = 'about:blank';
@@ -1646,9 +1626,9 @@
       document.getElementById('filesHeaderTitle').textContent = file.name;
       document.getElementById('filesHeaderBadge').innerHTML = iconSvg('file', 16);
       document.getElementById('filesBackBtn').classList.remove('hidden');
-      document.getElementById('unlockPanel').classList.add('hidden');
+      document.getElementById('unlockPanel')?.classList.add('hidden');
       document.getElementById('uploadPanel').classList.add('hidden');
-      document.getElementById('pwPanel').classList.add('hidden');
+      document.getElementById('pwPanel')?.classList.add('hidden');
       document.getElementById('toggleUploadBtn').classList.add('hidden');
       document.getElementById('filesBreadcrumb').classList.add('hidden');
       document.getElementById('filesListView').classList.add('hidden');
@@ -2140,9 +2120,9 @@
       unlockedPw = '';
       unlockedCache = {};
       syncLockUI();
-      document.getElementById('unlockPanel').classList.add('hidden');
+      document.getElementById('unlockPanel')?.classList.add('hidden');
       document.getElementById('uploadPanel').classList.add('hidden');
-      document.getElementById('pwPanel').classList.add('hidden');
+      document.getElementById('pwPanel')?.classList.add('hidden');
       const depth = modalHistoryDepth;
       modalHistoryDepth = 0;
       if (!fromPopstate && depth > 0) {
@@ -2244,13 +2224,13 @@
         unlockedPw = '';
         unlockedCache = {};
         uploadPanel.classList.add('hidden');
-        pwPanel.classList.add('hidden');
+        pwPanel?.classList.add('hidden');
         syncLockUI();
         loadFolder(folderStack[folderStack.length - 1].id, true);
         return;
       }
       uploadPanel.classList.add('hidden');
-      pwPanel.classList.add('hidden');
+      pwPanel?.classList.add('hidden');
       const willOpen = unlockPanel.classList.contains('hidden');
       unlockPanel.classList.toggle('hidden');
       if (willOpen) {
@@ -2259,12 +2239,12 @@
       }
     });
 
-    document.getElementById('cancelUnlockBtn').addEventListener('click', () => {
-      unlockPanel.classList.add('hidden');
+    document.getElementById('cancelUnlockBtn')?.addEventListener('click', () => {
+      unlockPanel?.classList.add('hidden');
       unlockPanel.reset();
     });
 
-    unlockPanel.addEventListener('submit', async (e) => {
+    unlockPanel?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const dict = I18N[currentLang];
       const pw = document.getElementById('unlockPwInput').value;
@@ -2277,7 +2257,7 @@
       try {
         const items = await fetchUnlockedFolder(curId, pw);
         unlockedPw = pw;
-        unlockPanel.classList.add('hidden');
+        unlockPanel?.classList.add('hidden');
         unlockPanel.reset();
         syncLockUI();
         renderFolderItems(curId, items);
@@ -2289,8 +2269,8 @@
     });
 
     document.getElementById('toggleUploadBtn').addEventListener('click', () => {
-      pwPanel.classList.add('hidden');
-      unlockPanel.classList.add('hidden');
+      pwPanel?.classList.add('hidden');
+      unlockPanel?.classList.add('hidden');
       const willOpen = uploadPanel.classList.contains('hidden');
       uploadPanel.classList.toggle('hidden');
       if (willOpen) setPanelMsg(uploadStatus, I18N[currentLang].upload_limit, '');
@@ -2303,7 +2283,7 @@
 
     document.getElementById('togglePwBtn')?.addEventListener('click', () => {
       uploadPanel.classList.add('hidden');
-      unlockPanel.classList.add('hidden');
+      unlockPanel?.classList.add('hidden');
       const willOpen = pwPanel.classList.contains('hidden');
       pwPanel.classList.toggle('hidden');
       if (willOpen) {
@@ -2318,8 +2298,8 @@
       }
     });
 
-    document.getElementById('cancelPwBtn').addEventListener('click', () => {
-      pwPanel.classList.add('hidden');
+    document.getElementById('cancelPwBtn')?.addEventListener('click', () => {
+      pwPanel?.classList.add('hidden');
       pwPanel.reset();
     });
 
@@ -2327,8 +2307,8 @@
       const dict = I18N[currentLang];
       if (!unlockedPw || !files || files.length === 0) return;
 
-      pwPanel.classList.add('hidden');
-      unlockPanel.classList.add('hidden');
+      pwPanel?.classList.add('hidden');
+      unlockPanel?.classList.add('hidden');
       uploadPanel.classList.remove('hidden');
 
       const smallLimit = 15 * 1024 * 1024;
@@ -2528,7 +2508,7 @@
       }
     });
 
-    pwPanel.addEventListener('submit', async (e) => {
+    pwPanel?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const dict = I18N[currentLang];
       const password = document.getElementById('curPwInput').value;
@@ -2633,13 +2613,15 @@
     prefetchUsefulFiles();
 
     // =========================================================================
-    // 7. 관리자 Google Drive (비밀번호 잠금, 전체 파일 관리 + 대용량 업로드)
+    // 7. 관리자 Google Drive (G_Temporary, 다중 선택/다운로드, 즉시 업로드)
     // =========================================================================
-    let adminPw = ''; // 메모리에만 보관 (창을 닫거나 잠금 시 초기화)
+    const ADMIN_ROOT_LABEL = 'G_Temporary';
+    let adminPw = ''; // 메모리에만 보관 (창을 닫을 때마다 초기화)
     let admStack = []; // [{ id, name }]
-    let admInPreview = false;
-    let admClipboard = null; // { id, name, isFolder, mode: 'copy' | 'cut' }
-    let admRenameTarget = null; // { id, name, isFolder }
+    let admItems = []; // 현재 폴더의 전체 항목 (폴더 + 파일 순서)
+    let admSelectedIds = new Set(); // 선택된 파일/폴더 ID
+    let admLastSelectedIdx = -1;
+    let admRenameTarget = null;
     let admToastTimer = null;
     let admDragDepth = 0;
 
@@ -2669,49 +2651,51 @@
     }
 
     function hideAdmPanels() {
-      ['admNewFolderPanel', 'admRenamePanel', 'admUploadPanel', 'admPwPanel'].forEach((id) => {
+      ['admNewFolderPanel', 'admRenamePanel', 'admPwPanel'].forEach((id) => {
         document.getElementById(id).classList.add('hidden');
       });
     }
 
-    function syncAdmClipboardUI() {
-      const bar = document.getElementById('admClipboardBar');
-      const txt = document.getElementById('admClipboardText');
+    function syncAdmSelectionUI() {
       const dict = I18N[currentLang];
-      if (!adminPw || admInPreview || !admClipboard) {
-        bar.classList.add('hidden');
-        return;
+      const listView = document.getElementById('admListView');
+      listView.querySelectorAll('.adm-item[data-adm-item-id]').forEach((el) => {
+        el.classList.toggle('selected', admSelectedIds.has(el.dataset.admItemId));
+      });
+      const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
+      const dlBtn = document.getElementById('admDlSelectedBtn');
+      const dlText = document.getElementById('admDlSelectedText');
+      if (adminPw && selectedFiles.length > 0) {
+        dlBtn.classList.remove('hidden');
+        dlText.textContent = `${dict.download} (${selectedFiles.length})`;
+      } else {
+        dlBtn.classList.add('hidden');
       }
-      const modeLabel = admClipboard.mode === 'cut' ? dict.adm_cut_label : dict.adm_copied_label;
-      txt.textContent = `[${modeLabel}] ${admClipboard.name}`;
-      bar.classList.remove('hidden');
     }
 
     function syncAdmUI() {
       const signedIn = Boolean(adminPw);
       document.getElementById('adminOdBtn').classList.toggle('signed-in', signedIn);
+      document.getElementById('admModalBox').classList.toggle('adm-compact', !signedIn);
       document.getElementById('admAuthView').classList.toggle('hidden', signedIn);
-      document.getElementById('admRefreshBtn').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admNewFolderBtn').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admToggleUploadBtn').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admTogglePwBtn').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admLogoutBtn').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admPreviewDlBtn').classList.toggle('hidden', !admInPreview);
-      document.getElementById('admBreadcrumb').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admListView').classList.toggle('hidden', !signedIn || admInPreview);
-      document.getElementById('admPreviewView').classList.toggle('hidden', !admInPreview);
-      document.getElementById('admBackBtn').classList.toggle('hidden', !signedIn || (!admInPreview && admStack.length <= 1));
-      syncAdmClipboardUI();
+      document.getElementById('admRefreshBtn').classList.toggle('hidden', !signedIn);
+      document.getElementById('admNewFolderBtn').classList.toggle('hidden', !signedIn);
+      document.getElementById('admUploadBtn').classList.toggle('hidden', !signedIn);
+      document.getElementById('admTogglePwBtn').classList.toggle('hidden', !signedIn);
+      document.getElementById('admBreadcrumb').classList.toggle('hidden', !signedIn || admStack.length <= 1);
+      document.getElementById('admListView').classList.toggle('hidden', !signedIn);
+      document.getElementById('admBackBtn').classList.toggle('hidden', !signedIn || admStack.length <= 1);
+      syncAdmSelectionUI();
 
       if (!signedIn) {
-        admInPreview = false;
-        admClipboard = null;
-        admRenameTarget = null;
         admStack = [];
+        admItems = [];
+        admSelectedIds.clear();
+        admLastSelectedIdx = -1;
+        admRenameTarget = null;
         hideAdmPanels();
         document.getElementById('admToast').classList.add('hidden');
         document.getElementById('admHeaderTitle').textContent = I18N[currentLang].adm_title;
-        document.getElementById('admPreviewFrame').src = 'about:blank';
       }
     }
 
@@ -2727,19 +2711,21 @@
 
     function closeAdmModal() {
       adminPw = '';
-      admInPreview = false;
-      admClipboard = null;
-      admRenameTarget = null;
       admStack = [];
+      admItems = [];
+      admSelectedIds.clear();
+      admLastSelectedIdx = -1;
+      admRenameTarget = null;
       admDragDepth = 0;
       document.getElementById('admDropOverlay').classList.add('hidden');
-      document.getElementById('admPreviewFrame').src = 'about:blank';
+      document.getElementById('admMarquee').classList.add('hidden');
       document.getElementById('admModal').classList.add('hidden');
       syncAdmUI();
     }
 
     function renderAdmBreadcrumbs() {
       const bc = document.getElementById('admBreadcrumb');
+      bc.classList.toggle('hidden', admStack.length <= 1);
       bc.innerHTML = admStack.map((entry, idx) => {
         const isLast = idx === admStack.length - 1;
         return `${idx > 0 ? `<span style="color:var(--text-faint);">${iconSvg('chevronRight', 13)}</span>` : ''}
@@ -2749,8 +2735,6 @@
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.admCrumb);
           admStack = admStack.slice(0, idx + 1);
-          admInPreview = false;
-          syncAdmUI();
           loadAdmFolder(admStack[admStack.length - 1].id);
         });
       });
@@ -2759,7 +2743,8 @@
     async function loadAdmFolder(folderId) {
       const listView = document.getElementById('admListView');
       const dict = I18N[currentLang];
-      admInPreview = false;
+      admSelectedIds.clear();
+      admLastSelectedIdx = -1;
       syncAdmUI();
       if (admStack.length > 0) {
         renderAdmBreadcrumbs();
@@ -2778,24 +2763,15 @@
           return;
         }
         if (admStack.length === 0) {
-          admStack = [{ id: data.folderId || '', name: data.rootName || dict.adm_title }];
+          admStack = [{ id: data.folderId || '', name: ADMIN_ROOT_LABEL }];
           renderAdmBreadcrumbs();
-          document.getElementById('admHeaderTitle').textContent = admStack[0].name;
+          document.getElementById('admHeaderTitle').textContent = ADMIN_ROOT_LABEL;
           syncAdmUI();
         }
-        renderAdmItems(admStack[admStack.length - 1].id, Array.isArray(data.items) ? data.items : []);
+        renderAdmItems(Array.isArray(data.items) ? data.items : []);
       } catch (err) {
         listView.innerHTML = `<div class="center-msg"><span>${escapeHtml(dict.load_error)} (${escapeHtml(err.message || '')})</span></div>`;
       }
-    }
-
-    function openAdmPreview(file) {
-      admInPreview = true;
-      hideAdmPanels();
-      syncAdmUI();
-      document.getElementById('admHeaderTitle').textContent = file.name;
-      document.getElementById('admPreviewDlBtn').href = file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
-      document.getElementById('admPreviewFrame').src = file.previewUrl || `https://drive.google.com/file/d/${encodeURIComponent(file.id)}/preview`;
     }
 
     function startAdmRename(item) {
@@ -2809,52 +2785,76 @@
       input.select();
     }
 
-    function renderAdmItems(folderId, items) {
+    function handleAdmItemSelect(idx, e) {
+      const item = admItems[idx];
+      if (!item) return;
+      const isCtrl = e.ctrlKey || e.metaKey;
+      const isShift = e.shiftKey;
+
+      if (isShift && admLastSelectedIdx >= 0) {
+        const from = Math.min(admLastSelectedIdx, idx);
+        const to = Math.max(admLastSelectedIdx, idx);
+        if (!isCtrl) admSelectedIds.clear();
+        for (let i = from; i <= to; i++) {
+          admSelectedIds.add(admItems[i].id);
+        }
+      } else if (isCtrl) {
+        if (admSelectedIds.has(item.id)) {
+          admSelectedIds.delete(item.id);
+        } else {
+          admSelectedIds.add(item.id);
+        }
+        admLastSelectedIdx = idx;
+      } else {
+        admSelectedIds.clear();
+        admSelectedIds.add(item.id);
+        admLastSelectedIdx = idx;
+      }
+      syncAdmSelectionUI();
+    }
+
+    function renderAdmItems(items) {
       const listView = document.getElementById('admListView');
       const dict = I18N[currentLang];
-      if (!items || items.length === 0) {
+      const folders = (items || []).filter((i) => i.isFolder);
+      const files = (items || []).filter((i) => !i.isFolder);
+      admItems = folders.concat(files);
+
+      if (admItems.length === 0) {
         listView.innerHTML = `<div class="center-msg">${iconSvg('folderOpen', 32)}<span>${escapeHtml(dict.empty_folder)}</span></div>`;
+        syncAdmSelectionUI();
         return;
       }
 
-      const folders = items.filter((i) => i.isFolder);
-      const files = items.filter((i) => !i.isFolder);
-
       listView.innerHTML = `
         <div class="item-grid">
-          ${folders.map((f, idx) => `
-            <div class="adm-folder-wrap">
-              <button type="button" data-adm-open-folder="${idx}" class="adm-folder-main">
-                <span class="folder-tile-icon">${iconSvg('folder', 18)}</span>
-                <span style="min-width:0;flex:1;">
-                  <p class="tile-name truncate">${escapeHtml(f.name)}</p>
-                  <p class="tile-meta">${escapeHtml(dict.folder_label)}</p>
-                </span>
-              </button>
-              <div class="adm-tile-actions">
-                <button type="button" data-adm-act="rename" data-adm-type="folder" data-adm-idx="${idx}" title="${escapeHtml(dict.adm_rename)}" class="ghost-btn">${iconSvg('edit', 14)}</button>
-                <button type="button" data-adm-act="copy" data-adm-type="folder" data-adm-idx="${idx}" title="${escapeHtml(dict.adm_copy)}" class="ghost-btn">${iconSvg('copy', 14)}</button>
-                <button type="button" data-adm-act="cut" data-adm-type="folder" data-adm-idx="${idx}" title="${escapeHtml(dict.adm_cut)}" class="ghost-btn">${iconSvg('scissors', 14)}</button>
-                <button type="button" data-adm-act="delete" data-adm-type="folder" data-adm-idx="${idx}" title="${escapeHtml(dict.delete_btn)}" class="ghost-btn danger">${iconSvg('trash', 14)}</button>
-              </div>
-            </div>
-          `).join('')}
-
-          ${files.map((f, idx) => {
-            const info = getFileIconInfo(f.mimeType);
-            const dl = f.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(f.id)}`;
+          ${admItems.map((item, idx) => {
+            if (item.isFolder) {
+              return `
+                <div class="adm-folder-wrap adm-item" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}">
+                  <div class="adm-folder-main">
+                    <span class="folder-tile-icon">${iconSvg('folder', 18)}</span>
+                    <span style="min-width:0;flex:1;">
+                      <p class="tile-name truncate">${escapeHtml(item.name)}</p>
+                      <p class="tile-meta">${escapeHtml(dict.folder_label)}</p>
+                    </span>
+                  </div>
+                  <div class="adm-tile-actions">
+                    <button type="button" data-adm-rename="${idx}" title="${escapeHtml(dict.adm_rename)}" class="ghost-btn">${iconSvg('edit', 14)}</button>
+                    <button type="button" data-adm-open-folder="${idx}" title="Open" class="ghost-btn">${iconSvg('chevronRight', 15)}</button>
+                  </div>
+                </div>
+              `;
+            }
+            const info = getFileIconInfo(item.mimeType);
             return `
-              <div class="file-tile">
-                <button type="button" data-adm-preview="${idx}" class="file-tile-main">
+              <div class="file-tile adm-item" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}">
+                <div class="file-tile-main">
                   <span class="file-tile-icon ${info.cls}">${iconSvg(info.icon, 16)}</span>
-                  <span class="tile-name-row"><span class="tile-name truncate">${escapeHtml(f.name)}</span></span>
-                </button>
+                  <span class="tile-name-row"><span class="tile-name truncate">${escapeHtml(item.name)}</span></span>
+                </div>
                 <div class="adm-tile-actions">
-                  <button type="button" data-adm-act="rename" data-adm-type="file" data-adm-idx="${idx}" title="${escapeHtml(dict.adm_rename)}" class="ghost-btn">${iconSvg('edit', 14)}</button>
-                  <button type="button" data-adm-act="copy" data-adm-type="file" data-adm-idx="${idx}" title="${escapeHtml(dict.adm_copy)}" class="ghost-btn">${iconSvg('copy', 14)}</button>
-                  <button type="button" data-adm-act="cut" data-adm-type="file" data-adm-idx="${idx}" title="${escapeHtml(dict.adm_cut)}" class="ghost-btn">${iconSvg('scissors', 14)}</button>
-                  <button type="button" data-adm-act="delete" data-adm-type="file" data-adm-idx="${idx}" title="${escapeHtml(dict.delete_btn)}" class="ghost-btn danger">${iconSvg('trash', 14)}</button>
-                  <a href="${escapeHtml(dl)}" download title="${escapeHtml(dict.download)}" class="ghost-btn">${iconSvg('download', 14)}</a>
+                  <button type="button" data-adm-rename="${idx}" title="${escapeHtml(dict.adm_rename)}" class="ghost-btn">${iconSvg('edit', 14)}</button>
                 </div>
               </div>
             `;
@@ -2862,88 +2862,109 @@
         </div>
       `;
 
+      listView.querySelectorAll('.adm-item[data-adm-idx]').forEach((tile) => {
+        const idx = Number(tile.dataset.admIdx);
+        const item = admItems[idx];
+        tile.addEventListener('click', (e) => {
+          if (e.target.closest('button[data-adm-rename], button[data-adm-open-folder]')) return;
+          handleAdmItemSelect(idx, e);
+        });
+        if (item && item.isFolder) {
+          tile.addEventListener('dblclick', (e) => {
+            if (e.target.closest('button[data-adm-rename]')) return;
+            admStack.push({ id: item.id, name: item.name });
+            loadAdmFolder(item.id);
+          });
+        }
+      });
+
       listView.querySelectorAll('button[data-adm-open-folder]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const f = folders[Number(btn.dataset.admOpenFolder)];
-          if (!f) return;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const f = admItems[Number(btn.dataset.admOpenFolder)];
+          if (!f || !f.isFolder) return;
           admStack.push({ id: f.id, name: f.name });
           loadAdmFolder(f.id);
         });
       });
 
-      listView.querySelectorAll('button[data-adm-preview]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const f = files[Number(btn.dataset.admPreview)];
-          if (f) openAdmPreview(f);
-        });
-      });
-
-      listView.querySelectorAll('button[data-adm-act]').forEach((btn) => {
-        let delTimer = null;
-        btn.addEventListener('click', async (e) => {
+      listView.querySelectorAll('button[data-adm-rename]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const act = btn.dataset.admAct;
-          const isFolder = btn.dataset.admType === 'folder';
-          const item = (isFolder ? folders : files)[Number(btn.dataset.admIdx)];
-          if (!item) return;
-
-          if (act === 'rename') {
-            startAdmRename({ id: item.id, name: item.name, isFolder });
-            return;
-          }
-
-          if (act === 'copy' || act === 'cut') {
-            admClipboard = { id: item.id, name: item.name, isFolder, mode: act };
-            syncAdmClipboardUI();
-            return;
-          }
-
-          if (act === 'delete') {
-            if (!btn.classList.contains('confirming')) {
-              btn.classList.add('confirming');
-              btn.textContent = dict.delete_confirm;
-              delTimer = setTimeout(() => {
-                btn.classList.remove('confirming');
-                btn.innerHTML = iconSvg('trash', 14);
-              }, 4000);
-              return;
-            }
-            if (delTimer) clearTimeout(delTimer);
-            btn.disabled = true;
-            showAdmToast(dict.deleting, '');
-            try {
-              const data = await adminApi({ action: 'delete', id: item.id, isFolder });
-              if (!data || !data.ok) throw new Error((data && data.error) || 'FAIL');
-              showAdmToast(dict.deleted_ok, 'ok');
-              if (admClipboard && admClipboard.id === item.id) {
-                admClipboard = null;
-                syncAdmClipboardUI();
-              }
-              renderAdmItems(folderId, items.filter((x) => x.id !== item.id));
-            } catch (err) {
-              showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
-              btn.disabled = false;
-              btn.classList.remove('confirming');
-              btn.innerHTML = iconSvg('trash', 14);
-            }
-          }
+          const item = admItems[Number(btn.dataset.admRename)];
+          if (item) startAdmRename({ id: item.id, name: item.name, isFolder: item.isFolder });
         });
       });
+
+      syncAdmSelectionUI();
     }
+
+    // Rubber-band marquee drag multi-selection inside #admListView
+    (function initAdmMarquee() {
+      const listView = document.getElementById('admListView');
+      const marquee = document.getElementById('admMarquee');
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+      let baseSelected = new Set();
+
+      listView.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || !adminPw) return;
+        // 타일 위가 아닌 빈 공간에서 드래그할 때만 박스 선택 시작
+        if (e.target.closest('.adm-item, button, a, input')) return;
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        baseSelected = (e.ctrlKey || e.metaKey) ? new Set(admSelectedIds) : new Set();
+        if (!(e.ctrlKey || e.metaKey)) {
+          admSelectedIds.clear();
+          syncAdmSelectionUI();
+        }
+        marquee.style.left = `${startX}px`;
+        marquee.style.top = `${startY}px`;
+        marquee.style.width = '0px';
+        marquee.style.height = '0px';
+        marquee.classList.remove('hidden');
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        const left = Math.min(startX, e.clientX);
+        const top = Math.min(startY, e.clientY);
+        const width = Math.abs(e.clientX - startX);
+        const height = Math.abs(e.clientY - startY);
+        marquee.style.left = `${left}px`;
+        marquee.style.top = `${top}px`;
+        marquee.style.width = `${width}px`;
+        marquee.style.height = `${height}px`;
+
+        const box = { left, top, right: left + width, bottom: top + height };
+        const next = new Set(baseSelected);
+        listView.querySelectorAll('.adm-item[data-adm-item-id]').forEach((tile) => {
+          const r = tile.getBoundingClientRect();
+          const hit = !(r.right < box.left || r.left > box.right || r.bottom < box.top || r.top > box.bottom);
+          if (hit) next.add(tile.dataset.admItemId);
+        });
+        admSelectedIds = next;
+        syncAdmSelectionUI();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        marquee.classList.add('hidden');
+      });
+    })();
 
     async function uploadAdmFiles(files) {
       const dict = I18N[currentLang];
       if (!adminPw || !files || files.length === 0 || admStack.length === 0) return;
 
       hideAdmPanels();
-      const uploadPanel = document.getElementById('admUploadPanel');
-      const statusEl = document.getElementById('admUploadStatus');
-      const submitBtn = document.getElementById('admSubmitUploadBtn');
       const targetFolderId = admStack[admStack.length - 1].id;
-
-      uploadPanel.classList.remove('hidden');
-      submitBtn.disabled = true;
-      setPanelMsg(statusEl, dict.uploading, '');
+      const uploadBtn = document.getElementById('admUploadBtn');
+      uploadBtn.disabled = true;
+      showAdmToast(dict.uploading, '');
 
       const smallLimit = 15 * 1024 * 1024;
 
@@ -2993,37 +3014,29 @@
               throw new Error((initData && initData.error) || 'INIT_FAIL');
             }
             await putResumable(initData.uploadUrl, file, (pct) => {
-              setPanelMsg(statusEl, `${dict.uploading} ${pct}%`, '');
+              showAdmToast(`${dict.uploading} ${pct}%`, '');
             });
           }
         }
-        setPanelMsg(statusEl, dict.upload_done, 'ok');
+        showAdmToast(dict.upload_done, 'ok');
         document.getElementById('admUploadFileInput').value = '';
         await loadAdmFolder(targetFolderId);
       } catch (err) {
-        setPanelMsg(statusEl, `${dict.action_fail} (${err.message || ''})`, 'err');
+        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
       } finally {
-        submitBtn.disabled = false;
+        uploadBtn.disabled = false;
       }
     }
 
     // Event Bindings
     document.getElementById('adminOdBtn').addEventListener('click', openAdmModal);
     document.getElementById('admCloseBtn').addEventListener('click', closeAdmModal);
-    document.getElementById('admLogoutBtn').addEventListener('click', closeAdmModal);
     document.getElementById('admModal').addEventListener('click', (e) => {
       if (e.target === e.currentTarget) closeAdmModal();
     });
 
     document.getElementById('admBackBtn').addEventListener('click', () => {
-      if (admInPreview) {
-        admInPreview = false;
-        document.getElementById('admPreviewFrame').src = 'about:blank';
-        syncAdmUI();
-        if (admStack.length > 0) {
-          document.getElementById('admHeaderTitle').textContent = admStack[admStack.length - 1].name;
-        }
-      } else if (admStack.length > 1) {
+      if (admStack.length > 1) {
         admStack.pop();
         loadAdmFolder(admStack[admStack.length - 1].id);
       }
@@ -3031,6 +3044,31 @@
 
     document.getElementById('admRefreshBtn').addEventListener('click', () => {
       if (admStack.length > 0) loadAdmFolder(admStack[admStack.length - 1].id);
+    });
+
+    document.getElementById('admDlSelectedBtn').addEventListener('click', () => {
+      const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
+      selectedFiles.forEach((f, idx) => {
+        const url = f.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(f.id)}`;
+        setTimeout(() => {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = f.name || '';
+          a.rel = 'noopener';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }, idx * 250);
+      });
+    });
+
+    document.getElementById('admUploadBtn').addEventListener('click', () => {
+      document.getElementById('admUploadFileInput').click();
+    });
+
+    document.getElementById('admUploadFileInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (files.length > 0) await uploadAdmFiles(files);
     });
 
     document.getElementById('admAuthForm').addEventListener('submit', async (e) => {
@@ -3057,11 +3095,11 @@
           return;
         }
         adminPw = pw;
-        admStack = [{ id: data.folderId || '', name: data.rootName || dict.adm_title }];
+        admStack = [{ id: data.folderId || '', name: ADMIN_ROOT_LABEL }];
         syncAdmUI();
         renderAdmBreadcrumbs();
-        document.getElementById('admHeaderTitle').textContent = admStack[0].name;
-        renderAdmItems(admStack[0].id, Array.isArray(data.items) ? data.items : []);
+        document.getElementById('admHeaderTitle').textContent = ADMIN_ROOT_LABEL;
+        renderAdmItems(Array.isArray(data.items) ? data.items : []);
       } catch (err) {
         setPanelMsg(statusEl, `${dict.action_fail} (${err.message || ''})`, 'err');
       } finally {
@@ -3124,49 +3162,7 @@
       }
     });
 
-    document.getElementById('admClearClipBtn').addEventListener('click', () => {
-      admClipboard = null;
-      syncAdmClipboardUI();
-    });
-    document.getElementById('admPasteBtn').addEventListener('click', async () => {
-      if (!admClipboard || admStack.length === 0) return;
-      const targetFolderId = admStack[admStack.length - 1].id;
-      const dict = I18N[currentLang];
-      showAdmToast(dict.adm_pasting, '');
-      try {
-        const data = await adminApi({
-          action: admClipboard.mode === 'cut' ? 'move' : 'copy',
-          id: admClipboard.id,
-          isFolder: admClipboard.isFolder,
-          targetFolderId
-        });
-        if (!data || !data.ok) throw new Error((data && data.error) || 'FAIL');
-        if (admClipboard.mode === 'cut') admClipboard = null;
-        syncAdmClipboardUI();
-        showAdmToast(dict.adm_pasted_ok, 'ok');
-        await loadAdmFolder(targetFolderId);
-      } catch (err) {
-        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
-      }
-    });
-
-    document.getElementById('admToggleUploadBtn').addEventListener('click', () => {
-      const p = document.getElementById('admUploadPanel');
-      const willOpen = p.classList.contains('hidden');
-      hideAdmPanels();
-      if (willOpen) p.classList.remove('hidden');
-    });
-    document.getElementById('admCancelUploadBtn').addEventListener('click', () => {
-      document.getElementById('admUploadPanel').classList.add('hidden');
-      document.getElementById('admUploadPanel').reset();
-    });
-    document.getElementById('admUploadPanel').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const files = Array.from(document.getElementById('admUploadFileInput').files || []);
-      await uploadAdmFiles(files);
-    });
-
-    function toggleAdmPwPanel() {
+    document.getElementById('admTogglePwBtn').addEventListener('click', () => {
       const p = document.getElementById('admPwPanel');
       const willOpen = p.classList.contains('hidden');
       hideAdmPanels();
@@ -3174,11 +3170,9 @@
         p.classList.remove('hidden');
         setPanelMsg(document.getElementById('admPwStatus'), I18N[currentLang].pw_hint, '');
         document.getElementById('admCurPwInput').value = adminPw || '';
-        (adminPw ? document.getElementById('admNewPwInput') : document.getElementById('admCurPwInput')).focus();
+        document.getElementById('admNewPwInput').focus();
       }
-    }
-    document.getElementById('admTogglePwBtn').addEventListener('click', toggleAdmPwPanel);
-    document.getElementById('admAuthPwBtn').addEventListener('click', toggleAdmPwPanel);
+    });
     document.getElementById('admCancelPwBtn').addEventListener('click', () => {
       document.getElementById('admPwPanel').classList.add('hidden');
       document.getElementById('admPwPanel').reset();
@@ -3216,7 +3210,7 @@
     const admModalBoxEl = document.getElementById('admModalBox');
     const admDropOverlayEl = document.getElementById('admDropOverlay');
     function canAdmDrop() {
-      return Boolean(adminPw && !admInPreview && admStack.length > 0 && !document.getElementById('admModal').classList.contains('hidden'));
+      return Boolean(adminPw && admStack.length > 0 && !document.getElementById('admModal').classList.contains('hidden'));
     }
     admModalBoxEl.addEventListener('dragenter', (e) => {
       if (!canAdmDrop() || !hasDraggedFiles(e)) return;
