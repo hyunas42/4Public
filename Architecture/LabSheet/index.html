@@ -1307,8 +1307,8 @@
         <div id="settingStartTabWrap" class="pt-3 border-t border-slate-200">
           <p class="font-semibold text-slate-700 mb-1.5">시작 메인 화면</p>
           <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-medium" id="startTabToggle">
-            <button type="button" data-start-tab="library" class="start-tab-opt-btn px-2 py-1.5 rounded-md transition text-center">실험 관리</button>
             <button type="button" data-start-tab="setup" class="start-tab-opt-btn px-2 py-1.5 rounded-md transition text-center">실험 설정</button>
+            <button type="button" data-start-tab="library" class="start-tab-opt-btn px-2 py-1.5 rounded-md transition text-center">실험 관리</button>
           </div>
           <p class="mt-1 text-[10px] text-slate-400">이 기기에만 별도로 저장되며, 처음 열 때 표시할 화면을 선택합니다.</p>
         </div>
@@ -10433,6 +10433,7 @@
           const next = new Set(state.libSelectedFolderIds);
           if (next.has(fid)) next.delete(fid); else next.add(fid);
           state.libSelectedFolderIds = [...next];
+          window._libSelAnchor = { kind: 'folder', id: fid };
           renderLibrary();
         });
         el.addEventListener('dblclick', (e) => {
@@ -10574,6 +10575,7 @@
           const next = new Set(state.libSelectedIds);
           if (next.has(id)) next.delete(id); else next.add(id);
           state.libSelectedIds = [...next];
+          window._libSelAnchor = { kind: 'file', id };
           renderLibrary();
         });
         el.addEventListener('dblclick', (e) => {
@@ -10603,10 +10605,13 @@
           const selectMode = !wasOn;
           const baseF = new Set(state.libSelectedIds);
           const baseD = new Set(state.libSelectedFolderIds);
+          const startX = e.clientX;
+          const startY = e.clientY;
+          let didDrag = false;
           let curIdx = startIdx;
 
-          const applyRange = (endIdx) => {
-            const [lo, hi] = startIdx <= endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+          const applyRangeFrom = (anchorIdx, endIdx) => {
+            const [lo, hi] = anchorIdx <= endIdx ? [anchorIdx, endIdx] : [endIdx, anchorIdx];
             const nextF = new Set(baseF);
             const nextD = new Set(baseD);
             for (let i = lo; i <= hi; i++) {
@@ -10626,7 +10631,7 @@
             state.libSelectedIds = [...nextF];
             state.libSelectedFolderIds = [...nextD];
           };
-          applyRange(startIdx);
+          applyRangeFrom(startIdx, startIdx);
 
           const findNearestIdx = (x, y) => {
             const direct = document.elementFromPoint(x, y)?.closest('#libraryList .lib-item');
@@ -10648,16 +10653,23 @@
 
           const onMove = (ev) => {
             if (ev.buttons === 0) { onUp(); return; }
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) didDrag = true;
             const hi = findNearestIdx(ev.clientX, ev.clientY);
             if (hi >= 0 && hi !== curIdx) {
+              didDrag = true;
               curIdx = hi;
-              applyRange(hi);
+              applyRangeFrom(startIdx, hi);
             }
           };
           const onUp = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp, true);
             _prevDraggable.forEach(([c, v]) => { if (v !== null) c.setAttribute('draggable', v); });
+            if (!didDrag && window._libSelAnchor) {
+              const aIdx = allCards.findIndex(c => c.dataset.kind === window._libSelAnchor.kind && c.dataset.id === window._libSelAnchor.id);
+              if (aIdx >= 0) applyRangeFrom(aIdx, startIdx);
+            }
+            window._libSelAnchor = { kind: el.dataset.kind, id: el.dataset.id };
             window._libSuppressClick = true;
             setTimeout(() => { window._libSuppressClick = false; }, 120);
             renderLibrary();
@@ -11448,7 +11460,7 @@
             pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           }
 
-          const statsImg = state.exportStatsImg !== false ? renderPrismStatsToPng(statSections) : null;
+          const exportStatSections = state.exportStatsImg !== false ? statSections : [];
           const chartImg = state.exportChartImg !== false ? captureChartPngForSheet(exp, cl) : null;
 
           // Point native chart DIRECTLY at 표준 모델 (or 비표준 모델) table, plotting all individual Rep values!
@@ -11533,7 +11545,7 @@
           const sn = safeSheetName(exp.calcMode === 'bsa_std' ? _bsaYmSn : `${cl}_${(exp.title || '').slice(0, 14)}`, used);
           const _isBsaExp = exp.calcMode === 'bsa_std';
           XLSX.utils.book_append_sheet(wb, ws, sn);
-          ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, statsImg: _isBsaExp ? null : statsImg, statCol0 };
+          ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, statSections: _isBsaExp ? [] : exportStatSections, statCol0 };
         });
       });
 
@@ -11717,12 +11729,114 @@
                 });
               }
               if (sws.__meta) {
+                const writeStatSectionsAsExcelTable = (sections, startRow1, startCol1) => {
+                  if (!Array.isArray(sections) || !sections.length) return startRow1;
+                  const toArgb = (hex, fallback) => {
+                    const h = String(hex || '').replace('#', '').trim();
+                    return (/^[0-9a-fA-F]{6}$/.test(h) ? 'FF' + h.toUpperCase() : fallback);
+                  };
+                  const thinSlate = { style: 'thin', color: { argb: 'FFCBD5E1' } };
+                  const medSlate = { style: 'medium', color: { argb: 'FF94A3B8' } };
+                  const fontFamily = (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial';
+                  const baseSize = (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10;
+                  let curR = startRow1;
+                  const visLen = (s) => {
+                    let w = 0;
+                    const str = String(s ?? '');
+                    for (let i = 0; i < str.length; i++) w += str.charCodeAt(i) > 127 ? 1.85 : 1.0;
+                    return w;
+                  };
+                  sections.forEach(sec => {
+                    const hdrs = Array.isArray(sec.headers) ? sec.headers : [];
+                    const rows = Array.isArray(sec.rows) ? sec.rows : [];
+                    if (!hdrs.length) return;
+                    const nCols = hdrs.length;
+                    const endCol1 = startCol1 + nCols - 1;
+                    // Title banner
+                    if (sec.title) {
+                      if (nCols > 1) {
+                        try { ews.mergeCells(curR, startCol1, curR, endCol1); } catch (_) {}
+                      }
+                      const bg = toArgb(sec.accentBg, 'FFE0E7FF');
+                      const fg = toArgb(sec.accentFg, 'FF1E1B4B');
+                      for (let c = startCol1; c <= endCol1; c++) {
+                        const cell = ews.getCell(curR, c);
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+                        cell.border = {
+                          top: medSlate,
+                          bottom: thinSlate,
+                          left: c === startCol1 ? medSlate : undefined,
+                          right: c === endCol1 ? medSlate : undefined
+                        };
+                      }
+                      const tCell = ews.getCell(curR, startCol1);
+                      tCell.value = String(sec.title);
+                      tCell.font = { name: fontFamily, size: baseSize, bold: true, color: { argb: fg } };
+                      tCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                      curR++;
+                    }
+                    // Header row
+                    hdrs.forEach((h, idx) => {
+                      const c = startCol1 + idx;
+                      const cell = ews.getCell(curR, c);
+                      cell.value = String(h);
+                      cell.font = { name: fontFamily, size: Math.max(9, baseSize - 0.5), bold: true, color: { argb: 'FF334155' } };
+                      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+                      cell.border = {
+                        top: thinSlate,
+                        bottom: medSlate,
+                        left: c === startCol1 ? medSlate : thinSlate,
+                        right: c === endCol1 ? medSlate : thinSlate
+                      };
+                      cell.alignment = { vertical: 'middle', horizontal: idx === 0 ? 'left' : (idx === nCols - 1 ? 'center' : 'right') };
+                      const colObj = ews.getColumn(c);
+                      const needW = Math.min(40, Math.max(10, visLen(h) + 2.5));
+                      if (!colObj.width || colObj.width < needW) colObj.width = Number(needW.toFixed(1));
+                    });
+                    curR++;
+                    // Data rows
+                    rows.forEach((rVals, rIdx) => {
+                      const isLast = rIdx === rows.length - 1;
+                      const rowBg = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
+                      for (let idx = 0; idx < nCols; idx++) {
+                        const c = startCol1 + idx;
+                        const val = rVals[idx] !== undefined && rVals[idx] !== null ? String(rVals[idx]) : '—';
+                        const cell = ews.getCell(curR, c);
+                        cell.value = val;
+                        const isSummary = idx === nCols - 1;
+                        const isSig = isSummary && val.includes('*');
+                        cell.font = {
+                          name: fontFamily,
+                          size: Math.max(9, baseSize - 0.5),
+                          bold: isSummary && isSig,
+                          color: { argb: isSig ? 'FF4338CA' : (isSummary && (val === 'ns' || val === '—') ? 'FF94A3B8' : 'FF0F172A') }
+                        };
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: rowBg } };
+                        cell.border = {
+                          top: thinSlate,
+                          bottom: isLast ? medSlate : thinSlate,
+                          left: c === startCol1 ? medSlate : thinSlate,
+                          right: c === endCol1 ? medSlate : thinSlate
+                        };
+                        cell.alignment = { vertical: 'middle', horizontal: idx === 0 ? 'left' : (isSummary ? 'center' : 'right') };
+                        const colObj = ews.getColumn(c);
+                        const needW = Math.min(42, Math.max(8, visLen(val) + 2.2));
+                        if (!colObj.width || colObj.width < needW) colObj.width = Number(needW.toFixed(1));
+                      }
+                      curR++;
+                    });
+                    curR++; // 1 blank row between sections
+                  });
+                  return curR;
+                };
+
                 const hasChart = !!(sws.__meta.chartImg && sws.__meta.chartImg.base64);
-                const hasStats = !!(sws.__meta.statsImg && sws.__meta.statsImg.base64);
+                const statSectionsList = Array.isArray(sws.__meta.statSections) ? sws.__meta.statSections : [];
+                const hasStats = statSectionsList.length > 0;
                 const isShortTable = ref.e.r <= 22;
                 if (hasChart || hasStats) {
                   if (isShortTable) {
-                    // Compact sheet: side-by-side horizontally starting at Column C (col 2), 1 blank row below all tables
+                    // Compact sheet: chart image on the left, native t-test/ANOVA Excel table beside it
                     const imgRow = ref.e.r + 2;
                     let curCol = 2;
                     if (hasChart) {
@@ -11731,7 +11845,6 @@
                         tl: { col: curCol, row: imgRow },
                         ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
                       });
-                      // Advance columns past full chart width + 24px margin using actual column widths
                       const needPx = sws.__meta.chartImg.width + 24;
                       let accPx = 0;
                       while (accPx < needPx) {
@@ -11741,14 +11854,10 @@
                       }
                     }
                     if (hasStats) {
-                      const sid = ewb.addImage({ base64: sws.__meta.statsImg.base64, extension: 'png' });
-                      ews.addImage(sid, {
-                        tl: { col: curCol, row: imgRow },
-                        ext: { width: sws.__meta.statsImg.width, height: sws.__meta.statsImg.height }
-                      });
+                      writeStatSectionsAsExcelTable(statSectionsList, imgRow + 1, curCol + 1);
                     }
                   } else {
-                    // Tall sheet: stacked vertically directly below the right-side summary model
+                    // Tall sheet: chart image first, then native t-test/ANOVA Excel table below it
                     const baseCol = sws.__meta.statCol0 ?? 2;
                     let imgRow = sws.__meta.outR ?? (ref.e.r + 2);
                     if (hasChart) {
@@ -11757,15 +11866,10 @@
                         tl: { col: baseCol, row: imgRow },
                         ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
                       });
-                      // Use 19.2px/row (14.4pt Excel auto-fit baseline) + 1 blank row so images never overlap
                       imgRow += Math.ceil(sws.__meta.chartImg.height / 19.2) + 1;
                     }
                     if (hasStats) {
-                      const sid = ewb.addImage({ base64: sws.__meta.statsImg.base64, extension: 'png' });
-                      ews.addImage(sid, {
-                        tl: { col: baseCol, row: imgRow },
-                        ext: { width: sws.__meta.statsImg.width, height: sws.__meta.statsImg.height }
-                      });
+                      writeStatSectionsAsExcelTable(statSectionsList, imgRow + 1, baseCol + 1);
                     }
                   }
                 }
@@ -17500,11 +17604,16 @@
             if (startIdx < 0) return;
             e.preventDefault();
             e.stopPropagation();
+            const _prevDrg = [];
+            allCards.forEach(c => { _prevDrg.push([c, c.getAttribute('draggable')]); c.setAttribute('draggable', 'false'); });
             const selectMode = !_gTempSelIds.has(el.dataset.gtiId);
             const baseSet = new Set(_gTempSelIds);
+            const startX = e.clientX;
+            const startY = e.clientY;
+            let didDrag = false;
             let curIdx = startIdx;
-            const applyRange = (endIdx) => {
-              const [lo, hi] = startIdx <= endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+            const applyRangeFrom = (anchorIdx, endIdx) => {
+              const [lo, hi] = anchorIdx <= endIdx ? [anchorIdx, endIdx] : [endIdx, anchorIdx];
               _gTempSelIds = new Set(baseSet);
               for (let i = lo; i <= hi; i++) {
                 const cid = allCards[i].dataset.gtiId;
@@ -17513,17 +17622,38 @@
               }
               applySelClasses();
             };
-            applyRange(startIdx);
+            applyRangeFrom(startIdx, startIdx);
+            const findNearestGtIdx = (x, y) => {
+              const hit = document.elementFromPoint(x, y)?.closest('#libraryList .gti-item');
+              if (hit) {
+                const di = allCards.indexOf(hit);
+                if (di >= 0) return di;
+              }
+              let bestIdx = -1, bestDist = Infinity;
+              for (let i = 0; i < allCards.length; i++) {
+                const r = allCards[i].getBoundingClientRect();
+                const cx = Math.max(r.left, Math.min(x, r.right));
+                const cy = Math.max(r.top, Math.min(y, r.bottom));
+                const d = Math.hypot(x - cx, y - cy);
+                if (d < bestDist) { bestDist = d; bestIdx = i; }
+              }
+              return bestIdx;
+            };
             const onMove = (ev) => {
               if (ev.buttons === 0) { onUp(); return; }
-              const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#libraryList .gti-item');
-              if (!hit) return;
-              const hi = allCards.indexOf(hit);
-              if (hi >= 0 && hi !== curIdx) { curIdx = hi; applyRange(hi); }
+              if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) didDrag = true;
+              const hi = findNearestGtIdx(ev.clientX, ev.clientY);
+              if (hi >= 0 && hi !== curIdx) { didDrag = true; curIdx = hi; applyRangeFrom(startIdx, hi); }
             };
             const onUp = () => {
               window.removeEventListener('pointermove', onMove);
               window.removeEventListener('pointerup', onUp, true);
+              _prevDrg.forEach(([c, v]) => { if (v !== null) c.setAttribute('draggable', v); });
+              if (!didDrag && _gTempSelAnchorId) {
+                const aIdx = allCards.findIndex(c => c.dataset.gtiId === _gTempSelAnchorId);
+                if (aIdx >= 0) applyRangeFrom(aIdx, startIdx);
+              }
+              _gTempSelAnchorId = el.dataset.gtiId;
               window._gTempSuppressClick = true;
               setTimeout(() => { window._gTempSuppressClick = false; }, 120);
             };
