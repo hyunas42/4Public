@@ -9671,6 +9671,16 @@
         }
         state.libActiveFolder = 'ALL';
       }
+      // Clean up any G_Temporary-specific DOM handlers left on #libraryList
+      const _libListClean = document.getElementById('libraryList');
+      if (_libListClean) {
+        _libListClean.onmousedown = null;
+        _libListClean.ondragenter = null;
+        _libListClean.ondragover = null;
+        _libListClean.ondragleave = null;
+        _libListClean.ondrop = null;
+        _libListClean.oncontextmenu = null;
+      }
       const folderMap = new Map(state.libFolders.map(f => [f.id, f]));
       if (state.libActiveFolder !== 'ALL' && !folderMap.has(state.libActiveFolder)) {
         state.libActiveFolder = 'ALL';
@@ -10565,6 +10575,10 @@
           if (startIdx < 0) return;
           e.preventDefault();
           e.stopPropagation();
+          clearTimeout(window._libHoldTimer);
+          window._libHoldTimer = null;
+          const _prevDraggable = [];
+          allCards.forEach(c => { _prevDraggable.push([c, c.getAttribute('draggable')]); c.setAttribute('draggable', 'false'); });
           const isF = el.dataset.kind === 'folder';
           const wasOn = isF ? selFldSet.has(el.dataset.id) : selSet.has(el.dataset.id);
           const selectMode = !wasOn;
@@ -10608,6 +10622,7 @@
           const onUp = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp, true);
+            _prevDraggable.forEach(([c, v]) => { if (v !== null) c.setAttribute('draggable', v); });
             window._libSuppressClick = true;
             setTimeout(() => { window._libSuppressClick = false; }, 120);
             renderLibrary();
@@ -10966,6 +10981,7 @@
           if (state.libActiveFolder === '__G_TEMP__') return;
           if (e.button !== 0) return;
           if (e.target.closest('.lib-item, .gti-item, .lib-gtemp-card, button, a, input, label, [draggable="true"]')) return;
+          e.preventDefault();
           window._libMarq = {
             x0: e.clientX, y0: e.clientY, active: false,
             baseF: new Set(state.libSelectedIds),
@@ -17521,7 +17537,7 @@
             }
             window._gTempDragItems = _gTempLastItems.filter(it => _gTempSelIds.has(it.id));
             try { e.dataTransfer.setData('text/plain', id); } catch (_) {}
-            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.effectAllowed = 'copyMove';
             el.classList.add('opacity-50');
           });
           el.addEventListener('dragend', () => {
