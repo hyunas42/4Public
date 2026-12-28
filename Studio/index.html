@@ -658,6 +658,49 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .adm-progress-wrap {
+      padding: 0.55rem 1.15rem 0.65rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      flex-shrink: 0;
+    }
+    .adm-progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.35rem;
+    }
+    .adm-progress-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .adm-progress-pct {
+      font-variant-numeric: tabular-nums;
+      color: #0284c7;
+      flex-shrink: 0;
+    }
+    html.dark .adm-progress-pct { color: #38bdf8; }
+    .adm-progress-track {
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .adm-progress-bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: #0284c7;
+      transition: width 0.12s linear;
+    }
+    html.dark .adm-progress-bar { background: #38bdf8; }
     .adm-marquee {
       position: fixed;
       z-index: 60;
@@ -1192,6 +1235,15 @@
         </div>
       </form>
 
+      <div id="admProgressWrap" class="adm-progress-wrap hidden">
+        <div class="adm-progress-meta">
+          <span id="admProgressLabel" class="adm-progress-label">0%</span>
+          <span id="admProgressPct" class="adm-progress-pct">0%</span>
+        </div>
+        <div class="adm-progress-track">
+          <div id="admProgressBar" class="adm-progress-bar"></div>
+        </div>
+      </div>
       <div id="admToast" class="files-toast hidden"></div>
       <div id="admListView" class="modal-body adm-list-wrap hidden"></div>
 
@@ -2807,6 +2859,66 @@
       return out;
     }
 
+    let admProgTimer = null;
+    function setAdmProgress(label, pct, autoHideMs) {
+      const wrap = document.getElementById('admProgressWrap');
+      const labelEl = document.getElementById('admProgressLabel');
+      const pctEl = document.getElementById('admProgressPct');
+      const barEl = document.getElementById('admProgressBar');
+      if (!wrap) return;
+      if (admProgTimer) { clearTimeout(admProgTimer); admProgTimer = null; }
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      labelEl.textContent = label;
+      pctEl.textContent = `${clamped}%`;
+      barEl.style.width = `${clamped}%`;
+      wrap.classList.remove('hidden');
+      if (autoHideMs && autoHideMs > 0) {
+        admProgTimer = setTimeout(() => wrap.classList.add('hidden'), autoHideMs);
+      }
+    }
+
+    function hideAdmProgress() {
+      if (admProgTimer) { clearTimeout(admProgTimer); admProgTimer = null; }
+      document.getElementById('admProgressWrap')?.classList.add('hidden');
+    }
+
+    function adminApiWithProgress(payload, onUploadPct, onDownloadPct) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', ADMIN_APPS_SCRIPT_URL, true);
+        xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+        if (xhr.upload && typeof onUploadPct === 'function') {
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              onUploadPct(Math.round((ev.loaded / ev.total) * 100));
+            }
+          };
+        }
+        if (typeof onDownloadPct === 'function') {
+          xhr.onprogress = (ev) => {
+            if (ev.lengthComputable && ev.total > 0) {
+              onDownloadPct(Math.round((ev.loaded / ev.total) * 100));
+            } else {
+              onDownloadPct(50);
+            }
+          };
+        }
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch (e) {
+              reject(new Error('NOT_JSON'));
+            }
+          } else {
+            reject(new Error('HTTP ' + xhr.status));
+          }
+        };
+        xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
+        xhr.send(JSON.stringify(Object.assign({ password: adminPw }, payload)));
+      });
+    }
+
     function showAdmToast(msg, kind) {
       const el = document.getElementById('admToast');
       if (!el) return;
@@ -2897,6 +3009,7 @@
         admLastSelectedIdx = -1;
         hideAdmPanels();
         document.getElementById('admToast').classList.add('hidden');
+        hideAdmProgress();
         document.getElementById('admHeaderTitle').textContent = I18N[currentLang].adm_title;
       }
     }
@@ -3297,6 +3410,40 @@
       });
     })();
 
+    function splitNameExt(name) {
+      const dot = name.lastIndexOf('.');
+      if (dot > 0) return { base: name.slice(0, dot), ext: name.slice(dot) };
+      return { base: name, ext: '' };
+    }
+
+    async function getUniqueFileNameInDir(dirHandle, originalName) {
+      const { base, ext } = splitNameExt(originalName);
+      let candidate = originalName;
+      let n = 2;
+      while (true) {
+        try {
+          await dirHandle.getFileHandle(candidate, { create: false });
+          candidate = `${base}_${n}${ext}`;
+          n += 1;
+        } catch (err) {
+          if (err && err.name === 'NotFoundError') return candidate;
+          throw err;
+        }
+      }
+    }
+
+    function getUniqueZipName(usedLowerSet, originalName) {
+      const { base, ext } = splitNameExt(originalName);
+      let candidate = originalName;
+      let n = 2;
+      while (usedLowerSet.has(candidate.toLowerCase())) {
+        candidate = `${base}_${n}${ext}`;
+        n += 1;
+      }
+      usedLowerSet.add(candidate.toLowerCase());
+      return candidate;
+    }
+
     async function saveAdmFilesToConfiguredDir(fileList) {
       if (!admSaveDirHandle || typeof admSaveDirHandle.getFileHandle !== 'function') return false;
       const dict = I18N[currentLang];
@@ -3311,19 +3458,29 @@
             return true;
           }
         }
-        for (let i = 0; i < fileList.length; i++) {
+        const total = fileList.length;
+        for (let i = 0; i < total; i++) {
           const f = fileList[i];
-          const label = fileList.length > 1 ? ` (${i + 1}/${fileList.length})` : '';
-          showAdmToast(`${dict.adm_saving}${label}`, '');
-          const res = await adminApi({ action: 'getFileBase64', fileId: f.id });
+          const countTxt = total > 1 ? ` (${i + 1}/${total})` : '';
+          setAdmProgress(`${dict.adm_saving}${countTxt} · ${f.name}`, Math.round((i / total) * 100));
+          const res = await adminApiWithProgress(
+            { action: 'getFileBase64', fileId: f.id },
+            null,
+            (fpct) => {
+              const overall = ((i + fpct / 100) / total) * 100;
+              setAdmProgress(`${dict.adm_saving}${countTxt} · ${f.name}`, overall);
+            }
+          );
           if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
           const bytes = base64ToUint8(res.base64);
-          const handle = await admSaveDirHandle.getFileHandle(f.name, { create: true });
+          const uniqueName = await getUniqueFileNameInDir(admSaveDirHandle, f.name);
+          const handle = await admSaveDirHandle.getFileHandle(uniqueName, { create: true });
           const writable = await handle.createWritable();
           await writable.write(bytes);
           await writable.close();
+          setAdmProgress(`${dict.adm_saving}${countTxt} · ${f.name}`, ((i + 1) / total) * 100);
         }
-        showAdmToast(dict.adm_saved_ok, 'ok');
+        setAdmProgress(dict.adm_saved_ok, 100, 2200);
       } catch (err) {
         showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
       }
@@ -3354,12 +3511,24 @@
       // 3) Multiple files -> pack into a single .zip in pure JS
       try {
         const zipEntries = [];
-        for (let i = 0; i < selectedFiles.length; i++) {
+        const usedZipNames = new Set();
+        const total = selectedFiles.length;
+        for (let i = 0; i < total; i++) {
           const f = selectedFiles[i];
-          showAdmToast(`${dict.adm_zipping} (${i + 1}/${selectedFiles.length})`, '');
-          const res = await adminApi({ action: 'getFileBase64', fileId: f.id });
+          const countTxt = ` (${i + 1}/${total})`;
+          setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, Math.round((i / total) * 100));
+          const res = await adminApiWithProgress(
+            { action: 'getFileBase64', fileId: f.id },
+            null,
+            (fpct) => {
+              const overall = ((i + fpct / 100) / total) * 100;
+              setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, overall);
+            }
+          );
           if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
-          zipEntries.push({ name: f.name, data: base64ToUint8(res.base64) });
+          const uniqueZipName = getUniqueZipName(usedZipNames, f.name);
+          zipEntries.push({ name: uniqueZipName, data: base64ToUint8(res.base64) });
+          setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, ((i + 1) / total) * 100);
         }
         const blob = buildZipBlob(zipEntries);
         const url = URL.createObjectURL(blob);
@@ -3371,7 +3540,7 @@
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
-        showAdmToast(dict.adm_saved_ok, 'ok');
+        setAdmProgress(dict.adm_saved_ok, 100, 2200);
       } catch (err) {
         showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
       }
@@ -3385,7 +3554,6 @@
       const targetFolderId = admStack[admStack.length - 1].id;
       const uploadBtn = document.getElementById('admUploadBtn');
       uploadBtn.disabled = true;
-      showAdmToast(dict.uploading, '');
 
       const smallLimit = 15 * 1024 * 1024;
 
@@ -3412,16 +3580,27 @@
       }
 
       try {
-        for (const file of files) {
+        const total = files.length;
+        for (let i = 0; i < total; i++) {
+          const file = files[i];
+          const countTxt = total > 1 ? ` (${i + 1}/${total})` : '';
+          setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, Math.round((i / total) * 100));
           if (file.size <= smallLimit) {
             const base64 = await readFileAsBase64(file);
-            const data = await adminApi({
-              action: 'upload',
-              folderId: targetFolderId,
-              name: file.name,
-              mimeType: file.type || 'application/octet-stream',
-              base64
-            });
+            const data = await adminApiWithProgress(
+              {
+                action: 'upload',
+                folderId: targetFolderId,
+                name: file.name,
+                mimeType: file.type || 'application/octet-stream',
+                base64
+              },
+              (fpct) => {
+                const overall = ((i + fpct / 100) / total) * 100;
+                setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, overall);
+              },
+              null
+            );
             if (!data || !data.ok) throw new Error((data && data.error) || 'UPLOAD_FAIL');
           } else {
             const initData = await adminApi({
@@ -3434,15 +3613,18 @@
             if (!initData || !initData.ok || !initData.uploadUrl) {
               throw new Error((initData && initData.error) || 'INIT_FAIL');
             }
-            await putResumable(initData.uploadUrl, file, (pct) => {
-              showAdmToast(`${dict.uploading} ${pct}%`, '');
+            await putResumable(initData.uploadUrl, file, (fpct) => {
+              const overall = ((i + fpct / 100) / total) * 100;
+              setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, overall);
             });
           }
+          setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, ((i + 1) / total) * 100);
         }
-        showAdmToast(dict.upload_done, 'ok');
+        setAdmProgress(dict.upload_done, 100, 2200);
         document.getElementById('admUploadFileInput').value = '';
         await loadAdmFolder(targetFolderId);
       } catch (err) {
+        hideAdmProgress();
         showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
       } finally {
         uploadBtn.disabled = false;
