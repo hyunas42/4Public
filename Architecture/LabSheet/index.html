@@ -16349,6 +16349,76 @@
       }
     }
 
+    async function _gTempEnsureWritableDirHandle() {
+      let dirHandle = await _getSavedDownloadDirHandle();
+      if (dirHandle && typeof dirHandle.getDirectoryHandle === 'function') {
+        try {
+          let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') perm = await dirHandle.requestPermission({ mode: 'readwrite' });
+          if (perm === 'granted') {
+            try {
+              const iter = dirHandle.values();
+              await iter.next();
+              return { handle: dirHandle };
+            } catch (chkErr) {
+              if (chkErr && (chkErr.name === 'NotFoundError' || chkErr.name === 'InvalidStateError')) {
+                try { await _setSavedDownloadDirHandle(null); } catch (_) {}
+                try { await _refreshDownloadDirUI(); } catch (_) {}
+                const openSettingsToDlDir = () => {
+                  closeModal();
+                  const trig = document.getElementById('btnOpenSettings');
+                  if (trig) trig.click();
+                  else {
+                    const ov = document.getElementById('settingsModalOverlay');
+                    if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); }
+                  }
+                  setTimeout(() => {
+                    _refreshDownloadDirUI();
+                    document.getElementById('settingDownloadDirWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  }, 80);
+                };
+                showModal(
+                  trText('다운로드 폴더를 찾을 수 없습니다'),
+                  `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(trText('지정된 다운로드 저장 폴더가 이동되었거나 삭제되었습니다. 설정에서 새로운 폴더를 지정해 주세요.'))}</p>`,
+                  [
+                    { label: trText('취소'), cls: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', onClick: closeModal },
+                    { label: trText('설정으로 이동'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: openSettingsToDlDir }
+                  ]
+                );
+                return { missingDir: true };
+              }
+            }
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return { cancelled: true };
+        }
+      }
+      if (typeof window.showDirectoryPicker === 'function') {
+        try {
+          const picked = await window.showDirectoryPicker({ mode: 'readwrite' });
+          return { handle: picked };
+        } catch (err) {
+          if (err && err.name === 'AbortError') return { cancelled: true };
+        }
+      }
+      return { handle: null };
+    }
+
+    async function _gTempWriteIntoDirPath(rootDirHandle, relPath, blob) {
+      const parts = String(relPath || 'file').split('/').filter(Boolean);
+      const rawName = parts.pop() || 'file';
+      let curDir = rootDirHandle;
+      for (const seg of parts) {
+        curDir = await curDir.getDirectoryHandle(seg, { create: true });
+      }
+      const finalName = await _uniqueLocalFileName(curDir, rawName);
+      const fh = await curDir.getFileHandle(finalName, { create: true });
+      const writable = await fh.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return finalName;
+    }
+
     async function _gTempDownloadSelected() {
       const picked = _gTempLastItems.filter(it => _gTempSelIds.has(it.id));
       if (!picked.length) return;
@@ -16356,10 +16426,14 @@
         await _gTempDownloadFile(picked[0]);
         return;
       }
-      if (typeof JSZip === 'undefined') {
-        alert('ZIP library unavailable');
+
+      // Direct folder/file saving (no ZIP!) on browsers supporting File System Access API
+      const dirRes = await _gTempEnsureWritableDirHandle();
+      if (dirRes && (dirRes.cancelled || dirRes.missingDir)) {
+        _gTempSetProgress({ active: false });
         return;
       }
+
       _gTempSetProgress({ active: true, mode: 'download', label: trText('다운로드 중...'), pct: 5, indeterminate: true });
       try {
         const queue = [];
@@ -16371,8 +16445,7 @@
           _gTempSetProgress({ active: false });
           return;
         }
-        const zip = new JSZip();
-        const used = new Set();
+
         let doneCnt = 0;
         const results = new Array(queue.length);
         const concurrency = Math.min(3, queue.length);
@@ -16388,6 +16461,21 @@
           }
         };
         await Promise.all(Array.from({ length: concurrency }, worker));
+
+        if (dirRes && dirRes.handle) {
+          // Save every folder and file as REAL folders & files (no ZIP!)
+          for (let i = 0; i < results.length; i++) {
+            const { entry, fetched } = results[i];
+            await _gTempWriteIntoDirPath(dirRes.handle, entry.relPath, fetched.blob);
+          }
+          _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} (${results.length})`, pct: 100, done: true, autoHideMs: 2000 });
+          return;
+        }
+
+        // Fallback for browsers without showDirectoryPicker: ZIP bundle
+        if (typeof JSZip === 'undefined') throw new Error('ZIP library unavailable');
+        const zip = new JSZip();
+        const used = new Set();
         for (let i = 0; i < results.length; i++) {
           const { entry, fetched } = results[i];
           let rp = entry.relPath;
@@ -16547,12 +16635,33 @@
             try {
               const rawTxt = await f.text();
               const parsed = JSON.parse(rawTxt);
-              const isLabExp = (o) => o && typeof o === 'object' && Array.isArray(o.cellLines) && o.sheets && typeof o.sheets === 'object';
-              const list = Array.isArray(parsed) ? parsed.filter(isLabExp) : (isLabExp(parsed) ? [parsed] : []);
+              const isLabExp = (o) => Boolean(
+                o && typeof o === 'object' && !Array.isArray(o) && (
+                  (Array.isArray(o.cellLines) && (o.sheets || o.groups || o.calcMode || o.type)) ||
+                  (o.sheets && typeof o.sheets === 'object' && (o.title || o.id || o.type))
+                )
+              );
+              const candidates = [];
+              if (Array.isArray(parsed)) {
+                candidates.push(...parsed);
+              } else if (parsed && typeof parsed === 'object') {
+                if (Array.isArray(parsed.library)) candidates.push(...parsed.library);
+                else if (Array.isArray(parsed.experiments)) candidates.push(...parsed.experiments);
+                else if (Array.isArray(parsed.data)) candidates.push(...parsed.data);
+                else if (parsed.experiment && typeof parsed.experiment === 'object') candidates.push(parsed.experiment);
+                else candidates.push(parsed);
+              }
+              const list = candidates.filter(isLabExp);
               if (list.length > 0) {
+                const baseFallback = String(f.name || 'LabSheet').replace(/\.json$/i, '').trim() || 'LabSheet';
                 for (let j = 0; j < list.length; j++) {
-                  const exp = list[j];
-                  const expLabel = `${exp.title || f.name.replace(/\.json$/i, '') || 'LabSheet'}.xlsx`;
+                  const exp = JSON.parse(JSON.stringify(list[j]));
+                  if (!exp.title) exp.title = list.length === 1 ? baseFallback : `${baseFallback}_${j + 1}`;
+                  if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Sheet1'];
+                  if (typeof ensureSheets === 'function') {
+                    try { ensureSheets(exp, false); } catch (_) {}
+                  }
+                  const expLabel = `${exp.title}.xlsx`;
                   setMsg(`${trText('JSON 파일 변환 중...')} ${expLabel}`);
                   _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('JSON 파일 변환 중...')} ${expLabel}`, pct: 15, indeterminate: true, current: step, total });
                   const xlsxFile = await _convertExpToXlsxFile(exp);
@@ -16734,13 +16843,13 @@
       // Depth-tracked drag-and-drop so hovering child cards never flickers the drop overlay
       _gTempDragDepth = 0;
       wrap.ondragenter = (e) => {
-        if (state.libActiveFolder !== '__G_TEMP__') return;
+        if (state.libActiveFolder !== '__G_TEMP__' || window._gTempDragItems) return;
         e.preventDefault();
         _gTempDragDepth++;
         wrap.classList.add('gtemp-drag-over');
       };
       wrap.ondragover = (e) => {
-        if (state.libActiveFolder !== '__G_TEMP__') return;
+        if (state.libActiveFolder !== '__G_TEMP__' || window._gTempDragItems) return;
         e.preventDefault();
         if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
         wrap.classList.add('gtemp-drag-over');
@@ -16752,6 +16861,7 @@
       };
       wrap.ondrop = async (e) => {
         if (state.libActiveFolder !== '__G_TEMP__') return;
+        if (window._gTempDragItems) { window._gTempDragItems = null; return; }
         e.preventDefault();
         _gTempDragDepth = 0;
         wrap.classList.remove('gtemp-drag-over');
@@ -16816,7 +16926,7 @@
         wrap.innerHTML =
           dropOverlayHtml +
           folders.map((f, idx) => `
-            <div data-gti-id="${escapeAttr(f.id)}" data-gti-kind="folder" data-gti-idx="${idx}" data-gti-name="${escapeAttr(f.name)}" class="gti-item lib-folder-card group bg-amber-50/40 border border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80 rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer">
+            <div draggable="true" data-gti-id="${escapeAttr(f.id)}" data-gti-kind="folder" data-gti-idx="${idx}" data-gti-name="${escapeAttr(f.name)}" class="gti-item lib-folder-card group bg-amber-50/40 border border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80 rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer">
               <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
               <span class="text-xs font-semibold text-slate-900 truncate flex-1 pointer-events-none">${escapeHtml(f.name)}</span>
             </div>
@@ -16824,10 +16934,9 @@
           files.map((f, fIdx) => {
             const idx = folders.length + fIdx;
             return `
-              <div data-gti-id="${escapeAttr(f.id)}" data-gti-kind="file" data-gti-idx="${idx}" data-gti-file-idx="${fIdx}" class="gti-item lib-file-card group bg-white border border-slate-200 hover:border-slate-300 rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer">
+              <div draggable="true" data-gti-id="${escapeAttr(f.id)}" data-gti-kind="file" data-gti-idx="${idx}" data-gti-file-idx="${fIdx}" class="gti-item lib-file-card group bg-white border border-slate-200 hover:border-slate-300 rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer">
                 <div class="flex items-center justify-between gap-1">
                   <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border bg-slate-50 text-slate-600 border-slate-200 truncate pointer-events-none">${escapeHtml((f.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6))}</span>
-                  <button type="button" data-gti-dl-idx="${fIdx}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:text-indigo-700 hover:bg-indigo-50" title="다운로드">⬇</button>
                 </div>
                 <h4 class="text-xs font-semibold text-slate-900 truncate pointer-events-none" title="${escapeAttr(f.name)}">${escapeHtml(f.name)}</h4>
               </div>
@@ -16886,11 +16995,81 @@
           });
         });
 
-        wrap.querySelectorAll('[data-gti-dl-idx]').forEach(btn => {
-          btn.addEventListener('click', (e) => {
+        // Drag selected items directly onto any subfolder card to MOVE inside G_Temporary
+        wrap.querySelectorAll('.gti-item').forEach(el => {
+          el.addEventListener('dragstart', (e) => {
+            const id = el.dataset.gtiId;
+            if (!id) return;
+            if (!_gTempSelIds.has(id)) {
+              _gTempSelIds.clear();
+              _gTempSelIds.add(id);
+              _gTempSelAnchorId = id;
+              applySelClasses();
+            }
+            window._gTempDragItems = _gTempLastItems.filter(it => _gTempSelIds.has(it.id));
+            try { e.dataTransfer.setData('text/plain', id); } catch (_) {}
+            e.dataTransfer.effectAllowed = 'move';
+            el.classList.add('opacity-50');
+          });
+          el.addEventListener('dragend', () => {
+            el.classList.remove('opacity-50');
+            window._gTempDragItems = null;
+          });
+          if (el.dataset.gtiKind === 'folder') {
+            el.addEventListener('dragover', (e) => {
+              if (!window._gTempDragItems || !window._gTempDragItems.length) return;
+              const destId = el.dataset.gtiId;
+              if (window._gTempDragItems.some(it => it.id === destId)) return;
+              e.preventDefault();
+              e.stopPropagation();
+              if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+              el.classList.add('ring-2', 'ring-amber-400', 'border-amber-500');
+            });
+            el.addEventListener('dragleave', () => {
+              el.classList.remove('ring-2', 'ring-amber-400', 'border-amber-500');
+            });
+            el.addEventListener('drop', async (e) => {
+              const itemsToMove = window._gTempDragItems;
+              if (!itemsToMove || !itemsToMove.length) return;
+              e.preventDefault();
+              e.stopPropagation();
+              el.classList.remove('ring-2', 'ring-amber-400', 'border-amber-500');
+              window._gTempDragItems = null;
+              const destId = el.dataset.gtiId;
+              if (!destId || itemsToMove.some(it => it.id === destId)) return;
+              _gTempMoveClip = itemsToMove;
+              await _gTempPasteMove(destId);
+            });
+          }
+        });
+
+        // Also allow dropping onto G_Temporary breadcrumb folders (NOT '전체' root!)
+        fBar.querySelectorAll('[data-gt-bci]').forEach(btn => {
+          btn.addEventListener('dragover', (e) => {
+            if (!window._gTempDragItems || !window._gTempDragItems.length) return;
+            const idx = Number(btn.dataset.gtBci);
+            const target = _gTempStack[idx];
+            if (!target || !target.id) return;
+            e.preventDefault();
             e.stopPropagation();
-            const f = files[Number(btn.dataset.gtiDlIdx)];
-            if (f) _gTempDownloadFile(f);
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            btn.classList.add('ring-2', 'ring-amber-400', 'bg-amber-50', 'rounded');
+          });
+          btn.addEventListener('dragleave', () => {
+            btn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50', 'rounded');
+          });
+          btn.addEventListener('drop', async (e) => {
+            const itemsToMove = window._gTempDragItems;
+            if (!itemsToMove || !itemsToMove.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            btn.classList.remove('ring-2', 'ring-amber-400', 'bg-amber-50', 'rounded');
+            window._gTempDragItems = null;
+            const idx = Number(btn.dataset.gtBci);
+            const target = _gTempStack[idx];
+            if (!target || !target.id) return;
+            _gTempMoveClip = itemsToMove;
+            await _gTempPasteMove(target.id);
           });
         });
 
