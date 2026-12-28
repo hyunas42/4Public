@@ -3681,7 +3681,8 @@
                 stAvCol: compAvgCol,
                 qpcrPivotTarget: true,
                 qpcrRelStartR: tm.nsDataStartR,
-                qpcrCompStartR: tm.compDataStartR
+                qpcrCompStartR: tm.compDataStartR,
+                pvHdrR: tm.pvHdrR
               };
               return { targetIdx: ti, targetLabel: tm.tName, blocks: [blk] };
             }),
@@ -7734,11 +7735,21 @@
       if (!m || !Array.isArray(m.groups)) return { groups: allGroups(exp), rows: [] };
       const groups = m.groups;
       if (m.qpcrPivot) {
-        const ctrlDCqR = m.nsDataStartR + (m.ctrlIdx ?? 0);
+        const tm0 = (sheet.meta && Array.isArray(sheet.meta.targetMeta)) ? sheet.meta.targetMeta[0] : null;
+        const _readDCq = (gi, rep) => {
+          if (tm0 && typeof tm0.pvHdrR === 'number' && typeof tm0.prismCol0 === 'number') {
+            const pvV = tm0.prismTransposed
+              ? toNum(evalCell(sheet, tm0.pvHdrR + 1 + gi, tm0.prismCol0 + 1 + rep))
+              : toNum(evalCell(sheet, tm0.pvHdrR + 1 + rep, tm0.prismCol0 + 1 + gi));
+            if (Number.isFinite(pvV)) return pvV;
+          }
+          const dv = toNum(evalCell(sheet, m.nsDataStartR + gi, m.sumCol0 + rep));
+          return Number.isFinite(dv) ? dv : NaN;
+        };
+        const ctrlGi = m.ctrlIdx ?? 0;
         const ctrlDCqVals = [];
         for (let rep = 0; rep < m.nRep; rep++) {
-          const dv = toNum(evalCell(sheet, ctrlDCqR, m.sumCol0 + rep));
-          ctrlDCqVals.push(Number.isFinite(dv) ? dv : NaN);
+          ctrlDCqVals.push(_readDCq(ctrlGi, rep));
         }
         const rows = groups.map((g, gi) => {
           const nsR = m.nsDataStartR + gi;
@@ -7747,7 +7758,7 @@
           for (let rep = 0; rep < m.nRep; rep++) {
             const nv = toNum(evalCell(sheet, nsR, m.nsCol0 + rep));
             const sv = toNum(evalCell(sheet, stR, m.stCol0 + rep));
-            const dv = toNum(evalCell(sheet, nsR, m.sumCol0 + rep));
+            const dv = _readDCq(gi, rep);
             nsValsRaw.push(Number.isFinite(nv) ? nv : NaN);
             stValsRaw.push(Number.isFinite(sv) ? sv : NaN);
             dCqValsRaw.push(Number.isFinite(dv) ? dv : NaN);
@@ -7875,7 +7886,7 @@
         paired_rep: '4. Each biological rep. control_AV'
       };
       const isStdMetric = state.chartMetric === 'std';
-      const getVals = (rw) => rw ? (isStdMetric ? rw.stValsRaw : rw.nsValsRaw) || [] : [];
+      const getVals = (rw) => rw ? ((isQpcr && Array.isArray(rw.dCqValsRaw)) ? rw.dCqValsRaw : (isStdMetric ? rw.stValsRaw : rw.nsValsRaw)) || [] : [];
 
       // Sync compare controls
       const selCmpMode = document.getElementById('selCompareMode');
@@ -8000,7 +8011,8 @@
             stAvCol: _cmMT.compAvgCol ?? _cmMT.stAvCol,
             qpcrPivotTarget: true,
             qpcrRelStartR: tm.nsDataStartR,
-            qpcrCompStartR: tm.compDataStartR
+            qpcrCompStartR: tm.compDataStartR,
+            pvHdrR: tm.pvHdrR
           }]
         }));
       }
@@ -8042,7 +8054,15 @@
             for (let rep = 0; rep < b0.nRep; rep++) {
               const nv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.nsCol0 + rep));
               const sv = toNum(evalCell(_curSheetMT, b0.qpcrCompStartR + gi, (b0.compCol0 ?? b0.stCol0) + rep));
-              const dv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.sumCol0 + rep));
+              let dv = NaN;
+              if (typeof b0.pvHdrR === 'number' && typeof b0.prismCol0 === 'number') {
+                dv = b0.prismTransposed
+                  ? toNum(evalCell(_curSheetMT, b0.pvHdrR + 1 + gi, b0.prismCol0 + 1 + rep))
+                  : toNum(evalCell(_curSheetMT, b0.pvHdrR + 1 + rep, b0.prismCol0 + 1 + gi));
+              }
+              if (!Number.isFinite(dv)) {
+                dv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.sumCol0 + rep));
+              }
               if (Number.isFinite(nv)) nsVals.push(nv);
               if (Number.isFinite(sv)) stVals.push(sv);
               if (Number.isFinite(dv)) dCqVals.push(dv);
@@ -8149,7 +8169,7 @@
           const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => getVals(allStatsByT[ti].rows[gi])));
           const tw = twoWayAnova(matrix);
           if (tw) {
-            html += '<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Two-Way ANOVA (Prism Grouped Analysis)</div>';
+            html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Two-Way ANOVA (Prism Grouped Analysis${isQpcr ? ' · ΔCq' : ''})</div>`;
             html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-emerald-50/70 text-emerald-900">';
             html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Source</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">F (DFn, DFd)</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">P value</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">Summary</th></tr></thead><tbody>';
             html += buildAnovaRow('Interaction (Group × Time)', tw.interaction);
@@ -8161,7 +8181,7 @@
 
         const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, getVals);
         const useAdj = pairs.length > 1;
-        const postTitle = useAdj ? `Multiple Comparisons (${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? 'Welch' : 'Holm–Šidák')})` : `${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? "Welch's" : 'Unpaired')} t-test`;
+        const postTitle = (isQpcr ? '(ΔCq) ' : '') + (useAdj ? `Multiple Comparisons (${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? 'Welch' : 'Holm–Šidák')})` : `${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? "Welch's" : 'Unpaired')} t-test`);
         html += buildPairsTable(postTitle, pairMode, pairs, useAdj, 'Adj. P (Holm–Šidák)');
       } else {
         html += '<table class="w-full text-xs border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
@@ -8184,7 +8204,7 @@
         if (chosenTest === 'oneway' || groups.length >= 3 && chosenTest === 'auto') {
           const ov = oneWayAnova(rows.map(rw => getVals(rw)));
           if (ov) {
-            html += '<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Ordinary One-Way ANOVA (Prism Column Analysis)</div>';
+            html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Ordinary One-Way ANOVA (Prism Column Analysis${isQpcr ? ' · ΔCq' : ''})</div>`;
             html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-emerald-50/70 text-emerald-900">';
             html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Test</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">F (DFn, DFd)</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">P value</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">Summary</th></tr></thead><tbody>';
             html += buildAnovaRow(`ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`, { F: ov.F, df: ov.df1, dfd: ov.df2, p: ov.p });
@@ -8211,7 +8231,7 @@
           });
         }
         const useAdj = pairs.length > 1 || chosenTest === 'oneway';
-        const testLabel = pairMode === 'paired' ? 'Paired t-test' : (pairMode === 'welch' ? "Welch's t-test" : (useAdj ? 'Multiple Comparisons (Holm–Šidák)' : 'Unpaired t-test'));
+        const testLabel = (isQpcr ? '(ΔCq) ' : '') + (pairMode === 'paired' ? 'Paired t-test' : (pairMode === 'welch' ? "Welch's t-test" : (useAdj ? 'Multiple Comparisons (Holm–Šidák)' : 'Unpaired t-test')));
         html += buildPairsTable(testLabel, pairMode, pairs, useAdj && pairs.length > 1, 'Adj. P (Holm–Šidák)');
       }
       wrap.innerHTML = html;
@@ -8226,7 +8246,7 @@
       const _modePrefix = (state.prismTest || 'auto') === 'auto'
         ? (getLang() === 'en' ? `Auto: ${_appliedLabel}` : (getLang() === 'ja' ? `自動: ${_appliedLabel}` : `자동 적용: ${_appliedLabel}`))
         : _appliedLabel;
-      document.getElementById('ttestConfigNote').textContent = `${_modePrefix}  ·  ${trText(NORM_LABELS[exp.normMode] || exp.normMode)}`;
+      document.getElementById('ttestConfigNote').textContent = `${_modePrefix}  ·  ${trText(NORM_LABELS[exp.normMode] || exp.normMode)}${isQpcr ? `  ·  ${trText('p-value 분석: ΔCq 기준')}` : ''}`;
       if (getLang() !== 'ko') applyI18n(wrap);
 
       // Chart (user-selectable bar / line)
@@ -10790,8 +10810,9 @@
 
           // Append Prism Statistical Analysis BELOW the data sheet (chart reads directly from 표준/비표준 모델 table!)
           const groups = allGroups(exp);
+          const isQpcr = exp.calcMode === 'delta_ct';
           const isStdMetric = state.chartMetric !== 'nonstd';
-          const getVals = (rw) => rw ? (isStdMetric ? rw.stValsRaw : rw.nsValsRaw) || [] : [];
+          const getVals = (rw) => rw ? ((isQpcr && Array.isArray(rw.dCqValsRaw)) ? rw.dCqValsRaw : (isStdMetric ? rw.stValsRaw : rw.nsValsRaw)) || [] : [];
           const ctrlName = exp.ctrlGroups[exp.primaryCtrlIdx] || exp.ctrlGroups[0];
           const blocksExp = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
           const lastBlk = blocksExp.length ? blocksExp[blocksExp.length - 1] : null;
@@ -10839,7 +10860,7 @@
             const tw = twoWayAnova(matrix);
             if (tw) {
               statSections.push({
-                title: 'Two-Way ANOVA (Prism Grouped Analysis)',
+                title: isQpcr ? 'Two-Way ANOVA (Prism Grouped Analysis · ΔCq)' : 'Two-Way ANOVA (Prism Grouped Analysis)',
                 headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
                 rows: [
                   ['Interaction (Group × Time)', tw.interaction],
@@ -10857,7 +10878,7 @@
             }
             const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, getVals);
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
-            const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
+            const modeLabel = (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (isQpcr ? ' (ΔCq)' : '');
             const useAdj = pairs.length > 1;
             pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           } else {
@@ -10867,7 +10888,7 @@
               const ov = oneWayAnova(rows.map(rw => getVals(rw)));
               if (ov) {
                 statSections.push({
-                  title: 'One-Way ANOVA (Prism Column Analysis)',
+                  title: isQpcr ? 'One-Way ANOVA (Prism Column Analysis · ΔCq)' : 'One-Way ANOVA (Prism Column Analysis)',
                   headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
                   rows: [[
                     `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`,
@@ -10882,7 +10903,7 @@
             }
             const pairs = buildSingleComparePairs(rows, getVals);
             const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
-            const modeLabel = mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test');
+            const modeLabel = (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (isQpcr ? ' (ΔCq)' : '');
             const useAdj = pairs.length > 1;
             pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
           }
