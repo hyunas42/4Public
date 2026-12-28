@@ -496,6 +496,67 @@
     .tile-name { margin: 0; font-size: 0.85rem; font-weight: 600; }
     .tile-meta { margin: 0.15rem 0 0; font-size: 0.7rem; color: var(--text-muted); }
 
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.38rem 0.68rem;
+      border-radius: 0.5rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .action-btn:hover { background: var(--surface-soft); }
+    .action-btn.primary {
+      background: #f59e0b;
+      border-color: #f59e0b;
+      color: #fff;
+    }
+    .action-btn.primary:hover { background: #d97706; border-color: #d97706; }
+
+    .inline-panel {
+      padding: 1rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+    .panel-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+    }
+    @media (min-width: 640px) {
+      .panel-grid.two { grid-template-columns: 1fr 1fr; }
+      .panel-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+    }
+    .field-input {
+      width: 100%;
+      padding: 0.52rem 0.72rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-family: inherit;
+    }
+    .field-input:focus { outline: 2px solid rgba(245, 158, 11, 0.35); border-color: #f59e0b; }
+    .panel-row {
+      margin-top: 0.65rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+    .panel-msg { font-size: 0.75rem; color: var(--text-muted); margin: 0; }
+    .panel-msg.err { color: #e11d48; }
+    .panel-msg.ok { color: #059669; }
+    .panel-actions { display: flex; align-items: center; gap: 0.45rem; margin-left: auto; }
+
     .preview-wrap {
       flex: 1;
       background: var(--preview-bg);
@@ -680,6 +741,13 @@
           <h3 id="filesHeaderTitle" class="modal-title truncate">Useful files</h3>
         </div>
         <div class="modal-head-right">
+          <button id="toggleUploadBtn" type="button" class="action-btn primary">
+            <span data-icon="upload" data-size="14"></span>
+            <span data-i18n="upload_btn">업로드</span>
+          </button>
+          <button id="togglePwBtn" type="button" aria-label="Change password" title="Change password" class="ghost-btn">
+            <span data-icon="key" data-size="16"></span>
+          </button>
           <a id="previewDownloadBtn" href="#" download class="dl-btn hidden">
             <span data-icon="download" data-size="14"></span>
             <span data-i18n="download">다운로드</span>
@@ -691,6 +759,37 @@
       </div>
 
       <div id="filesBreadcrumb" class="breadcrumbs"></div>
+
+      <!-- Inline Upload Panel -->
+      <form id="uploadPanel" class="inline-panel hidden">
+        <div class="panel-grid two">
+          <input id="uploadPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="pw_placeholder" placeholder="업로드 비밀번호" />
+          <input id="uploadFileInput" type="file" required multiple class="field-input" />
+        </div>
+        <div class="panel-row">
+          <p id="uploadStatus" class="panel-msg" data-i18n="upload_limit">현재 폴더에 저장됩니다 (파일당 최대 15MB).</p>
+          <div class="panel-actions">
+            <button id="cancelUploadBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
+            <button id="submitUploadBtn" type="submit" class="action-btn primary" data-i18n="upload_btn">업로드</button>
+          </div>
+        </div>
+      </form>
+
+      <!-- Inline Password Change Panel -->
+      <form id="pwPanel" class="inline-panel hidden">
+        <div class="panel-grid three">
+          <input id="curPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="cur_pw_placeholder" placeholder="현재 비밀번호" />
+          <input id="newPwInput" type="password" required autocomplete="new-password" class="field-input" data-i18n-placeholder="new_pw_placeholder" placeholder="새 비밀번호" />
+          <input id="confirmPwInput" type="password" required autocomplete="new-password" class="field-input" data-i18n-placeholder="confirm_pw_placeholder" placeholder="새 비밀번호 확인" />
+        </div>
+        <div class="panel-row">
+          <p id="pwStatus" class="panel-msg" data-i18n="pw_hint">비밀번호를 변경하면 즉시 적용됩니다.</p>
+          <div class="panel-actions">
+            <button id="cancelPwBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
+            <button id="submitPwBtn" type="submit" class="action-btn primary" data-i18n="change_pw_btn">변경</button>
+          </div>
+        </div>
+      </form>
       <div id="filesListView" class="modal-body"></div>
       <div id="filesPreviewView" class="preview-wrap hidden">
         <iframe id="previewFrame" title="File Preview" src="about:blank" class="preview-frame"></iframe>
@@ -722,6 +821,8 @@
       image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-9 9"/>',
       moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      upload: '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/>',
+      key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4M16 7l3 3"/>',
       wifiOff: '<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 5.2-2.7"/>'
     };
 
@@ -770,7 +871,24 @@
         load_error: '오프라인 상태이거나 목록을 불러오지 못했습니다.',
         folder_label: '폴더',
         retry: '다시 시도',
-        offline_badge: '오프라인'
+        offline_badge: '오프라인',
+        upload_btn: '업로드',
+        cancel: '취소',
+        change_pw_btn: '변경',
+        pw_placeholder: '업로드 비밀번호',
+        cur_pw_placeholder: '현재 비밀번호',
+        new_pw_placeholder: '새 비밀번호',
+        confirm_pw_placeholder: '새 비밀번호 확인',
+        upload_limit: '현재 폴더에 저장됩니다 (파일당 최대 15MB).',
+        pw_hint: '비밀번호를 변경하면 즉시 적용됩니다.',
+        uploading: '업로드 중…',
+        upload_done: '업로드 완료!',
+        wrong_pw: '비밀번호가 일치하지 않습니다.',
+        pw_mismatch: '새 비밀번호가 서로 다릅니다.',
+        pw_short: '새 비밀번호는 4자 이상 입력해 주세요.',
+        pw_changed: '비밀번호가 변경되었습니다.',
+        file_too_big: '15MB 이하의 파일만 업로드할 수 있습니다.',
+        action_fail: '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'
       },
       en: {
         title: "AHS Studio",
@@ -789,7 +907,24 @@
         load_error: 'Offline or unable to load contents.',
         folder_label: 'Folder',
         retry: 'Retry',
-        offline_badge: 'Offline'
+        offline_badge: 'Offline',
+        upload_btn: 'Upload',
+        cancel: 'Cancel',
+        change_pw_btn: 'Change',
+        pw_placeholder: 'Upload password',
+        cur_pw_placeholder: 'Current password',
+        new_pw_placeholder: 'New password',
+        confirm_pw_placeholder: 'Confirm new password',
+        upload_limit: 'Saves to the current folder (max 15MB per file).',
+        pw_hint: 'Password changes take effect immediately.',
+        uploading: 'Uploading…',
+        upload_done: 'Upload complete!',
+        wrong_pw: 'Incorrect password.',
+        pw_mismatch: 'New passwords do not match.',
+        pw_short: 'Use at least 4 characters.',
+        pw_changed: 'Password updated.',
+        file_too_big: 'Only files up to 15MB can be uploaded.',
+        action_fail: 'Request failed. Please try again.'
       },
       ja: {
         title: 'AHS Studio',
@@ -808,7 +943,24 @@
         load_error: 'オフラインまたは一覧を読み込めませんでした。',
         folder_label: 'フォルダー',
         retry: '再試行',
-        offline_badge: 'オフライン'
+        offline_badge: 'オフライン',
+        upload_btn: 'アップロード',
+        cancel: 'キャンセル',
+        change_pw_btn: '変更',
+        pw_placeholder: 'アップロードパスワード',
+        cur_pw_placeholder: '現在のパスワード',
+        new_pw_placeholder: '新しいパスワード',
+        confirm_pw_placeholder: '新しいパスワード（確認）',
+        upload_limit: '現在のフォルダーに保存されます（1ファイル最大15MB）。',
+        pw_hint: '変更後すぐに反映されます。',
+        uploading: 'アップロード中…',
+        upload_done: 'アップロード完了！',
+        wrong_pw: 'パスワードが一致しません。',
+        pw_mismatch: '新しいパスワードが一致しません。',
+        pw_short: '4文字以上で入力してください。',
+        pw_changed: 'パスワードを変更しました。',
+        file_too_big: '15MB以下のファイルのみアップロードできます。',
+        action_fail: '処理に失敗しました。もう一度お試しください。'
       }
     };
 
@@ -882,6 +1034,10 @@
       document.querySelectorAll('[data-i18n]').forEach((el) => {
         const key = el.getAttribute('data-i18n');
         if (dict[key] !== undefined) el.textContent = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+        const key = el.getAttribute('data-i18n-placeholder');
+        if (dict[key] !== undefined) el.setAttribute('placeholder', dict[key]);
       });
 
       document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -957,6 +1113,8 @@
       document.getElementById('filesHeaderTitle').textContent = current.name;
       document.getElementById('filesHeaderBadge').innerHTML = iconSvg('folderOpen', 16);
       document.getElementById('filesBackBtn').classList.toggle('hidden', folderStack.length <= 1);
+      document.getElementById('toggleUploadBtn').classList.remove('hidden');
+      document.getElementById('togglePwBtn').classList.remove('hidden');
       document.getElementById('previewDownloadBtn').classList.add('hidden');
       document.getElementById('filesBreadcrumb').classList.remove('hidden');
       document.getElementById('filesListView').classList.remove('hidden');
@@ -970,6 +1128,10 @@
       document.getElementById('filesHeaderTitle').textContent = file.name;
       document.getElementById('filesHeaderBadge').innerHTML = iconSvg('file', 16);
       document.getElementById('filesBackBtn').classList.remove('hidden');
+      document.getElementById('uploadPanel').classList.add('hidden');
+      document.getElementById('pwPanel').classList.add('hidden');
+      document.getElementById('toggleUploadBtn').classList.add('hidden');
+      document.getElementById('togglePwBtn').classList.add('hidden');
       document.getElementById('filesBreadcrumb').classList.add('hidden');
       document.getElementById('filesListView').classList.add('hidden');
       document.getElementById('filesPreviewView').classList.remove('hidden');
@@ -1389,6 +1551,156 @@
     });
 
     document.getElementById('filesBackBtn').addEventListener('click', () => stepBackInsideModal(false));
+
+    const uploadPanel = document.getElementById('uploadPanel');
+    const pwPanel = document.getElementById('pwPanel');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const pwStatus = document.getElementById('pwStatus');
+
+    function setPanelMsg(el, text, kind) {
+      el.textContent = text;
+      el.className = 'panel-msg' + (kind ? ' ' + kind : '');
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const comma = result.indexOf(',');
+          resolve(comma >= 0 ? result.slice(comma + 1) : result);
+        };
+        reader.onerror = () => reject(new Error('READ_ERROR'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById('toggleUploadBtn').addEventListener('click', () => {
+      pwPanel.classList.add('hidden');
+      const willOpen = uploadPanel.classList.contains('hidden');
+      uploadPanel.classList.toggle('hidden');
+      if (willOpen) {
+        setPanelMsg(uploadStatus, I18N[currentLang].upload_limit, '');
+        document.getElementById('uploadPwInput').focus();
+      }
+    });
+
+    document.getElementById('cancelUploadBtn').addEventListener('click', () => {
+      uploadPanel.classList.add('hidden');
+      uploadPanel.reset();
+    });
+
+    document.getElementById('togglePwBtn').addEventListener('click', () => {
+      uploadPanel.classList.add('hidden');
+      const willOpen = pwPanel.classList.contains('hidden');
+      pwPanel.classList.toggle('hidden');
+      if (willOpen) {
+        setPanelMsg(pwStatus, I18N[currentLang].pw_hint, '');
+        document.getElementById('curPwInput').focus();
+      }
+    });
+
+    document.getElementById('cancelPwBtn').addEventListener('click', () => {
+      pwPanel.classList.add('hidden');
+      pwPanel.reset();
+    });
+
+    uploadPanel.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dict = I18N[currentLang];
+      const password = document.getElementById('uploadPwInput').value;
+      const files = Array.from(document.getElementById('uploadFileInput').files || []);
+      if (!password || files.length === 0) return;
+
+      const maxBytes = 15 * 1024 * 1024;
+      if (files.some((f) => f.size > maxBytes)) {
+        setPanelMsg(uploadStatus, dict.file_too_big, 'err');
+        return;
+      }
+
+      const targetFolderId = folderStack[folderStack.length - 1].id;
+      const submitBtn = document.getElementById('submitUploadBtn');
+      submitBtn.disabled = true;
+      setPanelMsg(uploadStatus, dict.uploading, '');
+
+      try {
+        for (const file of files) {
+          const base64 = await readFileAsBase64(file);
+          const res = await fetch(APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
+            body: JSON.stringify({
+              action: 'upload',
+              password,
+              folderId: targetFolderId,
+              name: file.name,
+              mimeType: file.type || 'application/octet-stream',
+              base64
+            })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            setPanelMsg(uploadStatus, data && data.error === 'WRONG_PASSWORD' ? dict.wrong_pw : dict.action_fail, 'err');
+            submitBtn.disabled = false;
+            return;
+          }
+        }
+        setPanelMsg(uploadStatus, dict.upload_done, 'ok');
+        document.getElementById('uploadFileInput').value = '';
+        delete folderCache[targetFolderId];
+        safeSet(STORE_FOLDER_CACHE, folderCache);
+        await loadFolder(targetFolderId);
+      } catch (err) {
+        setPanelMsg(uploadStatus, dict.action_fail, 'err');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    pwPanel.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dict = I18N[currentLang];
+      const password = document.getElementById('curPwInput').value;
+      const newPassword = document.getElementById('newPwInput').value;
+      const confirmPassword = document.getElementById('confirmPwInput').value;
+
+      if (newPassword.length < 4) {
+        setPanelMsg(pwStatus, dict.pw_short, 'err');
+        return;
+      }
+      if (newPassword !== confirmPassword) {
+        setPanelMsg(pwStatus, dict.pw_mismatch, 'err');
+        return;
+      }
+
+      const submitBtn = document.getElementById('submitPwBtn');
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          body: JSON.stringify({
+            action: 'changePassword',
+            password,
+            newPassword
+          })
+        });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          setPanelMsg(pwStatus, data && data.error === 'WRONG_PASSWORD' ? dict.wrong_pw : dict.action_fail, 'err');
+        } else {
+          setPanelMsg(pwStatus, dict.pw_changed, 'ok');
+          pwPanel.reset();
+        }
+      } catch (err) {
+        setPanelMsg(pwStatus, dict.action_fail, 'err');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
 
     document.getElementById('closeFilesBtn').addEventListener('click', () => closeFilesModalAll(false));
     filesModal.addEventListener('click', (e) => {
