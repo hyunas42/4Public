@@ -1065,14 +1065,6 @@
 
   <!-- Cell Context Menu (Decimal / Significant Digits) -->
   <div id="xlContextMenu" class="hidden fixed z-[90] bg-white border border-slate-200 rounded-lg shadow-xl py-1 min-w-[190px] text-xs text-slate-700 select-none">
-    <div id="cmRowActions" class="hidden border-b border-slate-100 mb-0.5 pb-0.5">
-      <button type="button" data-cm-action="ins-row-above" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">위에 행 추가</button>
-      <button type="button" data-cm-action="ins-row-below" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">아래에 행 추가</button>
-    </div>
-    <div id="cmColActions" class="hidden border-b border-slate-100 mb-0.5 pb-0.5">
-      <button type="button" data-cm-action="ins-col-left" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">왼쪽에 열 추가</button>
-      <button type="button" data-cm-action="ins-col-right" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-semibold">오른쪽에 열 추가</button>
-    </div>
     <button type="button" data-cm-action="paste" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">붙여넣기 (Ctrl+V)</button>
     <button type="button" data-cm-action="paste-values" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">값만 붙여넣기 (Ctrl+Shift+V)</button>
     <button type="button" data-cm-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">복사 (Ctrl+C)</button>
@@ -1730,10 +1722,6 @@
       '삭제 일시': { en: 'Deleted', ja: '削除日時' },
       '폴더': { en: 'Folder', ja: 'フォルダ' },
       '파일': { en: 'File', ja: 'ファイル' },
-      '위에 행 추가': { en: 'Insert row above', ja: '上に行を挿入' },
-      '아래에 행 추가': { en: 'Insert row below', ja: '下に行を挿入' },
-      '왼쪽에 열 추가': { en: 'Insert column left', ja: '左に列を挿入' },
-      '오른쪽에 열 추가': { en: 'Insert column right', ja: '右に列を挿入' },
       '엑셀 다운로드': { en: 'Export Excel', ja: 'Excel出力' },
       '제작자의 공방': { en: "Creator's Studio", ja: '制作者の工房' },
       '막대': { en: 'Bar', ja: '棒' },
@@ -6194,10 +6182,6 @@
           e.preventDefault();
           const sheetNow = getActiveSheet();
           const menu = document.getElementById('xlContextMenu');
-          const rowWrap = document.getElementById('cmRowActions');
-          const colWrap = document.getElementById('cmColActions');
-          if (rowWrap) rowWrap.classList.add('hidden');
-          if (colWrap) colWrap.classList.add('hidden');
 
           if (rowHdr && sheetNow) {
             const r = Number(rowHdr.dataset.rowhdr);
@@ -6210,8 +6194,6 @@
               gridState.focus = { r, c: sheetNow.cols - 1 };
               updateGridSelectionOnly(sheetNow);
             }
-            window._cmTargetRow = r;
-            if (rowWrap) rowWrap.classList.remove('hidden');
           } else if (colHdr && sheetNow) {
             const c = Number(colHdr.dataset.colhdr);
             const sel = getSelBounds();
@@ -6223,8 +6205,6 @@
               gridState.focus = { r: sheetNow.rows - 1, c };
               updateGridSelectionOnly(sheetNow);
             }
-            window._cmTargetCol = c;
-            if (colWrap) colWrap.classList.remove('hidden');
           } else if (td) {
             const r = Number(td.dataset.r), c = Number(td.dataset.c);
             const sel = getSelBounds();
@@ -6466,87 +6446,6 @@
       });
     }
 
-    function insertSheetRow(atR) {
-      const sheet = getActiveSheet();
-      if (!sheet) return;
-      pushUndo(sheet);
-      const nextCells = {};
-      Object.keys(sheet.cells || {}).forEach(k => {
-        const [rs, cs] = k.split(',').map(Number);
-        const val = sheet.cells[k];
-        const shiftedVal = _shiftFormulaRefs(val, 'row', atR);
-        nextCells[`${rs >= atR ? rs + 1 : rs},${cs}`] = shiftedVal;
-      });
-      sheet.cells = nextCells;
-      if (sheet.meta && sheet.meta.cellBold) {
-        const nb = {};
-        Object.keys(sheet.meta.cellBold).forEach(k => {
-          const [rs, cs] = k.split(',').map(Number);
-          nb[`${rs >= atR ? rs + 1 : rs},${cs}`] = sheet.meta.cellBold[k];
-        });
-        sheet.meta.cellBold = nb;
-      }
-      if (sheet.meta && sheet.meta.cellFormats) {
-        const nf = {};
-        Object.keys(sheet.meta.cellFormats).forEach(k => {
-          const [rs, cs] = k.split(',').map(Number);
-          nf[`${rs >= atR ? rs + 1 : rs},${cs}`] = sheet.meta.cellFormats[k];
-        });
-        sheet.meta.cellFormats = nf;
-      }
-      sheet.rows = (sheet.rows || 0) + 1;
-      gridState.extraCells = [];
-      gridState.active = { r: atR, c: 0 };
-      gridState.anchor = { r: atR, c: 0 };
-      gridState.focus = { r: atR, c: sheet.cols - 1 };
-      renderExcelGrid();
-      renderAnalysisAndChart();
-    }
-
-    function insertSheetCol(atC) {
-      const sheet = getActiveSheet();
-      if (!sheet) return;
-      pushUndo(sheet);
-      const nextCells = {};
-      Object.keys(sheet.cells || {}).forEach(k => {
-        const [rs, cs] = k.split(',').map(Number);
-        const val = sheet.cells[k];
-        const shiftedVal = _shiftFormulaRefs(val, 'col', atC);
-        nextCells[`${rs},${cs >= atC ? cs + 1 : cs}`] = shiftedVal;
-      });
-      sheet.cells = nextCells;
-      if (sheet.colWidths) {
-        const nw = {};
-        Object.keys(sheet.colWidths).forEach(k => {
-          const ci = Number(k);
-          nw[ci >= atC ? ci + 1 : ci] = sheet.colWidths[k];
-        });
-        sheet.colWidths = nw;
-      }
-      if (sheet.meta && sheet.meta.cellBold) {
-        const nb = {};
-        Object.keys(sheet.meta.cellBold).forEach(k => {
-          const [rs, cs] = k.split(',').map(Number);
-          nb[`${rs},${cs >= atC ? cs + 1 : cs}`] = sheet.meta.cellBold[k];
-        });
-        sheet.meta.cellBold = nb;
-      }
-      if (sheet.meta && sheet.meta.cellFormats) {
-        const nf = {};
-        Object.keys(sheet.meta.cellFormats).forEach(k => {
-          const [rs, cs] = k.split(',').map(Number);
-          nf[`${rs},${cs >= atC ? cs + 1 : cs}`] = sheet.meta.cellFormats[k];
-        });
-        sheet.meta.cellFormats = nf;
-      }
-      sheet.cols = (sheet.cols || 0) + 1;
-      gridState.extraCells = [];
-      gridState.active = { r: 0, c: atC };
-      gridState.anchor = { r: 0, c: atC };
-      gridState.focus = { r: sheet.rows - 1, c: atC };
-      renderExcelGrid();
-      renderAnalysisAndChart();
-    }
 
     function toggleBoldSelected() {
       const sheet = getActiveSheet();
@@ -11521,14 +11420,6 @@
 
       const _cm = document.getElementById('xlContextMenu');
       if (_cm) {
-        const _bindIns = (act, fn) => {
-          const el = _cm.querySelector(`[data-cm-action="${act}"]`);
-          if (el) el.addEventListener('click', (e) => { e.stopPropagation(); _cm.classList.add('hidden'); fn(); });
-        };
-        _bindIns('ins-row-above', () => insertSheetRow(Math.max(0, Number(window._cmTargetRow ?? gridState.active.r))));
-        _bindIns('ins-row-below', () => insertSheetRow(Math.max(0, Number(window._cmTargetRow ?? gridState.active.r)) + 1));
-        _bindIns('ins-col-left', () => insertSheetCol(Math.max(0, Number(window._cmTargetCol ?? gridState.active.c))));
-        _bindIns('ins-col-right', () => insertSheetCol(Math.max(0, Number(window._cmTargetCol ?? gridState.active.c)) + 1));
         const _cpBtn = _cm.querySelector('[data-cm-action="copy"]');
         if (_cpBtn) _cpBtn.addEventListener('click', (e) => {
           e.stopPropagation();
