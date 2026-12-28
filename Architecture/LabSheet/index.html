@@ -1352,11 +1352,7 @@
       <div class="p-5 space-y-3.5 text-xs">
         <div class="space-y-1">
           <label for="inpSignupId" class="block font-semibold text-slate-700">아이디</label>
-          <div class="flex gap-2">
-            <input id="inpSignupId" type="text" autocomplete="username" placeholder="영문·숫자·._-, 3자 이상" class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
-            <button id="btnCheckIdDup" type="button" class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold shrink-0 transition">중복 확인</button>
-          </div>
-          <p id="lblSignupIdStatus" class="hidden text-[11px] font-medium"></p>
+          <input id="inpSignupId" type="text" autocomplete="username" placeholder="영문·숫자·._-, 3자 이상" class="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
         </div>
         <div class="space-y-1">
           <label for="inpSignupPw" class="block font-semibold text-slate-700">비밀번호</label>
@@ -1654,8 +1650,6 @@
       '이미 사용 중인 아이디입니다.': { en: 'This username is already taken.', ja: '既に使用されているIDです。' },
       '올바른 아이디(영문·숫자·._-, 3자 이상)를 입력하세요.': { en: 'Enter a valid username (letters, digits, ._-, at least 3 chars).', ja: '正しいID（英数字・._-、3文字以上）を入力してください。' },
       '올바른 아이디(영문·숫자·._-, 3자 이상)와 비밀번호를 입력하세요.': { en: 'Enter a valid username (3+ chars) and password.', ja: '正しいID（3文字以上）とパスワードを入力してください。' },
-      '사전 중복 확인 권한이 없어 가입 시 서버에서 최종 중복 확인됩니다.': { en: 'Pre-check unavailable; duplicate username will be verified upon sign-up.', ja: '事前確認ができないため、登録時にサーバーで重複を確認します。' },
-      '중복 확인 중 오류가 발생했습니다. 가입 시 다시 확인됩니다.': { en: 'Error checking availability. It will be rechecked on sign-up.', ja: '重複確認中にエラーが発生しました。登録時に再確認されます。' },
       '아이디 또는 비밀번호가 일치하지 않습니다.': { en: 'Incorrect username or password.', ja: 'IDまたはパスワードが正しくありません。' },
       '클라우드에 저장됨': { en: 'Saved to cloud', ja: 'クラウドに保存されました' },
       '로컬에 저장됨': { en: 'Saved locally', ja: 'ローカルに保存されました' },
@@ -1767,7 +1761,6 @@
       '계속하려면 아래 문구를 정확히 따라 입력하세요.': { en: 'Type the phrase below exactly to continue.', ja: '続行するには下の文言を正確に入力してください。' },
       '위 문구를 그대로 입력하세요': { en: 'Type the phrase exactly', ja: '上の文言をそのまま入力' },
       '계정 영구 삭제': { en: 'Delete Permanently', ja: '完全に削除' },
-      '중복 확인': { en: 'Check Availability', ja: '重複確認' },
       '아이디': { en: 'Username', ja: 'ID' },
       '비밀번호': { en: 'Password', ja: 'パスワード' },
       '비밀번호 확인': { en: 'Confirm Password', ja: 'パスワード確認' },
@@ -12997,10 +12990,20 @@
       if (!Number.isFinite(n)) return DEFAULT_AUTO_LOGOUT.minutes;
       return Math.min(AUTO_LOGOUT_MAX, Math.max(AUTO_LOGOUT_MIN, n));
     }
-    function loadAutoLogoutSettings() {
+    function getAutoLogoutKey(uid) {
+      return uid ? `${AUTO_LOGOUT_KEY}:${uid}` : AUTO_LOGOUT_KEY;
+    }
+    function loadAutoLogoutSettings(uid = null) {
       try {
-        const raw = localStorage.getItem(AUTO_LOGOUT_KEY);
-        if (!raw) return { ...DEFAULT_AUTO_LOGOUT };
+        const key = getAutoLogoutKey(uid);
+        const raw = localStorage.getItem(key);
+        if (!raw) {
+          const def = { ...DEFAULT_AUTO_LOGOUT }; // First login for this account on this device: 10 min
+          if (uid) {
+            try { localStorage.setItem(key, JSON.stringify(def)); } catch (_) {}
+          }
+          return def;
+        }
         const p = JSON.parse(raw);
         return {
           enabled: p && typeof p.enabled === 'boolean' ? p.enabled : DEFAULT_AUTO_LOGOUT.enabled,
@@ -13010,9 +13013,10 @@
         return { ...DEFAULT_AUTO_LOGOUT };
       }
     }
-    function saveAutoLogoutSettings(cfg) {
+    function saveAutoLogoutSettings(cfg, uid = null) {
       try {
-        localStorage.setItem(AUTO_LOGOUT_KEY, JSON.stringify({
+        const targetUid = uid || (fbUser && fbUser.uid) || null;
+        localStorage.setItem(getAutoLogoutKey(targetUid), JSON.stringify({
           enabled: !!(cfg && cfg.enabled),
           minutes: clampAutoLogoutMinutes(cfg && cfg.minutes)
         }));
@@ -14257,6 +14261,7 @@
           fbAuthResolved = true;
           fbUser = user || null;
           if (fbUser) {
+            autoLogoutSettings = loadAutoLogoutSettings(fbUser.uid);
             startIdleLogoutMonitor();
             const last = getLastUserActivity();
             const timeoutMs = getAutoLogoutTimeoutMs();
@@ -14492,11 +14497,8 @@
       const suId = document.getElementById('inpSignupId');
       const suPw = document.getElementById('inpSignupPw');
       const suPw2 = document.getElementById('inpSignupPw2');
-      const suIdStatus = document.getElementById('lblSignupIdStatus');
       const suPwMatch = document.getElementById('lblSignupPwMatch');
       const suMsg = document.getElementById('lblSignupMsg');
-      let suCheckedEmail = null;
-      let suCheckedAvailable = false;
 
       const closeSignup = () => {
         if (!suOv) return;
@@ -14525,9 +14527,6 @@
           if (suId) suId.value = curId;
           if (suPw) suPw.value = '';
           if (suPw2) suPw2.value = '';
-          suCheckedEmail = null;
-          suCheckedAvailable = false;
-          if (suIdStatus) { suIdStatus.classList.add('hidden'); suIdStatus.textContent = ''; }
           if (suPwMatch) { suPwMatch.classList.add('hidden'); suPwMatch.textContent = ''; }
           if (suMsg) { suMsg.classList.add('hidden'); suMsg.textContent = ''; }
           suOv.classList.remove('hidden');
@@ -14541,64 +14540,8 @@
       document.getElementById('btnCancelSignup')?.addEventListener('click', closeSignup);
       suOv?.addEventListener('click', e => { if (e.target.id === 'signupModalOverlay') closeSignup(); });
 
-      suId?.addEventListener('input', () => {
-        suCheckedEmail = null;
-        suCheckedAvailable = false;
-        if (suIdStatus) { suIdStatus.classList.add('hidden'); suIdStatus.textContent = ''; }
-      });
       suPw?.addEventListener('input', updatePwMatchUI);
       suPw2?.addEventListener('input', updatePwMatchUI);
-
-      document.getElementById('btnCheckIdDup')?.addEventListener('click', async () => {
-        if (!fbAuth || !suIdStatus) return;
-        const email = normalizeLoginToEmail(suId ? suId.value : '');
-        suIdStatus.classList.remove('hidden');
-        if (!email) {
-          suCheckedEmail = null; suCheckedAvailable = false;
-          suIdStatus.className = 'text-[11px] font-medium text-rose-600';
-          suIdStatus.textContent = trText('올바른 아이디(영문·숫자·._-, 3자 이상)를 입력하세요.');
-          return;
-        }
-        try {
-          const cleanKey = email.toLowerCase().replace(/[^a-z0-9._@-]/g, '_');
-          let taken = false;
-          let fsBlocked = false;
-          // 1) Check Firestore usernames registry (unaffected by Firebase Email Enumeration Protection)
-          if (fbDb) {
-            try {
-              const snap = await fbDb.collection('usernames').doc(cleanKey).get();
-              if (snap.exists) taken = true;
-            } catch (fsErr) {
-              if (fsErr && fsErr.code === 'permission-denied') fsBlocked = true;
-            }
-          }
-          // 2) Secondary check via Firebase Auth (works when Email Enumeration Protection is disabled)
-          if (!taken) {
-            try {
-              const methods = await fbAuth.fetchSignInMethodsForEmail(email);
-              if (methods && methods.length > 0) taken = true;
-            } catch (_) {}
-          }
-          if (taken) {
-            suCheckedEmail = email; suCheckedAvailable = false;
-            suIdStatus.className = 'text-[11px] font-medium text-rose-600';
-            suIdStatus.textContent = trText('이미 사용 중인 아이디입니다.');
-          } else if (fsBlocked) {
-            // Allow signup to proceed; createUserWithEmailAndPassword strictly rejects duplicates
-            suCheckedEmail = email; suCheckedAvailable = true;
-            suIdStatus.className = 'text-[11px] font-medium text-amber-600';
-            suIdStatus.textContent = trText('사전 중복 확인 권한이 없어 가입 시 서버에서 최종 중복 확인됩니다.');
-          } else {
-            suCheckedEmail = email; suCheckedAvailable = true;
-            suIdStatus.className = 'text-[11px] font-medium text-emerald-600';
-            suIdStatus.textContent = trText('사용 가능한 아이디입니다.');
-          }
-        } catch (err) {
-          suCheckedEmail = null; suCheckedAvailable = false;
-          suIdStatus.className = 'text-[11px] font-medium text-amber-700';
-          suIdStatus.textContent = trText('중복 확인 중 오류가 발생했습니다. 가입 시 다시 확인됩니다.');
-        }
-      });
 
       document.getElementById('btnSubmitSignup')?.addEventListener('click', async () => {
         if (!fbAuth || !suMsg) return;
@@ -14609,11 +14552,6 @@
         if (!email) {
           suMsg.className = 'text-[11px] font-medium text-rose-600';
           suMsg.textContent = trText('올바른 아이디(영문·숫자·._-, 3자 이상)를 입력하세요.');
-          return;
-        }
-        if (suCheckedEmail !== email || !suCheckedAvailable) {
-          suMsg.className = 'text-[11px] font-medium text-amber-700';
-          suMsg.textContent = '아이디 중복 확인을 먼저 진행해 주세요.';
           return;
         }
         if (p1.length < 4) {
@@ -14644,7 +14582,6 @@
           const code = err && err.code || '';
           suMsg.className = 'text-[11px] font-medium text-rose-600';
           if (code === 'auth/email-already-in-use') {
-            suCheckedAvailable = false;
             suMsg.textContent = trText('이미 사용 중인 아이디입니다.');
           } else if (code === 'auth/weak-password') {
             suMsg.textContent = 'Firebase 서버 정책상 최소 6글자 이상이 필요할 수 있습니다. (Firebase Console → Authentication → Settings → 비밀번호 정책에서 변경 가능)';
