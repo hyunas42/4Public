@@ -9208,7 +9208,13 @@
           e.stopPropagation();
           const targetCL = btn.dataset.clDel;
           if (state.current.cellLines.length <= 1) return;
-          showConfirmModal('Cell Line 삭제', `<p><b>${escapeHtml(targetCL)}</b> 시트를 삭제할까요?</p>`, () => {
+          const _clLang = getLang();
+          const _clDelMsg = _clLang === 'en'
+            ? `<p>Delete the <b>${escapeHtml(targetCL)}</b> sheet?</p>`
+            : (_clLang === 'ja'
+              ? `<p><b>${escapeHtml(targetCL)}</b> シートを削除しますか？</p>`
+              : `<p><b>${escapeHtml(targetCL)}</b> 시트를 삭제할까요?</p>`);
+          showConfirmModal('Cell Line 삭제', _clDelMsg, () => {
             const curExp = state.current;
             curExp.cellLines = curExp.cellLines.filter(x => x !== targetCL);
             if (curExp.sheets) delete curExp.sheets[targetCL];
