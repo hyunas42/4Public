@@ -557,6 +557,9 @@
     html.theme-dark #settingAccountWrap .text-slate-700 {
       color: #f1f5f9 !important;
     }
+    html.theme-dark #settingDownloadDirWrap .text-slate-700 {
+      color: #f1f5f9 !important;
+    }
     html.theme-dark #settingAutoLogoutWrap .text-slate-700 {
       color: #e2e8f0 !important;
     }
@@ -1329,6 +1332,19 @@
           </div>
           <p class="mt-1 text-[10px] text-slate-400">이 기기에만 별도로 저장됩니다.</p>
         </div>
+        <div id="settingDownloadDirWrap" class="pt-3 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-700">다운로드 저장 폴더</p>
+              <p id="lblSettingDownloadDir" class="text-[11px] text-slate-500 truncate">매번 저장 위치 묻기 (기본값)</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnPickDownloadDir" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition shrink-0">폴더 지정</button>
+              <button id="btnClearDownloadDir" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0">해제</button>
+            </div>
+          </div>
+          <p id="lblSettingDownloadDirNote" class="mt-1 text-[10px] text-slate-400">이 기기에만 저장되며, Chrome·Edge 등 지원 브라우저에서 선택한 폴더로 바로 저장됩니다.</p>
+        </div>
         <div id="settingAccountWrap" class="hidden pt-3 border-t border-slate-200">
           <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
@@ -1930,6 +1946,12 @@
       '이 파일/폴더를 Drive 휴지통으로 이동할까요?': { en: 'Move this item to Google Drive trash?', ja: 'この項目をGoogle Driveのゴミ箱へ移動しますか？' },
       '다운로드 중...': { en: 'Downloading...', ja: 'ダウンロード中...' },
       '다운로드 완료!': { en: 'Download complete!', ja: 'ダウンロード完了！' },
+      '다운로드 저장 폴더': { en: 'Download Folder', ja: 'ダウンロード保存フォルダー' },
+      '매번 저장 위치 묻기 (기본값)': { en: 'Ask every time (default)', ja: '毎回保存先を確認（既定）' },
+      '폴더 지정': { en: 'Choose Folder', ja: 'フォルダー指定' },
+      '해제': { en: 'Clear', ja: '解除' },
+      '이 기기에만 저장되며, Chrome·Edge 등 지원 브라우저에서 선택한 폴더로 바로 저장됩니다.': { en: 'Saved on this device only. Supported browsers (Chrome/Edge) save directly to this folder.', ja: 'この端末にのみ保存され、Chrome・Edge等の対応ブラウザで指定フォルダーに直接保存されます。' },
+      '이 브라우저는 기본 폴더 지정을 지원하지 않아 매번 저장 위치가 열립니다.': { en: 'This browser does not support a default folder; you will be prompted each time.', ja: 'このブラウザは既定フォルダー指定に非対応のため、毎回保存先を確認します。' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
       '여기에 놓으면 업로드됩니다': { en: 'Drop here to upload', ja: 'ここにドロップしてアップロード' },
       '외부 파일은 그대로, LabSheet 파일은 .xlsx로 자동 변환되어 저장됩니다.': { en: 'External files upload as-is; LabSheet files auto-convert to .xlsx.', ja: '外部ファイルはそのまま、LabSheetファイルは.xlsxに自動変換されます。' },
@@ -15886,8 +15908,146 @@
       return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
     }
 
+    // Persistent Download Directory (IndexedDB FileSystemDirectoryHandle)
+    var _DL_DIR_DB = 'labsheet_dl_dir_db';
+    var _DL_DIR_STORE = 'handles';
+    var _DL_DIR_KEY = 'default_dir';
+
+    function _openDlDirDb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('NO_IDB'));
+        const req = indexedDB.open(_DL_DIR_DB, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(_DL_DIR_STORE)) db.createObjectStore(_DL_DIR_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error('IDB_ERROR'));
+      });
+    }
+
+    async function _getSavedDownloadDirHandle() {
+      try {
+        const db = await _openDlDirDb();
+        return await new Promise((resolve) => {
+          const tx = db.transaction(_DL_DIR_STORE, 'readonly');
+          const req = tx.objectStore(_DL_DIR_STORE).get(_DL_DIR_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function _setSavedDownloadDirHandle(handle) {
+      const db = await _openDlDirDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(_DL_DIR_STORE, 'readwrite');
+        const store = tx.objectStore(_DL_DIR_STORE);
+        if (handle) store.put(handle, _DL_DIR_KEY);
+        else store.delete(_DL_DIR_KEY);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error('IDB_WRITE_ERROR'));
+      });
+    }
+
+    async function _refreshDownloadDirUI() {
+      const lbl = document.getElementById('lblSettingDownloadDir');
+      const clr = document.getElementById('btnClearDownloadDir');
+      const pick = document.getElementById('btnPickDownloadDir');
+      const note = document.getElementById('lblSettingDownloadDirNote');
+      if (!lbl || !pick || !clr) return;
+      const supported = typeof window.showDirectoryPicker === 'function';
+      if (!supported) {
+        pick.disabled = true;
+        pick.classList.add('opacity-50', 'cursor-not-allowed');
+        clr.classList.add('hidden');
+        lbl.textContent = trText('매번 저장 위치 묻기 (기본값)');
+        if (note) note.textContent = trText('이 브라우저는 기본 폴더 지정을 지원하지 않아 매번 저장 위치가 열립니다.');
+        return;
+      }
+      const handle = await _getSavedDownloadDirHandle();
+      if (handle && handle.name) {
+        lbl.textContent = handle.name;
+        lbl.classList.add('text-amber-700', 'font-semibold');
+        lbl.classList.remove('text-slate-500');
+        clr.classList.remove('hidden');
+      } else {
+        lbl.textContent = trText('매번 저장 위치 묻기 (기본값)');
+        lbl.classList.remove('text-amber-700', 'font-semibold');
+        lbl.classList.add('text-slate-500');
+        clr.classList.add('hidden');
+      }
+    }
+
+    async function _uniqueLocalFileName(dirHandle, desiredName) {
+      const clean = String(desiredName || 'download').trim() || 'download';
+      const exists = async (nm) => {
+        try { await dirHandle.getFileHandle(nm, { create: false }); return true; }
+        catch (_) { return false; }
+      };
+      if (!(await exists(clean))) return clean;
+      const dot = clean.lastIndexOf('.');
+      const base = dot > 0 ? clean.slice(0, dot) : clean;
+      const ext = dot > 0 ? clean.slice(dot) : '';
+      let n = 2;
+      while (n < 1000) {
+        const cand = `${base} (${n})${ext}`;
+        if (!(await exists(cand))) return cand;
+        n++;
+      }
+      return `${base} (${Date.now()})${ext}`;
+    }
+
+    (function bindDownloadDirSettings() {
+      const init = () => {
+        document.getElementById('btnPickDownloadDir')?.addEventListener('click', async () => {
+          if (typeof window.showDirectoryPicker !== 'function') return;
+          try {
+            const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            await _setSavedDownloadDirHandle(handle);
+            await _refreshDownloadDirUI();
+          } catch (err) {
+            if (err && err.name === 'AbortError') return;
+          }
+        });
+        document.getElementById('btnClearDownloadDir')?.addEventListener('click', async () => {
+          try {
+            await _setSavedDownloadDirHandle(null);
+            await _refreshDownloadDirUI();
+          } catch (_) {}
+        });
+        document.getElementById('btnOpenSettings')?.addEventListener('click', () => {
+          setTimeout(() => _refreshDownloadDirUI(), 20);
+        });
+        _refreshDownloadDirUI();
+      };
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+
     async function _gTempSaveBlobClean(blob, suggestedName) {
       const safeName = String(suggestedName || 'download').trim() || 'download';
+      // 1) If user configured a default download folder in Settings, save directly there
+      const dirHandle = await _getSavedDownloadDirHandle();
+      if (dirHandle && typeof dirHandle.getFileHandle === 'function') {
+        try {
+          let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') perm = await dirHandle.requestPermission({ mode: 'readwrite' });
+          if (perm === 'granted') {
+            const finalName = await _uniqueLocalFileName(dirHandle, safeName);
+            const fh = await dirHandle.getFileHandle(finalName, { create: true });
+            const writable = await fh.createWritable();
+            await writable.write(blob);
+            await writable.close();
+            return { saved: true, name: finalName };
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return { cancelled: true };
+        }
+      }
+      // 2) Otherwise open clean OS Save-As explorer dialog
       if (typeof window.showSaveFilePicker === 'function') {
         try {
           const handle = await window.showSaveFilePicker({ suggestedName: safeName });
@@ -15899,6 +16059,7 @@
           if (err && err.name === 'AbortError') return { cancelled: true };
         }
       }
+      // 3) Fallback for browsers without File System Access API
       const objUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = objUrl;
