@@ -1408,6 +1408,15 @@
         adm_moved_ok: '이동 완료!',
         adm_move_ctx: '이동',
         adm_move_ready: '개 선택됨 — 이동할 폴더에서 우클릭 후 붙여넣기',
+        adm_unlock_placeholder: '잠금 해제 코드 입력',
+        adm_unlock_btn: '해제',
+        adm_device_locked_msg: '비밀번호를 10회 이상 틀려 이 기기가 영구 잠금되었습니다. 잠금 해제 코드를 입력하세요.',
+        adm_unlocked_ok: '잠금이 해제되었습니다. 비밀번호를 입력하세요.',
+        adm_wrong_unlock: '잠금 해제 코드가 올바르지 않습니다.',
+        adm_unlock_not_set: '서버에 잠금 해제 코드(G_TEMP_UNLOCK_CODE)가 설정되어 있지 않습니다.',
+        adm_global_locked: '비정상적인 시도가 많아 잠시 차단되었습니다. 나중에 다시 시도하세요.',
+        adm_wrong_pw_left: '비밀번호가 틀렸습니다.',
+        adm_left_suffix: '남은 기회',
         adm_dir_deleted: '기존 저장 경로 폴더가 삭제되었습니다. 새 경로를 지정해 주세요.',
         pw_placeholder: '업로드 비밀번호',
         cur_pw_placeholder: '현재 비밀번호',
@@ -1501,6 +1510,15 @@
         adm_moved_ok: 'Moved!',
         adm_move_ctx: 'Move',
         adm_move_ready: ' selected — right-click a folder to paste',
+        adm_unlock_placeholder: 'Enter unlock code',
+        adm_unlock_btn: 'Unlock',
+        adm_device_locked_msg: 'This device is permanently locked after 10 failed attempts. Enter the unlock code.',
+        adm_unlocked_ok: 'Device unlocked. Enter your password.',
+        adm_wrong_unlock: 'Incorrect unlock code.',
+        adm_unlock_not_set: 'Unlock code (G_TEMP_UNLOCK_CODE) is not configured on the server.',
+        adm_global_locked: 'Too many failed attempts globally. Please try again later.',
+        adm_wrong_pw_left: 'Incorrect password.',
+        adm_left_suffix: 'Remaining',
         adm_dir_deleted: 'Saved folder was deleted. Please select a new folder.',
         pw_placeholder: 'Upload password',
         cur_pw_placeholder: 'Current password',
@@ -1594,6 +1612,15 @@
         adm_moved_ok: '移動完了！',
         adm_move_ctx: '移動',
         adm_move_ready: '件選択済み — 移動先で右クリックして貼り付け',
+        adm_unlock_placeholder: 'ロック解除コードを入力',
+        adm_unlock_btn: '解除',
+        adm_device_locked_msg: 'パスワードを10回以上間違えたため、この端末は永久ロックされました。解除コードを入力してください。',
+        adm_unlocked_ok: 'ロックを解除しました。パスワードを入力してください。',
+        adm_wrong_unlock: '解除コードが正しくありません。',
+        adm_unlock_not_set: 'サーバーに解除コード(G_TEMP_UNLOCK_CODE)が設定されていません。',
+        adm_global_locked: '失敗回数が多いため一時的にブロックされています。後でお試しください。',
+        adm_wrong_pw_left: 'パスワードが違います。',
+        adm_left_suffix: '残り',
         adm_dir_deleted: '保存先フォルダーが削除されました。新しい保存先を指定してください。',
         pw_placeholder: 'アップロードパスワード',
         cur_pw_placeholder: '現在のパスワード',
@@ -2787,6 +2814,60 @@
     const ADM_IDB_NAME = 'hs_studio_idb_v1';
     const ADM_IDB_STORE = 'handles';
     const ADM_IDB_KEY = 'adm_save_dir';
+    const ADM_DEVICE_ID_KEY = 'hs_studio_adm_device_id_v1';
+    const ADM_LOCKED_KEY = 'hs_studio_adm_locked_v1';
+    let admDeviceLocked = false;
+
+    function getAdmDeviceId() {
+      try {
+        let id = localStorage.getItem(ADM_DEVICE_ID_KEY);
+        if (!id) {
+          id = (window.crypto && typeof window.crypto.randomUUID === 'function')
+            ? window.crypto.randomUUID()
+            : 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 12);
+          localStorage.setItem(ADM_DEVICE_ID_KEY, id);
+        }
+        return id;
+      } catch (e) {
+        return 'dev_fallback_' + navigator.userAgent.length;
+      }
+    }
+
+    function setAdmDeviceLocked(locked) {
+      admDeviceLocked = Boolean(locked);
+      try {
+        if (admDeviceLocked) localStorage.setItem(ADM_LOCKED_KEY, '1');
+        else localStorage.removeItem(ADM_LOCKED_KEY);
+      } catch (e) {}
+    }
+
+    function initAdmDeviceLocked() {
+      try {
+        admDeviceLocked = localStorage.getItem(ADM_LOCKED_KEY) === '1';
+      } catch (e) {
+        admDeviceLocked = false;
+      }
+    }
+    initAdmDeviceLocked();
+
+    function syncAdmAuthMode(keepStatusMsg) {
+      const dict = I18N[currentLang];
+      const input = document.getElementById('admPwInput');
+      const btn = document.getElementById('admLoginBtn');
+      const statusEl = document.getElementById('admAuthStatus');
+      if (!input || !btn) return;
+      if (admDeviceLocked) {
+        input.placeholder = dict.adm_unlock_placeholder;
+        input.setAttribute('autocomplete', 'off');
+        btn.textContent = dict.adm_unlock_btn;
+        if (!keepStatusMsg) setPanelMsg(statusEl, dict.adm_device_locked_msg, 'err');
+      } else {
+        input.placeholder = dict.adm_pw_placeholder;
+        input.setAttribute('autocomplete', 'current-password');
+        btn.textContent = dict.unlock_confirm;
+        if (!keepStatusMsg) setPanelMsg(statusEl, '', '');
+      }
+    }
 
     function openAdmIdb() {
       return new Promise((resolve, reject) => {
@@ -3007,7 +3088,7 @@
           }
         };
         xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
-        xhr.send(JSON.stringify(Object.assign({ password: adminPw }, payload)));
+        xhr.send(JSON.stringify(Object.assign({ password: adminPw, deviceId: getAdmDeviceId() }, payload)));
       });
     }
 
@@ -3027,7 +3108,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         redirect: 'follow',
-        body: JSON.stringify(Object.assign({ password: adminPw }, payload))
+        body: JSON.stringify(Object.assign({ password: adminPw, deviceId: getAdmDeviceId() }, payload))
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const raw = await res.text();
@@ -3112,7 +3193,7 @@
       admHistoryDepth = 0;
       admPushStep();
       if (!adminPw) {
-        setPanelMsg(document.getElementById('admAuthStatus'), '', '');
+        syncAdmAuthMode(false);
         document.getElementById('admPwInput').value = '';
         setTimeout(() => document.getElementById('admPwInput').focus(), 40);
       }
@@ -3230,6 +3311,13 @@
       try {
         const data = await adminApi({ action: 'list', folderId: targetId });
         if (!data || !data.ok) {
+          if (data && data.error === 'DEVICE_LOCKED') {
+            setAdmDeviceLocked(true);
+            adminPw = '';
+            syncAdmUI();
+            syncAdmAuthMode(false);
+            return;
+          }
           if (data && data.error === 'WRONG_PASSWORD') {
             closeAdmModal();
             return;
@@ -3964,27 +4052,84 @@
     document.getElementById('admAuthForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const dict = I18N[currentLang];
-      const pw = document.getElementById('admPwInput').value;
+      const inputEl = document.getElementById('admPwInput');
+      const val = inputEl.value;
       const statusEl = document.getElementById('admAuthStatus');
       const btn = document.getElementById('admLoginBtn');
-      if (!pw) return;
+      if (!val) return;
 
       btn.disabled = true;
       setPanelMsg(statusEl, dict.loading, '');
       try {
+        if (admDeviceLocked) {
+          const res = await fetch(ADMIN_APPS_SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
+            body: JSON.stringify({
+              action: 'unlockDevice',
+              deviceId: getAdmDeviceId(),
+              unlockCode: val.trim()
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          if (!data || !data.ok) {
+            if (data && data.error === 'UNLOCK_CODE_NOT_SET') {
+              setPanelMsg(statusEl, dict.adm_unlock_not_set, 'err');
+            } else if (data && data.error === 'WRONG_UNLOCK_CODE') {
+              setPanelMsg(statusEl, dict.adm_wrong_unlock, 'err');
+            } else {
+              setPanelMsg(statusEl, `${dict.action_fail} (${(data && data.error) || ''})`, 'err');
+            }
+            return;
+          }
+          setAdmDeviceLocked(false);
+          inputEl.value = '';
+          syncAdmAuthMode(true);
+          setPanelMsg(statusEl, dict.adm_unlocked_ok, 'ok');
+          inputEl.focus();
+          return;
+        }
+
         const res = await fetch(ADMIN_APPS_SCRIPT_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           redirect: 'follow',
-          body: JSON.stringify({ action: 'list', password: pw, folderId: '' })
+          body: JSON.stringify({
+            action: 'list',
+            password: val,
+            deviceId: getAdmDeviceId(),
+            folderId: ''
+          })
         });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const data = await res.json();
         if (!data || !data.ok) {
-          setPanelMsg(statusEl, data && data.error === 'WRONG_PASSWORD' ? dict.wrong_pw : `${dict.action_fail} (${(data && data.error) || ''})`, 'err');
+          if (data && data.error === 'DEVICE_LOCKED') {
+            setAdmDeviceLocked(true);
+            inputEl.value = '';
+            syncAdmAuthMode(false);
+            return;
+          }
+          if (data && data.error === 'GLOBAL_LOCKED') {
+            const mins = data.retryAfterSec ? Math.max(1, Math.ceil(data.retryAfterSec / 60)) : '';
+            setPanelMsg(statusEl, mins ? `${dict.adm_global_locked} (${mins}m)` : dict.adm_global_locked, 'err');
+            return;
+          }
+          if (data && data.error === 'WRONG_PASSWORD') {
+            if (typeof data.remaining === 'number' && typeof data.maxAttempts === 'number') {
+              setPanelMsg(statusEl, `${dict.adm_wrong_pw_left} (${dict.adm_left_suffix}: ${data.remaining}/${data.maxAttempts})`, 'err');
+            } else {
+              setPanelMsg(statusEl, dict.wrong_pw, 'err');
+            }
+            return;
+          }
+          setPanelMsg(statusEl, `${dict.action_fail} (${(data && data.error) || ''})`, 'err');
           return;
         }
-        adminPw = pw;
+        setAdmDeviceLocked(false);
+        adminPw = val;
         admLoadedFolderId = data.folderId || '';
         admStack = [{ id: data.folderId || '', name: ADMIN_ROOT_LABEL }];
         syncAdmUI();
