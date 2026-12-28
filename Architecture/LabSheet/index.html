@@ -1952,6 +1952,9 @@
       '해제': { en: 'Clear', ja: '解除' },
       '이 기기에만 저장되며, Chrome·Edge 등 지원 브라우저에서 선택한 폴더로 바로 저장됩니다.': { en: 'Saved on this device only. Supported browsers (Chrome/Edge) save directly to this folder.', ja: 'この端末にのみ保存され、Chrome・Edge等の対応ブラウザで指定フォルダーに直接保存されます。' },
       '이 브라우저는 기본 폴더 지정을 지원하지 않아 매번 저장 위치가 열립니다.': { en: 'This browser does not support a default folder; you will be prompted each time.', ja: 'このブラウザは既定フォルダー指定に非対応のため、毎回保存先を確認します。' },
+      '다운로드 폴더를 찾을 수 없습니다': { en: 'Download Folder Not Found', ja: 'ダウンロードフォルダーが見つかりません' },
+      '지정된 다운로드 저장 폴더가 이동되었거나 삭제되었습니다. 설정에서 새로운 폴더를 지정해 주세요.': { en: 'The selected download folder was moved or deleted. Please choose a new folder in Settings.', ja: '指定されたダウンロード保存フォルダーは移動または削除されました。設定で新しいフォルダーを指定してください。' },
+      '설정으로 이동': { en: 'Open Settings', ja: '設定へ移動' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
       '여기에 놓으면 업로드됩니다': { en: 'Drop here to upload', ja: 'ここにドロップしてアップロード' },
       '외부 파일은 그대로, LabSheet 파일은 .xlsx로 자동 변환되어 저장됩니다.': { en: 'External files upload as-is; LabSheet files auto-convert to .xlsx.', ja: '外部ファイルはそのまま、LabSheetファイルは.xlsxに自動変換されます。' },
@@ -16036,6 +16039,15 @@
           let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
           if (perm !== 'granted') perm = await dirHandle.requestPermission({ mode: 'readwrite' });
           if (perm === 'granted') {
+            // Proactively verify directory still exists before writing
+            try {
+              const iter = dirHandle.values();
+              await iter.next();
+            } catch (chkErr) {
+              if (chkErr && (chkErr.name === 'NotFoundError' || chkErr.name === 'InvalidStateError')) {
+                throw chkErr;
+              }
+            }
             const finalName = await _uniqueLocalFileName(dirHandle, safeName);
             const fh = await dirHandle.getFileHandle(finalName, { create: true });
             const writable = await fh.createWritable();
@@ -16045,6 +16057,32 @@
           }
         } catch (err) {
           if (err && err.name === 'AbortError') return { cancelled: true };
+          if (err && (err.name === 'NotFoundError' || err.name === 'InvalidStateError')) {
+            try { await _setSavedDownloadDirHandle(null); } catch (_) {}
+            try { await _refreshDownloadDirUI(); } catch (_) {}
+            const openSettingsToDlDir = () => {
+              closeModal();
+              const trig = document.getElementById('btnOpenSettings');
+              if (trig) trig.click();
+              else {
+                const ov = document.getElementById('settingsModalOverlay');
+                if (ov) { ov.classList.remove('hidden'); ov.classList.add('flex'); }
+              }
+              setTimeout(() => {
+                _refreshDownloadDirUI();
+                document.getElementById('settingDownloadDirWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 80);
+            };
+            showModal(
+              trText('다운로드 폴더를 찾을 수 없습니다'),
+              `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(trText('지정된 다운로드 저장 폴더가 이동되었거나 삭제되었습니다. 설정에서 새로운 폴더를 지정해 주세요.'))}</p>`,
+              [
+                { label: trText('취소'), cls: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', onClick: closeModal },
+                { label: trText('설정으로 이동'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: openSettingsToDlDir }
+              ]
+            );
+            return { missingDir: true };
+          }
         }
       }
       // 2) Otherwise open clean OS Save-As explorer dialog
@@ -16096,7 +16134,7 @@
       try {
         const fetched = await _gTempFetchFileBlob(file);
         const result = await _gTempSaveBlobClean(fetched.blob, fetched.name);
-        if (result && result.cancelled) {
+        if (result && (result.cancelled || result.missingDir)) {
           _gTempSetProgress({ active: false });
           return;
         }
@@ -16170,7 +16208,7 @@
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const zipName = picked.length === 1 ? `${picked[0].name}.zip` : `G_Temporary_${picked.length}개.zip`;
         const result = await _gTempSaveBlobClean(zipBlob, zipName);
-        if (result && result.cancelled) {
+        if (result && (result.cancelled || result.missingDir)) {
           _gTempSetProgress({ active: false });
           return;
         }
