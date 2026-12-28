@@ -1258,6 +1258,14 @@
         <span data-icon="edit" data-size="14"></span>
         <span data-i18n="adm_rename">이름 변경</span>
       </button>
+      <button id="admCtxMoveBtn" type="button" class="adm-ctx-item">
+        <span data-icon="scissors" data-size="14"></span>
+        <span data-i18n="adm_move_ctx">이동</span>
+      </button>
+      <button id="admCtxPasteBtn" type="button" class="adm-ctx-item hidden">
+        <span data-icon="paste" data-size="14"></span>
+        <span data-i18n="adm_paste">여기에 붙여넣기</span>
+      </button>
     </div>
   </div>
 
@@ -1398,6 +1406,8 @@
         adm_saved_ok: '저장 완료!',
         adm_moving: '이동 중…',
         adm_moved_ok: '이동 완료!',
+        adm_move_ctx: '이동',
+        adm_move_ready: '개 선택됨 — 이동할 폴더에서 우클릭 후 붙여넣기',
         adm_dir_deleted: '기존 저장 경로 폴더가 삭제되었습니다. 새 경로를 지정해 주세요.',
         pw_placeholder: '업로드 비밀번호',
         cur_pw_placeholder: '현재 비밀번호',
@@ -1489,6 +1499,8 @@
         adm_saved_ok: 'Saved!',
         adm_moving: 'Moving…',
         adm_moved_ok: 'Moved!',
+        adm_move_ctx: 'Move',
+        adm_move_ready: ' selected — right-click a folder to paste',
         adm_dir_deleted: 'Saved folder was deleted. Please select a new folder.',
         pw_placeholder: 'Upload password',
         cur_pw_placeholder: 'Current password',
@@ -1580,6 +1592,8 @@
         adm_saved_ok: '保存完了！',
         adm_moving: '移動中…',
         adm_moved_ok: '移動完了！',
+        adm_move_ctx: '移動',
+        adm_move_ready: '件選択済み — 移動先で右クリックして貼り付け',
         adm_dir_deleted: '保存先フォルダーが削除されました。新しい保存先を指定してください。',
         pw_placeholder: 'アップロードパスワード',
         cur_pw_placeholder: '現在のパスワード',
@@ -2767,6 +2781,8 @@
     let admSelectedIds = new Set();
     let admLastSelectedIdx = -1;
     let admCtxTarget = null;
+    let admCtxFolderTargetId = ''; // 우클릭 붙여넣기 대상 폴더 ID
+    let admMoveClipboard = []; // [{ id, name, isFolder }]
     let admSaveDirHandle = null; // File System Access API 폴더 핸들 (IndexedDB 영구 보관)
     const ADM_IDB_NAME = 'hs_studio_idb_v1';
     const ADM_IDB_STORE = 'handles';
@@ -3109,6 +3125,7 @@
       admItems = [];
       admSelectedIds.clear();
       admLastSelectedIdx = -1;
+      admMoveClipboard = [];
       admDragDepth = 0;
       hideAdmContextMenu();
       document.getElementById('admDropOverlay').classList.add('hidden');
@@ -3392,9 +3409,13 @@
             syncAdmSelectionUI();
           }
           admCtxTarget = item;
+          admCtxFolderTargetId = item.isFolder ? item.id : (admStack.length > 0 ? admStack[admStack.length - 1].id : '');
+          document.getElementById('admCtxRenameBtn').classList.remove('hidden');
+          document.getElementById('admCtxMoveBtn').classList.remove('hidden');
+          document.getElementById('admCtxPasteBtn').classList.toggle('hidden', admMoveClipboard.length === 0);
           const menu = document.getElementById('admContextMenu');
-          menu.style.left = `${Math.min(e.clientX, window.innerWidth - 160)}px`;
-          menu.style.top = `${Math.min(e.clientY, window.innerHeight - 60)}px`;
+          menu.style.left = `${Math.min(e.clientX, window.innerWidth - 170)}px`;
+          menu.style.top = `${Math.min(e.clientY, window.innerHeight - 130)}px`;
           menu.classList.remove('hidden');
         });
 
@@ -3598,6 +3619,55 @@
       return cur;
     }
 
+    async function fetchFileBytesWithProgress(fileId, onPct, cachedToken) {
+      // 1) Direct Drive v3 streaming via OAuth token (no 50MB Apps Script limit!)
+      if (cachedToken) {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`, {
+          headers: { Authorization: 'Bearer ' + cachedToken }
+        });
+        if (res.ok && res.body) {
+          const totalBytes = Number(res.headers.get('content-length') || 0);
+          const reader = res.body.getReader();
+          const chunks = [];
+          let received = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.length;
+            if (typeof onPct === 'function') {
+              if (totalBytes > 0) onPct(Math.round((received / totalBytes) * 100));
+              else onPct(50);
+            }
+          }
+          const out = new Uint8Array(received);
+          let offset = 0;
+          for (const ch of chunks) {
+            out.set(ch, offset);
+            offset += ch.length;
+          }
+          return out;
+        }
+      }
+
+      // 2) Fallback: Apps Script base64 (for small files if getDownloadToken isn't deployed yet)
+      const res = await adminApiWithProgress(
+        { action: 'getFileBase64', fileId },
+        null,
+        onPct
+      );
+      if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
+      return base64ToUint8(res.base64);
+    }
+
+    async function getAdmDownloadToken() {
+      try {
+        const data = await adminApi({ action: 'getDownloadToken' });
+        if (data && data.ok && data.token) return data.token;
+      } catch (e) {}
+      return '';
+    }
+
     async function saveAdmFilesToConfiguredDir(fileList) {
       if (!admSaveDirHandle || typeof admSaveDirHandle.getFileHandle !== 'function') return false;
       const dict = I18N[currentLang];
@@ -3612,21 +3682,20 @@
             return true;
           }
         }
+        const dlToken = await getAdmDownloadToken();
         const total = fileList.length;
         for (let i = 0; i < total; i++) {
           const f = fileList[i];
           const countTxt = total > 1 ? ` (${i + 1}/${total})` : '';
           setAdmProgress(`${dict.adm_saving}${countTxt} · ${f.name}`, Math.round((i / total) * 100));
-          const res = await adminApiWithProgress(
-            { action: 'getFileBase64', fileId: f.id },
-            null,
+          const bytes = await fetchFileBytesWithProgress(
+            f.id,
             (fpct) => {
               const overall = ((i + fpct / 100) / total) * 100;
               setAdmProgress(`${dict.adm_saving}${countTxt} · ${f.name}`, overall);
-            }
+            },
+            dlToken
           );
-          if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
-          const bytes = base64ToUint8(res.base64);
           const targetDir = await ensureDirByPath(admSaveDirHandle, f.relDir || '');
           const uniqueName = await getUniqueFileNameInDir(targetDir, f.name);
           const handle = await targetDir.getFileHandle(uniqueName, { create: true });
@@ -3687,6 +3756,7 @@
       if (await saveAdmFilesToConfiguredDir(fileList)) return;
 
       try {
+        const dlToken = await getAdmDownloadToken();
         const zipEntries = [];
         const usedZipNames = new Set();
         const total = fileList.length;
@@ -3694,17 +3764,16 @@
           const f = fileList[i];
           const countTxt = ` (${i + 1}/${total})`;
           setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, Math.round((i / total) * 100));
-          const res = await adminApiWithProgress(
-            { action: 'getFileBase64', fileId: f.id },
-            null,
+          const bytes = await fetchFileBytesWithProgress(
+            f.id,
             (fpct) => {
               const overall = ((i + fpct / 100) / total) * 100;
               setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, overall);
-            }
+            },
+            dlToken
           );
-          if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
           const uniqueZipPath = getUniqueZipName(usedZipNames, f.relPath || f.name);
-          zipEntries.push({ name: uniqueZipPath, data: base64ToUint8(res.base64) });
+          zipEntries.push({ name: uniqueZipPath, data: bytes });
           setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, ((i + 1) / total) * 100);
         }
         const blob = buildZipBlob(zipEntries);
@@ -3847,6 +3916,38 @@
       const target = admCtxTarget;
       hideAdmContextMenu();
       if (target) beginInlineRename(target);
+    });
+
+    document.getElementById('admCtxMoveBtn').addEventListener('click', () => {
+      const targets = admItems.filter((x) => admSelectedIds.has(x.id));
+      hideAdmContextMenu();
+      if (targets.length === 0) return;
+      admMoveClipboard = targets.map((t) => ({ id: t.id, name: t.name, isFolder: t.isFolder }));
+      showAdmToast(`${admMoveClipboard.length}${I18N[currentLang].adm_move_ready}`, 'ok');
+    });
+
+    document.getElementById('admCtxPasteBtn').addEventListener('click', async () => {
+      const targetFolderId = admCtxFolderTargetId || (admStack.length > 0 ? admStack[admStack.length - 1].id : '');
+      const toMoveIds = admMoveClipboard.map((x) => x.id);
+      hideAdmContextMenu();
+      if (!targetFolderId || toMoveIds.length === 0) return;
+      admMoveClipboard = [];
+      await moveAdmItemsToFolder(toMoveIds, targetFolderId);
+    });
+
+    document.getElementById('admListView').addEventListener('contextmenu', (e) => {
+      if (!adminPw || e.target.closest('.adm-item')) return;
+      if (admMoveClipboard.length === 0) return;
+      e.preventDefault();
+      admCtxTarget = null;
+      admCtxFolderTargetId = admStack.length > 0 ? admStack[admStack.length - 1].id : '';
+      document.getElementById('admCtxRenameBtn').classList.add('hidden');
+      document.getElementById('admCtxMoveBtn').classList.add('hidden');
+      document.getElementById('admCtxPasteBtn').classList.remove('hidden');
+      const menu = document.getElementById('admContextMenu');
+      menu.style.left = `${Math.min(e.clientX, window.innerWidth - 170)}px`;
+      menu.style.top = `${Math.min(e.clientY, window.innerHeight - 60)}px`;
+      menu.classList.remove('hidden');
     });
 
     document.getElementById('admPickDirBtn').addEventListener('click', async () => {
