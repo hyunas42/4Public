@@ -1116,15 +1116,6 @@
   <!-- Admin Google Drive Modal -->
   <div id="admModal" class="modal-backdrop hidden">
     <div class="modal-box adm-compact" id="admModalBox">
-      <!-- Default Save Path Bar (top of browser view) -->
-      <div id="admSavePathBar" class="adm-savepath-bar hidden">
-        <span id="admSavePathText" class="adm-savepath-text">기본 저장 경로: 브라우저 기본</span>
-        <div style="display:flex;align-items:center;gap:0.3rem;flex-shrink:0;">
-          <button id="admPickDirBtn" type="button" class="action-btn" data-i18n="adm_pick_dir">경로 설정</button>
-          <button id="admClearDirBtn" type="button" class="action-btn hidden" data-i18n="adm_clear_dir">해제</button>
-        </div>
-      </div>
-
       <div class="modal-head">
         <div class="modal-head-left">
           <button id="admBackBtn" type="button" aria-label="Back" class="ghost-btn hidden">
@@ -1137,6 +1128,7 @@
           <button id="admTogglePwBtn" type="button" aria-label="Change password" title="Change password" class="ghost-btn hidden">
             <span data-icon="key" data-size="15"></span>
           </button>
+          <button id="admPickDirBtn" type="button" class="action-btn hidden" title="기본 저장 경로: 브라우저 기본" data-i18n="adm_pick_dir">경로 설정</button>
         </div>
         <div class="modal-head-right">
           <button id="admDlSelectedBtn" type="button" class="action-btn primary hidden">
@@ -2854,14 +2846,14 @@
 
     function syncAdmSavePathUI() {
       const dict = I18N[currentLang];
-      const textEl = document.getElementById('admSavePathText');
-      const clearBtn = document.getElementById('admClearDirBtn');
+      const pickBtn = document.getElementById('admPickDirBtn');
+      if (!pickBtn) return;
       if (admSaveDirHandle) {
-        textEl.textContent = `${dict.adm_dir_label}${admSaveDirHandle.name}`;
-        clearBtn.classList.remove('hidden');
+        pickBtn.textContent = admSaveDirHandle.name;
+        pickBtn.title = `${dict.adm_dir_label}${admSaveDirHandle.name}`;
       } else {
-        textEl.textContent = dict.adm_dir_default;
-        clearBtn.classList.add('hidden');
+        pickBtn.textContent = dict.adm_pick_dir;
+        pickBtn.title = dict.adm_dir_default;
       }
     }
 
@@ -2886,7 +2878,7 @@
       const signedIn = Boolean(adminPw);
       document.getElementById('adminOdBtn').classList.toggle('signed-in', signedIn);
       document.getElementById('admModalBox').classList.toggle('adm-compact', !signedIn);
-      document.getElementById('admSavePathBar').classList.toggle('hidden', !signedIn);
+      document.getElementById('admPickDirBtn').classList.toggle('hidden', !signedIn);
       document.getElementById('admAuthView').classList.toggle('hidden', signedIn);
       document.getElementById('admRefreshBtn').classList.toggle('hidden', !signedIn);
       document.getElementById('admNewFolderBtn').classList.toggle('hidden', !signedIn);
@@ -3225,6 +3217,16 @@
         });
       });
 
+      listView.querySelectorAll('a[data-adm-dl-one]').forEach((link) => {
+        link.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!admSaveDirHandle) return;
+          e.preventDefault();
+          const f = admItems[Number(link.dataset.admDlOne)];
+          if (f && !f.isFolder) await saveAdmFilesToConfiguredDir([f]);
+        });
+      });
+
       listView.querySelectorAll('button[data-adm-open-folder]').forEach((btn) => {
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
@@ -3295,32 +3297,45 @@
       });
     })();
 
+    async function saveAdmFilesToConfiguredDir(fileList) {
+      if (!admSaveDirHandle || typeof admSaveDirHandle.getFileHandle !== 'function') return false;
+      const dict = I18N[currentLang];
+      try {
+        if (typeof admSaveDirHandle.queryPermission === 'function') {
+          let perm = await admSaveDirHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted' && typeof admSaveDirHandle.requestPermission === 'function') {
+            perm = await admSaveDirHandle.requestPermission({ mode: 'readwrite' });
+          }
+          if (perm !== 'granted') {
+            showAdmToast(dict.action_fail, 'err');
+            return true;
+          }
+        }
+        for (let i = 0; i < fileList.length; i++) {
+          const f = fileList[i];
+          const label = fileList.length > 1 ? ` (${i + 1}/${fileList.length})` : '';
+          showAdmToast(`${dict.adm_saving}${label}`, '');
+          const res = await adminApi({ action: 'getFileBase64', fileId: f.id });
+          if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
+          const bytes = base64ToUint8(res.base64);
+          const handle = await admSaveDirHandle.getFileHandle(f.name, { create: true });
+          const writable = await handle.createWritable();
+          await writable.write(bytes);
+          await writable.close();
+        }
+        showAdmToast(dict.adm_saved_ok, 'ok');
+      } catch (err) {
+        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+      }
+      return true;
+    }
+
     async function downloadSelectedAdmFiles() {
       const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
       if (selectedFiles.length === 0) return;
       const dict = I18N[currentLang];
 
-      // 1) If user configured a local save folder (File System Access API), save directly with zero ZIP & zero blockers
-      if (admSaveDirHandle && typeof admSaveDirHandle.getFileHandle === 'function') {
-        try {
-          for (let i = 0; i < selectedFiles.length; i++) {
-            const f = selectedFiles[i];
-            showAdmToast(`${dict.adm_saving} (${i + 1}/${selectedFiles.length})`, '');
-            const res = await adminApi({ action: 'getFileBase64', fileId: f.id });
-            if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
-            const bytes = base64ToUint8(res.base64);
-            const handle = await admSaveDirHandle.getFileHandle(f.name, { create: true });
-            const writable = await handle.createWritable();
-            await writable.write(bytes);
-            await writable.close();
-          }
-          showAdmToast(dict.adm_saved_ok, 'ok');
-          return;
-        } catch (err) {
-          showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
-          return;
-        }
-      }
+      if (await saveAdmFilesToConfiguredDir(selectedFiles)) return;
 
       // 2) Single file -> direct download link
       if (selectedFiles.length === 1) {
@@ -3458,10 +3473,6 @@
         admSaveDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
         syncAdmSavePathUI();
       } catch (e) {}
-    });
-    document.getElementById('admClearDirBtn').addEventListener('click', () => {
-      admSaveDirHandle = null;
-      syncAdmSavePathUI();
     });
 
     document.getElementById('admBackBtn').addEventListener('click', () => {
