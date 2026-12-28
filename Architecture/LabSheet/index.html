@@ -728,7 +728,7 @@
   <main class="flex-1 max-w-[1680px] w-full mx-auto px-3 sm:px-5 py-4 space-y-3">
 
     <!-- VIEW 1: SETUP -->
-    <section id="view-setup" class="space-y-5">
+    <section id="view-setup" class="hidden space-y-5">
       <div class="bg-white border border-slate-200 rounded-xl p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div class="flex items-center gap-2">
@@ -1137,7 +1137,7 @@
     </section>
 
     <!-- VIEW 3: LIBRARY -->
-    <section id="view-library" class="hidden space-y-5">
+    <section id="view-library" class="space-y-5">
       <!-- Unconfigured notice (local-only mode until Firebase config is added) -->
       <div id="authUnconfiguredBox" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900">
         <div class="space-y-0.5">
@@ -1303,6 +1303,14 @@
               <span>t test</span>
             </label>
           </div>
+        </div>
+        <div id="settingStartTabWrap" class="pt-3 border-t border-slate-200">
+          <p class="font-semibold text-slate-700 mb-1.5">시작 메인 화면</p>
+          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-medium" id="startTabToggle">
+            <button type="button" data-start-tab="library" class="start-tab-opt-btn px-2 py-1.5 rounded-md transition text-center">실험 관리</button>
+            <button type="button" data-start-tab="setup" class="start-tab-opt-btn px-2 py-1.5 rounded-md transition text-center">실험 설정</button>
+          </div>
+          <p class="mt-1 text-[10px] text-slate-400">이 기기에만 별도로 저장되며, 처음 열 때 표시할 화면을 선택합니다.</p>
         </div>
         <div id="settingDownloadDirWrap" class="pt-3 border-t border-slate-200">
           <div class="flex items-center justify-between gap-2">
@@ -1746,6 +1754,15 @@
     // I18N ENGINE (Lag-free KO / EN / JP dictionary, WeakMap original backup)
     // =========================================================================
     const LANG_KEY = 'labsheet_lang_v1';
+    const START_TAB_KEY = 'labsheet_start_tab_v1';
+    function getDeviceStartTab() {
+      try { return localStorage.getItem(START_TAB_KEY) === 'setup' ? 'setup' : 'library'; } catch (_) { return 'library'; }
+    }
+    function saveDeviceStartTab(tab) {
+      const val = tab === 'setup' ? 'setup' : 'library';
+      try { localStorage.setItem(START_TAB_KEY, val); } catch (_) {}
+      return val;
+    }
     function normalizeLangParam(val) {
       if (!val) return null;
       const v = String(val).trim().toLowerCase();
@@ -1945,6 +1962,8 @@
       '이 파일/폴더를 Drive 휴지통으로 이동할까요?': { en: 'Move this item to Google Drive trash?', ja: 'この項目をGoogle Driveのゴミ箱へ移動しますか？' },
       '다운로드 중...': { en: 'Downloading...', ja: 'ダウンロード中...' },
       '다운로드 완료!': { en: 'Download complete!', ja: 'ダウンロード完了！' },
+      '시작 메인 화면': { en: 'Default Start Screen', ja: '起動時のメイン画面' },
+      '이 기기에만 별도로 저장되며, 처음 열 때 표시할 화면을 선택합니다.': { en: 'Saved on this device only. Choose which screen opens first.', ja: 'この端末にのみ保存され、起動時に最初に表示する画面を選択できます。' },
       '다운로드 저장 폴더': { en: 'Download Folder', ja: 'ダウンロード保存フォルダー' },
       '매번 저장 위치 묻기 (기본값)': { en: 'Ask every time (default)', ja: '毎回保存先を確認（既定）' },
       '폴더 지정': { en: 'Choose Folder', ja: 'フォルダー指定' },
@@ -2397,7 +2416,7 @@
         }
         try { return normalizeLangParam(localStorage.getItem(LANG_KEY)) || 'ko'; } catch (e) { return 'ko'; }
       })(),
-      activeTab: 'setup',
+      activeTab: getDeviceStartTab(),
       activeCellLine: 'Cell Line A',
       activeTimeIdx: 0,
       activeTargetIdx: 0,
@@ -10609,11 +10628,27 @@
           };
           applyRange(startIdx);
 
+          const findNearestIdx = (x, y) => {
+            const direct = document.elementFromPoint(x, y)?.closest('#libraryList .lib-item');
+            if (direct) {
+              const di = allCards.indexOf(direct);
+              if (di >= 0) return di;
+            }
+            let bestIdx = -1;
+            let bestDist = Infinity;
+            for (let i = 0; i < allCards.length; i++) {
+              const r = allCards[i].getBoundingClientRect();
+              const cx = Math.max(r.left, Math.min(x, r.right));
+              const cy = Math.max(r.top, Math.min(y, r.bottom));
+              const d = Math.hypot(x - cx, y - cy);
+              if (d < bestDist) { bestDist = d; bestIdx = i; }
+            }
+            return bestIdx;
+          };
+
           const onMove = (ev) => {
             if (ev.buttons === 0) { onUp(); return; }
-            const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#libraryList .lib-item');
-            if (!hit) return;
-            const hi = allCards.indexOf(hit);
+            const hi = findNearestIdx(ev.clientX, ev.clientY);
             if (hi >= 0 && hi !== curIdx) {
               curIdx = hi;
               applyRange(hi);
@@ -10805,7 +10840,7 @@
           if (h.length > 20) h.shift();
           pushAppNavHistory();
         };
-        try { history.replaceState({ appRoot: true }, ''); history.pushState({ appNav: true, tab: state.activeTab || 'setup' }, ''); } catch (_) {}
+        try { history.replaceState({ appRoot: true }, ''); history.pushState({ appNav: true, tab: state.activeTab || getDeviceStartTab() }, ''); } catch (_) {}
         window.addEventListener('popstate', () => {
           // 1) Close open modal/popover first
           const modalIds = ['delAccountModalOverlay', 'modalOverlay', 'trashModalOverlay', 'settingsModalOverlay', 'loginModal', 'signupModal', 'normDropdownMenu', 'workshopDropdown'];
@@ -10845,8 +10880,9 @@
             }
           }
           // 4) Keep user inside the app instead of exiting on back press
-          if (state.activeTab !== 'setup') {
-            state.activeTab = 'setup';
+          const rootTab = getDeviceStartTab();
+          if (state.activeTab !== rootTab) {
+            state.activeTab = rootTab;
             renderAll();
           }
           pushAppNavHistory();
@@ -10976,11 +11012,15 @@
           if (e.pointerType === 'touch' || e.pointerType === 'pen') return;
           if (e.button !== 0 || state.activeTab !== 'library') return;
           const listEl = document.getElementById('libraryList');
-          if (!listEl || !listEl.contains(e.target)) return;
-          // Never activate Library marquee inside G_Temporary (prevents duplicate/stuck boxes)
+          if (!listEl) return;
+          // Never activate Library marquee inside G_Temporary or inside modals/header
           if (state.libActiveFolder === '__G_TEMP__') return;
+          if (e.target.closest('header, #modalOverlay, #settingsModalOverlay, #trashModalOverlay, #gTempCtxMenu')) return;
+          const libSection = document.getElementById('tab-library') || document.getElementById('panelLibrary') || listEl.parentElement;
+          const inLibZone = listEl.contains(e.target) || (libSection && libSection.contains(e.target)) || e.target === document.body || e.target === document.documentElement || (e.target.tagName === 'MAIN');
+          if (!inLibZone) return;
           if (e.button !== 0) return;
-          if (e.target.closest('.lib-item, .gti-item, .lib-gtemp-card, button, a, input, label, [draggable="true"]')) return;
+          if (e.target.closest('.lib-item, .gti-item, .lib-gtemp-card, button, a, input, select, textarea, label, [draggable="true"]')) return;
           e.preventDefault();
           window._libMarq = {
             x0: e.clientX, y0: e.clientY, active: false,
@@ -13192,6 +13232,12 @@
           btn.className = 'lang-btn px-2 py-1.5 rounded-md transition text-center ' +
             (active ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900');
         });
+        const curStartTab = d.startTab === 'setup' ? 'setup' : 'library';
+        document.querySelectorAll('#startTabToggle .start-tab-opt-btn').forEach(btn => {
+          const active = btn.dataset.startTab === curStartTab;
+          btn.className = 'start-tab-opt-btn px-2 py-1.5 rounded-md transition text-center ' +
+            (active ? 'bg-white text-indigo-700 shadow-xs font-bold' : 'text-slate-600 hover:text-slate-900');
+        });
         const sf = document.getElementById('selSettingFont'); if (sf) sf.value = d.fontFamily;
         const sfs = document.getElementById('selSettingFontSize'); if (sfs) sfs.value = String(d.fontSize);
         const sc = document.getElementById('chkSettingExportChart'); if (sc) sc.checked = !!d.exportChartImg;
@@ -13224,6 +13270,7 @@
       const getSettingsSnapshot = () => ({
         ...appSettings,
         lang: getLang(),
+        startTab: getDeviceStartTab(),
         autoLogoutEnabled: autoLogoutSettings.enabled !== false,
         autoLogoutMinutes: clampAutoLogoutMinutes(autoLogoutSettings.minutes)
       });
@@ -13266,6 +13313,7 @@
             enabled: d.autoLogoutEnabled !== false,
             minutes: clampAutoLogoutMinutes(d.autoLogoutMinutes)
           };
+          saveDeviceStartTab(d.startTab);
           saveAutoLogoutSettings(autoLogoutSettings);
           if (autoLogoutSettings.enabled && fbUser) recordUserActivity(true);
           else updateHeaderLogoutUI();
@@ -13275,6 +13323,11 @@
         window._settingsDraft = null;
         if (_setOv) { _setOv.classList.add('hidden'); _setOv.classList.remove('flex'); }
       };
+      document.querySelectorAll('#startTabToggle .start-tab-opt-btn').forEach(btn => btn.addEventListener('click', () => {
+        if (!window._settingsDraft) return;
+        window._settingsDraft.startTab = btn.dataset.startTab === 'setup' ? 'setup' : 'library';
+        if (typeof window._syncSettingsModalUI === 'function') window._syncSettingsModalUI();
+      }));
       if (_btnSet) _btnSet.addEventListener('click', openSettingsModal);
       const _setClose = document.getElementById('settingsModalClose');
       if (_setClose) _setClose.addEventListener('click', closeSettingsModal);
