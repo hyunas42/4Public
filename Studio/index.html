@@ -591,6 +591,73 @@
       flex: 1;
       text-align: left;
     }
+    .adm-item.drop-target {
+      border-color: #f59e0b !important;
+      border-style: dashed !important;
+      background: rgba(254, 243, 199, 0.5) !important;
+    }
+    html.dark .adm-item.drop-target {
+      border-color: #fbbf24 !important;
+      background: rgba(251, 191, 36, 0.14) !important;
+    }
+    .crumb-btn.drop-target {
+      outline: 1px dashed #f59e0b;
+      border-radius: 4px;
+      padding: 0 4px;
+      background: rgba(254, 243, 199, 0.45);
+    }
+    .adm-inline-rename {
+      width: 100%;
+      padding: 0.18rem 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 0.35rem;
+      border: 1px solid #0284c7;
+      background: var(--surface);
+      color: var(--text);
+      outline: none;
+    }
+    .adm-ctx-menu {
+      position: fixed;
+      z-index: 80;
+      min-width: 9rem;
+      padding: 0.3rem;
+      border-radius: 0.55rem;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
+    }
+    .adm-ctx-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.65rem;
+      border-radius: 0.4rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+      text-align: left;
+    }
+    .adm-ctx-item:hover { background: var(--surface-soft); }
+    .adm-savepath-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.4rem 1.15rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .adm-savepath-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .adm-marquee {
       position: fixed;
       z-index: 60;
@@ -1049,6 +1116,15 @@
   <!-- Admin Google Drive Modal -->
   <div id="admModal" class="modal-backdrop hidden">
     <div class="modal-box adm-compact" id="admModalBox">
+      <!-- Default Save Path Bar (top of browser view) -->
+      <div id="admSavePathBar" class="adm-savepath-bar hidden">
+        <span id="admSavePathText" class="adm-savepath-text">기본 저장 경로: 브라우저 기본</span>
+        <div style="display:flex;align-items:center;gap:0.3rem;flex-shrink:0;">
+          <button id="admPickDirBtn" type="button" class="action-btn" data-i18n="adm_pick_dir">경로 설정</button>
+          <button id="admClearDirBtn" type="button" class="action-btn hidden" data-i18n="adm_clear_dir">해제</button>
+        </div>
+      </div>
+
       <div class="modal-head">
         <div class="modal-head-left">
           <button id="admBackBtn" type="button" aria-label="Back" class="ghost-btn hidden">
@@ -1108,17 +1184,6 @@
         </div>
       </form>
 
-      <!-- Rename Panel -->
-      <form id="admRenamePanel" class="inline-panel hidden">
-        <div class="panel-grid two">
-          <input id="admRenameInput" type="text" required class="field-input" data-i18n-placeholder="adm_rename_placeholder" placeholder="새 이름" />
-          <div style="display:flex;align-items:center;gap:0.45rem;">
-            <button id="admCancelRenameBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
-            <button id="admSubmitRenameBtn" type="submit" class="action-btn primary" data-i18n="adm_save">저장</button>
-          </div>
-        </div>
-      </form>
-
       <!-- Password Change Panel -->
       <form id="admPwPanel" class="inline-panel hidden">
         <div class="panel-grid three">
@@ -1144,6 +1209,12 @@
       </div>
     </div>
     <div id="admMarquee" class="adm-marquee hidden"></div>
+    <div id="admContextMenu" class="adm-ctx-menu hidden">
+      <button id="admCtxRenameBtn" type="button" class="adm-ctx-item">
+        <span data-icon="edit" data-size="14"></span>
+        <span data-i18n="adm_rename">이름 변경</span>
+      </button>
+    </div>
   </div>
 
   <script>
@@ -1274,6 +1345,15 @@
         adm_sync: '동기화',
         adm_synced: '동기화되었습니다.',
         adm_new_folder: '새 폴더',
+        adm_pick_dir: '경로 설정',
+        adm_clear_dir: '해제',
+        adm_dir_default: '기본 저장 경로: 브라우저 기본',
+        adm_dir_label: '기본 저장 경로: ',
+        adm_zipping: '압축 중…',
+        adm_saving: '저장 중…',
+        adm_saved_ok: '저장 완료!',
+        adm_moving: '이동 중…',
+        adm_moved_ok: '이동 완료!',
         pw_placeholder: '업로드 비밀번호',
         cur_pw_placeholder: '현재 비밀번호',
         new_pw_placeholder: '새 비밀번호',
@@ -1355,6 +1435,15 @@
         adm_sync: 'Sync',
         adm_synced: 'Synced.',
         adm_new_folder: 'New folder',
+        adm_pick_dir: 'Set folder',
+        adm_clear_dir: 'Clear',
+        adm_dir_default: 'Save folder: Browser default',
+        adm_dir_label: 'Save folder: ',
+        adm_zipping: 'Zipping…',
+        adm_saving: 'Saving…',
+        adm_saved_ok: 'Saved!',
+        adm_moving: 'Moving…',
+        adm_moved_ok: 'Moved!',
         pw_placeholder: 'Upload password',
         cur_pw_placeholder: 'Current password',
         new_pw_placeholder: 'New password',
@@ -1436,6 +1525,15 @@
         adm_sync: '同期',
         adm_synced: '同期しました。',
         adm_new_folder: '新規フォルダー',
+        adm_pick_dir: '保存先設定',
+        adm_clear_dir: '解除',
+        adm_dir_default: '保存先: ブラウザー標準',
+        adm_dir_label: '保存先: ',
+        adm_zipping: 'ZIP作成中…',
+        adm_saving: '保存中…',
+        adm_saved_ok: '保存完了！',
+        adm_moving: '移動中…',
+        adm_moved_ok: '移動完了！',
         pw_placeholder: 'アップロードパスワード',
         cur_pw_placeholder: '現在のパスワード',
         new_pw_placeholder: '新しいパスワード',
@@ -2613,17 +2711,109 @@
     prefetchUsefulFiles();
 
     // =========================================================================
-    // 7. 관리자 Google Drive (G_Temporary, 다중 선택/다운로드, 즉시 업로드)
+    // 7. 관리자 Google Drive (G_Temporary, 이동/다중ZIP/직접저장/인라인 이름변경)
     // =========================================================================
     const ADMIN_ROOT_LABEL = 'G_Temporary';
     let adminPw = ''; // 메모리에만 보관 (창을 닫을 때마다 초기화)
     let admStack = []; // [{ id, name }]
     let admItems = []; // 현재 폴더의 전체 항목 (폴더 + 파일 순서)
-    let admSelectedIds = new Set(); // 선택된 파일/폴더 ID
+    let admSelectedIds = new Set();
     let admLastSelectedIdx = -1;
-    let admRenameTarget = null;
+    let admCtxTarget = null;
+    let admSaveDirHandle = null; // File System Access API 폴더 핸들
     let admToastTimer = null;
     let admDragDepth = 0;
+    let admDraggingItemIds = [];
+
+    // Pure-JS STORE ZIP builder (CRC32, zero external CDN)
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function buildZipBlob(entries) {
+      // entries: [{ name: string, data: Uint8Array }]
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const data = entry.data;
+        const crc = crc32(data);
+
+        const lh = new ArrayBuffer(30);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true); // STORE
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        localParts.push(lh, nameBytes, data);
+
+        const ch = new ArrayBuffer(46);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        centralParts.push(ch, nameBytes);
+
+        offset += 30 + nameBytes.length + data.length;
+      }
+
+      const centralSize = centralParts.reduce((sum, p) => sum + p.byteLength, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, eocd], { type: 'application/zip' });
+    }
+
+    function base64ToUint8(b64) {
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
 
     function showAdmToast(msg, kind) {
       const el = document.getElementById('admToast');
@@ -2651,9 +2841,28 @@
     }
 
     function hideAdmPanels() {
-      ['admNewFolderPanel', 'admRenamePanel', 'admPwPanel'].forEach((id) => {
-        document.getElementById(id).classList.add('hidden');
+      ['admNewFolderPanel', 'admPwPanel'].forEach((id) => {
+        document.getElementById(id)?.classList.add('hidden');
       });
+      hideAdmContextMenu();
+    }
+
+    function hideAdmContextMenu() {
+      document.getElementById('admContextMenu')?.classList.add('hidden');
+      admCtxTarget = null;
+    }
+
+    function syncAdmSavePathUI() {
+      const dict = I18N[currentLang];
+      const textEl = document.getElementById('admSavePathText');
+      const clearBtn = document.getElementById('admClearDirBtn');
+      if (admSaveDirHandle) {
+        textEl.textContent = `${dict.adm_dir_label}${admSaveDirHandle.name}`;
+        clearBtn.classList.remove('hidden');
+      } else {
+        textEl.textContent = dict.adm_dir_default;
+        clearBtn.classList.add('hidden');
+      }
     }
 
     function syncAdmSelectionUI() {
@@ -2677,6 +2886,7 @@
       const signedIn = Boolean(adminPw);
       document.getElementById('adminOdBtn').classList.toggle('signed-in', signedIn);
       document.getElementById('admModalBox').classList.toggle('adm-compact', !signedIn);
+      document.getElementById('admSavePathBar').classList.toggle('hidden', !signedIn);
       document.getElementById('admAuthView').classList.toggle('hidden', signedIn);
       document.getElementById('admRefreshBtn').classList.toggle('hidden', !signedIn);
       document.getElementById('admNewFolderBtn').classList.toggle('hidden', !signedIn);
@@ -2685,6 +2895,7 @@
       document.getElementById('admBreadcrumb').classList.toggle('hidden', !signedIn || admStack.length <= 1);
       document.getElementById('admListView').classList.toggle('hidden', !signedIn);
       document.getElementById('admBackBtn').classList.toggle('hidden', !signedIn || admStack.length <= 1);
+      syncAdmSavePathUI();
       syncAdmSelectionUI();
 
       if (!signedIn) {
@@ -2692,7 +2903,6 @@
         admItems = [];
         admSelectedIds.clear();
         admLastSelectedIdx = -1;
-        admRenameTarget = null;
         hideAdmPanels();
         document.getElementById('admToast').classList.add('hidden');
         document.getElementById('admHeaderTitle').textContent = I18N[currentLang].adm_title;
@@ -2715,12 +2925,41 @@
       admItems = [];
       admSelectedIds.clear();
       admLastSelectedIdx = -1;
-      admRenameTarget = null;
       admDragDepth = 0;
+      hideAdmContextMenu();
       document.getElementById('admDropOverlay').classList.add('hidden');
       document.getElementById('admMarquee').classList.add('hidden');
       document.getElementById('admModal').classList.add('hidden');
       syncAdmUI();
+    }
+
+    async function moveAdmItemsToFolder(ids, targetFolderId) {
+      if (!ids || ids.length === 0 || !targetFolderId) return;
+      const curFolderId = admStack.length > 0 ? admStack[admStack.length - 1].id : '';
+      if (targetFolderId === curFolderId) return;
+      const toMove = ids
+        .filter((id) => id !== targetFolderId)
+        .map((id) => admItems.find((x) => x.id === id))
+        .filter(Boolean);
+      if (toMove.length === 0) return;
+
+      const dict = I18N[currentLang];
+      showAdmToast(dict.adm_moving, '');
+      try {
+        for (const item of toMove) {
+          const data = await adminApi({
+            action: 'move',
+            id: item.id,
+            isFolder: item.isFolder,
+            targetFolderId
+          });
+          if (!data || !data.ok) throw new Error((data && data.error) || 'MOVE_FAIL');
+        }
+        showAdmToast(dict.adm_moved_ok, 'ok');
+        await loadAdmFolder(curFolderId);
+      } catch (err) {
+        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+      }
     }
 
     function renderAdmBreadcrumbs() {
@@ -2732,10 +2971,25 @@
           <button type="button" data-adm-crumb="${idx}" class="crumb-btn ${isLast ? 'current' : ''}">${escapeHtml(entry.name)}</button>`;
       }).join('');
       bc.querySelectorAll('button[data-adm-crumb]').forEach((btn) => {
+        const idx = Number(btn.dataset.admCrumb);
         btn.addEventListener('click', () => {
-          const idx = Number(btn.dataset.admCrumb);
           admStack = admStack.slice(0, idx + 1);
           loadAdmFolder(admStack[admStack.length - 1].id);
+        });
+        btn.addEventListener('dragover', (e) => {
+          if (admDraggingItemIds.length === 0) return;
+          e.preventDefault();
+          btn.classList.add('drop-target');
+        });
+        btn.addEventListener('dragleave', () => btn.classList.remove('drop-target'));
+        btn.addEventListener('drop', async (e) => {
+          btn.classList.remove('drop-target');
+          if (admDraggingItemIds.length === 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const ids = admDraggingItemIds.slice();
+          admDraggingItemIds = [];
+          await moveAdmItemsToFolder(ids, admStack[idx].id);
         });
       });
     }
@@ -2745,6 +2999,7 @@
       const dict = I18N[currentLang];
       admSelectedIds.clear();
       admLastSelectedIdx = -1;
+      hideAdmContextMenu();
       syncAdmUI();
       if (admStack.length > 0) {
         renderAdmBreadcrumbs();
@@ -2774,15 +3029,59 @@
       }
     }
 
-    function startAdmRename(item) {
-      admRenameTarget = item;
-      hideAdmPanels();
-      const panel = document.getElementById('admRenamePanel');
-      const input = document.getElementById('admRenameInput');
-      panel.classList.remove('hidden');
+    function beginInlineRename(item) {
+      const tile = document.querySelector(`.adm-item[data-adm-item-id="${CSS.escape(item.id)}"]`);
+      if (!tile) return;
+      const nameEl = tile.querySelector('.tile-name');
+      if (!nameEl) return;
+
+      const input = document.createElement('input');
+      input.type = 'text';
       input.value = item.name;
+      input.className = 'adm-inline-rename';
+      nameEl.replaceWith(input);
       input.focus();
-      input.select();
+      const dotIdx = !item.isFolder ? item.name.lastIndexOf('.') : -1;
+      if (dotIdx > 0) {
+        input.setSelectionRange(0, dotIdx);
+      } else {
+        input.select();
+      }
+
+      let finished = false;
+      const finish = async (save) => {
+        if (finished) return;
+        finished = true;
+        const newName = input.value.trim();
+        const restored = document.createElement(item.isFolder ? 'p' : 'span');
+        restored.className = 'tile-name truncate';
+        restored.textContent = (save && newName) ? newName : item.name;
+        input.replaceWith(restored);
+
+        if (!save || !newName || newName === item.name) return;
+        try {
+          const data = await adminApi({
+            action: 'rename',
+            id: item.id,
+            isFolder: item.isFolder,
+            newName
+          });
+          if (!data || !data.ok) throw new Error((data && data.error) || 'FAIL');
+          item.name = newName;
+          showAdmToast(I18N[currentLang].adm_renamed_ok, 'ok');
+        } catch (err) {
+          restored.textContent = item.name;
+          showAdmToast(`${I18N[currentLang].action_fail} (${err.message || ''})`, 'err');
+        }
+      };
+
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+        else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+      });
+      input.addEventListener('blur', () => finish(true));
     }
 
     function handleAdmItemSelect(idx, e) {
@@ -2795,15 +3094,10 @@
         const from = Math.min(admLastSelectedIdx, idx);
         const to = Math.max(admLastSelectedIdx, idx);
         if (!isCtrl) admSelectedIds.clear();
-        for (let i = from; i <= to; i++) {
-          admSelectedIds.add(admItems[i].id);
-        }
+        for (let i = from; i <= to; i++) admSelectedIds.add(admItems[i].id);
       } else if (isCtrl) {
-        if (admSelectedIds.has(item.id)) {
-          admSelectedIds.delete(item.id);
-        } else {
-          admSelectedIds.add(item.id);
-        }
+        if (admSelectedIds.has(item.id)) admSelectedIds.delete(item.id);
+        else admSelectedIds.add(item.id);
         admLastSelectedIdx = idx;
       } else {
         admSelectedIds.clear();
@@ -2831,7 +3125,7 @@
           ${admItems.map((item, idx) => {
             if (item.isFolder) {
               return `
-                <div class="adm-folder-wrap adm-item" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}">
+                <div class="adm-folder-wrap adm-item" draggable="true" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}" data-adm-folder="1">
                   <div class="adm-folder-main">
                     <span class="folder-tile-icon">${iconSvg('folder', 18)}</span>
                     <span style="min-width:0;flex:1;">
@@ -2840,21 +3134,21 @@
                     </span>
                   </div>
                   <div class="adm-tile-actions">
-                    <button type="button" data-adm-rename="${idx}" title="${escapeHtml(dict.adm_rename)}" class="ghost-btn">${iconSvg('edit', 14)}</button>
                     <button type="button" data-adm-open-folder="${idx}" title="Open" class="ghost-btn">${iconSvg('chevronRight', 15)}</button>
                   </div>
                 </div>
               `;
             }
             const info = getFileIconInfo(item.mimeType);
+            const dl = item.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(item.id)}`;
             return `
-              <div class="file-tile adm-item" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}">
+              <div class="file-tile adm-item" draggable="true" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}">
                 <div class="file-tile-main">
                   <span class="file-tile-icon ${info.cls}">${iconSvg(info.icon, 16)}</span>
                   <span class="tile-name-row"><span class="tile-name truncate">${escapeHtml(item.name)}</span></span>
                 </div>
                 <div class="adm-tile-actions">
-                  <button type="button" data-adm-rename="${idx}" title="${escapeHtml(dict.adm_rename)}" class="ghost-btn">${iconSvg('edit', 14)}</button>
+                  <a href="${escapeHtml(dl)}" download title="${escapeHtml(dict.download)}" class="ghost-btn" data-adm-dl-one="${idx}">${iconSvg('download', 14)}</a>
                 </div>
               </div>
             `;
@@ -2865,17 +3159,70 @@
       listView.querySelectorAll('.adm-item[data-adm-idx]').forEach((tile) => {
         const idx = Number(tile.dataset.admIdx);
         const item = admItems[idx];
+
         tile.addEventListener('click', (e) => {
-          if (e.target.closest('button[data-adm-rename], button[data-adm-open-folder]')) return;
+          hideAdmContextMenu();
+          if (e.target.closest('button, a, input')) return;
           handleAdmItemSelect(idx, e);
         });
+
+        tile.addEventListener('contextmenu', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!admSelectedIds.has(item.id)) {
+            admSelectedIds.clear();
+            admSelectedIds.add(item.id);
+            admLastSelectedIdx = idx;
+            syncAdmSelectionUI();
+          }
+          admCtxTarget = item;
+          const menu = document.getElementById('admContextMenu');
+          menu.style.left = `${Math.min(e.clientX, window.innerWidth - 160)}px`;
+          menu.style.top = `${Math.min(e.clientY, window.innerHeight - 60)}px`;
+          menu.classList.remove('hidden');
+        });
+
         if (item && item.isFolder) {
           tile.addEventListener('dblclick', (e) => {
-            if (e.target.closest('button[data-adm-rename]')) return;
+            if (e.target.closest('button, input')) return;
             admStack.push({ id: item.id, name: item.name });
             loadAdmFolder(item.id);
           });
+          tile.addEventListener('dragover', (e) => {
+            if (admDraggingItemIds.length === 0 || admDraggingItemIds.includes(item.id)) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            tile.classList.add('drop-target');
+          });
+          tile.addEventListener('dragleave', () => tile.classList.remove('drop-target'));
+          tile.addEventListener('drop', async (e) => {
+            tile.classList.remove('drop-target');
+            if (admDraggingItemIds.length === 0 || admDraggingItemIds.includes(item.id)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const ids = admDraggingItemIds.slice();
+            admDraggingItemIds = [];
+            await moveAdmItemsToFolder(ids, item.id);
+          });
         }
+
+        tile.addEventListener('dragstart', (e) => {
+          if (e.target.closest('input')) { e.preventDefault(); return; }
+          if (admSelectedIds.has(item.id)) {
+            admDraggingItemIds = Array.from(admSelectedIds);
+          } else {
+            admDraggingItemIds = [item.id];
+            admSelectedIds.clear();
+            admSelectedIds.add(item.id);
+            syncAdmSelectionUI();
+          }
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', admDraggingItemIds.join(','));
+        });
+        tile.addEventListener('dragend', () => {
+          admDraggingItemIds = [];
+          document.querySelectorAll('.drop-target').forEach((el) => el.classList.remove('drop-target'));
+        });
       });
 
       listView.querySelectorAll('button[data-adm-open-folder]').forEach((btn) => {
@@ -2885,14 +3232,6 @@
           if (!f || !f.isFolder) return;
           admStack.push({ id: f.id, name: f.name });
           loadAdmFolder(f.id);
-        });
-      });
-
-      listView.querySelectorAll('button[data-adm-rename]').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const item = admItems[Number(btn.dataset.admRename)];
-          if (item) startAdmRename({ id: item.id, name: item.name, isFolder: item.isFolder });
         });
       });
 
@@ -2909,8 +3248,8 @@
       let baseSelected = new Set();
 
       listView.addEventListener('mousedown', (e) => {
+        hideAdmContextMenu();
         if (e.button !== 0 || !adminPw) return;
-        // 타일 위가 아닌 빈 공간에서 드래그할 때만 박스 선택 시작
         if (e.target.closest('.adm-item, button, a, input')) return;
         dragging = true;
         startX = e.clientX;
@@ -2955,6 +3294,73 @@
         marquee.classList.add('hidden');
       });
     })();
+
+    async function downloadSelectedAdmFiles() {
+      const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
+      if (selectedFiles.length === 0) return;
+      const dict = I18N[currentLang];
+
+      // 1) If user configured a local save folder (File System Access API), save directly with zero ZIP & zero blockers
+      if (admSaveDirHandle && typeof admSaveDirHandle.getFileHandle === 'function') {
+        try {
+          for (let i = 0; i < selectedFiles.length; i++) {
+            const f = selectedFiles[i];
+            showAdmToast(`${dict.adm_saving} (${i + 1}/${selectedFiles.length})`, '');
+            const res = await adminApi({ action: 'getFileBase64', fileId: f.id });
+            if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
+            const bytes = base64ToUint8(res.base64);
+            const handle = await admSaveDirHandle.getFileHandle(f.name, { create: true });
+            const writable = await handle.createWritable();
+            await writable.write(bytes);
+            await writable.close();
+          }
+          showAdmToast(dict.adm_saved_ok, 'ok');
+          return;
+        } catch (err) {
+          showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+          return;
+        }
+      }
+
+      // 2) Single file -> direct download link
+      if (selectedFiles.length === 1) {
+        const f = selectedFiles[0];
+        const url = f.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(f.id)}`;
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = f.name || '';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        return;
+      }
+
+      // 3) Multiple files -> pack into a single .zip in pure JS
+      try {
+        const zipEntries = [];
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const f = selectedFiles[i];
+          showAdmToast(`${dict.adm_zipping} (${i + 1}/${selectedFiles.length})`, '');
+          const res = await adminApi({ action: 'getFileBase64', fileId: f.id });
+          if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
+          zipEntries.push({ name: f.name, data: base64ToUint8(res.base64) });
+        }
+        const blob = buildZipBlob(zipEntries);
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const folderName = (admStack.length > 0 ? admStack[admStack.length - 1].name : 'files').replace(/[\\/:*?"<>|]/g, '_');
+        a.href = url;
+        a.download = `${folderName}_${selectedFiles.length}files.zip`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showAdmToast(dict.adm_saved_ok, 'ok');
+      } catch (err) {
+        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+      }
+    }
 
     async function uploadAdmFiles(files) {
       const dict = I18N[currentLang];
@@ -3034,6 +3440,29 @@
     document.getElementById('admModal').addEventListener('click', (e) => {
       if (e.target === e.currentTarget) closeAdmModal();
     });
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#admContextMenu')) hideAdmContextMenu();
+    });
+    document.getElementById('admCtxRenameBtn').addEventListener('click', () => {
+      const target = admCtxTarget;
+      hideAdmContextMenu();
+      if (target) beginInlineRename(target);
+    });
+
+    document.getElementById('admPickDirBtn').addEventListener('click', async () => {
+      if (typeof window.showDirectoryPicker !== 'function') {
+        showAdmToast('Chrome / Edge에서만 기본 저장 폴더 지정을 지원합니다.', 'err');
+        return;
+      }
+      try {
+        admSaveDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        syncAdmSavePathUI();
+      } catch (e) {}
+    });
+    document.getElementById('admClearDirBtn').addEventListener('click', () => {
+      admSaveDirHandle = null;
+      syncAdmSavePathUI();
+    });
 
     document.getElementById('admBackBtn').addEventListener('click', () => {
       if (admStack.length > 1) {
@@ -3046,26 +3475,11 @@
       if (admStack.length > 0) loadAdmFolder(admStack[admStack.length - 1].id);
     });
 
-    document.getElementById('admDlSelectedBtn').addEventListener('click', () => {
-      const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
-      selectedFiles.forEach((f, idx) => {
-        const url = f.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(f.id)}`;
-        setTimeout(() => {
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = f.name || '';
-          a.rel = 'noopener';
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-        }, idx * 250);
-      });
-    });
+    document.getElementById('admDlSelectedBtn').addEventListener('click', downloadSelectedAdmFiles);
 
     document.getElementById('admUploadBtn').addEventListener('click', () => {
       document.getElementById('admUploadFileInput').click();
     });
-
     document.getElementById('admUploadFileInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files || []);
       if (files.length > 0) await uploadAdmFiles(files);
@@ -3137,31 +3551,6 @@
       }
     });
 
-    document.getElementById('admCancelRenameBtn').addEventListener('click', () => {
-      document.getElementById('admRenamePanel').classList.add('hidden');
-      admRenameTarget = null;
-    });
-    document.getElementById('admRenamePanel').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const newName = document.getElementById('admRenameInput').value.trim();
-      if (!newName || !admRenameTarget || admStack.length === 0) return;
-      try {
-        const data = await adminApi({
-          action: 'rename',
-          id: admRenameTarget.id,
-          isFolder: admRenameTarget.isFolder,
-          newName
-        });
-        if (!data || !data.ok) throw new Error((data && data.error) || 'FAIL');
-        document.getElementById('admRenamePanel').classList.add('hidden');
-        admRenameTarget = null;
-        showAdmToast(I18N[currentLang].adm_renamed_ok, 'ok');
-        await loadAdmFolder(admStack[admStack.length - 1].id);
-      } catch (err) {
-        showAdmToast(`${I18N[currentLang].action_fail} (${err.message || ''})`, 'err');
-      }
-    });
-
     document.getElementById('admTogglePwBtn').addEventListener('click', () => {
       const p = document.getElementById('admPwPanel');
       const willOpen = p.classList.contains('hidden');
@@ -3206,30 +3595,30 @@
       }
     });
 
-    // Drag & Drop Upload on Admin Modal
+    // External OS File Drag & Drop Upload on Admin Modal (ignored when dragging internal tiles!)
     const admModalBoxEl = document.getElementById('admModalBox');
     const admDropOverlayEl = document.getElementById('admDropOverlay');
-    function canAdmDrop() {
-      return Boolean(adminPw && admStack.length > 0 && !document.getElementById('admModal').classList.contains('hidden'));
+    function canAdmUploadDrop() {
+      return Boolean(adminPw && admDraggingItemIds.length === 0 && admStack.length > 0 && !document.getElementById('admModal').classList.contains('hidden'));
     }
     admModalBoxEl.addEventListener('dragenter', (e) => {
-      if (!canAdmDrop() || !hasDraggedFiles(e)) return;
+      if (!canAdmUploadDrop() || !hasDraggedFiles(e)) return;
       e.preventDefault();
       admDragDepth += 1;
       admDropOverlayEl.classList.remove('hidden');
     });
     admModalBoxEl.addEventListener('dragover', (e) => {
-      if (!canAdmDrop() || !hasDraggedFiles(e)) return;
+      if (!canAdmUploadDrop() || !hasDraggedFiles(e)) return;
       e.preventDefault();
       e.dataTransfer.dropEffect = 'copy';
     });
     admModalBoxEl.addEventListener('dragleave', (e) => {
-      if (!canAdmDrop() || !hasDraggedFiles(e)) return;
+      if (!canAdmUploadDrop() || !hasDraggedFiles(e)) return;
       admDragDepth = Math.max(0, admDragDepth - 1);
       if (admDragDepth === 0) admDropOverlayEl.classList.add('hidden');
     });
     admModalBoxEl.addEventListener('drop', async (e) => {
-      if (!canAdmDrop() || !hasDraggedFiles(e)) return;
+      if (!canAdmUploadDrop() || !hasDraggedFiles(e)) return;
       e.preventDefault();
       admDragDepth = 0;
       admDropOverlayEl.classList.add('hidden');
