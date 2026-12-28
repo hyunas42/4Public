@@ -15719,21 +15719,18 @@
       const barColor = isErr ? 'bg-rose-500' : (isDone ? 'bg-emerald-500' : (isDl ? 'bg-emerald-500' : 'bg-amber-500'));
       const txtColor = isErr ? 'text-rose-600' : (isDone || isDl ? 'text-emerald-700' : 'text-amber-700');
 
-      const applyTo = (w, lbl, pctEl, bar, isGlobal) => {
-        if (!w || !lbl || !pctEl || !bar) return;
-        const showInline = !isGlobal && state.libActiveFolder === '__G_TEMP__';
-        const showGlobal = isGlobal && state.libActiveFolder !== '__G_TEMP__';
-        w.classList.toggle('hidden', isGlobal ? !showGlobal : !showInline);
-        lbl.textContent = labelText;
-        lbl.className = `truncate flex-1 ${isErr ? 'text-rose-600' : 'text-slate-800'}`;
-        pctEl.textContent = pctText;
-        pctEl.className = `font-mono-num shrink-0 ${txtColor}`;
-        bar.className = `h-full rounded-full transition-[width] duration-150 ${barColor}${indet ? ' gtemp-prog-indet' : ''}`;
-        bar.style.width = indet ? '35%' : `${pct}%`;
-      };
-
-      applyTo(inlineWrap, inlineLabel, inlinePct, inlineBar, false);
-      applyTo(globalWrap, globalLabel, globalPct, globalBar, true);
+      // Only show upload/download progress while inside the G_Temporary folder view
+      if (globalWrap) globalWrap.classList.add('hidden');
+      const isInGTempView = (state.libActiveFolder === '__G_TEMP__') && (state.activeTab === 'library' || !state.activeTab);
+      if (inlineWrap && inlineLabel && inlinePct && inlineBar) {
+        inlineWrap.classList.toggle('hidden', !isInGTempView);
+        inlineLabel.textContent = labelText;
+        inlineLabel.className = `truncate flex-1 ${isErr ? 'text-rose-600' : 'text-slate-800'}`;
+        inlinePct.textContent = pctText;
+        inlinePct.className = `font-mono-num shrink-0 ${txtColor}`;
+        inlineBar.className = `h-full rounded-full transition-[width] duration-150 ${barColor}${indet ? ' gtemp-prog-indet' : ''}`;
+        inlineBar.style.width = indet ? '35%' : `${pct}%`;
+      }
 
       if (opts.autoHideMs) {
         _gTempProgHideTimer = setTimeout(() => _gTempSetProgress({ active: false }), opts.autoHideMs);
