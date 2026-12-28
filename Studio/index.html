@@ -3140,15 +3140,17 @@
       }
     }
 
-    async function moveAdmItemsToFolder(ids, targetFolderId) {
-      if (!ids || ids.length === 0 || !targetFolderId) return;
+    async function moveAdmItemsToFolder(itemsOrIds, targetFolderId) {
+      if (!itemsOrIds || itemsOrIds.length === 0 || !targetFolderId) return false;
       const curFolderId = admStack.length > 0 ? admStack[admStack.length - 1].id : '';
-      if (targetFolderId === curFolderId) return;
-      const toMove = ids
-        .filter((id) => id !== targetFolderId)
-        .map((id) => admItems.find((x) => x.id === id))
-        .filter(Boolean);
-      if (toMove.length === 0) return;
+      const toMove = itemsOrIds
+        .map((entry) => {
+          if (entry && typeof entry === 'object' && entry.id) return entry;
+          const found = admItems.find((x) => x.id === entry);
+          return found ? { id: found.id, name: found.name, isFolder: found.isFolder, sourceFolderId: curFolderId } : null;
+        })
+        .filter((item) => item && item.id !== targetFolderId && (!item.sourceFolderId || item.sourceFolderId !== targetFolderId));
+      if (toMove.length === 0) return false;
 
       const dict = I18N[currentLang];
       showAdmToast(dict.adm_moving, '');
@@ -3164,8 +3166,10 @@
         }
         showAdmToast(dict.adm_moved_ok, 'ok');
         await loadAdmFolder(curFolderId);
+        return true;
       } catch (err) {
         showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+        return false;
       }
     }
 
@@ -3366,23 +3370,19 @@
                     </span>
                   </div>
                   <div class="adm-tile-actions">
-                    <button type="button" data-adm-dl-folder="${idx}" title="${escapeHtml(dict.download)}" class="ghost-btn">${iconSvg('download', 14)}</button>
                     <button type="button" data-adm-open-folder="${idx}" title="Open" class="ghost-btn">${iconSvg('chevronRight', 15)}</button>
                   </div>
                 </div>
               `;
             }
             const info = getFileIconInfo(item.mimeType);
-            const dl = item.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(item.id)}`;
             return `
               <div class="file-tile adm-item" draggable="true" data-adm-item-id="${escapeHtml(item.id)}" data-adm-idx="${idx}">
                 <div class="file-tile-main">
                   <span class="file-tile-icon ${info.cls}">${iconSvg(info.icon, 16)}</span>
                   <span class="tile-name-row"><span class="tile-name truncate">${escapeHtml(item.name)}</span></span>
                 </div>
-                <div class="adm-tile-actions">
-                  <a href="${escapeHtml(dl)}" download title="${escapeHtml(dict.download)}" class="ghost-btn" data-adm-dl-one="${idx}">${iconSvg('download', 14)}</a>
-                </div>
+
               </div>
             `;
           }).join('')}
@@ -3460,24 +3460,6 @@
         tile.addEventListener('dragend', () => {
           admDraggingItemIds = [];
           document.querySelectorAll('.drop-target').forEach((el) => el.classList.remove('drop-target'));
-        });
-      });
-
-      listView.querySelectorAll('button[data-adm-dl-folder]').forEach((btn) => {
-        btn.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          const folder = admItems[Number(btn.dataset.admDlFolder)];
-          if (folder && folder.isFolder) await downloadAdmItems([folder]);
-        });
-      });
-
-      listView.querySelectorAll('a[data-adm-dl-one]').forEach((link) => {
-        link.addEventListener('click', async (e) => {
-          e.stopPropagation();
-          if (!admSaveDirHandle) return;
-          e.preventDefault();
-          const f = admItems[Number(link.dataset.admDlOne)];
-          if (f && !f.isFolder) await saveAdmFilesToConfiguredDir([f]);
         });
       });
 
@@ -3922,17 +3904,18 @@
       const targets = admItems.filter((x) => admSelectedIds.has(x.id));
       hideAdmContextMenu();
       if (targets.length === 0) return;
-      admMoveClipboard = targets.map((t) => ({ id: t.id, name: t.name, isFolder: t.isFolder }));
+      const sourceFolderId = admStack.length > 0 ? admStack[admStack.length - 1].id : '';
+      admMoveClipboard = targets.map((t) => ({ id: t.id, name: t.name, isFolder: t.isFolder, sourceFolderId }));
       showAdmToast(`${admMoveClipboard.length}${I18N[currentLang].adm_move_ready}`, 'ok');
     });
 
     document.getElementById('admCtxPasteBtn').addEventListener('click', async () => {
       const targetFolderId = admCtxFolderTargetId || (admStack.length > 0 ? admStack[admStack.length - 1].id : '');
-      const toMoveIds = admMoveClipboard.map((x) => x.id);
+      const toMoveItems = admMoveClipboard.slice();
       hideAdmContextMenu();
-      if (!targetFolderId || toMoveIds.length === 0) return;
-      admMoveClipboard = [];
-      await moveAdmItemsToFolder(toMoveIds, targetFolderId);
+      if (!targetFolderId || toMoveItems.length === 0) return;
+      const moved = await moveAdmItemsToFolder(toMoveItems, targetFolderId);
+      if (moved) admMoveClipboard = [];
     });
 
     document.getElementById('admListView').addEventListener('contextmenu', (e) => {
