@@ -1336,10 +1336,9 @@
           <div class="flex items-center justify-between gap-2">
             <div class="min-w-0">
               <p class="font-semibold text-slate-700">다운로드 저장 폴더</p>
-              <p id="lblSettingDownloadDir" class="text-[11px] text-slate-500 truncate">매번 저장 위치 묻기 (기본값)</p>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="btnPickDownloadDir" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition shrink-0">폴더 지정</button>
+            <div class="flex items-center gap-1.5 shrink-0 max-w-[65%]">
+              <button id="btnPickDownloadDir" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition truncate max-w-[200px]" title="폴더 지정">폴더 지정</button>
               <button id="btnClearDownloadDir" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0">해제</button>
             </div>
           </div>
@@ -1955,6 +1954,13 @@
       '다운로드 폴더를 찾을 수 없습니다': { en: 'Download Folder Not Found', ja: 'ダウンロードフォルダーが見つかりません' },
       '지정된 다운로드 저장 폴더가 이동되었거나 삭제되었습니다. 설정에서 새로운 폴더를 지정해 주세요.': { en: 'The selected download folder was moved or deleted. Please choose a new folder in Settings.', ja: '指定されたダウンロード保存フォルダーは移動または削除されました。設定で新しいフォルダーを指定してください。' },
       '설정으로 이동': { en: 'Open Settings', ja: '設定へ移動' },
+      '이름 바꾸기': { en: 'Rename', ja: '名前を変更' },
+      '여기에 붙여넣기 (이동)': { en: 'Paste here (Move)', ja: 'ここに貼り付け（移動）' },
+      '이동 준비 완료: 다른 폴더에서 우클릭 후 붙여넣기 하세요.': { en: 'Ready to move: right-click in another folder and paste.', ja: '移動準備完了：他のフォルダーで右クリックして貼り付けてください。' },
+      '새 이름을 입력하세요.': { en: 'Enter a new name.', ja: '新しい名前を入力してください。' },
+      'Apps Script 재배포가 필요합니다. (최신 버전 적용)': { en: 'Please redeploy Apps Script with the latest version.', ja: '最新バージョンのApps Scriptを再デプロイしてください。' },
+      'JSON 파일 변환 중...': { en: 'Converting JSON to Excel...', ja: 'JSONをExcelに変換中...' },
+      '클릭하여 다른 폴더 지정': { en: 'Click to choose another folder', ja: 'クリックして別のフォルダーを指定' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
       '여기에 놓으면 업로드됩니다': { en: 'Drop here to upload', ja: 'ここにドロップしてアップロード' },
       '외부 파일은 그대로, LabSheet 파일은 .xlsx로 자동 변환되어 저장됩니다.': { en: 'External files upload as-is; LabSheet files auto-convert to .xlsx.', ja: '外部ファイルはそのまま、LabSheetファイルは.xlsxに自動変換されます。' },
@@ -15539,7 +15545,7 @@
             action: 'upload',
             password: _gTempUnlockedPw,
             folderId: curId,
-            name: file.name,
+            name: (state.libActiveFolder === '__G_TEMP__' && Array.isArray(_gTempLastItems) && folderId === ((_gTempStack[_gTempStack.length - 1] && _gTempStack[_gTempStack.length - 1].id) || cfg.rootFolderId)) ? _gTempClientUniqueName(file.name, _gTempLastItems.filter(x => !x.isFolder).map(x => x.name), false) : file.name,
             mimeType: file.type || 'application/octet-stream',
             base64,
             overwrite,
@@ -15901,7 +15907,161 @@
 
     var _gTempSelIds = new Set();
     var _gTempSelAnchorId = null;
+    var _gTempMoveClip = [];
+
+    function _gTempHideCtxMenu() {
+      document.getElementById('gTempCtxMenu')?.remove();
+    }
+
+    async function _gTempRenameItem(item) {
+      if (!item || !item.id) return;
+      const nextName = (prompt(trText('새 이름을 입력하세요.'), item.name || '') || '').trim();
+      if (!nextName || nextName === item.name) return;
+      const cfg = loadGTempCfg();
+      try {
+        const res = await fetch(cfg.scriptUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          redirect: 'follow',
+          body: JSON.stringify({ action: 'rename', id: item.id, fileId: item.id, newName: nextName, name: nextName, isFolder: Boolean(item.isFolder) })
+        });
+        const data = await res.json();
+        if (!data || !data.ok) {
+          const msg = (data && data.error === 'UNKNOWN_ACTION')
+            ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)')
+            : ((data && data.error) || 'Rename failed');
+          showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+          return;
+        }
+        await renderGTempInline();
+      } catch (err) {
+        showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(String((err && err.message) || err))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+      }
+    }
+
+    async function _gTempPasteMove(targetFolderId) {
+      if (!_gTempMoveClip.length) return;
+      const cfg = loadGTempCfg();
+      const destId = targetFolderId || cfg.rootFolderId || G_TEMP_DEFAULT_FOLDER_ID;
+      try {
+        for (let i = 0; i < _gTempMoveClip.length; i++) {
+          const it = _gTempMoveClip[i];
+          if (!it || !it.id || it.id === destId) continue;
+          _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('이동')} ${it.name}`, pct: Math.round(((i + 1) / _gTempMoveClip.length) * 100), indeterminate: true, current: i + 1, total: _gTempMoveClip.length });
+          const res = await fetch(cfg.scriptUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            redirect: 'follow',
+            body: JSON.stringify({ action: 'move', id: it.id, fileId: it.id, isFolder: Boolean(it.isFolder), targetFolderId: destId })
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            const msg = (data && data.error === 'UNKNOWN_ACTION')
+              ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)')
+              : ((data && data.error) || 'Move failed');
+            throw new Error(msg);
+          }
+        }
+        _gTempMoveClip = [];
+        _gTempSelIds.clear();
+        _gTempSetProgress({ active: false });
+        await renderGTempInline();
+      } catch (err) {
+        const msg = String((err && err.message) || err);
+        _gTempSetProgress({ active: true, mode: 'upload', label: msg, pct: 100, error: true, autoHideMs: 3000 });
+        showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+      }
+    }
+
+    function _gTempShowCtxMenu(x, y, targetItem, curFolderId) {
+      _gTempHideCtxMenu();
+      const menu = document.createElement('div');
+      menu.id = 'gTempCtxMenu';
+      menu.className = 'fixed z-[130] bg-white border border-slate-200 rounded-lg shadow-xl py-1 min-w-[180px] text-xs text-slate-700 select-none';
+      const rows = [];
+      if (targetItem) {
+        rows.push(`<button type="button" data-gt-act="rename" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium">${escapeHtml(trText('이름 바꾸기'))}</button>`);
+        rows.push(`<button type="button" data-gt-act="move" class="w-full text-left px-3 py-1.5 hover:bg-amber-50 hover:text-amber-800 font-medium">${escapeHtml(trText('이동'))}</button>`);
+      }
+      if (_gTempMoveClip.length > 0) {
+        const destId = (targetItem && targetItem.isFolder) ? targetItem.id : curFolderId;
+        rows.push(`<button type="button" data-gt-act="paste" data-dest="${escapeAttr(destId)}" class="w-full text-left px-3 py-1.5 hover:bg-emerald-50 hover:text-emerald-700 font-semibold border-t border-slate-100">${escapeHtml(trText('여기에 붙여넣기 (이동)'))} (${_gTempMoveClip.length})</button>`);
+      }
+      if (!rows.length) return;
+      menu.innerHTML = rows.join('');
+      document.body.appendChild(menu);
+      const mw = menu.offsetWidth || 180;
+      const mh = menu.offsetHeight || 80;
+      menu.style.left = Math.min(x, window.innerWidth - mw - 8) + 'px';
+      menu.style.top = Math.min(y, window.innerHeight - mh - 8) + 'px';
+
+      menu.querySelector('[data-gt-act="rename"]')?.addEventListener('click', () => {
+        _gTempHideCtxMenu();
+        _gTempRenameItem(targetItem);
+      });
+      menu.querySelector('[data-gt-act="move"]')?.addEventListener('click', () => {
+        _gTempHideCtxMenu();
+        const picked = _gTempSelIds.has(targetItem.id)
+          ? _gTempLastItems.filter(it => _gTempSelIds.has(it.id))
+          : [targetItem];
+        _gTempMoveClip = picked;
+        const st = document.getElementById('lblGTempInlineStatus');
+        if (st) {
+          st.className = 'text-[11px] font-medium text-amber-700 truncate max-w-[240px]';
+          st.textContent = trText('이동 준비 완료: 다른 폴더에서 우클릭 후 붙여넣기 하세요.');
+        }
+      });
+      menu.querySelector('[data-gt-act="paste"]')?.addEventListener('click', (e) => {
+        const dest = e.currentTarget.dataset.dest || curFolderId;
+        _gTempHideCtxMenu();
+        _gTempPasteMove(dest);
+      });
+
+      const dismiss = () => { _gTempHideCtxMenu(); window.removeEventListener('click', dismiss); window.removeEventListener('scroll', dismiss, true); };
+      setTimeout(() => {
+        window.addEventListener('click', dismiss);
+        window.addEventListener('scroll', dismiss, true);
+      }, 10);
+    }
     var _gTempLastItems = [];
+    var _gTempTokenCache = { token: '', exp: 0 };
+
+    function _gTempClientUniqueName(desiredName, existingNames, isFolder) {
+      const clean = String(desiredName || (isFolder ? 'Folder' : 'file')).trim() || (isFolder ? 'Folder' : 'file');
+      const set = new Set((existingNames || []).map(x => String(x || '')));
+      if (!set.has(clean)) return clean;
+      let base = clean;
+      let ext = '';
+      if (!isFolder) {
+        const dot = clean.lastIndexOf('.');
+        if (dot > 0) { base = clean.slice(0, dot); ext = clean.slice(dot); }
+      }
+      let n = 2;
+      while (n < 1000) {
+        const cand = `${base}_${n}${ext}`;
+        if (!set.has(cand)) return cand;
+        n++;
+      }
+      return `${base}_${Date.now()}${ext}`;
+    }
+
+    async function _gTempGetDownloadToken() {
+      const now = Date.now();
+      if (_gTempTokenCache.token && _gTempTokenCache.exp > now) return _gTempTokenCache.token;
+      const cfg = loadGTempCfg();
+      const res = await fetch(cfg.scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({ action: 'getDownloadToken' })
+      });
+      const data = await res.json();
+      if (data && data.ok && data.token) {
+        _gTempTokenCache = { token: data.token, exp: now + 45 * 60 * 1000 };
+        return data.token;
+      }
+      return '';
+    }
 
     function _gTempBase64ToBlob(b64, mimeType) {
       const bin = atob(String(b64 || ''));
@@ -15956,30 +16116,31 @@
     }
 
     async function _refreshDownloadDirUI() {
-      const lbl = document.getElementById('lblSettingDownloadDir');
       const clr = document.getElementById('btnClearDownloadDir');
       const pick = document.getElementById('btnPickDownloadDir');
       const note = document.getElementById('lblSettingDownloadDirNote');
-      if (!lbl || !pick || !clr) return;
+      if (!pick || !clr) return;
       const supported = typeof window.showDirectoryPicker === 'function';
       if (!supported) {
         pick.disabled = true;
+        pick.textContent = trText('폴더 지정');
         pick.classList.add('opacity-50', 'cursor-not-allowed');
         clr.classList.add('hidden');
-        lbl.textContent = trText('매번 저장 위치 묻기 (기본값)');
         if (note) note.textContent = trText('이 브라우저는 기본 폴더 지정을 지원하지 않아 매번 저장 위치가 열립니다.');
         return;
       }
+      pick.disabled = false;
+      pick.classList.remove('opacity-50', 'cursor-not-allowed');
       const handle = await _getSavedDownloadDirHandle();
       if (handle && handle.name) {
-        lbl.textContent = handle.name;
-        lbl.classList.add('text-amber-700', 'font-semibold');
-        lbl.classList.remove('text-slate-500');
+        pick.textContent = handle.name;
+        pick.title = trText('클릭하여 다른 폴더 지정');
+        pick.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition truncate max-w-[200px]';
         clr.classList.remove('hidden');
       } else {
-        lbl.textContent = trText('매번 저장 위치 묻기 (기본값)');
-        lbl.classList.remove('text-amber-700', 'font-semibold');
-        lbl.classList.add('text-slate-500');
+        pick.textContent = trText('폴더 지정');
+        pick.title = trText('폴더 지정');
+        pick.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition truncate max-w-[200px]';
         clr.classList.add('hidden');
       }
     }
@@ -15996,11 +16157,11 @@
       const ext = dot > 0 ? clean.slice(dot) : '';
       let n = 2;
       while (n < 1000) {
-        const cand = `${base} (${n})${ext}`;
+        const cand = `${base}_${n}${ext}`;
         if (!(await exists(cand))) return cand;
         n++;
       }
-      return `${base} (${Date.now()})${ext}`;
+      return `${base}_${Date.now()}${ext}`;
     }
 
     (function bindDownloadDirSettings() {
@@ -16111,15 +16272,36 @@
 
     async function _gTempFetchFileBlob(file) {
       const cfg = loadGTempCfg();
+      // Fast path: direct Drive v3 streaming using cached OAuth token (no Apps Script base64 lag)
+      try {
+        const token = await _gTempGetDownloadToken();
+        if (token) {
+          const directRes = await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(file.id)}?alt=media`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          if (directRes.status === 401) {
+            _gTempTokenCache = { token: '', exp: 0 };
+          } else if (directRes.ok) {
+            const blob = await directRes.blob();
+            return { blob, name: file.name || 'download' };
+          }
+        }
+      } catch (_) {
+        // Fall through to getFileBase64
+      }
+      // Fallback: Apps Script getFileBase64 (matches live AHS/LabSheet script)
       const res = await fetch(cfg.scriptUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         redirect: 'follow',
-        body: JSON.stringify({ action: 'downloadBase64', fileId: file.id })
+        body: JSON.stringify({ action: 'getFileBase64', fileId: file.id, id: file.id })
       });
       const data = await res.json();
       if (!data || !data.ok || typeof data.base64 !== 'string') {
-        throw new Error((data && data.error) || 'DOWNLOAD_FAILED');
+        const errCode = (data && data.error) || 'DOWNLOAD_FAILED';
+        const e = new Error(errCode === 'UNKNOWN_ACTION' ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)') : errCode);
+        e.code = errCode;
+        throw e;
       }
       return {
         blob: _gTempBase64ToBlob(data.base64, data.mimeType || file.mimeType),
@@ -16191,15 +16373,28 @@
         }
         const zip = new JSZip();
         const used = new Set();
-        for (let i = 0; i < queue.length; i++) {
-          const entry = queue[i];
-          _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${entry.file.name}`, pct: Math.round(((i + 1) / queue.length) * 90), indeterminate: false, current: i + 1, total: queue.length });
-          const fetched = await _gTempFetchFileBlob(entry.file);
+        let doneCnt = 0;
+        const results = new Array(queue.length);
+        const concurrency = Math.min(3, queue.length);
+        let cursor = 0;
+        const worker = async () => {
+          while (cursor < queue.length) {
+            const idx = cursor++;
+            const entry = queue[idx];
+            const fetched = await _gTempFetchFileBlob(entry.file);
+            results[idx] = { entry, fetched };
+            doneCnt++;
+            _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${entry.file.name}`, pct: Math.round((doneCnt / queue.length) * 90), indeterminate: false, current: doneCnt, total: queue.length });
+          }
+        };
+        await Promise.all(Array.from({ length: concurrency }, worker));
+        for (let i = 0; i < results.length; i++) {
+          const { entry, fetched } = results[i];
           let rp = entry.relPath;
           let n = 2;
           while (used.has(rp)) {
             const dot = entry.relPath.lastIndexOf('.');
-            rp = dot > 0 ? `${entry.relPath.slice(0, dot)} (${n})${entry.relPath.slice(dot)}` : `${entry.relPath} (${n})`;
+            rp = dot > 0 ? `${entry.relPath.slice(0, dot)}_${n}${entry.relPath.slice(dot)}` : `${entry.relPath}_${n}`;
             n++;
           }
           used.add(rp);
@@ -16215,7 +16410,12 @@
         _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${zipName}`, pct: 100, done: true, autoHideMs: 2000 });
       } catch (err) {
         const msg = String((err && err.message) || err);
-        _gTempSetProgress({ active: true, mode: 'download', label: msg, pct: 100, error: true, autoHideMs: 3000 });
+        _gTempSetProgress({ active: true, mode: 'download', label: msg, pct: 100, error: true, autoHideMs: 3500 });
+        showModal(
+          'G_Temporary',
+          `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`,
+          [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
+        );
       }
     }
 
@@ -16342,6 +16542,31 @@
       try {
         for (const f of filesArr) {
           step++;
+          const isJson = String(f.name || '').toLowerCase().endsWith('.json');
+          if (isJson) {
+            try {
+              const rawTxt = await f.text();
+              const parsed = JSON.parse(rawTxt);
+              const isLabExp = (o) => o && typeof o === 'object' && Array.isArray(o.cellLines) && o.sheets && typeof o.sheets === 'object';
+              const list = Array.isArray(parsed) ? parsed.filter(isLabExp) : (isLabExp(parsed) ? [parsed] : []);
+              if (list.length > 0) {
+                for (let j = 0; j < list.length; j++) {
+                  const exp = list[j];
+                  const expLabel = `${exp.title || f.name.replace(/\.json$/i, '') || 'LabSheet'}.xlsx`;
+                  setMsg(`${trText('JSON 파일 변환 중...')} ${expLabel}`);
+                  _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('JSON 파일 변환 중...')} ${expLabel}`, pct: 15, indeterminate: true, current: step, total });
+                  const xlsxFile = await _convertExpToXlsxFile(exp);
+                  setMsg(`${trText('업로드 중...')} ${xlsxFile.name}`);
+                  await _gTempUploadFileDirect(xlsxFile, targetFolderId, (pct, indet) => {
+                    _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('업로드 중...')} ${xlsxFile.name}`, pct, indeterminate: indet, current: step, total });
+                  });
+                }
+                continue;
+              }
+            } catch (_) {
+              // Not a valid LabSheet JSON; fall through and upload raw file
+            }
+          }
           setMsg(`${trText('업로드 중...')} ${f.name}`);
           _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('업로드 중...')} ${f.name}`, pct: 0, indeterminate: true, current: step, total });
           await _gTempUploadFileDirect(f, targetFolderId, (pct, indet) => {
@@ -16721,6 +16946,20 @@
 
           window.addEventListener('mousemove', onMove);
           window.addEventListener('mouseup', onUp);
+        };
+
+        wrap.oncontextmenu = (e) => {
+          if (state.libActiveFolder !== '__G_TEMP__' || _gTempInlinePreviewFile) return;
+          e.preventDefault();
+          const card = e.target.closest('.gti-item');
+          const targetItem = card ? _gTempLastItems.find(it => it.id === card.dataset.gtiId) : null;
+          if (targetItem && !_gTempSelIds.has(targetItem.id)) {
+            _gTempSelIds.clear();
+            _gTempSelIds.add(targetItem.id);
+            _gTempSelAnchorId = targetItem.id;
+            applySelClasses();
+          }
+          _gTempShowCtxMenu(e.clientX, e.clientY, targetItem, curId);
         };
       } catch (err) {
         wrap.innerHTML = `${dropOverlayHtml}<div class="col-span-full py-10 text-center text-xs text-rose-600">${escapeHtml(String((err && err.message) || err))}</div>`;
