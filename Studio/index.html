@@ -1025,7 +1025,7 @@
           <span class="modal-badge od-badge">
             <span data-icon="folderOpen" data-size="16"></span>
           </span>
-          <h3 id="admHeaderTitle" class="modal-title truncate">관리자 드라이브</h3>
+          <h3 id="admHeaderTitle" class="modal-title truncate">관리자 모드</h3>
         </div>
         <div class="modal-head-right">
           <button id="admRefreshBtn" type="button" aria-label="Refresh" title="Refresh" class="ghost-btn hidden">
@@ -1063,25 +1063,6 @@
             </button>
           </form>
           <p id="admAuthStatus" class="panel-msg"></p>
-
-          <div class="adm-section-divider"></div>
-
-          <div class="adm-uf-bar">
-            <span class="adm-uf-label">Useful files</span>
-            <div class="adm-uf-actions">
-              <button id="refreshFilesBtn" type="button" aria-label="Refresh" title="Refresh" class="action-btn">
-                <span data-icon="refresh" data-size="14"></span>
-                <span class="pw-btn-label" data-i18n="adm_sync">동기화</span>
-              </button>
-              <button id="toggleLockBtn" type="button" class="action-btn">
-                <span id="lockBtnIcon" data-icon="lock" data-size="14"></span>
-                <span id="lockBtnText" data-i18n="unlock_btn">잠금 해제</span>
-              </button>
-              <button id="togglePwBtn" type="button" aria-label="Change password" title="Change password" class="action-btn">
-                <span data-icon="key" data-size="14"></span>
-              </button>
-            </div>
-          </div>
 
           <form id="unlockPanel" class="inline-panel hidden" style="border:1px solid var(--border);border-radius:0.65rem;">
             <div class="adm-mini-row">
@@ -1296,7 +1277,7 @@
         od_create: '만들기',
         od_need_client: 'Client ID를 입력해 주세요.',
         od_token_fail: '로그인 인증에 실패했습니다.',
-        adm_title: '관리자 드라이브',
+        adm_title: '관리자 모드',
         adm_desc: '비밀번호를 입력하면 연결된 구글 드라이브 폴더에서 업로드, 다운로드, 삭제, 이름 변경, 복사/붙여넣기를 자유롭게 할 수 있습니다.',
         adm_pw_label: '관리자 비밀번호',
         adm_pw_placeholder: '비밀번호 입력',
@@ -1376,7 +1357,7 @@
         od_create: 'Create',
         od_need_client: 'Please enter a Client ID.',
         od_token_fail: 'Sign-in failed.',
-        adm_title: 'Admin Drive',
+        adm_title: 'Admin Mode',
         adm_desc: 'Enter the password to upload, download, delete, rename, copy, and paste files in your linked Google Drive folder.',
         adm_pw_label: 'Admin password',
         adm_pw_placeholder: 'Enter password',
@@ -1456,7 +1437,7 @@
         od_create: '作成',
         od_need_client: 'Client ID を入力してください。',
         od_token_fail: 'サインインに失敗しました。',
-        adm_title: '管理者ドライブ',
+        adm_title: '管理者モード',
         adm_desc: 'パスワードを入力すると、連携されたGoogleドライブフォルダーでアップロード・ダウンロード・削除・名前変更・コピー＆ペーストができます。',
         adm_pw_label: '管理者パスワード',
         adm_pw_placeholder: 'パスワードを入力',
@@ -2228,12 +2209,11 @@
       const lockIcon = document.getElementById('lockBtnIcon');
       const lockText = document.getElementById('lockBtnText');
       const isUnlocked = Boolean(unlockedPw);
-      lockBtn.classList.toggle('unlocked', isUnlocked);
-      lockIcon.innerHTML = iconSvg(isUnlocked ? 'unlock' : 'lock', 14);
-      lockText.textContent = isUnlocked ? dict.unlocked_btn : dict.unlock_btn;
+      if (lockBtn) lockBtn.classList.toggle('unlocked', isUnlocked);
+      if (lockIcon) lockIcon.innerHTML = iconSvg(isUnlocked ? 'unlock' : 'lock', 14);
+      if (lockText) lockText.textContent = isUnlocked ? dict.unlocked_btn : dict.unlock_btn;
       if (!inPreview) {
         document.getElementById('toggleUploadBtn').classList.toggle('hidden', !isUnlocked);
-        document.getElementById('togglePwBtn').classList.remove('hidden');
       }
     }
 
@@ -2250,7 +2230,7 @@
       });
     }
 
-    document.getElementById('refreshFilesBtn').addEventListener('click', async () => {
+    document.getElementById('refreshFilesBtn')?.addEventListener('click', async () => {
       const curId = folderStack[folderStack.length - 1].id;
       const st = document.getElementById('admAuthStatus');
       setPanelMsg(st, I18N[currentLang].loading, '');
@@ -2258,7 +2238,7 @@
       setPanelMsg(st, I18N[currentLang].adm_synced, 'ok');
     });
 
-    document.getElementById('toggleLockBtn').addEventListener('click', () => {
+    document.getElementById('toggleLockBtn')?.addEventListener('click', () => {
       if (unlockedPw) {
         // 다시 잠그기
         unlockedPw = '';
@@ -2321,7 +2301,7 @@
       uploadPanel.reset();
     });
 
-    document.getElementById('togglePwBtn').addEventListener('click', () => {
+    document.getElementById('togglePwBtn')?.addEventListener('click', () => {
       uploadPanel.classList.add('hidden');
       unlockPanel.classList.add('hidden');
       const willOpen = pwPanel.classList.contains('hidden');
