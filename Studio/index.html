@@ -1398,6 +1398,7 @@
         adm_saved_ok: '저장 완료!',
         adm_moving: '이동 중…',
         adm_moved_ok: '이동 완료!',
+        adm_dir_deleted: '기존 저장 경로 폴더가 삭제되었습니다. 새 경로를 지정해 주세요.',
         pw_placeholder: '업로드 비밀번호',
         cur_pw_placeholder: '현재 비밀번호',
         new_pw_placeholder: '새 비밀번호',
@@ -1488,6 +1489,7 @@
         adm_saved_ok: 'Saved!',
         adm_moving: 'Moving…',
         adm_moved_ok: 'Moved!',
+        adm_dir_deleted: 'Saved folder was deleted. Please select a new folder.',
         pw_placeholder: 'Upload password',
         cur_pw_placeholder: 'Current password',
         new_pw_placeholder: 'New password',
@@ -1578,6 +1580,7 @@
         adm_saved_ok: '保存完了！',
         adm_moving: '移動中…',
         adm_moved_ok: '移動完了！',
+        adm_dir_deleted: '保存先フォルダーが削除されました。新しい保存先を指定してください。',
         pw_placeholder: 'アップロードパスワード',
         cur_pw_placeholder: '現在のパスワード',
         new_pw_placeholder: '新しいパスワード',
@@ -2764,10 +2767,83 @@
     let admSelectedIds = new Set();
     let admLastSelectedIdx = -1;
     let admCtxTarget = null;
-    let admSaveDirHandle = null; // File System Access API 폴더 핸들
+    let admSaveDirHandle = null; // File System Access API 폴더 핸들 (IndexedDB 영구 보관)
+    const ADM_IDB_NAME = 'hs_studio_idb_v1';
+    const ADM_IDB_STORE = 'handles';
+    const ADM_IDB_KEY = 'adm_save_dir';
+
+    function openAdmIdb() {
+      return new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('NO_IDB')); return; }
+        const req = indexedDB.open(ADM_IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(ADM_IDB_STORE)) {
+            db.createObjectStore(ADM_IDB_STORE);
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function persistAdmDirHandle(handle) {
+      try {
+        const db = await openAdmIdb();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(ADM_IDB_STORE, 'readwrite');
+          if (handle) tx.objectStore(ADM_IDB_STORE).put(handle, ADM_IDB_KEY);
+          else tx.objectStore(ADM_IDB_STORE).delete(ADM_IDB_KEY);
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      } catch (e) {}
+    }
+
+    async function restoreAdmDirHandle() {
+      try {
+        const db = await openAdmIdb();
+        const handle = await new Promise((resolve, reject) => {
+          const tx = db.transaction(ADM_IDB_STORE, 'readonly');
+          const req = tx.objectStore(ADM_IDB_STORE).get(ADM_IDB_KEY);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => reject(req.error);
+        });
+        if (handle) {
+          admSaveDirHandle = handle;
+          syncAdmSavePathUI();
+        }
+      } catch (e) {}
+    }
     let admToastTimer = null;
     let admDragDepth = 0;
     let admDraggingItemIds = [];
+    let admHistoryDepth = 0;
+    let admSuppressPop = false;
+
+    function admPushStep() {
+      try {
+        history.pushState({ hsAdmStep: admHistoryDepth + 1 }, '');
+        admHistoryDepth += 1;
+      } catch (e) {}
+    }
+
+    function admStepBack(fromPopstate) {
+      if (document.getElementById('admModal').classList.contains('hidden')) return;
+      if (fromPopstate && admHistoryDepth > 0) admHistoryDepth -= 1;
+
+      if (adminPw && admStack.length > 1) {
+        admStack.pop();
+        loadAdmFolder(admStack[admStack.length - 1].id);
+        if (!fromPopstate && admHistoryDepth > 0) {
+          admSuppressPop = true;
+          admHistoryDepth -= 1;
+          try { history.back(); } catch (e) { admSuppressPop = false; }
+        }
+        return;
+      }
+      closeAdmModal(fromPopstate);
+    }
 
     // Pure-JS STORE ZIP builder (CRC32, zero external CDN)
     const CRC_TABLE = (() => {
@@ -2975,12 +3051,12 @@
       listView.querySelectorAll('.adm-item[data-adm-item-id]').forEach((el) => {
         el.classList.toggle('selected', admSelectedIds.has(el.dataset.admItemId));
       });
-      const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
+      const selectedItems = admItems.filter((item) => admSelectedIds.has(item.id));
       const dlBtn = document.getElementById('admDlSelectedBtn');
       const dlText = document.getElementById('admDlSelectedText');
-      if (adminPw && selectedFiles.length > 0) {
+      if (adminPw && selectedItems.length > 0) {
         dlBtn.classList.remove('hidden');
-        dlText.textContent = `${dict.download} (${selectedFiles.length})`;
+        dlText.textContent = `${dict.download} (${selectedItems.length})`;
       } else {
         dlBtn.classList.add('hidden');
       }
@@ -3017,6 +3093,8 @@
     function openAdmModal() {
       document.getElementById('admModal').classList.remove('hidden');
       syncAdmUI();
+      admHistoryDepth = 0;
+      admPushStep();
       if (!adminPw) {
         setPanelMsg(document.getElementById('admAuthStatus'), '', '');
         document.getElementById('admPwInput').value = '';
@@ -3024,8 +3102,9 @@
       }
     }
 
-    function closeAdmModal() {
+    function closeAdmModal(fromPopstate) {
       adminPw = '';
+      admLoadedFolderId = '';
       admStack = [];
       admItems = [];
       admSelectedIds.clear();
@@ -3036,6 +3115,12 @@
       document.getElementById('admMarquee').classList.add('hidden');
       document.getElementById('admModal').classList.add('hidden');
       syncAdmUI();
+      const depth = admHistoryDepth;
+      admHistoryDepth = 0;
+      if (!fromPopstate && depth > 0) {
+        admSuppressPop = true;
+        try { history.go(-depth); } catch (e) { admSuppressPop = false; }
+      }
     }
 
     async function moveAdmItemsToFolder(ids, targetFolderId) {
@@ -3099,27 +3184,40 @@
       });
     }
 
+    let admLoadedFolderId = '';
     async function loadAdmFolder(folderId) {
       const listView = document.getElementById('admListView');
       const dict = I18N[currentLang];
-      admSelectedIds.clear();
-      admLastSelectedIdx = -1;
+      const targetId = folderId || '';
+      const hasVisibleItems = admItems.length > 0 && admLoadedFolderId === targetId;
       hideAdmContextMenu();
       syncAdmUI();
       if (admStack.length > 0) {
         renderAdmBreadcrumbs();
         document.getElementById('admHeaderTitle').textContent = admStack[admStack.length - 1].name;
       }
-      listView.innerHTML = `<div class="center-msg"><div class="spinner"></div><span>${escapeHtml(dict.loading)}</span></div>`;
+      if (hasVisibleItems) {
+        // 작업/갱신 중에는 기존 파일 목록을 그대로 유지
+        showAdmToast(dict.loading, '');
+      } else {
+        admSelectedIds.clear();
+        admLastSelectedIdx = -1;
+        syncAdmSelectionUI();
+        listView.innerHTML = `<div class="center-msg"><div class="spinner"></div><span>${escapeHtml(dict.loading)}</span></div>`;
+      }
 
       try {
-        const data = await adminApi({ action: 'list', folderId: folderId || '' });
+        const data = await adminApi({ action: 'list', folderId: targetId });
         if (!data || !data.ok) {
           if (data && data.error === 'WRONG_PASSWORD') {
             closeAdmModal();
             return;
           }
-          listView.innerHTML = `<div class="center-msg"><span>${escapeHtml(dict.load_error)} (${escapeHtml((data && data.error) || '')})</span></div>`;
+          if (hasVisibleItems) {
+            showAdmToast(`${dict.load_error} (${(data && data.error) || ''})`, 'err');
+          } else {
+            listView.innerHTML = `<div class="center-msg"><span>${escapeHtml(dict.load_error)} (${escapeHtml((data && data.error) || '')})</span></div>`;
+          }
           return;
         }
         if (admStack.length === 0) {
@@ -3128,9 +3226,21 @@
           document.getElementById('admHeaderTitle').textContent = ADMIN_ROOT_LABEL;
           syncAdmUI();
         }
-        renderAdmItems(Array.isArray(data.items) ? data.items : []);
+        admLoadedFolderId = data.folderId || targetId;
+        if (hasVisibleItems) {
+          document.getElementById('admToast')?.classList.add('hidden');
+        }
+        const nextItems = Array.isArray(data.items) ? data.items : [];
+        // 기존 선택 중 아직 남아 있는 항목은 유지
+        const validIds = new Set(nextItems.map((x) => x.id));
+        admSelectedIds = new Set(Array.from(admSelectedIds).filter((id) => validIds.has(id)));
+        renderAdmItems(nextItems);
       } catch (err) {
-        listView.innerHTML = `<div class="center-msg"><span>${escapeHtml(dict.load_error)} (${escapeHtml(err.message || '')})</span></div>`;
+        if (hasVisibleItems) {
+          showAdmToast(`${dict.load_error} (${err.message || ''})`, 'err');
+        } else {
+          listView.innerHTML = `<div class="center-msg"><span>${escapeHtml(dict.load_error)} (${escapeHtml(err.message || '')})</span></div>`;
+        }
       }
     }
 
@@ -3239,6 +3349,7 @@
                     </span>
                   </div>
                   <div class="adm-tile-actions">
+                    <button type="button" data-adm-dl-folder="${idx}" title="${escapeHtml(dict.download)}" class="ghost-btn">${iconSvg('download', 14)}</button>
                     <button type="button" data-adm-open-folder="${idx}" title="Open" class="ghost-btn">${iconSvg('chevronRight', 15)}</button>
                   </div>
                 </div>
@@ -3291,6 +3402,7 @@
           tile.addEventListener('dblclick', (e) => {
             if (e.target.closest('button, input')) return;
             admStack.push({ id: item.id, name: item.name });
+            admPushStep();
             loadAdmFolder(item.id);
           });
           tile.addEventListener('dragover', (e) => {
@@ -3330,6 +3442,14 @@
         });
       });
 
+      listView.querySelectorAll('button[data-adm-dl-folder]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const folder = admItems[Number(btn.dataset.admDlFolder)];
+          if (folder && folder.isFolder) await downloadAdmItems([folder]);
+        });
+      });
+
       listView.querySelectorAll('a[data-adm-dl-one]').forEach((link) => {
         link.addEventListener('click', async (e) => {
           e.stopPropagation();
@@ -3346,6 +3466,7 @@
           const f = admItems[Number(btn.dataset.admOpenFolder)];
           if (!f || !f.isFolder) return;
           admStack.push({ id: f.id, name: f.name });
+          admPushStep();
           loadAdmFolder(f.id);
         });
       });
@@ -3444,6 +3565,39 @@
       return candidate;
     }
 
+    async function collectFilesRecursively(items, basePath) {
+      const result = [];
+      for (const item of items) {
+        if (item.isFolder) {
+          const folderPrefix = basePath ? `${basePath}/${item.name}` : item.name;
+          const data = await adminApi({ action: 'list', folderId: item.id });
+          if (data && data.ok && Array.isArray(data.items)) {
+            const sub = await collectFilesRecursively(data.items, folderPrefix);
+            result.push(...sub);
+          }
+        } else {
+          result.push({
+            id: item.id,
+            name: item.name,
+            relDir: basePath || '',
+            relPath: basePath ? `${basePath}/${item.name}` : item.name,
+            downloadUrl: item.downloadUrl
+          });
+        }
+      }
+      return result;
+    }
+
+    async function ensureDirByPath(rootDir, relDir) {
+      let cur = rootDir;
+      if (!relDir) return cur;
+      const parts = relDir.split('/').filter(Boolean);
+      for (const part of parts) {
+        cur = await cur.getDirectoryHandle(part, { create: true });
+      }
+      return cur;
+    }
+
     async function saveAdmFilesToConfiguredDir(fileList) {
       if (!admSaveDirHandle || typeof admSaveDirHandle.getFileHandle !== 'function') return false;
       const dict = I18N[currentLang];
@@ -3473,8 +3627,9 @@
           );
           if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
           const bytes = base64ToUint8(res.base64);
-          const uniqueName = await getUniqueFileNameInDir(admSaveDirHandle, f.name);
-          const handle = await admSaveDirHandle.getFileHandle(uniqueName, { create: true });
+          const targetDir = await ensureDirByPath(admSaveDirHandle, f.relDir || '');
+          const uniqueName = await getUniqueFileNameInDir(targetDir, f.name);
+          const handle = await targetDir.getFileHandle(uniqueName, { create: true });
           const writable = await handle.createWritable();
           await writable.write(bytes);
           await writable.close();
@@ -3482,21 +3637,26 @@
         }
         setAdmProgress(dict.adm_saved_ok, 100, 2200);
       } catch (err) {
-        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+        hideAdmProgress();
+        if (err && err.name === 'NotFoundError') {
+          admSaveDirHandle = null;
+          await persistAdmDirHandle(null);
+          syncAdmSavePathUI();
+          showAdmToast(dict.adm_dir_deleted, 'err');
+        } else {
+          showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+        }
       }
       return true;
     }
 
-    async function downloadSelectedAdmFiles() {
-      const selectedFiles = admItems.filter((item) => !item.isFolder && admSelectedIds.has(item.id));
-      if (selectedFiles.length === 0) return;
+    async function downloadAdmItems(selectedItems) {
+      if (!selectedItems || selectedItems.length === 0) return;
       const dict = I18N[currentLang];
+      const hasFolder = selectedItems.some((x) => x.isFolder);
 
-      if (await saveAdmFilesToConfiguredDir(selectedFiles)) return;
-
-      // 2) Single file -> direct download link
-      if (selectedFiles.length === 1) {
-        const f = selectedFiles[0];
+      if (!admSaveDirHandle && !hasFolder && selectedItems.length === 1) {
+        const f = selectedItems[0];
         const url = f.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(f.id)}`;
         const a = document.createElement('a');
         a.href = url;
@@ -3508,13 +3668,30 @@
         return;
       }
 
-      // 3) Multiple files -> pack into a single .zip in pure JS
+      let fileList = [];
+      try {
+        if (hasFolder) setAdmProgress(dict.loading, 5);
+        fileList = await collectFilesRecursively(selectedItems, '');
+      } catch (err) {
+        hideAdmProgress();
+        showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
+        return;
+      }
+
+      if (fileList.length === 0) {
+        hideAdmProgress();
+        showAdmToast(dict.empty_folder, 'err');
+        return;
+      }
+
+      if (await saveAdmFilesToConfiguredDir(fileList)) return;
+
       try {
         const zipEntries = [];
         const usedZipNames = new Set();
-        const total = selectedFiles.length;
+        const total = fileList.length;
         for (let i = 0; i < total; i++) {
-          const f = selectedFiles[i];
+          const f = fileList[i];
           const countTxt = ` (${i + 1}/${total})`;
           setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, Math.round((i / total) * 100));
           const res = await adminApiWithProgress(
@@ -3526,24 +3703,33 @@
             }
           );
           if (!res || !res.ok || !res.base64) throw new Error((res && res.error) || 'FETCH_FAIL');
-          const uniqueZipName = getUniqueZipName(usedZipNames, f.name);
-          zipEntries.push({ name: uniqueZipName, data: base64ToUint8(res.base64) });
+          const uniqueZipPath = getUniqueZipName(usedZipNames, f.relPath || f.name);
+          zipEntries.push({ name: uniqueZipPath, data: base64ToUint8(res.base64) });
           setAdmProgress(`${dict.adm_zipping}${countTxt} · ${f.name}`, ((i + 1) / total) * 100);
         }
         const blob = buildZipBlob(zipEntries);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const folderName = (admStack.length > 0 ? admStack[admStack.length - 1].name : 'files').replace(/[\\/:*?"<>|]/g, '_');
+        const zipLabel = (selectedItems.length === 1 && selectedItems[0].isFolder)
+          ? selectedItems[0].name
+          : (admStack.length > 0 ? admStack[admStack.length - 1].name : 'files');
+        const safeLabel = zipLabel.replace(/[\\/:*?"<>|]/g, '_');
         a.href = url;
-        a.download = `${folderName}_${selectedFiles.length}files.zip`;
+        a.download = `${safeLabel}.zip`;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 5000);
         setAdmProgress(dict.adm_saved_ok, 100, 2200);
       } catch (err) {
+        hideAdmProgress();
         showAdmToast(`${dict.action_fail} (${err.message || ''})`, 'err');
       }
+    }
+
+    async function downloadSelectedAdmFiles() {
+      const selectedItems = admItems.filter((item) => admSelectedIds.has(item.id));
+      await downloadAdmItems(selectedItems);
     }
 
     async function uploadAdmFiles(files) {
@@ -3633,9 +3819,26 @@
 
     // Event Bindings
     document.getElementById('adminOdBtn').addEventListener('click', openAdmModal);
-    document.getElementById('admCloseBtn').addEventListener('click', closeAdmModal);
+    document.getElementById('admCloseBtn').addEventListener('click', () => closeAdmModal(false));
     document.getElementById('admModal').addEventListener('click', (e) => {
-      if (e.target === e.currentTarget) closeAdmModal();
+      if (e.target === e.currentTarget) closeAdmModal(false);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('admModal').classList.contains('hidden')) {
+        if (e.target && e.target.classList && e.target.classList.contains('adm-inline-rename')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        admStepBack(false);
+      }
+    });
+    window.addEventListener('popstate', () => {
+      if (admSuppressPop) {
+        admSuppressPop = false;
+        return;
+      }
+      if (!document.getElementById('admModal').classList.contains('hidden')) {
+        admStepBack(true);
+      }
     });
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#admContextMenu')) hideAdmContextMenu();
@@ -3653,16 +3856,12 @@
       }
       try {
         admSaveDirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        await persistAdmDirHandle(admSaveDirHandle);
         syncAdmSavePathUI();
       } catch (e) {}
     });
 
-    document.getElementById('admBackBtn').addEventListener('click', () => {
-      if (admStack.length > 1) {
-        admStack.pop();
-        loadAdmFolder(admStack[admStack.length - 1].id);
-      }
-    });
+    document.getElementById('admBackBtn').addEventListener('click', () => admStepBack(false));
 
     document.getElementById('admRefreshBtn').addEventListener('click', () => {
       if (admStack.length > 0) loadAdmFolder(admStack[admStack.length - 1].id);
@@ -3702,6 +3901,7 @@
           return;
         }
         adminPw = pw;
+        admLoadedFolderId = data.folderId || '';
         admStack = [{ id: data.folderId || '', name: ADMIN_ROOT_LABEL }];
         syncAdmUI();
         renderAdmBreadcrumbs();
@@ -3789,6 +3989,7 @@
     });
 
     // External OS File Drag & Drop Upload on Admin Modal (ignored when dragging internal tiles!)
+    restoreAdmDirHandle();
     const admModalBoxEl = document.getElementById('admModalBox');
     const admDropOverlayEl = document.getElementById('admDropOverlay');
     function canAdmUploadDrop() {
