@@ -1552,6 +1552,8 @@
       'Group별 비교': { en: 'By Group', ja: 'Group別比較' },
       '전체 그룹': { en: 'All Groups', ja: '全グループ' },
       '그룹 선택': { en: 'Select Group', ja: 'グループ選択' },
+      'Rel Exp 기준': { en: 'based on Rel Exp', ja: 'Rel Exp 基準' },
+      'p-value 분석: ΔCq 기준': { en: 'p-value analysis: based on ΔCq', ja: 'p-value 分析: ΔCq 基準' },
       'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
       '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
@@ -2930,7 +2932,7 @@
     // =========================================================================
     // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
     // =========================================================================
-    const QPCR_SCHEMA_V = 6;
+    const QPCR_SCHEMA_V = 7;
     function buildBsaSheet(exp, cellLine, fillDemo = false) {
       const cells = {};
       const styles = {};
@@ -3536,9 +3538,7 @@
         const prismStartR = Math.max(rawEndR, tgtBlockStarts[T - 1] + calcRowShift + G - 1) + 2;
         const firstPrismHdrR = prismStartR;
         const prismBaseCol = 2; // Start at Column C (col index 2)
-        const _tTails = Number(exp.ttestTails) || 2;
-        const _tType = Number(exp.ttestType) || 2;
-        const prismW = _qpcrTrans ? (1 + nRep + 2) : (1 + G); // transposed includes AV + p-value cols
+        const prismW = _qpcrTrans ? (1 + nRep + 1) : (1 + G); // label + nRep + AV (transposed) or label + G
         const prismStride = prismW + 1;
         const prismStackVert = false;
         let maxPrismR = prismStartR;
@@ -3547,8 +3547,6 @@
         for (let ti = 0; ti < T; ti++) {
           const tName = valLbls[ti];
           const cBaseR = tgtBlockStarts[ti] + calcRowShift;
-          const ctrlCRow = cBaseR + ctrlIdx;
-          const ctrlDCqRng = `${cellAddr(ctrlCRow, dCqCol0)}:${cellAddr(ctrlCRow, dCqCol0 + nRep - 1)}`;
           const pHdrR = prismStackVert ? pRowCursor : prismStartR;
           const pCol0 = prismStackVert ? prismBaseCol : (prismBaseCol + ti * prismStride);
           targetMeta[ti].prismHdrR = pHdrR;
@@ -3572,16 +3570,13 @@
             targetMeta[ti].prismAvCol = pAvCol;
             repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pHdrR + G, c2: pAvCol });
 
-            // [Target_p value] table below Rel Exp (transposed: Rows = Groups, Cols = ΔCq_1..N + AV + p-value)
+            // [Target_p value] table below Rel Exp (ΔCq only, no separate p-value column)
             const pvHdrR = pHdrR + G + 2;
             const pvAvCol = pCol0 + 1 + nRep;
-            const pvPCol = pvAvCol + 1;
             targetMeta[ti].pvHdrR = pvHdrR;
-            targetMeta[ti].pvPCol = pvPCol;
             qSet(pvHdrR, pCol0, `[${tName}_p value]`);
             for (let rep = 0; rep < nRep; rep++) qSet(pvHdrR, pCol0 + 1 + rep, `ΔCq_${rep + 1}`);
             qSet(pvHdrR, pvAvCol, 'AV');
-            qSet(pvHdrR, pvPCol, 'p-value');
             groups.forEach((g, gi) => {
               const pvRow = pvHdrR + 1 + gi;
               qSet(pvRow, pCol0, g);
@@ -3589,16 +3584,10 @@
                 qSet(pvRow, pCol0 + 1 + rep, `=${cellAddr(cBaseR + gi, dCqCol0 + rep)}`);
               }
               qSet(pvRow, pvAvCol, `=IFERROR(AVERAGE(${cellAddr(pvRow, pCol0 + 1)}:${cellAddr(pvRow, pCol0 + nRep)}),"")`);
-              if (gi !== ctrlIdx) {
-                const grpDCqRng = `${cellAddr(cBaseR + gi, dCqCol0)}:${cellAddr(cBaseR + gi, dCqCol0 + nRep - 1)}`;
-                qSet(pvRow, pvPCol, `=IFERROR(TTEST(${ctrlDCqRng},${grpDCqRng},${_tTails},${_tType}),"")`);
-              } else {
-                qSet(pvRow, pvPCol, '');
-              }
             });
-            repBoxes.push({ r1: pvHdrR, c1: pCol0, r2: pvHdrR + G, c2: pvPCol });
+            repBoxes.push({ r1: pvHdrR, c1: pCol0, r2: pvHdrR + G, c2: pvAvCol });
             maxPrismR = Math.max(maxPrismR, pvHdrR + G + 1);
-            maxPrismC = Math.max(maxPrismC, pvPCol + 1);
+            maxPrismC = Math.max(maxPrismC, pvAvCol + 1);
             if (prismStackVert) pRowCursor = pvHdrR + G + 2;
           } else {
             // Default: Cols = Groups, Rows = Rel Exp_1..N + AV
@@ -3619,12 +3608,10 @@
             targetMeta[ti].prismAvR = pAvR;
             repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pAvR, c2: pCol0 + G });
 
-            // [Target_p value] table below Rel Exp (default: Cols = Groups, Rows = ΔCq_1..N + AV + p-value)
+            // [Target_p value] table below Rel Exp (ΔCq only, no separate p-value row)
             const pvHdrR = pAvR + 2;
             const pvAvR = pvHdrR + 1 + nRep;
-            const pvPR = pvAvR + 1;
             targetMeta[ti].pvHdrR = pvHdrR;
-            targetMeta[ti].pvPR = pvPR;
             qSet(pvHdrR, pCol0, `[${tName}_p value]`);
             groups.forEach((g, gi) => qSet(pvHdrR, pCol0 + 1 + gi, g));
             for (let rep = 0; rep < nRep; rep++) {
@@ -3635,21 +3622,14 @@
               });
             }
             qSet(pvAvR, pCol0, 'AV');
-            qSet(pvPR, pCol0, 'p-value');
             groups.forEach((g, gi) => {
               const gc = pCol0 + 1 + gi;
               qSet(pvAvR, gc, `=IFERROR(AVERAGE(${cellAddr(pvHdrR + 1, gc)}:${cellAddr(pvHdrR + nRep, gc)}),"")`);
-              if (gi !== ctrlIdx) {
-                const grpDCqRng = `${cellAddr(cBaseR + gi, dCqCol0)}:${cellAddr(cBaseR + gi, dCqCol0 + nRep - 1)}`;
-                qSet(pvPR, gc, `=IFERROR(TTEST(${ctrlDCqRng},${grpDCqRng},${_tTails},${_tType}),"")`);
-              } else {
-                qSet(pvPR, gc, '');
-              }
             });
-            repBoxes.push({ r1: pvHdrR, c1: pCol0, r2: pvPR, c2: pCol0 + G });
-            maxPrismR = Math.max(maxPrismR, pvPR + 1);
+            repBoxes.push({ r1: pvHdrR, c1: pCol0, r2: pvAvR, c2: pCol0 + G });
+            maxPrismR = Math.max(maxPrismR, pvAvR + 1);
             maxPrismC = Math.max(maxPrismC, pCol0 + G + 1);
-            if (prismStackVert) pRowCursor = pvPR + 2;
+            if (prismStackVert) pRowCursor = pvAvR + 2;
           }
         }
         const curPrismR = maxPrismR + 1;
@@ -8109,7 +8089,8 @@
         _shownMTs.forEach((mt, sIdx) => {
           const tRows = _extractTargetRows(mt);
           if (sIdx > 0) html += '<div class="mt-4 pt-3 border-t border-slate-200"></div>';
-          html += `<div class="text-xs font-bold text-indigo-800 bg-indigo-50/70 px-2.5 py-1 rounded-md border border-indigo-100 mb-2">${escapeHtml(mt.targetLabel)}</div>`;
+          const _hdrQpcrBadge = (mt.blocks && mt.blocks[0] && mt.blocks[0].qpcrPivotTarget) ? ` <span class="ml-1.5 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">${escapeHtml(trText('p-value 분석: ΔCq 기준'))}</span>` : '';
+          html += `<div class="text-xs font-bold text-indigo-800 bg-indigo-50/70 px-2.5 py-1 rounded-md border border-indigo-100 mb-2 flex items-center flex-wrap gap-1"><span>${escapeHtml(mt.targetLabel)}</span>${_hdrQpcrBadge}</div>`;
           html += '<table class="w-full text-xs border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
           html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group</th><th class="border border-slate-200 px-2 py-1.5 text-center">n</th>';
           html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Non-Standard AV</th><th class="border border-slate-200 px-2 py-1.5 text-center">Standard AV</th>';
@@ -8396,7 +8377,7 @@
             };
           });
           notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('Group별 비교')} (${isStdMetric ? 'Standard' : 'Non-Standard'})`;
+          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('Group별 비교')} (${isStdMetric ? 'Standard' : 'Non-Standard'})${exp.calcMode === 'delta_ct' ? ` · ${trText('Rel Exp 기준')}` : ''}`;
           chartInstance = new Chart(canvas, {
             type: activeChartType,
             data: { labels: _mts.map(m => m.targetLabel), datasets },
@@ -8428,7 +8409,7 @@
             };
           });
           notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
-          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'} (${_mts.map(m => m.targetLabel).join(', ')})${_groupFilter !== 'all' ? ` · ${_filteredGrpEntries[0].g}` : ''}`;
+          document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'} (${_mts.map(m => m.targetLabel).join(', ')})${_groupFilter !== 'all' ? ` · ${_filteredGrpEntries[0].g}` : ''}${exp.calcMode === 'delta_ct' ? ` · ${trText('Rel Exp 기준')}` : ''}`;
           chartInstance = new Chart(canvas, {
             type: activeChartType,
             data: { labels: _filteredGrpEntries.map(x => x.g), datasets },
@@ -8445,7 +8426,7 @@
         const _dispRows = (_groupFilter !== 'all' && rows[Number(_groupFilter)]) ? [rows[Number(_groupFilter)]] : rows;
         const data = _dispRows.map(rw => { const v = isStdMetric ? rw.stMean : rw.nsMean; return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0); });
         notice.classList.toggle('hidden', _dispRows.some(rw => rw.n > 0));
-        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'}${_groupFilter !== 'all' && _dispRows[0] ? ` · ${_dispRows[0].group}` : ''}`;
+        document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${isStdMetric ? 'Standard' : 'Non-Standard'}${_groupFilter !== 'all' && _dispRows[0] ? ` · ${_dispRows[0].group}` : ''}${exp.calcMode === 'delta_ct' ? ` · ${trText('Rel Exp 기준')}` : ''}`;
         chartInstance = new Chart(canvas, {
           type: activeChartType,
           data: {
