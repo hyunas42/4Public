@@ -2930,7 +2930,7 @@
     // =========================================================================
     // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
     // =========================================================================
-    const QPCR_SCHEMA_V = 5;
+    const QPCR_SCHEMA_V = 6;
     function buildBsaSheet(exp, cellLine, fillDemo = false) {
       const cells = {};
       const styles = {};
@@ -3536,7 +3536,9 @@
         const prismStartR = Math.max(rawEndR, tgtBlockStarts[T - 1] + calcRowShift + G - 1) + 2;
         const firstPrismHdrR = prismStartR;
         const prismBaseCol = 2; // Start at Column C (col index 2)
-        const prismW = _qpcrTrans ? (1 + nRep + 1) : (1 + G); // transposed: label + nRep + AV; default: label + G
+        const _tTails = Number(exp.ttestTails) || 2;
+        const _tType = Number(exp.ttestType) || 2;
+        const prismW = _qpcrTrans ? (1 + nRep + 2) : (1 + G); // transposed includes AV + p-value cols
         const prismStride = prismW + 1;
         const prismStackVert = false;
         let maxPrismR = prismStartR;
@@ -3545,11 +3547,14 @@
         for (let ti = 0; ti < T; ti++) {
           const tName = valLbls[ti];
           const cBaseR = tgtBlockStarts[ti] + calcRowShift;
+          const ctrlCRow = cBaseR + ctrlIdx;
+          const ctrlDCqRng = `${cellAddr(ctrlCRow, dCqCol0)}:${cellAddr(ctrlCRow, dCqCol0 + nRep - 1)}`;
           const pHdrR = prismStackVert ? pRowCursor : prismStartR;
           const pCol0 = prismStackVert ? prismBaseCol : (prismBaseCol + ti * prismStride);
           targetMeta[ti].prismHdrR = pHdrR;
           targetMeta[ti].prismCol0 = pCol0;
           targetMeta[ti].prismTransposed = _qpcrTrans;
+          targetMeta[ti].dCqStartR = cBaseR;
           qSet(pHdrR, pCol0, T > 1 ? `[${tName}]` : tName);
           if (_qpcrTrans) {
             // Rows = Groups, Cols = Rel Exp_1..N + AV
@@ -3566,9 +3571,35 @@
             });
             targetMeta[ti].prismAvCol = pAvCol;
             repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pHdrR + G, c2: pAvCol });
-            maxPrismR = Math.max(maxPrismR, pHdrR + G + 1);
-            maxPrismC = Math.max(maxPrismC, pAvCol + 1);
-            if (prismStackVert) pRowCursor = pHdrR + G + 2;
+
+            // [Target_p value] table below Rel Exp (transposed: Rows = Groups, Cols = ΔCq_1..N + AV + p-value)
+            const pvHdrR = pHdrR + G + 2;
+            const pvAvCol = pCol0 + 1 + nRep;
+            const pvPCol = pvAvCol + 1;
+            targetMeta[ti].pvHdrR = pvHdrR;
+            targetMeta[ti].pvPCol = pvPCol;
+            qSet(pvHdrR, pCol0, `[${tName}_p value]`);
+            for (let rep = 0; rep < nRep; rep++) qSet(pvHdrR, pCol0 + 1 + rep, `ΔCq_${rep + 1}`);
+            qSet(pvHdrR, pvAvCol, 'AV');
+            qSet(pvHdrR, pvPCol, 'p-value');
+            groups.forEach((g, gi) => {
+              const pvRow = pvHdrR + 1 + gi;
+              qSet(pvRow, pCol0, g);
+              for (let rep = 0; rep < nRep; rep++) {
+                qSet(pvRow, pCol0 + 1 + rep, `=${cellAddr(cBaseR + gi, dCqCol0 + rep)}`);
+              }
+              qSet(pvRow, pvAvCol, `=IFERROR(AVERAGE(${cellAddr(pvRow, pCol0 + 1)}:${cellAddr(pvRow, pCol0 + nRep)}),"")`);
+              if (gi !== ctrlIdx) {
+                const grpDCqRng = `${cellAddr(cBaseR + gi, dCqCol0)}:${cellAddr(cBaseR + gi, dCqCol0 + nRep - 1)}`;
+                qSet(pvRow, pvPCol, `=IFERROR(TTEST(${ctrlDCqRng},${grpDCqRng},${_tTails},${_tType}),"")`);
+              } else {
+                qSet(pvRow, pvPCol, '');
+              }
+            });
+            repBoxes.push({ r1: pvHdrR, c1: pCol0, r2: pvHdrR + G, c2: pvPCol });
+            maxPrismR = Math.max(maxPrismR, pvHdrR + G + 1);
+            maxPrismC = Math.max(maxPrismC, pvPCol + 1);
+            if (prismStackVert) pRowCursor = pvHdrR + G + 2;
           } else {
             // Default: Cols = Groups, Rows = Rel Exp_1..N + AV
             groups.forEach((g, gi) => qSet(pHdrR, pCol0 + 1 + gi, g));
@@ -3587,9 +3618,38 @@
             });
             targetMeta[ti].prismAvR = pAvR;
             repBoxes.push({ r1: pHdrR, c1: pCol0, r2: pAvR, c2: pCol0 + G });
-            maxPrismR = Math.max(maxPrismR, pAvR + 1);
+
+            // [Target_p value] table below Rel Exp (default: Cols = Groups, Rows = ΔCq_1..N + AV + p-value)
+            const pvHdrR = pAvR + 2;
+            const pvAvR = pvHdrR + 1 + nRep;
+            const pvPR = pvAvR + 1;
+            targetMeta[ti].pvHdrR = pvHdrR;
+            targetMeta[ti].pvPR = pvPR;
+            qSet(pvHdrR, pCol0, `[${tName}_p value]`);
+            groups.forEach((g, gi) => qSet(pvHdrR, pCol0 + 1 + gi, g));
+            for (let rep = 0; rep < nRep; rep++) {
+              const pvRow = pvHdrR + 1 + rep;
+              qSet(pvRow, pCol0, `ΔCq_${rep + 1}`);
+              groups.forEach((g, gi) => {
+                qSet(pvRow, pCol0 + 1 + gi, `=${cellAddr(cBaseR + gi, dCqCol0 + rep)}`);
+              });
+            }
+            qSet(pvAvR, pCol0, 'AV');
+            qSet(pvPR, pCol0, 'p-value');
+            groups.forEach((g, gi) => {
+              const gc = pCol0 + 1 + gi;
+              qSet(pvAvR, gc, `=IFERROR(AVERAGE(${cellAddr(pvHdrR + 1, gc)}:${cellAddr(pvHdrR + nRep, gc)}),"")`);
+              if (gi !== ctrlIdx) {
+                const grpDCqRng = `${cellAddr(cBaseR + gi, dCqCol0)}:${cellAddr(cBaseR + gi, dCqCol0 + nRep - 1)}`;
+                qSet(pvPR, gc, `=IFERROR(TTEST(${ctrlDCqRng},${grpDCqRng},${_tTails},${_tType}),"")`);
+              } else {
+                qSet(pvPR, gc, '');
+              }
+            });
+            repBoxes.push({ r1: pvHdrR, c1: pCol0, r2: pvPR, c2: pCol0 + G });
+            maxPrismR = Math.max(maxPrismR, pvPR + 1);
             maxPrismC = Math.max(maxPrismC, pCol0 + G + 1);
-            if (prismStackVert) pRowCursor = pAvR + 2;
+            if (prismStackVert) pRowCursor = pvPR + 2;
           }
         }
         const curPrismR = maxPrismR + 1;
@@ -5210,7 +5270,7 @@
           proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
           sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
           rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
-          colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
+          colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true, normMode: 'ctrl_avg' },
           migration_assay: { groupByGroup: true },
           scratch_assay: { groupByGroup: true }
         };
@@ -7693,32 +7753,34 @@
       if (!m || !Array.isArray(m.groups)) return { groups: allGroups(exp), rows: [] };
       const groups = m.groups;
       if (m.qpcrPivot) {
-        const ctrlStR = m.stDataStartR + (m.ctrlIdx ?? 0);
-        const ctrlStVals = [];
+        const ctrlDCqR = m.nsDataStartR + (m.ctrlIdx ?? 0);
+        const ctrlDCqVals = [];
         for (let rep = 0; rep < m.nRep; rep++) {
-          const n = toNum(evalCell(sheet, ctrlStR, m.stCol0 + rep));
-          ctrlStVals.push(Number.isFinite(n) ? n : NaN);
+          const dv = toNum(evalCell(sheet, ctrlDCqR, m.sumCol0 + rep));
+          ctrlDCqVals.push(Number.isFinite(dv) ? dv : NaN);
         }
         const rows = groups.map((g, gi) => {
           const nsR = m.nsDataStartR + gi;
           const stR = m.stDataStartR + gi;
-          const nsValsRaw = [], stValsRaw = [];
+          const nsValsRaw = [], stValsRaw = [], dCqValsRaw = [];
           for (let rep = 0; rep < m.nRep; rep++) {
             const nv = toNum(evalCell(sheet, nsR, m.nsCol0 + rep));
             const sv = toNum(evalCell(sheet, stR, m.stCol0 + rep));
+            const dv = toNum(evalCell(sheet, nsR, m.sumCol0 + rep));
             nsValsRaw.push(Number.isFinite(nv) ? nv : NaN);
             stValsRaw.push(Number.isFinite(sv) ? sv : NaN);
+            dCqValsRaw.push(Number.isFinite(dv) ? dv : NaN);
           }
           const nsVals = nsValsRaw.filter(Number.isFinite);
           const stVals = stValsRaw.filter(Number.isFinite);
           const geo = toNum(evalCell(sheet, stR, m.relGeoCol));
           const pMap = {};
           T_VARS.forEach(tv => {
-            pMap[tv.key] = g === m.ctrlName ? NaN : tTestPValue(ctrlStVals, stValsRaw, tv.tails, tv.type);
+            pMap[tv.key] = g === m.ctrlName ? NaN : tTestPValue(ctrlDCqVals, dCqValsRaw, tv.tails, tv.type);
           });
           return {
             group: g, isCtrl: g === m.ctrlName, n: stVals.length,
-            nsValsRaw, stValsRaw,
+            nsValsRaw, stValsRaw, dCqValsRaw,
             nsMean: mean(nsVals), nsSD: stdev(nsVals),
             stMean: mean(stVals), stSD: stdev(stVals),
             stSEM: sem(stVals), geomean: Number.isFinite(geo) ? geo : NaN, pMap
@@ -7994,12 +8056,15 @@
         return groups.map((g, gi) => {
           const nsVals = [];
           const stVals = [];
+          const dCqVals = [];
           if (b0.qpcrPivotTarget) {
             for (let rep = 0; rep < b0.nRep; rep++) {
               const nv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.nsCol0 + rep));
-              const sv = toNum(evalCell(_curSheetMT, b0.prismHdrR + 1 + rep, b0.prismCol0 + 1 + gi));
+              const sv = toNum(evalCell(_curSheetMT, b0.qpcrCompStartR + gi, (b0.compCol0 ?? b0.stCol0) + rep));
+              const dv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.sumCol0 + rep));
               if (Number.isFinite(nv)) nsVals.push(nv);
               if (Number.isFinite(sv)) stVals.push(sv);
+              if (Number.isFinite(dv)) dCqVals.push(dv);
             }
           } else if (b0.transposed && typeof b0.nsDataStartR === 'number' && typeof b0.stDataStartR === 'number') {
             const col = (b0.gCol0 ?? (b0.sumCol0 + 1)) + gi;
@@ -8031,7 +8096,7 @@
             group: g,
             isCtrl: g === ctrlName,
             n: vals.length,
-            nsVals, stVals,
+            nsVals, stVals, dCqVals,
             nsValsRaw: nsVals, stValsRaw: stVals,
             nsMean: avg(nsVals), stMean: avg(stVals),
             stSD: s, stSEM: (Number.isFinite(s) && vals.length > 0) ? s / Math.sqrt(vals.length) : NaN
@@ -8058,19 +8123,21 @@
             html += `<td class="border border-slate-200 px-2 py-1 text-center font-mono-num text-slate-500">${Number.isFinite(rw.stSEM) ? rw.stSEM.toFixed(4) : '—'}</td></tr>`;
           });
           html += '</tbody></table>';
+          const _isQpcrMT = !!(mt.blocks && mt.blocks[0] && mt.blocks[0].qpcrPivotTarget);
+          const _mtStatFn = _isQpcrMT ? (rw => rw.dCqVals) : getVals;
           if (chosenTest === 'oneway' || (groups.length >= 3 && chosenTest === 'auto')) {
-            const ov = oneWayAnova(tRows.map(rw => getVals(rw)));
+            const ov = oneWayAnova(tRows.map(rw => _mtStatFn(rw)));
             if (ov) {
-              html += '<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Ordinary One-Way ANOVA (Prism Column Analysis)</div>';
+              html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Ordinary One-Way ANOVA (Prism Column Analysis${_isQpcrMT ? ' · ΔCq' : ''})</div>`;
               html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-emerald-50/70 text-emerald-900">';
               html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Test</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">F (DFn, DFd)</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">P value</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">Summary</th></tr></thead><tbody>';
               html += buildAnovaRow(`ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`, { F: ov.F, df: ov.df1, dfd: ov.df2, p: ov.p });
               html += '</tbody></table>';
             }
           }
-          const pairs = buildSingleComparePairs(tRows, getVals);
+          const pairs = buildSingleComparePairs(tRows, _mtStatFn);
           const useAdj = pairs.length > 1 || chosenTest === 'oneway';
-          const testLabel = `${mt.targetLabel} · ` + (pairMode === 'paired' ? 'Paired t-test' : (pairMode === 'welch' ? "Welch's t-test" : (useAdj ? 'Multiple Comparisons (Holm–Šidák)' : 'Unpaired t-test')));
+          const testLabel = `${mt.targetLabel}${_isQpcrMT ? ' (ΔCq)' : ''} · ` + (pairMode === 'paired' ? 'Paired t-test' : (pairMode === 'welch' ? "Welch's t-test" : (useAdj ? 'Multiple Comparisons (Holm–Šidák)' : 'Unpaired t-test')));
           html += buildPairsTable(testLabel, pairMode, pairs, useAdj && pairs.length > 1, 'Adj. P (Holm–Šidák)');
         });
       } else if (exp.useTime && exp.timeLabels.length > 1) {
@@ -8484,7 +8551,7 @@
           { id: 'proliferation_assay', name: 'Proliferation assay', patch: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false } },
           { id: 'sensitivity', name: 'sensitivity', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false } },
           { id: 'rescue_assay', name: 'Rescue assay', patch: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' } },
-          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true } }
+          { id: 'colony_formation', name: 'colony formation', patch: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true, normMode: 'ctrl_avg' } }
         ],
         change: [
           { id: 'migration_assay', name: 'Migration assay', patch: { groupByGroup: true } },
@@ -10064,6 +10131,7 @@
         state.libSelectedFolderIds = [];
         state.activeCellLine = (state.current.cellLines && state.current.cellLines[0]) || 'Cell 1';
         state.activeTimeIdx = 0;
+        applyChartPrefsFromExp(state.current);
         state.activeTab = 'data';
         renderAll();
       };
@@ -12192,14 +12260,15 @@
       });
 
       const _selCT = document.getElementById('selChartTarget');
-      if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; renderAnalysisAndChart(); });
+      if (_selCT) _selCT.addEventListener('change', e => { state.chartTargetFilter = e.target.value; syncChartPrefsToCurrent(); renderAnalysisAndChart(); });
       const _selCG = document.getElementById('selChartGroup');
-      if (_selCG) _selCG.addEventListener('change', e => { state.chartGroupFilter = e.target.value; renderAnalysisAndChart(); });
-      document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; renderAnalysisAndChart(); });
+      if (_selCG) _selCG.addEventListener('change', e => { state.chartGroupFilter = e.target.value; syncChartPrefsToCurrent(); renderAnalysisAndChart(); });
+      document.getElementById('selChartMetric').addEventListener('change', e => { state.chartMetric = e.target.value; syncChartPrefsToCurrent(); renderAnalysisAndChart(); });
       document.querySelectorAll('#chartAxisToggle .caxis-btn').forEach(btn => btn.addEventListener('click', () => {
         const next = btn.dataset.caxis === 'group' ? 'group' : 'default';
         if ((state.chartGroupAxis || 'default') === next) return;
         state.chartGroupAxis = next;
+        syncChartPrefsToCurrent();
         renderAnalysisAndChart();
       }));
 
@@ -12285,7 +12354,7 @@
                 proliferation_assay: { useTime: true, timeLabels: ['Day 1', 'Day 2', 'Day 3', 'Day 4'], summaryTransposed: false },
                 sensitivity: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['0h', '2h', '4h'], timeLayout: 'by_time', bgMode: 'per_set', summaryTransposed: false },
                 rescue_assay: { setsPerGel: 4, repCount: 1, techCount: 3, useTime: true, timeLabels: ['Ctrl', 'Drug', 'Rescue'], timeLayout: 'by_time', bgMode: 'per_set' },
-                colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true },
+                colony_formation: { repCount: 3, techCount: 1, bgCount: 0, useTime: false, summaryTransposed: true, groupByGroup: true, normMode: 'ctrl_avg' },
                 xenograft: { repCount: 6, bgCount: 0, valLabel: 'Value 1', valLabels: ['Value 1', 'Value 2'] }
               };
               const pt = curSub && _LEAF_RESET_PATCH[curSub];
@@ -14247,11 +14316,31 @@
       }, isErr ? 3500 : 1800);
     }
 
+    function syncChartPrefsToCurrent() {
+      if (!state.current) return;
+      state.current.chartPrefs = {
+        chartMetric: state.chartMetric || 'std',
+        chartTargetFilter: state.chartTargetFilter || 'all',
+        chartGroupFilter: state.chartGroupFilter || 'all',
+        chartGroupAxis: state.chartGroupAxis === 'group' ? 'group' : 'default'
+      };
+    }
+    function applyChartPrefsFromExp(exp) {
+      const cp = (exp && exp.chartPrefs && typeof exp.chartPrefs === 'object') ? exp.chartPrefs : null;
+      state.chartMetric = (cp && (cp.chartMetric === 'std' || cp.chartMetric === 'nonstd')) ? cp.chartMetric : 'std';
+      state.chartTargetFilter = (cp && cp.chartTargetFilter != null) ? String(cp.chartTargetFilter) : 'all';
+      state.chartGroupFilter = (cp && cp.chartGroupFilter != null) ? String(cp.chartGroupFilter) : 'all';
+      state.chartGroupAxis = (cp && cp.chartGroupAxis === 'group') ? 'group' : 'default';
+      const _scm = document.getElementById('selChartMetric');
+      if (_scm) _scm.value = state.chartMetric;
+    }
+
     function saveCurrentExpToLibrary(syncCloud = false, saveAsNew = false) {
       if (!state.current) return;
       if (state.activeTab === 'data' && typeof syncConfigFromSheet === 'function') {
         try { syncConfigFromSheet(state.current); } catch (_) {}
       }
+      syncChartPrefsToCurrent();
       const copy = deepClone(state.current);
       const prevIdx = copy.id ? state.library.findIndex(x => String(x.id) === String(copy.id)) : -1;
       const prevFolderId = (prevIdx >= 0 && state.library[prevIdx]) ? (state.library[prevIdx].folderId || null) : (copy.folderId || null);
