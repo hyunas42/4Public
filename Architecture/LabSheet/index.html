@@ -516,6 +516,23 @@
       width: 35% !important;
       animation: gtempIndet 1.2s ease-in-out infinite;
     }
+    .gti-item.gti-selected {
+      border-color: #6366f1 !important;
+      background-color: rgba(238, 242, 255, 0.92) !important;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important;
+    }
+    html.theme-dark .gti-item.gti-selected {
+      border-color: #818cf8 !important;
+      background-color: rgba(99, 102, 241, 0.22) !important;
+    }
+    #gTempMarqueeBox {
+      position: fixed;
+      z-index: 95;
+      pointer-events: none;
+      border: 1.5px solid #6366f1;
+      background: rgba(99, 102, 241, 0.14);
+      border-radius: 4px;
+    }
     html.theme-dark #gTempDriveModalOverlay > div {
       background-color: #1e293b !important;
       border-color: #334155 !important;
@@ -1181,10 +1198,6 @@
 
   <!-- Cell Context Menu (Decimal / Significant Digits) -->
   <div id="xlContextMenu" class="hidden fixed z-[90] bg-white border border-slate-200 rounded-lg shadow-xl py-1 min-w-[190px] text-xs text-slate-700 select-none">
-    <button type="button" data-cm-action="paste" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">붙여넣기 (Ctrl+V)</button>
-    <button type="button" data-cm-action="paste-values" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">값만 붙여넣기 (Ctrl+Shift+V)</button>
-    <button type="button" data-cm-action="copy" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">복사 (Ctrl+C)</button>
-    <button type="button" data-cm-action="cut" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100">잘라내기 (Ctrl+X)</button>
     <button type="button" data-cm-action="copy-img" class="w-full text-left px-3 py-1.5 hover:bg-indigo-50 hover:text-indigo-700 font-medium border-b border-slate-100 mb-0.5">이미지로 복사</button>
     <div class="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">소수점 자리수</div>
     <div class="px-2 pb-1 flex flex-wrap gap-1">
@@ -9751,7 +9764,17 @@
         </div>`;
       }
 
-      fBar.innerHTML = `
+      const _showGTempAboveBar = Boolean(activeFid) && (typeof isGTempAllowedUser === 'function') && isGTempAllowedUser();
+      const _gTempAboveHtml = _showGTempAboveBar ? `
+        <div class="w-full pb-1.5 mb-0.5 border-b border-slate-100 flex items-center">
+          <div id="libGTempAboveCard" data-kind="gtemp-above" class="lib-gtemp-card inline-flex items-center gap-1.5 bg-amber-50/60 border border-amber-200/80 hover:border-amber-400 hover:bg-amber-50 rounded-lg px-2.5 py-1 text-xs font-semibold text-slate-900 cursor-pointer transition select-none" title="G_Temporary">
+            <svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
+            <span>G_Temporary</span>
+          </div>
+        </div>
+      ` : '';
+
+      fBar.innerHTML = `${_gTempAboveHtml}
         <div class="flex items-center gap-2 min-w-0 z-10">${breadcrumbHtml}</div>
         <div class="inline-flex items-center gap-1.5 flex-wrap shrink-0 md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
           <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
@@ -9793,6 +9816,31 @@
         });
         attachDropZone(btn, fid === 'ALL' ? null : fid);
       });
+      const _gtAboveEl = document.getElementById('libGTempAboveCard');
+      if (_gtAboveEl) {
+        _gtAboveEl.addEventListener('click', () => {
+          if (typeof openGTempInline === 'function') openGTempInline();
+        });
+        _gtAboveEl.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          _gtAboveEl.classList.add('lib-drop-target', 'ring-2', 'ring-amber-400');
+        });
+        _gtAboveEl.addEventListener('dragleave', () => {
+          _gtAboveEl.classList.remove('lib-drop-target', 'ring-2', 'ring-amber-400');
+        });
+        _gtAboveEl.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          _gtAboveEl.classList.remove('lib-drop-target', 'ring-2', 'ring-amber-400');
+          if (typeof handleGTempDrop !== 'function') return;
+          const osFiles = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
+          const payload = window._libHtmlDrag;
+          window._libHtmlDrag = null;
+          await handleGTempDrop(payload, osFiles, G_TEMP_DEFAULT_FOLDER_ID);
+        });
+      }
 
       document.getElementById('btnLibNewFolder')?.addEventListener('click', () => {
         showInputModal('새 폴더', '새 폴더 이름을 입력하세요:', '', (name) => {
@@ -15764,7 +15812,7 @@
           name: file.name,
           mimeType: file.type || 'application/octet-stream',
           base64,
-          overwrite: true,
+          overwrite: false,
           locked: false
         });
         // Use fetch with redirect:'follow' because Apps Script Web Apps return a 302 redirect
@@ -15826,53 +15874,74 @@
       return { ok: true };
     }
 
+    var _gTempSelIds = new Set();
+    var _gTempSelAnchorId = null;
+    var _gTempLastItems = [];
+
+    function _gTempBase64ToBlob(b64, mimeType) {
+      const bin = atob(String(b64 || ''));
+      const len = bin.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mimeType || 'application/octet-stream' });
+    }
+
+    async function _gTempSaveBlobClean(blob, suggestedName) {
+      const safeName = String(suggestedName || 'download').trim() || 'download';
+      if (typeof window.showSaveFilePicker === 'function') {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName: safeName });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          return { saved: true };
+        } catch (err) {
+          if (err && err.name === 'AbortError') return { cancelled: true };
+        }
+      }
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = safeName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+      return { saved: true };
+    }
+
+    async function _gTempFetchFileBlob(file) {
+      const cfg = loadGTempCfg();
+      const res = await fetch(cfg.scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({ action: 'downloadBase64', fileId: file.id })
+      });
+      const data = await res.json();
+      if (!data || !data.ok || typeof data.base64 !== 'string') {
+        throw new Error((data && data.error) || 'DOWNLOAD_FAILED');
+      }
+      return {
+        blob: _gTempBase64ToBlob(data.base64, data.mimeType || file.mimeType),
+        name: data.name || file.name || 'download'
+      };
+    }
+
     async function _gTempDownloadFile(file) {
       if (!file || !file.id) return;
-      const dlUrl = file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
       const name = file.name || 'download';
-      _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${name}`, pct: 0, indeterminate: true });
+      _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${name}`, pct: 20, indeterminate: true });
       try {
-        const res = await fetch(dlUrl, { mode: 'cors' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const total = Number(res.headers.get('content-length')) || Number(file.size) || 0;
-        if (res.body && res.body.getReader) {
-          const reader = res.body.getReader();
-          const chunks = [];
-          let loaded = 0;
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-            if (value) {
-              chunks.push(value);
-              loaded += value.byteLength;
-              if (total > 0) {
-                _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${name}`, pct: Math.min(99, Math.round((loaded / total) * 100)), indeterminate: false });
-              }
-            }
-          }
-          const blob = new Blob(chunks, { type: file.mimeType || 'application/octet-stream' });
-          const objUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = objUrl;
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
-        } else {
-          const blob = await res.blob();
-          const objUrl = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = objUrl;
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(objUrl), 4000);
+        const fetched = await _gTempFetchFileBlob(file);
+        const result = await _gTempSaveBlobClean(fetched.blob, fetched.name);
+        if (result && result.cancelled) {
+          _gTempSetProgress({ active: false });
+          return;
         }
-        _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${name}`, pct: 100, done: true, autoHideMs: 1800 });
+        _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${fetched.name}`, pct: 100, done: true, autoHideMs: 1800 });
       } catch (_) {
-        // Fallback for Drive CORS restriction: open direct download link
+        const dlUrl = file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
         const a = document.createElement('a');
         a.href = dlUrl;
         a.target = '_blank';
@@ -15884,29 +15953,151 @@
       }
     }
 
-    function _gTempExtractDraggedExps(payload) {
-      if (!payload) return [];
-      const picked = new Map();
-      const lib = Array.isArray(state.library) ? state.library : [];
-      const ids = [];
-      if (Array.isArray(payload.fileIds)) ids.push(...payload.fileIds);
-      if (payload.id) ids.push(payload.id);
-      ids.forEach(id => {
-        const exp = lib.find(x => x.id === id);
-        if (exp) picked.set(exp.id, exp);
-      });
-      if (Array.isArray(payload.fldIds) && payload.fldIds.length && typeof collectFilesInFolders === 'function') {
-        collectFilesInFolders(payload.fldIds).forEach(exp => {
-          if (exp && exp.id) picked.set(exp.id, exp);
-        });
+    async function _gTempCollectFolderFiles(folderId, prefixPath, outList) {
+      const cfg = loadGTempCfg();
+      const sep = cfg.scriptUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${cfg.scriptUrl}${sep}folderId=${encodeURIComponent(folderId)}`, { redirect: 'follow' });
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.items)) return;
+      for (const it of data.items) {
+        if (it.isFolder) {
+          await _gTempCollectFolderFiles(it.id, prefixPath ? `${prefixPath}/${it.name}` : it.name, outList);
+        } else {
+          outList.push({ file: it, relPath: prefixPath ? `${prefixPath}/${it.name}` : it.name });
+        }
       }
-      return [...picked.values()];
+    }
+
+    async function _gTempDownloadSelected() {
+      const picked = _gTempLastItems.filter(it => _gTempSelIds.has(it.id));
+      if (!picked.length) return;
+      if (picked.length === 1 && !picked[0].isFolder) {
+        await _gTempDownloadFile(picked[0]);
+        return;
+      }
+      if (typeof JSZip === 'undefined') {
+        alert('ZIP library unavailable');
+        return;
+      }
+      _gTempSetProgress({ active: true, mode: 'download', label: trText('다운로드 중...'), pct: 5, indeterminate: true });
+      try {
+        const queue = [];
+        for (const it of picked) {
+          if (it.isFolder) await _gTempCollectFolderFiles(it.id, it.name, queue);
+          else queue.push({ file: it, relPath: it.name });
+        }
+        if (!queue.length) {
+          _gTempSetProgress({ active: false });
+          return;
+        }
+        const zip = new JSZip();
+        const used = new Set();
+        for (let i = 0; i < queue.length; i++) {
+          const entry = queue[i];
+          _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${entry.file.name}`, pct: Math.round(((i + 1) / queue.length) * 90), indeterminate: false, current: i + 1, total: queue.length });
+          const fetched = await _gTempFetchFileBlob(entry.file);
+          let rp = entry.relPath;
+          let n = 2;
+          while (used.has(rp)) {
+            const dot = entry.relPath.lastIndexOf('.');
+            rp = dot > 0 ? `${entry.relPath.slice(0, dot)} (${n})${entry.relPath.slice(dot)}` : `${entry.relPath} (${n})`;
+            n++;
+          }
+          used.add(rp);
+          zip.file(rp, fetched.blob);
+        }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const zipName = picked.length === 1 ? `${picked[0].name}.zip` : `G_Temporary_${picked.length}개.zip`;
+        const result = await _gTempSaveBlobClean(zipBlob, zipName);
+        if (result && result.cancelled) {
+          _gTempSetProgress({ active: false });
+          return;
+        }
+        _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${zipName}`, pct: 100, done: true, autoHideMs: 2000 });
+      } catch (err) {
+        const msg = String((err && err.message) || err);
+        _gTempSetProgress({ active: true, mode: 'download', label: msg, pct: 100, error: true, autoHideMs: 3000 });
+      }
+    }
+
+    async function _gTempCreateDriveFolder(parentDriveId, name) {
+      const cfg = loadGTempCfg();
+      const folderId = parentDriveId || cfg.rootFolderId || G_TEMP_DEFAULT_FOLDER_ID;
+      const res = await fetch(cfg.scriptUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({ action: 'createFolder', folderId, name: String(name || 'Folder').trim() || 'Folder' })
+      });
+      const data = await res.json();
+      if (!data || !data.ok || !data.folder || !data.folder.id) {
+        const e = new Error((data && data.error) || 'CREATE_FOLDER_FAILED');
+        e.code = data && data.error;
+        throw e;
+      }
+      return data.folder.id;
+    }
+
+    function _gTempExtractDraggedSelection(payload) {
+      if (!payload) return { directExps: [], rootFolderIds: [] };
+      const lib = Array.isArray(state.library) ? state.library : [];
+      const folders = Array.isArray(state.libFolders) ? state.libFolders : [];
+      const fldMap = new Map(folders.map(f => [f.id, f]));
+
+      const rawFldIds = Array.isArray(payload.fldIds) ? [...new Set(payload.fldIds.filter(id => fldMap.has(id)))] : [];
+      const rawFldSet = new Set(rawFldIds);
+      // Exclude folders that already have an ancestor in the dragged selection
+      const rootFolderIds = rawFldIds.filter(id => {
+        let cur = (fldMap.get(id) && fldMap.get(id).parentId) || null;
+        const guard = new Set([id]);
+        while (cur && !guard.has(cur)) {
+          guard.add(cur);
+          if (rawFldSet.has(cur)) return false;
+          cur = (fldMap.get(cur) && fldMap.get(cur).parentId) || null;
+        }
+        return true;
+      });
+
+      // Gather all folder IDs covered by dragged folder trees
+      const coveredFldIds = new Set();
+      const markSubtree = (fid) => {
+        if (coveredFldIds.has(fid)) return;
+        coveredFldIds.add(fid);
+        folders.forEach(cf => { if (cf.parentId === fid) markSubtree(cf.id); });
+      };
+      rootFolderIds.forEach(markSubtree);
+
+      const directIds = [];
+      if (Array.isArray(payload.fileIds)) directIds.push(...payload.fileIds);
+      if (payload.id) directIds.push(payload.id);
+      const picked = new Map();
+      directIds.forEach(id => {
+        const exp = lib.find(x => x.id === id);
+        if (exp && !coveredFldIds.has(exp.folderId)) picked.set(exp.id, exp);
+      });
+      return { directExps: [...picked.values()], rootFolderIds };
+    }
+
+    function _gTempCountTreeItems(rootFolderIds) {
+      const lib = Array.isArray(state.library) ? state.library : [];
+      const folders = Array.isArray(state.libFolders) ? state.libFolders : [];
+      let count = 0;
+      const visited = new Set();
+      const walk = (fid) => {
+        if (visited.has(fid)) return;
+        visited.add(fid);
+        count++; // folder creation
+        lib.forEach(exp => { if (exp.folderId === fid) count++; });
+        folders.forEach(cf => { if (cf.parentId === fid) walk(cf.id); });
+      };
+      rootFolderIds.forEach(walk);
+      return count;
     }
 
     async function handleGTempDrop(payload, osFiles, targetFolderId) {
       const filesArr = Array.isArray(osFiles) ? osFiles : [];
-      const exps = _gTempExtractDraggedExps(payload);
-      const total = filesArr.length + exps.length;
+      const { directExps, rootFolderIds } = _gTempExtractDraggedSelection(payload);
+      const total = filesArr.length + directExps.length + _gTempCountTreeItems(rootFolderIds);
       if (!total) return;
 
       const statusEl = document.getElementById('lblGTempInlineStatus');
@@ -15916,7 +16107,39 @@
         statusEl.textContent = m;
       };
 
+      const lib = Array.isArray(state.library) ? state.library : [];
+      const folders = Array.isArray(state.libFolders) ? state.libFolders : [];
+      const fldMap = new Map(folders.map(f => [f.id, f]));
       let step = 0;
+
+      // Copy a LabSheet folder tree recursively into Drive as folders + .xlsx files (never modifies originals)
+      const copyFolderTree = async (localFid, parentDriveId) => {
+        const localFolder = fldMap.get(localFid);
+        if (!localFolder) return;
+        step++;
+        setMsg(`${trText('업로드 중...')} ${localFolder.name}`);
+        _gTempSetProgress({ active: true, mode: 'upload', label: `${localFolder.name}`, pct: Math.round((step / total) * 100), indeterminate: true, current: step, total });
+        const newDriveFid = await _gTempCreateDriveFolder(parentDriveId, localFolder.name);
+
+        const childExps = lib.filter(x => x.folderId === localFid);
+        for (const exp of childExps) {
+          step++;
+          const expLabel = `${exp.title || 'LabSheet'}.xlsx`;
+          setMsg(`${trText('엑셀 변환 중...')} ${expLabel}`);
+          _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('엑셀 변환 중...')} ${expLabel}`, pct: Math.round((step / total) * 100), indeterminate: true, current: step, total });
+          const xlsxFile = await _convertExpToXlsxFile(exp);
+          setMsg(`${trText('업로드 중...')} ${xlsxFile.name}`);
+          await _gTempUploadFileDirect(xlsxFile, newDriveFid, (pct, indet) => {
+            _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('업로드 중...')} ${xlsxFile.name}`, pct, indeterminate: indet, current: step, total });
+          });
+        }
+
+        const childFolders = folders.filter(cf => cf.parentId === localFid);
+        for (const cf of childFolders) {
+          await copyFolderTree(cf.id, newDriveFid);
+        }
+      };
+
       try {
         for (const f of filesArr) {
           step++;
@@ -15926,7 +16149,7 @@
             _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('업로드 중...')} ${f.name}`, pct, indeterminate: indet, current: step, total });
           });
         }
-        for (const exp of exps) {
+        for (const exp of directExps) {
           step++;
           const expLabel = `${exp.title || 'LabSheet'}.xlsx`;
           setMsg(`${trText('엑셀 변환 중...')} ${expLabel}`);
@@ -15936,6 +16159,9 @@
           await _gTempUploadFileDirect(xlsxFile, targetFolderId, (pct, indet) => {
             _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('업로드 중...')} ${xlsxFile.name}`, pct, indeterminate: indet, current: step, total });
           });
+        }
+        for (const rfid of rootFolderIds) {
+          await copyFolderTree(rfid, targetFolderId);
         }
         setMsg(trText('업로드 완료!'));
         _gTempSetProgress({ active: true, mode: 'upload', label: trText('업로드 완료!'), pct: 100, done: true, autoHideMs: 2000 });
@@ -15986,6 +16212,7 @@
         }).join('')}
         ${_gTempInlinePreviewFile ? `<span class="text-slate-300 text-xs">/</span><span class="text-xs font-bold text-slate-900 truncate max-w-[180px]">${escapeHtml(_gTempInlinePreviewFile.name)}</span>` : ''}
       `;
+      const selCount = _gTempSelIds.size;
       fBar.innerHTML = `
         <div class="w-full flex flex-col gap-2">
           <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
@@ -15995,7 +16222,8 @@
               ${_gTempInlinePreviewFile
                 ? `<button type="button" id="btnGTInlineBack" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">← ${escapeHtml(trText('뒤로'))}</button>
                    <button type="button" id="btnGTInlineDl" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">${escapeHtml(trText('다운로드'))}</button>`
-                : `<button type="button" id="btnGTInlineRefresh" class="px-2 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">${escapeHtml(trText('새로고침'))}</button>
+                : `${selCount > 0 ? `<button type="button" id="btnGTInlineDlSel" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">${escapeHtml(trText('다운로드'))} (${selCount})</button>` : ''}
+                   <button type="button" id="btnGTInlineRefresh" class="px-2 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">${escapeHtml(trText('새로고침'))}</button>
                    <label class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer transition"><span>${escapeHtml(trText('파일 업로드'))}</span><input id="inpGTInlineFile" type="file" multiple class="hidden" /></label>
                    <button type="button" id="btnGTInlineNewFolder" class="px-2 py-1 rounded-md text-[11px] font-semibold border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 transition">+ 폴더</button>`
               }
@@ -16015,6 +16243,7 @@
 
       fBar.querySelector('[data-gt-root]')?.addEventListener('click', () => {
         _gTempInlinePreviewFile = null;
+        _gTempSelIds.clear(); _gTempSelAnchorId = null;
         state.libActiveFolder = 'ALL';
         renderLibrary();
       });
@@ -16022,10 +16251,12 @@
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.gtBci);
           _gTempInlinePreviewFile = null;
+          _gTempSelIds.clear(); _gTempSelAnchorId = null;
           _gTempStack = _gTempStack.slice(0, idx + 1);
           renderGTempInline();
         });
       });
+      document.getElementById('btnGTInlineDlSel')?.addEventListener('click', () => _gTempDownloadSelected());
       document.getElementById('btnGTInlineBack')?.addEventListener('click', () => {
         _gTempInlinePreviewFile = null;
         renderGTempInline();
@@ -16126,44 +16357,111 @@
         }
         const folders = items.filter(i => i.isFolder);
         const files = items.filter(i => !i.isFolder);
+        _gTempLastItems = [...folders, ...files];
+        const validIds = new Set(_gTempLastItems.map(x => x.id));
+        [..._gTempSelIds].forEach(id => { if (!validIds.has(id)) _gTempSelIds.delete(id); });
+
+        const syncSelBtn = () => {
+          const row = fBar.querySelector('.flex.items-center.gap-1\\.5.ml-auto');
+          if (!row) return;
+          let btn = document.getElementById('btnGTInlineDlSel');
+          const c = _gTempSelIds.size;
+          if (c > 0) {
+            if (!btn) {
+              btn = document.createElement('button');
+              btn.type = 'button';
+              btn.id = 'btnGTInlineDlSel';
+              btn.className = 'px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition';
+              btn.addEventListener('click', () => _gTempDownloadSelected());
+              const refBtn = document.getElementById('btnGTInlineRefresh');
+              row.insertBefore(btn, refBtn || row.firstChild);
+            }
+            btn.textContent = `${trText('다운로드')} (${c})`;
+          } else if (btn) {
+            btn.remove();
+          }
+        };
+
+        const applySelClasses = () => {
+          wrap.querySelectorAll('.gti-item').forEach(el => {
+            el.classList.toggle('gti-selected', _gTempSelIds.has(el.dataset.gtiId));
+          });
+          syncSelBtn();
+        };
+
         wrap.innerHTML =
           dropOverlayHtml +
-          folders.map(f => `
-            <div data-gti-folder="${escapeAttr(f.id)}" data-gti-name="${escapeAttr(f.name)}" class="lib-folder-card group bg-amber-50/40 border border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80 rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer">
+          folders.map((f, idx) => `
+            <div data-gti-id="${escapeAttr(f.id)}" data-gti-kind="folder" data-gti-idx="${idx}" data-gti-name="${escapeAttr(f.name)}" class="gti-item lib-folder-card group bg-amber-50/40 border border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80 rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer">
               <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
-              <span class="text-xs font-semibold text-slate-900 truncate flex-1">${escapeHtml(f.name)}</span>
-              <button type="button" data-gti-del="${escapeAttr(f.id)}" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 px-1 py-0.5 rounded text-[10px] text-rose-600 hover:bg-rose-50" title="삭제">✕</button>
+              <span class="text-xs font-semibold text-slate-900 truncate flex-1 pointer-events-none">${escapeHtml(f.name)}</span>
             </div>
           `).join('') +
-          files.map((f, idx) => `
-            <div class="lib-file-card group bg-white border border-slate-200 hover:border-slate-300 rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer">
-              <div class="flex items-center justify-between gap-1">
-                <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border bg-slate-50 text-slate-600 border-slate-200 truncate">${escapeHtml((f.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6))}</span>
-                <div class="flex items-center gap-0.5 shrink-0">
-                  <button type="button" data-gti-dl-idx="${idx}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:text-indigo-700 hover:bg-indigo-50" title="다운로드">⬇</button>
-                  <button type="button" data-gti-del="${escapeAttr(f.id)}" class="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 px-1 py-0.5 rounded text-[10px] text-rose-600 hover:bg-rose-50" title="삭제">✕</button>
+          files.map((f, fIdx) => {
+            const idx = folders.length + fIdx;
+            return `
+              <div data-gti-id="${escapeAttr(f.id)}" data-gti-kind="file" data-gti-idx="${idx}" data-gti-file-idx="${fIdx}" class="gti-item lib-file-card group bg-white border border-slate-200 hover:border-slate-300 rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border bg-slate-50 text-slate-600 border-slate-200 truncate pointer-events-none">${escapeHtml((f.name.split('.').pop() || 'FILE').toUpperCase().slice(0, 6))}</span>
+                  <button type="button" data-gti-dl-idx="${fIdx}" class="px-1 py-0.5 rounded text-[10px] text-slate-500 hover:text-indigo-700 hover:bg-indigo-50" title="다운로드">⬇</button>
                 </div>
+                <h4 class="text-xs font-semibold text-slate-900 truncate pointer-events-none" title="${escapeAttr(f.name)}">${escapeHtml(f.name)}</h4>
               </div>
-              <button type="button" data-gti-file-idx="${idx}" class="text-left min-w-0">
-                <h4 class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(f.name)}">${escapeHtml(f.name)}</h4>
-              </button>
-            </div>
-          `).join('') +
+            `;
+          }).join('') +
           `<div class="col-span-full mt-4 pt-6 pb-8 border-t border-dashed border-slate-200/90 text-center text-[11px] text-slate-400 pointer-events-none">${escapeHtml(trText('파일을 여기에 끌어다 놓아 업로드하세요'))}</div>`;
 
-        wrap.querySelectorAll('[data-gti-folder]').forEach(el => {
+        applySelClasses();
+
+        const isXlsxFile = (f) => Boolean(f && String(f.name || '').toLowerCase().endsWith('.xlsx'));
+
+        wrap.querySelectorAll('.gti-item').forEach(el => {
           el.addEventListener('click', (e) => {
-            if (e.target.closest('[data-gti-del]')) return;
-            _gTempStack.push({ id: el.dataset.gtiFolder, name: el.dataset.gtiName });
-            renderGTempInline();
+            if (e.target.closest('[data-gti-dl-idx]')) return;
+            e.stopPropagation();
+            const id = el.dataset.gtiId;
+            const idx = Number(el.dataset.gtiIdx);
+            if (e.shiftKey && _gTempSelAnchorId) {
+              const aIdx = _gTempLastItems.findIndex(x => x.id === _gTempSelAnchorId);
+              if (aIdx >= 0) {
+                const [s, en] = aIdx <= idx ? [aIdx, idx] : [idx, aIdx];
+                if (!(e.ctrlKey || e.metaKey)) _gTempSelIds.clear();
+                for (let i = s; i <= en; i++) _gTempSelIds.add(_gTempLastItems[i].id);
+              } else {
+                _gTempSelIds.clear();
+                _gTempSelIds.add(id);
+                _gTempSelAnchorId = id;
+              }
+            } else if (e.ctrlKey || e.metaKey) {
+              if (_gTempSelIds.has(id)) _gTempSelIds.delete(id);
+              else _gTempSelIds.add(id);
+              _gTempSelAnchorId = id;
+            } else {
+              _gTempSelIds.clear();
+              _gTempSelIds.add(id);
+              _gTempSelAnchorId = id;
+            }
+            applySelClasses();
+          });
+
+          el.addEventListener('dblclick', (e) => {
+            if (e.target.closest('[data-gti-dl-idx]')) return;
+            e.stopPropagation();
+            if (el.dataset.gtiKind === 'folder') {
+              _gTempSelIds.clear(); _gTempSelAnchorId = null;
+              _gTempStack.push({ id: el.dataset.gtiId, name: el.dataset.gtiName });
+              renderGTempInline();
+              return;
+            }
+            const f = files[Number(el.dataset.gtiFileIdx)];
+            // Only open LabSheet-style .xlsx files; other files only remain selected
+            if (isXlsxFile(f)) {
+              _gTempInlinePreviewFile = f;
+              renderGTempInline();
+            }
           });
         });
-        wrap.querySelectorAll('[data-gti-file-idx]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const f = files[Number(btn.dataset.gtiFileIdx)];
-            if (f) { _gTempInlinePreviewFile = f; renderGTempInline(); }
-          });
-        });
+
         wrap.querySelectorAll('[data-gti-dl-idx]').forEach(btn => {
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -16171,25 +16469,60 @@
             if (f) _gTempDownloadFile(f);
           });
         });
-        wrap.querySelectorAll('[data-gti-del]').forEach(btn => {
-          btn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const fid = btn.dataset.gtiDel;
-            if (!fid) return;
-            if (!confirm(trText('이 파일/폴더를 Drive 휴지통으로 이동할까요?'))) return;
-            try {
-              const res = await fetch(cfg.scriptUrl, {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                redirect: 'follow',
-                body: JSON.stringify({ action: 'delete', fileId: fid })
-              });
-              const d = await res.json();
-              if (d && d.ok) renderGTempInline();
-              else alert((d && d.error) || 'Delete failed');
-            } catch (err) { alert('Delete failed'); }
-          });
-        });
+
+        // Marquee (rubber-band box) drag selection on empty background
+        wrap.onmousedown = (e) => {
+          if (state.libActiveFolder !== '__G_TEMP__' || _gTempInlinePreviewFile) return;
+          if (e.button !== 0 || e.target.closest('.gti-item') || e.target.closest('button')) return;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const additive = e.ctrlKey || e.metaKey || e.shiftKey;
+          const baseSet = additive ? new Set(_gTempSelIds) : new Set();
+          let box = null;
+          let moved = false;
+
+          const onMove = (ev) => {
+            const dx = Math.abs(ev.clientX - startX);
+            const dy = Math.abs(ev.clientY - startY);
+            if (!moved && (dx < 5 && dy < 5)) return;
+            moved = true;
+            if (!box) {
+              box = document.createElement('div');
+              box.id = 'gTempMarqueeBox';
+              document.body.appendChild(box);
+            }
+            const x1 = Math.min(startX, ev.clientX);
+            const y1 = Math.min(startY, ev.clientY);
+            const x2 = Math.max(startX, ev.clientX);
+            const y2 = Math.max(startY, ev.clientY);
+            box.style.left = x1 + 'px';
+            box.style.top = y1 + 'px';
+            box.style.width = (x2 - x1) + 'px';
+            box.style.height = (y2 - y1) + 'px';
+
+            _gTempSelIds = new Set(baseSet);
+            wrap.querySelectorAll('.gti-item').forEach(el => {
+              const r = el.getBoundingClientRect();
+              const hit = !(r.right < x1 || r.left > x2 || r.bottom < y1 || r.top > y2);
+              if (hit) _gTempSelIds.add(el.dataset.gtiId);
+            });
+            applySelClasses();
+          };
+
+          const onUp = () => {
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onUp);
+            if (box) box.remove();
+            if (!moved && !additive) {
+              _gTempSelIds.clear();
+              _gTempSelAnchorId = null;
+              applySelClasses();
+            }
+          };
+
+          window.addEventListener('mousemove', onMove);
+          window.addEventListener('mouseup', onUp);
+        };
       } catch (err) {
         wrap.innerHTML = `${dropOverlayHtml}<div class="col-span-full py-10 text-center text-xs text-rose-600">${escapeHtml(String((err && err.message) || err))}</div>`;
       }
