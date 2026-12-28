@@ -1304,6 +1304,18 @@
             </label>
           </div>
         </div>
+        <div id="settingDownloadDirWrap" class="pt-3 border-t border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <p class="font-semibold text-slate-700">다운로드 저장 폴더</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0 max-w-[65%]">
+              <button id="btnPickDownloadDir" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition truncate max-w-[200px]" title="폴더 지정">폴더 지정</button>
+              <button id="btnClearDownloadDir" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0">해제</button>
+            </div>
+          </div>
+          <p id="lblSettingDownloadDirNote" class="mt-1 text-[10px] text-slate-400">이 기기에만 저장되며, Chrome·Edge 등 지원 브라우저에서 선택한 폴더로 바로 저장됩니다.</p>
+        </div>
         <div id="settingAutoLogoutWrap" class="pt-3 border-t border-slate-200">
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <label for="chkSettingAutoLogout" class="font-semibold text-slate-700 cursor-pointer select-none">로그인 자동 해제</label>
@@ -1331,18 +1343,6 @@
             </div>
           </div>
           <p class="mt-1 text-[10px] text-slate-400">이 기기에만 별도로 저장됩니다.</p>
-        </div>
-        <div id="settingDownloadDirWrap" class="pt-3 border-t border-slate-200">
-          <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
-              <p class="font-semibold text-slate-700">다운로드 저장 폴더</p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0 max-w-[65%]">
-              <button id="btnPickDownloadDir" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition truncate max-w-[200px]" title="폴더 지정">폴더 지정</button>
-              <button id="btnClearDownloadDir" type="button" class="hidden px-2.5 py-1.5 rounded-lg text-[11px] font-medium border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition shrink-0">해제</button>
-            </div>
-          </div>
-          <p id="lblSettingDownloadDirNote" class="mt-1 text-[10px] text-slate-400">이 기기에만 저장되며, Chrome·Edge 등 지원 브라우저에서 선택한 폴더로 바로 저장됩니다.</p>
         </div>
         <div id="settingAccountWrap" class="hidden pt-3 border-t border-slate-200">
           <div class="flex items-center justify-between gap-3">
@@ -1963,6 +1963,11 @@
       '클릭하여 다른 폴더 지정': { en: 'Click to choose another folder', ja: 'クリックして別のフォルダーを指定' },
       '휴지통 복원': { en: 'Restore from Trash', ja: 'ゴミ箱から復元' },
       '선택한 항목을 복원하시겠습니까?': { en: 'Restore the selected item(s)?', ja: '選択した項目を復元しますか？' },
+      'LabSheet로 불러오기': { en: 'Import to LabSheet', ja: 'LabSheetにインポート' },
+      'LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.': { en: 'This Excel file does not contain LabSheet metadata.', ja: 'LabSheetのメタデータがない通常のExcelファイルです。' },
+      '외부에서 시트 구조가 변경된 흔적이 있습니다. 원본 설정으로 복원할까요?': { en: 'The sheet structure appears modified externally. Restore using the original settings?', ja: '外部でシート構造が変更された可能性があります。元の設定で復元しますか？' },
+      'LabSheet로 복원되었습니다.': { en: 'Restored to LabSheet.', ja: 'LabSheetに復元しました。' },
+      'From G_tem 폴더에 저장되었습니다.': { en: 'Saved to the From G_tem folder.', ja: 'From G_tem フォルダーに保存されました。' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
       '여기에 놓으면 업로드됩니다': { en: 'Drop here to upload', ja: 'ここにドロップしてアップロード' },
       '외부 파일은 그대로, LabSheet 파일은 .xlsx로 자동 변환되어 저장됩니다.': { en: 'External files upload as-is; LabSheet files auto-convert to .xlsx.', ja: '外部ファイルはそのまま、LabSheetファイルは.xlsxに自動変換されます。' },
@@ -5432,8 +5437,76 @@
         `;
       }).join('');
 
+      // Long-press (280ms) + drag multi-selection inside Trash modal
+      let _trashHoldTimer = null;
+      let _trashHoldActive = false;
+      let _trashHoldMode = true;
+      let _trashSuppressClick = false;
+      let _trashDraftSet = new Set();
+
+      const applyTrashRowVis = (rEl, on) => {
+        rEl.classList.toggle('border-rose-400', on);
+        rEl.classList.toggle('bg-rose-50/70', on);
+        rEl.classList.toggle('ring-1', on);
+        rEl.classList.toggle('ring-rose-400/40', on);
+        rEl.classList.toggle('border-slate-200', !on);
+        rEl.classList.toggle('bg-white', !on);
+        const chk = rEl.querySelector('.trash-chk');
+        if (chk) chk.checked = on;
+      };
+
       list.querySelectorAll('.trash-row').forEach(row => {
+        row.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || e.target.classList.contains('trash-chk')) return;
+          clearTimeout(_trashHoldTimer);
+          const tid = row.dataset.trashId;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          _trashHoldTimer = setTimeout(() => {
+            _trashHoldActive = true;
+            _trashSuppressClick = true;
+            _trashDraftSet = new Set(state.trashSelectedIds || []);
+            _trashHoldMode = !_trashDraftSet.has(tid);
+            if (_trashHoldMode) _trashDraftSet.add(tid);
+            else _trashDraftSet.delete(tid);
+            applyTrashRowVis(row, _trashHoldMode);
+          }, 280);
+
+          const onMove = (ev) => {
+            if (!_trashHoldActive) {
+              if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 10) {
+                clearTimeout(_trashHoldTimer);
+                _trashHoldTimer = null;
+              }
+              return;
+            }
+            const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#trashList .trash-row');
+            if (!hit) return;
+            const hid = hit.dataset.trashId;
+            if (!hid) return;
+            if (_trashHoldMode) _trashDraftSet.add(hid);
+            else _trashDraftSet.delete(hid);
+            applyTrashRowVis(hit, _trashHoldMode);
+          };
+
+          const onUp = () => {
+            clearTimeout(_trashHoldTimer);
+            _trashHoldTimer = null;
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp, true);
+            if (_trashHoldActive) {
+              _trashHoldActive = false;
+              state.trashSelectedIds = [..._trashDraftSet];
+              renderTrashModal();
+              setTimeout(() => { _trashSuppressClick = false; }, 120);
+            }
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp, true);
+        });
         row.addEventListener('click', (e) => {
+          if (_trashSuppressClick) { e.preventDefault(); e.stopPropagation(); return; }
           const tid = row.dataset.trashId;
           const idx = Number(row.dataset.trashIdx);
           const isChk = e.target.classList.contains('trash-chk');
@@ -10535,6 +10608,8 @@
           const onUp = () => {
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp, true);
+            window._libSuppressClick = true;
+            setTimeout(() => { window._libSuppressClick = false; }, 120);
             renderLibrary();
           };
           window.addEventListener('pointermove', onMove);
@@ -10993,6 +11068,30 @@
               }
             }
           }
+        });
+      }
+
+      if (!window._libXlsxDropBound && wrap) {
+        window._libXlsxDropBound = true;
+        wrap.addEventListener('dragover', (e) => {
+          if (state.libActiveFolder === '__G_TEMP__') return;
+          const dt = e.dataTransfer;
+          if (!dt || !dt.types || !Array.from(dt.types).includes('Files')) return;
+          e.preventDefault();
+          if (dt) dt.dropEffect = 'copy';
+          wrap.classList.add('ring-2', 'ring-indigo-400');
+        });
+        wrap.addEventListener('dragleave', (e) => {
+          if (e.target === wrap) wrap.classList.remove('ring-2', 'ring-indigo-400');
+        });
+        wrap.addEventListener('drop', async (e) => {
+          wrap.classList.remove('ring-2', 'ring-indigo-400');
+          if (state.libActiveFolder === '__G_TEMP__') return;
+          const files = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
+          if (!files.some(f => String(f.name || '').toLowerCase().endsWith('.xlsx'))) return;
+          e.preventDefault();
+          e.stopPropagation();
+          await _importOsXlsxFilesToFromGTem(files);
         });
       }
 
@@ -11617,6 +11716,32 @@
               }
             });
 
+            // Embed hidden _LabSheetMeta sheet for safe round-trip restore (single-experiment export only)
+            if (exps.length === 1 && exps[0]) {
+              try {
+                const _metaDims = {};
+                wb.SheetNames.forEach(sn => {
+                  const _sw = wb.Sheets[sn];
+                  if (_sw && _sw['!ref']) {
+                    const _rg = XLSX.utils.decode_range(_sw['!ref']);
+                    _metaDims[sn] = { maxR: _rg.e.r, maxC: _rg.e.c };
+                  }
+                });
+                const _metaJson = JSON.stringify({
+                  v: 1,
+                  app: 'LabSheetStudio',
+                  exportedAt: Date.now(),
+                  exp: exps[0],
+                  sheetDims: _metaDims
+                });
+                const _metaWs = ewb.addWorksheet('_LabSheetMeta', { state: 'hidden' });
+                const _chunkSize = 30000;
+                for (let _ci = 0, _ri = 1; _ci < _metaJson.length; _ci += _chunkSize, _ri++) {
+                  _metaWs.getCell(_ri, 1).value = _metaJson.slice(_ci, _ci + _chunkSize);
+                }
+              } catch (_) {}
+            }
+
             let outBuf = await ewb.xlsx.writeBuffer();
             if (_returnBuffer) return outBuf;
             const blob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
@@ -11638,6 +11763,37 @@
         return;
       }
 
+      if (exps.length === 1 && exps[0]) {
+        try {
+          const _metaDims = {};
+          wb.SheetNames.forEach(sn => {
+            const _sw = wb.Sheets[sn];
+            if (_sw && _sw['!ref']) {
+              const _rg = XLSX.utils.decode_range(_sw['!ref']);
+              _metaDims[sn] = { maxR: _rg.e.r, maxC: _rg.e.c };
+            }
+          });
+          const _metaJson = JSON.stringify({
+            v: 1,
+            app: 'LabSheetStudio',
+            exportedAt: Date.now(),
+            exp: exps[0],
+            sheetDims: _metaDims
+          });
+          const _metaCells = {};
+          const _chunkSize = 30000;
+          let _ri = 0;
+          for (let _ci = 0; _ci < _metaJson.length; _ci += _chunkSize, _ri++) {
+            _metaCells[XLSX.utils.encode_cell({ r: _ri, c: 0 })] = { t: 's', v: _metaJson.slice(_ci, _ci + _chunkSize) };
+          }
+          _metaCells['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: Math.max(0, _ri - 1), c: 0 } });
+          wb.SheetNames.push('_LabSheetMeta');
+          wb.Sheets['_LabSheetMeta'] = _metaCells;
+          wb.Workbook = wb.Workbook || {};
+          wb.Workbook.Sheets = wb.Workbook.Sheets || [];
+          wb.Workbook.Sheets.push({ name: '_LabSheetMeta', Hidden: 1 });
+        } catch (_) {}
+      }
       if (_returnBuffer) return Promise.resolve(XLSX.write(wb, { bookType: 'xlsx', type: 'array' }));
       XLSX.writeFile(wb, filename);
     }
@@ -13175,13 +13331,15 @@
         const msg = lang === 'en'
           ? `Restore ${selIds.size} selected item(s)?`
           : (lang === 'ja' ? `選択した${selIds.size}件の項目を復元しますか？` : `선택한 ${selIds.size}개 항목을 복원하시겠습니까?`);
+        const _confirmRestoreFn = () => { closeModal(); _doRestoreTrash(); };
         showModal(
           trText('휴지통 복원'),
           `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(msg)}</p>`,
           [
             { label: trText('취소'), cls: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', onClick: closeModal },
-            { label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => { closeModal(); _doRestoreTrash(); } }
-          ]
+            { label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: _confirmRestoreFn }
+          ],
+          _confirmRestoreFn
         );
       });
       document.getElementById('btnTrashDeleteSel')?.addEventListener('click', () => {
@@ -15899,7 +16057,160 @@
       }
     }
 
+    function _importLabSheetFromXlsxBuffer(arrayBuf) {
+      if (typeof XLSX === 'undefined') return { ok: false, reason: 'NO_XLSX_LIB' };
+      try {
+        const wb = XLSX.read(arrayBuf, { type: 'array' });
+        const metaWs = wb.Sheets && wb.Sheets['_LabSheetMeta'];
+        if (!metaWs) return { ok: false, reason: 'NO_META' };
+        const range = metaWs['!ref'] ? XLSX.utils.decode_range(metaWs['!ref']) : { s: { r: 0, c: 0 }, e: { r: 0, c: 0 } };
+        let jsonStr = '';
+        for (let r = range.s.r; r <= range.e.r; r++) {
+          const cell = metaWs[XLSX.utils.encode_cell({ r, c: 0 })];
+          if (cell && typeof cell.v === 'string') jsonStr += cell.v;
+        }
+        const meta = JSON.parse(jsonStr);
+        if (!meta || meta.app !== 'LabSheetStudio' || !meta.exp || typeof meta.exp !== 'object') {
+          return { ok: false, reason: 'BAD_META' };
+        }
+        let modifiedStructure = false;
+        const dims = meta.sheetDims || {};
+        for (const sn of Object.keys(dims)) {
+          const sw = wb.Sheets[sn];
+          if (!sw || !sw['!ref']) { modifiedStructure = true; break; }
+          const rg = XLSX.utils.decode_range(sw['!ref']);
+          if (rg.e.r !== dims[sn].maxR || rg.e.c !== dims[sn].maxC) {
+            modifiedStructure = true;
+            break;
+          }
+        }
+        return { ok: true, exp: meta.exp, modifiedStructure };
+      } catch (_) {
+        return { ok: false, reason: 'PARSE_ERROR' };
+      }
+    }
+
+    function _ensureFromGTemFolder() {
+      if (!Array.isArray(state.libFolders)) state.libFolders = [];
+      let f = state.libFolders.find(x => !x.parentId && String(x.name || '').trim() === 'From G_tem');
+      if (!f) {
+        const now = Date.now();
+        f = { id: 'fld_' + uid(), name: 'From G_tem', createdAt: now, updatedAt: now };
+        state.libFolders.push(f);
+        return { folder: f, created: true };
+      }
+      return { folder: f, created: false };
+    }
+
+    function _uniqueExpTitleInFolder(desiredTitle, folderId) {
+      const clean = String(desiredTitle || 'LabSheet').trim() || 'LabSheet';
+      const existing = new Set(
+        (Array.isArray(state.library) ? state.library : [])
+          .filter(x => (x.folderId || null) === (folderId || null))
+          .map(x => String(x.title || '').trim())
+      );
+      if (!existing.has(clean)) return clean;
+      let n = 2;
+      while (n < 1000) {
+        const cand = `${clean}_${n}`;
+        if (!existing.has(cand)) return cand;
+        n++;
+      }
+      return `${clean}_${Date.now()}`;
+    }
+
+    function _saveRestoredExpToFromGTem(rawExp) {
+      const { folder, created } = _ensureFromGTemFolder();
+      const copy = JSON.parse(JSON.stringify(rawExp));
+      copy.id = 'exp_' + uid();
+      copy.folderId = folder.id;
+      copy.title = _uniqueExpTitleInFolder(copy.title || 'LabSheet', folder.id);
+      copy.createdAt = Date.now();
+      copy.updatedAt = Date.now();
+      if (!Array.isArray(state.library)) state.library = [];
+      state.library.unshift(copy);
+      saveLibrary({ dirtyExpIds: [copy.id], dirtyFolders: created, dirtyFolderIds: created ? [folder.id] : [], immediate: true });
+      if (typeof updateLibCountBadge === 'function') updateLibCountBadge();
+      if (state.libActiveFolder !== '__G_TEMP__' && state.activeTab === 'library' && typeof renderLibrary === 'function') {
+        renderLibrary();
+      }
+      return copy;
+    }
+
+    async function _gTempRestorePreviewToLabSheet(file) {
+      if (!file || !file.id) return;
+      _gTempSetProgress({ active: true, mode: 'download', label: `${trText('LabSheet로 불러오기')} ${file.name}`, pct: 25, indeterminate: true });
+      try {
+        const fetched = await _gTempFetchFileBlob(file);
+        const ab = await fetched.blob.arrayBuffer();
+        const res = _importLabSheetFromXlsxBuffer(ab);
+        _gTempSetProgress({ active: false });
+        if (!res.ok) {
+          showModal('G_Temporary', `<p class="text-xs text-slate-700">${escapeHtml(trText('LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.'))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+          return;
+        }
+        const commitRestore = () => {
+          const saved = _saveRestoredExpToFromGTem(res.exp);
+          showModal(
+            'G_Temporary',
+            `<p class="text-xs text-emerald-700 font-semibold">${escapeHtml(trText('From G_tem 폴더에 저장되었습니다.'))}<br/><span class="text-slate-600 font-normal">${escapeHtml(saved.title)}</span></p>`,
+            [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
+          );
+        };
+        if (res.modifiedStructure) {
+          showModal(
+            'G_Temporary',
+            `<p class="text-xs text-amber-800 leading-relaxed">${escapeHtml(trText('외부에서 시트 구조가 변경된 흔적이 있습니다. 원본 설정으로 복원할까요?'))}</p>`,
+            [
+              { label: trText('취소'), cls: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', onClick: closeModal },
+              { label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => { closeModal(); commitRestore(); } }
+            ],
+            () => { closeModal(); commitRestore(); }
+          );
+        } else {
+          commitRestore();
+        }
+      } catch (err) {
+        _gTempSetProgress({ active: false });
+        showModal('G_Temporary', `<p class="text-xs text-rose-600 font-semibold">${escapeHtml(String((err && err.message) || err))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+      }
+    }
+
+    async function _importOsXlsxFilesToFromGTem(files) {
+      const xlsxFiles = Array.from(files || []).filter(f => f && String(f.name || '').toLowerCase().endsWith('.xlsx'));
+      if (!xlsxFiles.length) return false;
+      const restored = [];
+      let skipped = 0;
+      for (const f of xlsxFiles) {
+        try {
+          const ab = await f.arrayBuffer();
+          const res = _importLabSheetFromXlsxBuffer(ab);
+          if (!res.ok) { skipped++; continue; }
+          if (!res.exp.title) res.exp.title = String(f.name || 'LabSheet').replace(/\.xlsx$/i, '');
+          const saved = _saveRestoredExpToFromGTem(res.exp);
+          restored.push(saved.title);
+        } catch (_) {
+          skipped++;
+        }
+      }
+      if (restored.length) {
+        showModal(
+          'From G_tem',
+          `<p class="text-xs text-emerald-700 font-semibold">${escapeHtml(trText('From G_tem 폴더에 저장되었습니다.'))} (${restored.length})</p><p class="text-[11px] text-slate-600 mt-1">${escapeHtml(restored.join(', '))}</p>`,
+          [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
+        );
+      } else if (skipped > 0) {
+        showModal(
+          'LabSheet',
+          `<p class="text-xs text-slate-700">${escapeHtml(trText('LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.'))}</p>`,
+          [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
+        );
+      }
+      return restored.length > 0;
+    }
+
     async function _convertExpToXlsxFile(exp) {
+
       const base = (typeof formatDefaultExpFilename === 'function')
         ? formatDefaultExpFilename(exp)
         : String((exp && exp.title) || 'LabSheet').replace(/[\\/:*?"<>|]+/g, '_').trim();
@@ -16880,6 +17191,7 @@
               <span id="lblGTempInlineStatus" class="text-[11px] text-slate-500 truncate max-w-[180px]"></span>
               ${_gTempInlinePreviewFile
                 ? `<button type="button" id="btnGTInlineBack" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">← ${escapeHtml(trText('뒤로'))}</button>
+                   ${String(_gTempInlinePreviewFile.name || '').toLowerCase().endsWith('.xlsx') ? `<button type="button" id="btnGTInlineImport" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition">${escapeHtml(trText('LabSheet로 불러오기'))}</button>` : ''}
                    <button type="button" id="btnGTInlineDl" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-amber-500 hover:bg-amber-600 text-white transition">${escapeHtml(trText('다운로드'))}</button>`
                 : `${selCount > 0 ? `<button type="button" id="btnGTInlineDlSel" class="px-2.5 py-1 rounded-md text-[11px] font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition">${escapeHtml(trText('다운로드'))} (${selCount})</button>` : ''}
                    <button type="button" id="btnGTInlineRefresh" class="px-2 py-1 rounded-md text-[11px] font-medium border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">${escapeHtml(trText('새로고침'))}</button>
@@ -16900,12 +17212,38 @@
         </div>
       `;
 
-      fBar.querySelector('[data-gt-root]')?.addEventListener('click', () => {
-        _gTempInlinePreviewFile = null;
-        _gTempSelIds.clear(); _gTempSelAnchorId = null;
-        state.libActiveFolder = 'ALL';
-        renderLibrary();
-      });
+      const _gtRootBtn = fBar.querySelector('[data-gt-root]');
+      if (_gtRootBtn) {
+        _gtRootBtn.addEventListener('click', () => {
+          _gTempInlinePreviewFile = null;
+          _gTempSelIds.clear(); _gTempSelAnchorId = null;
+          state.libActiveFolder = 'ALL';
+          renderLibrary();
+        });
+        _gtRootBtn.addEventListener('dragover', (e) => {
+          const items = window._gTempDragItems || [];
+          const hasXlsx = items.some(it => !it.isFolder && String(it.name || '').toLowerCase().endsWith('.xlsx'));
+          if (!hasXlsx) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+          _gtRootBtn.classList.add('ring-2', 'ring-indigo-400', 'bg-indigo-50', 'rounded');
+        });
+        _gtRootBtn.addEventListener('dragleave', () => {
+          _gtRootBtn.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50', 'rounded');
+        });
+        _gtRootBtn.addEventListener('drop', async (e) => {
+          const items = (window._gTempDragItems || []).filter(it => !it.isFolder && String(it.name || '').toLowerCase().endsWith('.xlsx'));
+          if (!items.length) return;
+          e.preventDefault();
+          e.stopPropagation();
+          _gtRootBtn.classList.remove('ring-2', 'ring-indigo-400', 'bg-indigo-50', 'rounded');
+          window._gTempDragItems = null;
+          for (const it of items) {
+            await _gTempRestorePreviewToLabSheet(it);
+          }
+        });
+      }
       fBar.querySelectorAll('[data-gt-bci]').forEach(btn => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.gtBci);
@@ -16922,6 +17260,9 @@
       });
       document.getElementById('btnGTInlineDl')?.addEventListener('click', () => {
         if (_gTempInlinePreviewFile) _gTempDownloadFile(_gTempInlinePreviewFile);
+      });
+      document.getElementById('btnGTInlineImport')?.addEventListener('click', () => {
+        if (_gTempInlinePreviewFile) _gTempRestorePreviewToLabSheet(_gTempInlinePreviewFile);
       });
       document.getElementById('btnGTInlineRefresh')?.addEventListener('click', () => renderGTempInline());
       document.getElementById('inpGTInlineFile')?.addEventListener('change', async (e) => {
@@ -17114,11 +17455,14 @@
             const onUp = () => {
               window.removeEventListener('pointermove', onMove);
               window.removeEventListener('pointerup', onUp, true);
+              window._gTempSuppressClick = true;
+              setTimeout(() => { window._gTempSuppressClick = false; }, 120);
             };
             window.addEventListener('pointermove', onMove);
             window.addEventListener('pointerup', onUp, true);
           });
           el.addEventListener('click', (e) => {
+            if (window._gTempSuppressClick) { e.stopPropagation(); return; }
             if (e.target.closest('[data-gti-dl-idx]')) return;
             e.stopPropagation();
             const id = el.dataset.gtiId;
