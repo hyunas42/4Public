@@ -421,6 +421,33 @@
     html.theme-dark #deleteAccountModalOverlay .text-amber-700 {
       color: #fcd34d !important;
     }
+    html.theme-dark #changePasswordModalOverlay > div {
+      background-color: #1e293b !important;
+      border-color: #334155 !important;
+    }
+    html.theme-dark #changePasswordModalOverlay .text-slate-700,
+    html.theme-dark #changePasswordModalOverlay .text-slate-900 {
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark #changePasswordModalOverlay .bg-slate-50 {
+      background-color: #0f172a !important;
+    }
+    html.theme-dark #changePasswordModalOverlay .bg-indigo-50\/70,
+    html.theme-dark #changePasswordModalOverlay .bg-indigo-50 {
+      background-color: rgba(79, 70, 229, 0.16) !important;
+    }
+    html.theme-dark #changePasswordModalOverlay input {
+      background-color: #0f172a !important;
+      border-color: #475569 !important;
+      color: #f1f5f9 !important;
+    }
+    html.theme-dark #changePasswordModalOverlay .text-amber-700 {
+      color: #fcd34d !important;
+    }
+    html.theme-dark #changePasswordModalOverlay .bg-amber-50 {
+      background-color: rgba(245, 158, 11, 0.14) !important;
+      border-color: rgba(245, 158, 11, 0.35) !important;
+    }
     html.theme-dark #settingAccountWrap .text-slate-700 {
       color: #f1f5f9 !important;
     }
@@ -1105,9 +1132,9 @@
     </div>
   </div>
 
-  <div id="settingsModalOverlay" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4">
-    <div id="settingsModalCard" class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200">
+  <div id="settingsModalOverlay" class="fixed inset-0 z-50 bg-slate-900/50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="settingsModalCard" class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90dvh] my-auto">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 shrink-0">
         <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
           <i data-lucide="settings" class="w-4 h-4 text-indigo-600"></i>
           <span>설정</span>
@@ -1116,7 +1143,7 @@
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
-      <div class="p-5 space-y-4 text-xs">
+      <div class="p-5 space-y-4 text-xs flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div>
           <label class="block font-semibold text-slate-700 mb-1.5">화면 테마</label>
           <div class="grid grid-cols-2 gap-2">
@@ -1206,11 +1233,14 @@
               <p class="font-semibold text-slate-700">계정 관리</p>
               <p id="lblSettingAccountId" class="text-[11px] text-slate-500 truncate">-</p>
             </div>
-            <button id="btnDeleteAccountOpen" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition shrink-0">회원탈퇴</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="btnChangePasswordOpen" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 transition shrink-0">비밀번호 변경</button>
+              <button id="btnDeleteAccountOpen" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition shrink-0">회원탈퇴</button>
+            </div>
           </div>
         </div>
       </div>
-      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs">
+      <div class="px-5 py-3 border-t border-slate-200 flex items-center justify-between gap-3 text-xs shrink-0">
         <div class="flex items-center gap-2 min-w-0">
           <i data-lucide="trash-2" class="w-4 h-4 text-rose-500 shrink-0"></i>
           <span class="font-semibold text-slate-700">휴지통</span>
@@ -1218,7 +1248,7 @@
         </div>
         <button id="btnOpenTrash" type="button" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-300 hover:text-rose-700 text-slate-700 transition shrink-0">휴지통 열기</button>
       </div>
-      <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 bg-slate-50">
+      <div class="flex items-center justify-between px-5 py-3 border-t border-slate-200 bg-slate-50 shrink-0">
         <button id="btnSettingsReset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200 transition">초기화</button>
         <button id="btnSettingsDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">확인</button>
       </div>
@@ -1380,6 +1410,43 @@
       <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200 bg-slate-50">
         <button id="btnCancelDeleteAccount" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">취소</button>
         <button id="btnConfirmDeleteAccount" type="button" disabled class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed transition">계정 영구 삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="changePasswordModalOverlay" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 bg-indigo-50/70">
+        <div class="flex items-center gap-2 text-sm font-bold text-indigo-700">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+          <span>비밀번호 변경</span>
+        </div>
+        <button id="chgPwClose" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div id="chgPwGoogleNotice" class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 leading-relaxed">
+          Google 로그인 계정은 Google 계정 설정에서 비밀번호를 변경해 주세요.
+        </div>
+        <div class="space-y-1">
+          <label for="inpChgCurPw" class="block font-semibold text-slate-700">현재 비밀번호</label>
+          <input id="inpChgCurPw" type="password" autocomplete="current-password" placeholder="현재 비밀번호" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div class="space-y-1">
+          <label for="inpChgNewPw" class="block font-semibold text-slate-700">새 비밀번호</label>
+          <input id="inpChgNewPw" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <div class="space-y-1">
+          <label for="inpChgNewPw2" class="block font-semibold text-slate-700">새 비밀번호 확인</label>
+          <input id="inpChgNewPw2" type="password" autocomplete="new-password" placeholder="새 비밀번호를 다시 입력하세요" class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+        </div>
+        <p id="lblChgPwMsg" class="hidden text-[11px] font-medium leading-relaxed"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 px-5 py-3 border-t border-slate-200 bg-slate-50">
+        <button id="btnCancelChangePassword" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 transition">취소</button>
+        <button id="btnConfirmChangePassword" type="button" disabled class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition">비밀번호 변경</button>
       </div>
     </div>
   </div>
@@ -1658,6 +1725,22 @@
       '비표준': { en: 'Raw', ja: '非標準' },
       '조건/시점별 추이': { en: 'Trend by Condition / Time', ja: '条件・時点別推移' },
       '회원탈퇴': { en: 'Delete Account', ja: 'アカウント削除' },
+      '비밀번호 변경': { en: 'Change Password', ja: 'パスワード変更' },
+      '새 비밀번호': { en: 'New Password', ja: '新しいパスワード' },
+      '새 비밀번호 (6자 이상)': { en: 'New password (min. 6 chars)', ja: '新しいパスワード（6文字以上）' },
+      '새 비밀번호 확인': { en: 'Confirm New Password', ja: '新しいパスワード（確認）' },
+      '새 비밀번호를 다시 입력하세요': { en: 'Re-enter new password', ja: '新しいパスワードを再入力してください' },
+      'Google 로그인 계정은 Google 계정 설정에서 비밀번호를 변경해 주세요.': { en: 'For Google sign-in accounts, please change your password in your Google Account settings.', ja: 'Googleログインのアカウントは、Googleアカウント設定からパスワードを変更してください。' },
+      '모든 비밀번호 입력란을 채워 주세요.': { en: 'Please fill in all password fields.', ja: 'すべてのパスワード欄を入力してください。' },
+      '새 비밀번호는 6자 이상이어야 합니다.': { en: 'New password must be at least 6 characters.', ja: '新しいパスワードは6文字以上にしてください。' },
+      '새 비밀번호가 서로 일치하지 않습니다.': { en: 'New passwords do not match.', ja: '新しいパスワードが一致しません。' },
+      '현재 비밀번호와 다른 새 비밀번호를 입력해 주세요.': { en: 'Please enter a new password different from your current one.', ja: '現在のパスワードとは異なる新しいパスワードを入力してください。' },
+      '현재 비밀번호가 올바르지 않습니다.': { en: 'Current password is incorrect.', ja: '現在のパスワードが正しくありません。' },
+      '비밀번호가 변경되었습니다.': { en: 'Password updated successfully.', ja: 'パスワードを変更しました。' },
+      '비밀번호 변경 중 오류가 발생했습니다.': { en: 'Failed to change password.', ja: 'パスワードの変更中にエラーが発生しました。' },
+      '오프라인 상태에서는 비밀번호를 변경할 수 없습니다.': { en: 'Cannot change password while offline.', ja: 'オフライン中はパスワードを変更できません。' },
+      '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.': { en: 'Too many attempts. Please try again later.', ja: '試行回数が多すぎます。しばらくしてから再試行してください。' },
+      '변경 중...': { en: 'Updating...', ja: '変更中...' },
       '계정 관리': { en: 'Account', ja: 'アカウント管理' },
       '실험 Data 저장': { en: 'Save Experiment Data', ja: '実験データを保存' },
       '저장된 실험 Data': { en: 'Saved Experiment Data', ja: '保存された実験データ' },
@@ -12820,6 +12903,8 @@
         if (_lm && !_lm.classList.contains('hidden')) { _lm.classList.add('hidden'); _lm.classList.remove('flex'); }
         const _do = document.getElementById('deleteAccountModalOverlay');
         if (_do && !_do.classList.contains('hidden')) { _do.classList.add('hidden'); _do.classList.remove('flex'); }
+        const _cp = document.getElementById('changePasswordModalOverlay');
+        if (_cp && !_cp.classList.contains('hidden')) { _cp.classList.add('hidden'); _cp.classList.remove('flex'); }
         ['xlContextMenu', 'workshopDropdown', 'backupDropdown'].forEach(id => {
           document.getElementById(id)?.classList.add('hidden');
         });
@@ -14628,6 +14713,108 @@
       delInput?.addEventListener('input', () => {
         const expected = getDeleteConfirmPhrase();
         if (delBtn) delBtn.disabled = delInput.value.trim() !== expected;
+      });
+
+      // Change Password modal
+      const cpOv = document.getElementById('changePasswordModalOverlay');
+      const cpCur = document.getElementById('inpChgCurPw');
+      const cpNew = document.getElementById('inpChgNewPw');
+      const cpNew2 = document.getElementById('inpChgNewPw2');
+      const cpBtn = document.getElementById('btnConfirmChangePassword');
+      const cpMsg = document.getElementById('lblChgPwMsg');
+      const cpGoogleNotice = document.getElementById('chgPwGoogleNotice');
+      const _hasPwProvider = () => !!(fbUser && Array.isArray(fbUser.providerData) && fbUser.providerData.some(p => p && p.providerId === 'password'));
+      const _setCpMsg = (text, isErr = true) => {
+        if (!cpMsg) return;
+        if (!text) { cpMsg.classList.add('hidden'); cpMsg.textContent = ''; return; }
+        cpMsg.className = `text-[11px] font-medium leading-relaxed ${isErr ? 'text-rose-600' : 'text-emerald-600'}`;
+        cpMsg.textContent = trText(text);
+        cpMsg.classList.remove('hidden');
+      };
+      const _syncCpState = () => {
+        if (!cpBtn) return;
+        const canPw = _hasPwProvider();
+        if (!canPw) { cpBtn.disabled = true; return; }
+        const c = cpCur ? cpCur.value : '';
+        const n1 = cpNew ? cpNew.value : '';
+        const n2 = cpNew2 ? cpNew2.value : '';
+        if (n1 && n2 && n1 !== n2) {
+          _setCpMsg('새 비밀번호가 서로 일치하지 않습니다.', true);
+        } else if (n1 && n1.length < 6) {
+          _setCpMsg('새 비밀번호는 6자 이상이어야 합니다.', true);
+        } else if (cpMsg && cpMsg.classList.contains('text-rose-600')) {
+          _setCpMsg('');
+        }
+        cpBtn.disabled = !(c.length > 0 && n1.length >= 6 && n1 === n2);
+      };
+      const closeCp = () => {
+        if (!cpOv) return;
+        cpOv.classList.add('hidden');
+        cpOv.classList.remove('flex');
+        if (cpCur) cpCur.value = '';
+        if (cpNew) cpNew.value = '';
+        if (cpNew2) cpNew2.value = '';
+        if (cpBtn) { cpBtn.disabled = true; cpBtn.textContent = trText('비밀번호 변경'); }
+        _setCpMsg('');
+      };
+      document.getElementById('btnChangePasswordOpen')?.addEventListener('click', () => {
+        if (!cpOv || !fbUser) return;
+        const _setOv = document.getElementById('settingsModalOverlay');
+        if (_setOv) { _setOv.classList.add('hidden'); _setOv.classList.remove('flex'); }
+        const canPw = _hasPwProvider();
+        if (cpGoogleNotice) cpGoogleNotice.classList.toggle('hidden', canPw);
+        [cpCur, cpNew, cpNew2].forEach(el => { if (el) { el.value = ''; el.disabled = !canPw; } });
+        if (cpBtn) { cpBtn.disabled = true; cpBtn.textContent = trText('비밀번호 변경'); }
+        _setCpMsg('');
+        cpOv.classList.remove('hidden');
+        cpOv.classList.add('flex');
+        if (getLang() !== 'ko') applyI18n(cpOv);
+        if (window.lucide) lucide.createIcons();
+        if (canPw && cpCur) setTimeout(() => cpCur.focus(), 50);
+      });
+      document.getElementById('chgPwClose')?.addEventListener('click', closeCp);
+      document.getElementById('btnCancelChangePassword')?.addEventListener('click', closeCp);
+      cpOv?.addEventListener('click', e => { if (e.target.id === 'changePasswordModalOverlay') closeCp(); });
+      [cpCur, cpNew, cpNew2].forEach(el => {
+        if (!el) return;
+        el.addEventListener('input', _syncCpState);
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' && cpBtn && !cpBtn.disabled) cpBtn.click();
+        });
+      });
+      cpBtn?.addEventListener('click', async () => {
+        if (!fbUser || !_hasPwProvider()) return;
+        if (isBrowserOffline()) { _setCpMsg('오프라인 상태에서는 비밀번호를 변경할 수 없습니다.', true); return; }
+        const curPw = cpCur ? cpCur.value : '';
+        const newPw = cpNew ? cpNew.value : '';
+        const newPw2 = cpNew2 ? cpNew2.value : '';
+        if (!curPw || !newPw || !newPw2) { _setCpMsg('모든 비밀번호 입력란을 채워 주세요.', true); return; }
+        if (newPw.length < 6) { _setCpMsg('새 비밀번호는 6자 이상이어야 합니다.', true); return; }
+        if (newPw !== newPw2) { _setCpMsg('새 비밀번호가 서로 일치하지 않습니다.', true); return; }
+        if (curPw === newPw) { _setCpMsg('현재 비밀번호와 다른 새 비밀번호를 입력해 주세요.', true); return; }
+        cpBtn.disabled = true;
+        cpBtn.textContent = trText('변경 중...');
+        _setCpMsg('');
+        try {
+          const cred = firebase.auth.EmailAuthProvider.credential(fbUser.email, curPw);
+          await fbUser.reauthenticateWithCredential(cred);
+          await fbUser.updatePassword(newPw);
+          closeCp();
+          showToast(trText('비밀번호가 변경되었습니다.'));
+        } catch (err) {
+          const code = err && err.code;
+          if (code === 'auth/wrong-password' || code === 'auth/invalid-credential' || code === 'auth/invalid-login-credentials') {
+            _setCpMsg('현재 비밀번호가 올바르지 않습니다.', true);
+          } else if (code === 'auth/weak-password') {
+            _setCpMsg('새 비밀번호는 6자 이상이어야 합니다.', true);
+          } else if (code === 'auth/too-many-requests') {
+            _setCpMsg('요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.', true);
+          } else {
+            _setCpMsg('비밀번호 변경 중 오류가 발생했습니다.', true);
+          }
+          cpBtn.textContent = trText('비밀번호 변경');
+          _syncCpState();
+        }
       });
 
       // Save Experiment Data button in Data view
