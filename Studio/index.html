@@ -1639,9 +1639,17 @@
               base64
             })
           });
-          const data = await res.json();
+          if (!res.ok) {
+            setPanelMsg(uploadStatus, `${dict.action_fail} (HTTP ${res.status})`, 'err');
+            submitBtn.disabled = false;
+            return;
+          }
+          const rawText = await res.text();
+          let data = null;
+          try { data = JSON.parse(rawText); } catch (parseErr) {}
           if (!data || !data.ok) {
-            setPanelMsg(uploadStatus, data && data.error === 'WRONG_PASSWORD' ? dict.wrong_pw : dict.action_fail, 'err');
+            const detail = data && data.error ? (data.error === 'WRONG_PASSWORD' ? dict.wrong_pw : `${dict.action_fail} (${data.error})`) : dict.action_fail;
+            setPanelMsg(uploadStatus, detail, 'err');
             submitBtn.disabled = false;
             return;
           }
@@ -1652,7 +1660,7 @@
         safeSet(STORE_FOLDER_CACHE, folderCache);
         await loadFolder(targetFolderId);
       } catch (err) {
-        setPanelMsg(uploadStatus, dict.action_fail, 'err');
+        setPanelMsg(uploadStatus, `${dict.action_fail} (${err && err.message ? err.message : 'network'})`, 'err');
       } finally {
         submitBtn.disabled = false;
       }
