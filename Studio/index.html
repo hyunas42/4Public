@@ -1410,7 +1410,7 @@
         adm_move_ready: '개 선택됨 — 이동할 폴더에서 우클릭 후 붙여넣기',
         adm_unlock_placeholder: '잠금 해제 코드 입력',
         adm_unlock_btn: '해제',
-        adm_device_locked_msg: '비밀번호를 10회 이상 틀려 이 기기가 영구 잠금되었습니다. 잠금 해제 코드를 입력하세요.',
+        adm_device_locked_msg: '',
         adm_unlocked_ok: '잠금이 해제되었습니다. 비밀번호를 입력하세요.',
         adm_wrong_unlock: '잠금 해제 코드가 올바르지 않습니다.',
         adm_unlock_not_set: '서버에 잠금 해제 코드(G_TEMP_UNLOCK_CODE)가 설정되어 있지 않습니다.',
@@ -1512,7 +1512,7 @@
         adm_move_ready: ' selected — right-click a folder to paste',
         adm_unlock_placeholder: 'Enter unlock code',
         adm_unlock_btn: 'Unlock',
-        adm_device_locked_msg: 'This device is permanently locked after 10 failed attempts. Enter the unlock code.',
+        adm_device_locked_msg: '',
         adm_unlocked_ok: 'Device unlocked. Enter your password.',
         adm_wrong_unlock: 'Incorrect unlock code.',
         adm_unlock_not_set: 'Unlock code (G_TEMP_UNLOCK_CODE) is not configured on the server.',
@@ -1614,7 +1614,7 @@
         adm_move_ready: '件選択済み — 移動先で右クリックして貼り付け',
         adm_unlock_placeholder: 'ロック解除コードを入力',
         adm_unlock_btn: '解除',
-        adm_device_locked_msg: 'パスワードを10回以上間違えたため、この端末は永久ロックされました。解除コードを入力してください。',
+        adm_device_locked_msg: '',
         adm_unlocked_ok: 'ロックを解除しました。パスワードを入力してください。',
         adm_wrong_unlock: '解除コードが正しくありません。',
         adm_unlock_not_set: 'サーバーに解除コード(G_TEMP_UNLOCK_CODE)が設定されていません。',
@@ -2860,7 +2860,7 @@
         input.placeholder = dict.adm_unlock_placeholder;
         input.setAttribute('autocomplete', 'off');
         btn.textContent = dict.adm_unlock_btn;
-        if (!keepStatusMsg) setPanelMsg(statusEl, dict.adm_device_locked_msg, 'err');
+        if (!keepStatusMsg) setPanelMsg(statusEl, '', '');
       } else {
         input.placeholder = dict.adm_pw_placeholder;
         input.setAttribute('autocomplete', 'current-password');
