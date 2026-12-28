@@ -1961,6 +1961,8 @@
       'Apps Script 재배포가 필요합니다. (최신 버전 적용)': { en: 'Please redeploy Apps Script with the latest version.', ja: '最新バージョンのApps Scriptを再デプロイしてください。' },
       'JSON 파일 변환 중...': { en: 'Converting JSON to Excel...', ja: 'JSONをExcelに変換中...' },
       '클릭하여 다른 폴더 지정': { en: 'Click to choose another folder', ja: 'クリックして別のフォルダーを指定' },
+      '휴지통 복원': { en: 'Restore from Trash', ja: 'ゴミ箱から復元' },
+      '선택한 항목을 복원하시겠습니까?': { en: 'Restore the selected item(s)?', ja: '選択した項目を復元しますか？' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
       '여기에 놓으면 업로드됩니다': { en: 'Drop here to upload', ja: 'ここにドロップしてアップロード' },
       '외부 파일은 그대로, LabSheet 파일은 .xlsx로 자동 변환되어 저장됩니다.': { en: 'External files upload as-is; LabSheet files auto-convert to .xlsx.', ja: '外部ファイルはそのまま、LabSheetファイルは.xlsxに自動変換されます。' },
@@ -10481,8 +10483,65 @@
       });
 
       // HTML5 drag-and-drop: drag files/folders directly onto folder cards or breadcrumb!
+      // Shift + Drag sequential range select/deselect in DOM order (top-left <-> bottom-right)
       wrap.querySelectorAll('.lib-item').forEach(el => {
+        el.addEventListener('pointerdown', (e) => {
+          if (!e.shiftKey || e.button !== 0 || e.target.closest('button')) return;
+          const allCards = [...wrap.querySelectorAll('.lib-item')];
+          const startIdx = allCards.indexOf(el);
+          if (startIdx < 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const isF = el.dataset.kind === 'folder';
+          const wasOn = isF ? selFldSet.has(el.dataset.id) : selSet.has(el.dataset.id);
+          const selectMode = !wasOn;
+          const baseF = new Set(state.libSelectedIds);
+          const baseD = new Set(state.libSelectedFolderIds);
+          let curIdx = startIdx;
+
+          const applyRange = (endIdx) => {
+            const [lo, hi] = startIdx <= endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+            const nextF = new Set(baseF);
+            const nextD = new Set(baseD);
+            for (let i = lo; i <= hi; i++) {
+              const card = allCards[i];
+              const cid = card.dataset.id;
+              const cf = card.dataset.kind === 'folder';
+              if (selectMode) { if (cf) nextD.add(cid); else nextF.add(cid); }
+              else { if (cf) nextD.delete(cid); else nextF.delete(cid); }
+            }
+            allCards.forEach(card => {
+              const on = card.dataset.kind === 'folder' ? nextD.has(card.dataset.id) : nextF.has(card.dataset.id);
+              card.classList.toggle('border-rose-400', on);
+              card.classList.toggle('bg-rose-50/50', on);
+              card.classList.toggle('ring-2', on);
+              card.classList.toggle('ring-rose-500/20', on);
+            });
+            state.libSelectedIds = [...nextF];
+            state.libSelectedFolderIds = [...nextD];
+          };
+          applyRange(startIdx);
+
+          const onMove = (ev) => {
+            if (ev.buttons === 0) { onUp(); return; }
+            const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#libraryList .lib-item');
+            if (!hit) return;
+            const hi = allCards.indexOf(hit);
+            if (hi >= 0 && hi !== curIdx) {
+              curIdx = hi;
+              applyRange(hi);
+            }
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp, true);
+            renderLibrary();
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp, true);
+        });
         el.addEventListener('dragstart', (e) => {
+          if (e.shiftKey) { e.preventDefault(); return; }
           clearTimeout(window._libHoldTimer);
           window._libHoldTimer = null;
           if (window._libHoldActive) { e.preventDefault(); return; }
@@ -10828,7 +10887,10 @@
           if (e.button !== 0 || state.activeTab !== 'library') return;
           const listEl = document.getElementById('libraryList');
           if (!listEl || !listEl.contains(e.target)) return;
-          if (e.target.closest('.lib-item')) return;
+          // Never activate Library marquee inside G_Temporary (prevents duplicate/stuck boxes)
+          if (state.libActiveFolder === '__G_TEMP__') return;
+          if (e.button !== 0) return;
+          if (e.target.closest('.lib-item, .gti-item, .lib-gtemp-card, button, a, input, label, [draggable="true"]')) return;
           window._libMarq = {
             x0: e.clientX, y0: e.clientY, active: false,
             baseF: new Set(state.libSelectedIds),
@@ -10861,6 +10923,13 @@
           }
           const m = window._libMarq;
           if (!m) return;
+          if (state.libActiveFolder === '__G_TEMP__' || e.buttons === 0) {
+            window._libMarq = null;
+            if (m.box) m.box.remove();
+            document.querySelectorAll('.lib-marquee-box').forEach(b => b.remove());
+            removeDragBadge();
+            return;
+          }
           if (!m.active && Math.hypot(e.clientX - m.x0, e.clientY - m.y0) > 6) {
             m.active = true;
             const b = document.createElement('div');
@@ -13062,6 +13131,7 @@
       document.getElementById('btnTrashRestoreSel')?.addEventListener('click', () => {
         const selIds = new Set(state.trashSelectedIds || []);
         if (!selIds.size) return;
+        const _doRestoreTrash = () => {
         const existFids = new Set(state.libFolders.map(f => f.id));
         const existIds = new Set(state.library.map(x => x.id));
         const now = Date.now();
@@ -13100,6 +13170,19 @@
         updateLibCountBadge();
         renderLibrary();
         renderTrashModal();
+        };
+        const lang = getLang();
+        const msg = lang === 'en'
+          ? `Restore ${selIds.size} selected item(s)?`
+          : (lang === 'ja' ? `選択した${selIds.size}件の項目を復元しますか？` : `선택한 ${selIds.size}개 항목을 복원하시겠습니까?`);
+        showModal(
+          trText('휴지통 복원'),
+          `<p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(msg)}</p>`,
+          [
+            { label: trText('취소'), cls: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', onClick: closeModal },
+            { label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => { closeModal(); _doRestoreTrash(); } }
+          ]
+        );
       });
       document.getElementById('btnTrashDeleteSel')?.addEventListener('click', () => {
         confirmPermanentDeleteTrash(state.trashSelectedIds || []);
@@ -15919,7 +16002,11 @@
         try { _gTempMarqueeCleanupFn(); } catch (_) {}
         _gTempMarqueeCleanupFn = null;
       }
-      document.querySelectorAll('#gTempMarqueeBox').forEach(el => el.remove());
+      if (window._libMarq) {
+        if (window._libMarq.box) window._libMarq.box.remove();
+        window._libMarq = null;
+      }
+      document.querySelectorAll('#gTempMarqueeBox, .lib-marquee-box').forEach(el => el.remove());
     }
     window.addEventListener('blur', _gTempClearMarquee);
     window.addEventListener('dragstart', _gTempClearMarquee, true);
@@ -16877,7 +16964,10 @@
       `;
 
       wrap.className = 'lib-workspace-box gtemp-drop-zone grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 select-none min-h-[58vh] sm:min-h-[62vh] content-start bg-slate-50/70 border-2 border-dashed border-slate-300 rounded-2xl p-4 sm:p-6 transition';
-      wrap.innerHTML = `${dropOverlayHtml}<div class="col-span-full py-20 text-center text-xs text-slate-400">Loading...</div>`;
+      const _sameFolderLoaded = (window._gTempLoadedFolderId === curId) && wrap.querySelector('.gti-item');
+      if (!_sameFolderLoaded) {
+        wrap.innerHTML = `${dropOverlayHtml}<div class="col-span-full py-20 text-center text-xs text-slate-400">Loading...</div>`;
+      }
 
       // Depth-tracked drag-and-drop so hovering child cards never flickers the drop overlay
       _gTempDragDepth = 0;
@@ -16928,6 +17018,10 @@
             </div>`;
           return;
         }
+        window._gTempLoadedFolderId = curId;
+        const _newSig = items.map(i => `${i.id}:${i.name}:${i.isFolder ? 1 : 0}`).join('|');
+        if (_sameFolderLoaded && window._gTempLoadedSig === _newSig) return;
+        window._gTempLoadedSig = _newSig;
         const folders = items.filter(i => i.isFolder);
         const files = items.filter(i => !i.isFolder);
         _gTempLastItems = [...folders, ...files];
@@ -16987,7 +17081,43 @@
 
         const isXlsxFile = (f) => Boolean(f && String(f.name || '').toLowerCase().endsWith('.xlsx'));
 
+        // Shift + Drag sequential range select/deselect inside G_Temporary (top-left <-> bottom-right)
         wrap.querySelectorAll('.gti-item').forEach(el => {
+          el.addEventListener('pointerdown', (e) => {
+            if (!e.shiftKey || e.button !== 0 || e.target.closest('button')) return;
+            const allCards = [...wrap.querySelectorAll('.gti-item')];
+            const startIdx = allCards.indexOf(el);
+            if (startIdx < 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const selectMode = !_gTempSelIds.has(el.dataset.gtiId);
+            const baseSet = new Set(_gTempSelIds);
+            let curIdx = startIdx;
+            const applyRange = (endIdx) => {
+              const [lo, hi] = startIdx <= endIdx ? [startIdx, endIdx] : [endIdx, startIdx];
+              _gTempSelIds = new Set(baseSet);
+              for (let i = lo; i <= hi; i++) {
+                const cid = allCards[i].dataset.gtiId;
+                if (selectMode) _gTempSelIds.add(cid);
+                else _gTempSelIds.delete(cid);
+              }
+              applySelClasses();
+            };
+            applyRange(startIdx);
+            const onMove = (ev) => {
+              if (ev.buttons === 0) { onUp(); return; }
+              const hit = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#libraryList .gti-item');
+              if (!hit) return;
+              const hi = allCards.indexOf(hit);
+              if (hi >= 0 && hi !== curIdx) { curIdx = hi; applyRange(hi); }
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp, true);
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp, true);
+          });
           el.addEventListener('click', (e) => {
             if (e.target.closest('[data-gti-dl-idx]')) return;
             e.stopPropagation();
