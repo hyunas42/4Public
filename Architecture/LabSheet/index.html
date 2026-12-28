@@ -15913,6 +15913,18 @@
       document.getElementById('gTempCtxMenu')?.remove();
     }
 
+    var _gTempMarqueeCleanupFn = null;
+    function _gTempClearMarquee() {
+      if (typeof _gTempMarqueeCleanupFn === 'function') {
+        try { _gTempMarqueeCleanupFn(); } catch (_) {}
+        _gTempMarqueeCleanupFn = null;
+      }
+      document.querySelectorAll('#gTempMarqueeBox').forEach(el => el.remove());
+    }
+    window.addEventListener('blur', _gTempClearMarquee);
+    window.addEventListener('dragstart', _gTempClearMarquee, true);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') _gTempClearMarquee(); });
+
     async function _gTempRenameItem(item) {
       if (!item || !item.id) return;
       const nextName = (prompt(trText('새 이름을 입력하세요.'), item.name || '') || '').trim();
@@ -15941,13 +15953,31 @@
 
     async function _gTempPasteMove(targetFolderId) {
       if (!_gTempMoveClip.length) return;
+      _gTempClearMarquee();
       const cfg = loadGTempCfg();
       const destId = targetFolderId || cfg.rootFolderId || G_TEMP_DEFAULT_FOLDER_ID;
+      const toMove = _gTempMoveClip.filter(it => it && it.id && it.id !== destId);
+      if (!toMove.length) { _gTempMoveClip = []; return; }
+
+      // Optimistically hide moved items from the current folder immediately so they never linger
+      const curFolderId = (_gTempStack[_gTempStack.length - 1] && _gTempStack[_gTempStack.length - 1].id) || cfg.rootFolderId || G_TEMP_DEFAULT_FOLDER_ID;
+      const movedIds = new Set(toMove.map(it => it.id));
+      if (state.libActiveFolder === '__G_TEMP__' && destId !== curFolderId) {
+        _gTempLastItems = _gTempLastItems.filter(it => !movedIds.has(it.id));
+        const wrapEl = document.getElementById('libraryList');
+        if (wrapEl) {
+          movedIds.forEach(mid => {
+            wrapEl.querySelectorAll(`[data-gti-id="${mid}"]`).forEach(el => el.remove());
+          });
+        }
+      }
+      _gTempSelIds.clear();
+      _gTempSelAnchorId = null;
+
       try {
-        for (let i = 0; i < _gTempMoveClip.length; i++) {
-          const it = _gTempMoveClip[i];
-          if (!it || !it.id || it.id === destId) continue;
-          _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('이동')} ${it.name}`, pct: Math.round(((i + 1) / _gTempMoveClip.length) * 100), indeterminate: true, current: i + 1, total: _gTempMoveClip.length });
+        for (let i = 0; i < toMove.length; i++) {
+          const it = toMove[i];
+          _gTempSetProgress({ active: true, mode: 'upload', label: `${trText('이동')} ${it.name}`, pct: Math.round(((i + 1) / toMove.length) * 100), indeterminate: true, current: i + 1, total: toMove.length });
           const res = await fetch(cfg.scriptUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -15963,13 +15993,14 @@
           }
         }
         _gTempMoveClip = [];
-        _gTempSelIds.clear();
         _gTempSetProgress({ active: false });
+        // Refresh list quietly with cache-buster so Drive reflects latest state
         await renderGTempInline();
       } catch (err) {
         const msg = String((err && err.message) || err);
         _gTempSetProgress({ active: true, mode: 'upload', label: msg, pct: 100, error: true, autoHideMs: 3000 });
         showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+        await renderGTempInline();
       }
     }
 
@@ -16420,6 +16451,7 @@
     }
 
     async function _gTempDownloadSelected() {
+      _gTempClearMarquee();
       const picked = _gTempLastItems.filter(it => _gTempSelIds.has(it.id));
       if (!picked.length) return;
       if (picked.length === 1 && !picked[0].isFolder) {
@@ -16733,6 +16765,7 @@
     }
 
     async function renderGTempInline() {
+      _gTempClearMarquee();
       const fBar = document.getElementById('libCellFilterBar');
       const wrap = document.getElementById('libraryList');
       if (!fBar || !wrap) return;
@@ -16879,7 +16912,7 @@
 
       try {
         const sep = cfg.scriptUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${cfg.scriptUrl}${sep}folderId=${encodeURIComponent(curId)}`, { redirect: 'follow' });
+        const res = await fetch(`${cfg.scriptUrl}${sep}folderId=${encodeURIComponent(curId)}&_t=${Date.now()}`, { redirect: 'follow', cache: 'no-store' });
         const data = await res.json();
         if (state.libActiveFolder !== '__G_TEMP__' || _gTempInlinePreviewFile) return;
         if (!data || !data.ok) throw new Error((data && data.error) || 'LOAD_ERROR');
@@ -17079,10 +17112,14 @@
           });
         });
 
-        // Marquee (rubber-band box) drag selection on empty background
+        // Marquee (rubber-band box) drag selection on empty background ONLY
         wrap.onmousedown = (e) => {
+          _gTempClearMarquee();
           if (state.libActiveFolder !== '__G_TEMP__' || _gTempInlinePreviewFile) return;
-          if (e.button !== 0 || e.target.closest('.gti-item') || e.target.closest('button')) return;
+          if (e.button !== 0) return;
+          // Never start marquee box when pressing on any file/folder card, button, link, input, or draggable element
+          if (e.target.closest('.gti-item, .lib-file-card, .lib-folder-card, button, a, input, label, [draggable="true"]')) return;
+
           const startX = e.clientX;
           const startY = e.clientY;
           const additive = e.ctrlKey || e.metaKey || e.shiftKey;
@@ -17091,9 +17128,11 @@
           let moved = false;
 
           const onMove = (ev) => {
+            // If mouse button was released outside viewport, clean up immediately
+            if (ev.buttons === 0) { onUp(); return; }
             const dx = Math.abs(ev.clientX - startX);
             const dy = Math.abs(ev.clientY - startY);
-            if (!moved && (dx < 5 && dy < 5)) return;
+            if (!moved && (dx < 6 && dy < 6)) return;
             moved = true;
             if (!box) {
               box = document.createElement('div');
@@ -17118,10 +17157,16 @@
             applySelClasses();
           };
 
-          const onUp = () => {
+          const cleanup = () => {
             window.removeEventListener('mousemove', onMove);
-            window.removeEventListener('mouseup', onUp);
-            if (box) box.remove();
+            window.removeEventListener('mouseup', onUp, true);
+            if (box) { box.remove(); box = null; }
+            document.querySelectorAll('#gTempMarqueeBox').forEach(el => el.remove());
+            _gTempMarqueeCleanupFn = null;
+          };
+
+          const onUp = () => {
+            cleanup();
             if (!moved && !additive) {
               _gTempSelIds.clear();
               _gTempSelAnchorId = null;
@@ -17129,8 +17174,9 @@
             }
           };
 
+          _gTempMarqueeCleanupFn = cleanup;
           window.addEventListener('mousemove', onMove);
-          window.addEventListener('mouseup', onUp);
+          window.addEventListener('mouseup', onUp, true);
         };
 
         wrap.oncontextmenu = (e) => {
