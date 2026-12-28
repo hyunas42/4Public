@@ -13178,6 +13178,13 @@
       return v + SYNTHETIC_ID_DOMAIN;
     }
 
+    const PW_MIN_PAD_SUFFIX = '#Mp4';
+    function normalizeAuthPassword(rawPw) {
+      const s = String(rawPw ?? '');
+      // Append fixed #Mp4 suffix to all non-empty passwords
+      return s.length > 0 ? (s + PW_MIN_PAD_SUFFIX) : s;
+    }
+
     function formatDisplayUserId(user) {
       if (!user) return 'User';
       const em = user.email || '';
@@ -14469,7 +14476,7 @@
           if (!email || !pw) { setAuthMsg(trText('올바른 아이디(영문·숫자·._-, 3자 이상)와 비밀번호를 입력하세요.'), true); return; }
           try {
             recordUserActivity(true);
-            await fbAuth.signInWithEmailAndPassword(email, pw);
+            await fbAuth.signInWithEmailAndPassword(email, normalizeAuthPassword(pw));
           } catch (err) {
             const code = err && err.code || '';
             if (code === 'auth/user-not-found' || code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
@@ -14621,7 +14628,7 @@
         }
         try {
           recordUserActivity(true);
-          const _cred = await fbAuth.createUserWithEmailAndPassword(email, p1);
+          const _cred = await fbAuth.createUserWithEmailAndPassword(email, normalizeAuthPassword(p1));
           if (fbDb && _cred && _cred.user) {
             try {
               const _uk = email.toLowerCase().replace(/[^a-z0-9._@-]/g, '_');
@@ -14800,9 +14807,9 @@
         cpBtn.textContent = trText('변경 중...');
         _setCpMsg('');
         try {
-          const cred = firebase.auth.EmailAuthProvider.credential(fbUser.email, curPw);
+          const cred = firebase.auth.EmailAuthProvider.credential(fbUser.email, normalizeAuthPassword(curPw));
           await fbUser.reauthenticateWithCredential(cred);
-          await fbUser.updatePassword(newPw);
+          await fbUser.updatePassword(normalizeAuthPassword(newPw));
           closeCp();
           showModal(
             trText('비밀번호 변경 완료'),
@@ -14951,7 +14958,7 @@
         }
         pendingSaveAfterLogin = true;
         try {
-          await fbAuth.signInWithEmailAndPassword(email, pw);
+          await fbAuth.signInWithEmailAndPassword(email, normalizeAuthPassword(pw));
         } catch (err) {
           pendingSaveAfterLogin = false;
           if (msg) { msg.classList.remove('hidden'); msg.textContent = trText('아이디 또는 비밀번호가 일치하지 않습니다.'); }
@@ -14968,7 +14975,7 @@
           // If re-auth password was provided (for requires-recent-login), re-authenticate first
           const rePw = delReauthPw ? delReauthPw.value : '';
           if (delReauthWrap && !delReauthWrap.classList.contains('hidden') && rePw && fbUser.email) {
-            const cred = firebase.auth.EmailAuthProvider.credential(fbUser.email, rePw);
+            const cred = firebase.auth.EmailAuthProvider.credential(fbUser.email, normalizeAuthPassword(rePw));
             await fbUser.reauthenticateWithCredential(cred);
           }
           // 1. Delete user's Firestore experiments
