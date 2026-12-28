@@ -517,6 +517,20 @@
       color: #fff;
     }
     .action-btn.primary:hover { background: #d97706; border-color: #d97706; }
+    .action-btn.unlocked {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: #059669;
+    }
+    html.dark .action-btn.unlocked { color: #34d399; }
+    .lock-badge {
+      display: inline-flex;
+      align-items: center;
+      color: #d97706;
+      margin-left: 0.3rem;
+      vertical-align: middle;
+    }
+    .tile-name-row { display: flex; align-items: center; min-width: 0; }
 
     .inline-panel {
       padding: 1rem 1.15rem;
@@ -741,11 +755,18 @@
           <h3 id="filesHeaderTitle" class="modal-title truncate">Useful files</h3>
         </div>
         <div class="modal-head-right">
-          <button id="toggleUploadBtn" type="button" class="action-btn primary">
+          <button id="refreshFilesBtn" type="button" aria-label="Refresh" title="Refresh" class="ghost-btn">
+            <span data-icon="refresh" data-size="15"></span>
+          </button>
+          <button id="toggleLockBtn" type="button" class="action-btn">
+            <span id="lockBtnIcon" data-icon="lock" data-size="14"></span>
+            <span id="lockBtnText" data-i18n="unlock_btn">관리</span>
+          </button>
+          <button id="toggleUploadBtn" type="button" class="action-btn primary hidden">
             <span data-icon="upload" data-size="14"></span>
             <span data-i18n="upload_btn">업로드</span>
           </button>
-          <button id="togglePwBtn" type="button" aria-label="Change password" title="Change password" class="ghost-btn">
+          <button id="togglePwBtn" type="button" aria-label="Change password" title="Change password" class="ghost-btn hidden">
             <span data-icon="key" data-size="16"></span>
           </button>
           <a id="previewDownloadBtn" href="#" download class="dl-btn hidden">
@@ -760,14 +781,27 @@
 
       <div id="filesBreadcrumb" class="breadcrumbs"></div>
 
+      <!-- Inline Unlock Panel -->
+      <form id="unlockPanel" class="inline-panel hidden">
+        <div class="panel-grid two">
+          <input id="unlockPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="unlock_placeholder" placeholder="비공개 영역 비밀번호" />
+          <div style="display:flex;align-items:center;gap:0.45rem;">
+            <button id="cancelUnlockBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
+            <button id="submitUnlockBtn" type="submit" class="action-btn primary" data-i18n="unlock_confirm">잠금 해제</button>
+          </div>
+        </div>
+        <div class="panel-row">
+          <p id="unlockStatus" class="panel-msg" data-i18n="unlock_hint">비밀번호를 입력하면 비공개 파일과 업로드 영역이 열립니다.</p>
+        </div>
+      </form>
+
       <!-- Inline Upload Panel -->
       <form id="uploadPanel" class="inline-panel hidden">
-        <div class="panel-grid two">
-          <input id="uploadPwInput" type="password" required autocomplete="current-password" class="field-input" data-i18n-placeholder="pw_placeholder" placeholder="업로드 비밀번호" />
+        <div class="panel-grid">
           <input id="uploadFileInput" type="file" required multiple class="field-input" />
         </div>
         <div class="panel-row">
-          <p id="uploadStatus" class="panel-msg" data-i18n="upload_limit">현재 폴더에 저장됩니다 (파일당 최대 15MB).</p>
+          <p id="uploadStatus" class="panel-msg" data-i18n="upload_limit">현재 폴더에 비공개로 업로드됩니다 (파일당 최대 15MB).</p>
           <div class="panel-actions">
             <button id="cancelUploadBtn" type="button" class="action-btn" data-i18n="cancel">취소</button>
             <button id="submitUploadBtn" type="submit" class="action-btn primary" data-i18n="upload_btn">업로드</button>
@@ -823,6 +857,9 @@
       sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
       upload: '<path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 21h14"/>',
       key: '<circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L19 4M16 7l3 3"/>',
+      lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      unlock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 7.6-1.7"/>',
+      refresh: '<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>',
       wifiOff: '<path d="M2 2l20 20"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M5 12.8a10 10 0 0 1 5.2-2.7"/>'
     };
 
@@ -879,7 +916,13 @@
         cur_pw_placeholder: '현재 비밀번호',
         new_pw_placeholder: '새 비밀번호',
         confirm_pw_placeholder: '새 비밀번호 확인',
-        upload_limit: '현재 폴더에 저장됩니다 (파일당 최대 15MB).',
+        upload_limit: '현재 폴더에 비공개로 업로드됩니다 (파일당 최대 15MB).',
+        unlock_btn: '잠금 해제',
+        unlocked_btn: '해제됨',
+        unlock_confirm: '확인',
+        unlock_placeholder: '비공개 영역 비밀번호',
+        unlock_hint: '비밀번호를 입력하면 비공개 파일과 업로드 영역이 열립니다.',
+        unlock_ok: '잠금이 해제되었습니다.',
         pw_hint: '비밀번호를 변경하면 즉시 적용됩니다.',
         uploading: '업로드 중…',
         upload_done: '업로드 완료!',
@@ -915,7 +958,13 @@
         cur_pw_placeholder: 'Current password',
         new_pw_placeholder: 'New password',
         confirm_pw_placeholder: 'Confirm new password',
-        upload_limit: 'Saves to the current folder (max 15MB per file).',
+        upload_limit: 'Uploads privately to the current folder (max 15MB per file).',
+        unlock_btn: 'Unlock',
+        unlocked_btn: 'Unlocked',
+        unlock_confirm: 'Confirm',
+        unlock_placeholder: 'Private zone password',
+        unlock_hint: 'Enter the password to view private files and upload.',
+        unlock_ok: 'Unlocked.',
         pw_hint: 'Password changes take effect immediately.',
         uploading: 'Uploading…',
         upload_done: 'Upload complete!',
@@ -951,7 +1000,13 @@
         cur_pw_placeholder: '現在のパスワード',
         new_pw_placeholder: '新しいパスワード',
         confirm_pw_placeholder: '新しいパスワード（確認）',
-        upload_limit: '現在のフォルダーに保存されます（1ファイル最大15MB）。',
+        upload_limit: '現在のフォルダーに非公開でアップロードされます（1ファイル最大15MB）。',
+        unlock_btn: '解除',
+        unlocked_btn: '解除中',
+        unlock_confirm: '確認',
+        unlock_placeholder: '非公開エリアのパスワード',
+        unlock_hint: 'パスワードを入力すると非公開ファイルとアップロード領域が開きます。',
+        unlock_ok: 'ロックを解除しました。',
         pw_hint: '変更後すぐに反映されます。',
         uploading: 'アップロード中…',
         upload_done: 'アップロード完了！',
@@ -968,7 +1023,7 @@
     const STORE_THEME = 'hs_studio_theme_v6';
     const STORE_CACHE = 'hs_studio_tree_cache_v8';
     const STORE_FOLDER_CACHE = 'hs_studio_folders_cache_v1';
-    const FOLDER_FRESH_MS = 5 * 60 * 1000;
+    const FOLDER_FRESH_MS = 15 * 1000; // 15초마다 백그라운드 갱신 (삭제 빠른 반영)
 
     let currentLang = 'ko';
     let folderStack = [{ id: ROOT_FOLDER_ID, name: 'Useful files' }];
@@ -982,6 +1037,8 @@
       } catch (e) {}
     }
     let folderCache = safeGet(STORE_FOLDER_CACHE, {});
+    let unlockedPw = ''; // 팝업을 닫으면 즉시 초기화됨
+    let unlockedCache = {}; // 현재 열린 세션에서만 유지되는 비공개 포함 캐시
     const inflightFolders = new Map();
 
     function safeGet(key, fallback) {
@@ -1054,6 +1111,7 @@
         }
       });
 
+      if (typeof syncLockUI === 'function') syncLockUI();
       safeSet(STORE_LANG, lang);
     }
 
@@ -1113,8 +1171,10 @@
       document.getElementById('filesHeaderTitle').textContent = current.name;
       document.getElementById('filesHeaderBadge').innerHTML = iconSvg('folderOpen', 16);
       document.getElementById('filesBackBtn').classList.toggle('hidden', folderStack.length <= 1);
-      document.getElementById('toggleUploadBtn').classList.remove('hidden');
-      document.getElementById('togglePwBtn').classList.remove('hidden');
+      document.getElementById('refreshFilesBtn').classList.remove('hidden');
+      document.getElementById('toggleLockBtn').classList.remove('hidden');
+      document.getElementById('toggleUploadBtn').classList.toggle('hidden', !unlockedPw);
+      document.getElementById('togglePwBtn').classList.toggle('hidden', !unlockedPw);
       document.getElementById('previewDownloadBtn').classList.add('hidden');
       document.getElementById('filesBreadcrumb').classList.remove('hidden');
       document.getElementById('filesListView').classList.remove('hidden');
@@ -1128,8 +1188,11 @@
       document.getElementById('filesHeaderTitle').textContent = file.name;
       document.getElementById('filesHeaderBadge').innerHTML = iconSvg('file', 16);
       document.getElementById('filesBackBtn').classList.remove('hidden');
+      document.getElementById('unlockPanel').classList.add('hidden');
       document.getElementById('uploadPanel').classList.add('hidden');
       document.getElementById('pwPanel').classList.add('hidden');
+      document.getElementById('refreshFilesBtn').classList.add('hidden');
+      document.getElementById('toggleLockBtn').classList.add('hidden');
       document.getElementById('toggleUploadBtn').classList.add('hidden');
       document.getElementById('togglePwBtn').classList.add('hidden');
       document.getElementById('filesBreadcrumb').classList.add('hidden');
@@ -1177,7 +1240,7 @@
               <div class="file-tile">
                 <button type="button" data-preview-idx="${idx}" class="file-tile-main">
                   <span class="file-tile-icon ${info.cls}">${iconSvg(info.icon, 16)}</span>
-                  <span class="tile-name truncate">${escapeHtml(f.name)}</span>
+                  <span class="tile-name-row"><span class="tile-name truncate">${escapeHtml(f.name)}</span>${f.locked ? `<span class="lock-badge" title="Private">${iconSvg('lock', 12)}</span>` : ''}</span>
                 </button>
                 <a href="${escapeHtml(dl)}" download title="${escapeHtml(dict.download)}" class="ghost-btn">${iconSvg('download', 15)}</a>
               </div>
@@ -1209,6 +1272,31 @@
           if (file) openFilePreview(file);
         });
       });
+    }
+
+    async function fetchUnlockedFolder(folderId, password) {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        redirect: 'follow',
+        body: JSON.stringify({
+          action: 'listUnlocked',
+          password,
+          folderId
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      let data = null;
+      try { data = JSON.parse(text); } catch (e) { throw new Error('NOT_JSON'); }
+      if (!data || !data.ok) {
+        const err = new Error(data && data.error ? data.error : 'FAIL');
+        err.code = data && data.error ? data.error : 'FAIL';
+        throw err;
+      }
+      const items = Array.isArray(data.items) ? data.items : [];
+      unlockedCache[folderId] = { ts: Date.now(), items };
+      return items;
     }
 
     async function fetchFolderData(folderId) {
@@ -1259,18 +1347,19 @@
       } catch (e) {}
     }
 
-    async function loadFolder(folderId) {
+    async function loadFolder(folderId, forceRefresh) {
       const listView = document.getElementById('filesListView');
       const dict = I18N[currentLang];
-      const cached = folderCache[folderId];
+      const activeCache = unlockedPw ? unlockedCache : folderCache;
+      const cached = activeCache[folderId];
       const hasCache = cached && Array.isArray(cached.items);
       let prevSig = '';
 
       if (hasCache) {
         prevSig = JSON.stringify(cached.items);
         renderFolderItems(folderId, cached.items);
-        if (navigator.onLine === false || Date.now() - cached.ts <= FOLDER_FRESH_MS) {
-          prefetchSubfolders(cached.items);
+        if (!forceRefresh && (navigator.onLine === false || Date.now() - cached.ts <= FOLDER_FRESH_MS)) {
+          if (!unlockedPw) prefetchSubfolders(cached.items);
           return;
         }
       } else if (navigator.onLine === false) {
@@ -1281,9 +1370,11 @@
       }
 
       try {
-        const items = await fetchFolderData(folderId);
+        const items = unlockedPw
+          ? await fetchUnlockedFolder(folderId, unlockedPw)
+          : await fetchFolderData(folderId);
         if (!items) return;
-        prefetchSubfolders(items);
+        if (!unlockedPw) prefetchSubfolders(items);
         const current = folderStack[folderStack.length - 1];
         if (!inPreview && current && current.id === folderId) {
           if (!hasCache || JSON.stringify(items) !== prevSig) {
@@ -1509,6 +1600,12 @@
       document.getElementById('previewFrame').src = 'about:blank';
       filesModal.classList.add('hidden');
       inPreview = false;
+      unlockedPw = '';
+      unlockedCache = {};
+      syncLockUI();
+      document.getElementById('unlockPanel').classList.add('hidden');
+      document.getElementById('uploadPanel').classList.add('hidden');
+      document.getElementById('pwPanel').classList.add('hidden');
       const depth = modalHistoryDepth;
       modalHistoryDepth = 0;
       if (!fromPopstate && depth > 0) {
@@ -1557,14 +1654,31 @@
 
     document.getElementById('filesBackBtn').addEventListener('click', () => stepBackInsideModal(false));
 
+    const unlockPanel = document.getElementById('unlockPanel');
     const uploadPanel = document.getElementById('uploadPanel');
     const pwPanel = document.getElementById('pwPanel');
+    const unlockStatus = document.getElementById('unlockStatus');
     const uploadStatus = document.getElementById('uploadStatus');
     const pwStatus = document.getElementById('pwStatus');
 
     function setPanelMsg(el, text, kind) {
       el.textContent = text;
       el.className = 'panel-msg' + (kind ? ' ' + kind : '');
+    }
+
+    function syncLockUI() {
+      const dict = I18N[currentLang];
+      const lockBtn = document.getElementById('toggleLockBtn');
+      const lockIcon = document.getElementById('lockBtnIcon');
+      const lockText = document.getElementById('lockBtnText');
+      const isUnlocked = Boolean(unlockedPw);
+      lockBtn.classList.toggle('unlocked', isUnlocked);
+      lockIcon.innerHTML = iconSvg(isUnlocked ? 'unlock' : 'lock', 14);
+      lockText.textContent = isUnlocked ? dict.unlocked_btn : dict.unlock_btn;
+      if (!inPreview) {
+        document.getElementById('toggleUploadBtn').classList.toggle('hidden', !isUnlocked);
+        document.getElementById('togglePwBtn').classList.toggle('hidden', !isUnlocked);
+      }
     }
 
     function readFileAsBase64(file) {
@@ -1580,14 +1694,67 @@
       });
     }
 
+    document.getElementById('refreshFilesBtn').addEventListener('click', () => {
+      const curId = folderStack[folderStack.length - 1].id;
+      loadFolder(curId, true);
+    });
+
+    document.getElementById('toggleLockBtn').addEventListener('click', () => {
+      if (unlockedPw) {
+        // 다시 잠그기
+        unlockedPw = '';
+        unlockedCache = {};
+        uploadPanel.classList.add('hidden');
+        pwPanel.classList.add('hidden');
+        syncLockUI();
+        loadFolder(folderStack[folderStack.length - 1].id, true);
+        return;
+      }
+      uploadPanel.classList.add('hidden');
+      pwPanel.classList.add('hidden');
+      const willOpen = unlockPanel.classList.contains('hidden');
+      unlockPanel.classList.toggle('hidden');
+      if (willOpen) {
+        setPanelMsg(unlockStatus, I18N[currentLang].unlock_hint, '');
+        document.getElementById('unlockPwInput').focus();
+      }
+    });
+
+    document.getElementById('cancelUnlockBtn').addEventListener('click', () => {
+      unlockPanel.classList.add('hidden');
+      unlockPanel.reset();
+    });
+
+    unlockPanel.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const dict = I18N[currentLang];
+      const pw = document.getElementById('unlockPwInput').value;
+      if (!pw) return;
+      const btn = document.getElementById('submitUnlockBtn');
+      btn.disabled = true;
+      setPanelMsg(unlockStatus, dict.loading, '');
+
+      const curId = folderStack[folderStack.length - 1].id;
+      try {
+        const items = await fetchUnlockedFolder(curId, pw);
+        unlockedPw = pw;
+        unlockPanel.classList.add('hidden');
+        unlockPanel.reset();
+        syncLockUI();
+        renderFolderItems(curId, items);
+      } catch (err) {
+        setPanelMsg(unlockStatus, err && err.code === 'WRONG_PASSWORD' ? dict.wrong_pw : `${dict.action_fail} (${err && err.message ? err.message : 'err'})`, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     document.getElementById('toggleUploadBtn').addEventListener('click', () => {
       pwPanel.classList.add('hidden');
+      unlockPanel.classList.add('hidden');
       const willOpen = uploadPanel.classList.contains('hidden');
       uploadPanel.classList.toggle('hidden');
-      if (willOpen) {
-        setPanelMsg(uploadStatus, I18N[currentLang].upload_limit, '');
-        document.getElementById('uploadPwInput').focus();
-      }
+      if (willOpen) setPanelMsg(uploadStatus, I18N[currentLang].upload_limit, '');
     });
 
     document.getElementById('cancelUploadBtn').addEventListener('click', () => {
@@ -1597,6 +1764,7 @@
 
     document.getElementById('togglePwBtn').addEventListener('click', () => {
       uploadPanel.classList.add('hidden');
+      unlockPanel.classList.add('hidden');
       const willOpen = pwPanel.classList.contains('hidden');
       pwPanel.classList.toggle('hidden');
       if (willOpen) {
@@ -1613,9 +1781,8 @@
     uploadPanel.addEventListener('submit', async (e) => {
       e.preventDefault();
       const dict = I18N[currentLang];
-      const password = document.getElementById('uploadPwInput').value;
       const files = Array.from(document.getElementById('uploadFileInput').files || []);
-      if (!password || files.length === 0) return;
+      if (!unlockedPw || files.length === 0) return;
 
       const maxBytes = 15 * 1024 * 1024;
       if (files.some((f) => f.size > maxBytes)) {
@@ -1638,7 +1805,8 @@
             redirect: 'follow',
             body: JSON.stringify({
               action: 'upload',
-              password,
+              password: unlockedPw,
+              locked: true,
               folderId: targetFolderId,
               name: file.name,
               mimeType: file.type || 'application/octet-stream',
@@ -1665,6 +1833,7 @@
               name: data.file.name || file.name,
               mimeType: data.file.mimeType || file.type || 'application/octet-stream',
               isFolder: false,
+              locked: true,
               previewUrl: data.file.previewUrl || `https://drive.google.com/file/d/${encodeURIComponent(data.file.id)}/preview`,
               downloadUrl: data.file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(data.file.id)}`
             });
@@ -1673,8 +1842,7 @@
         setPanelMsg(uploadStatus, dict.upload_done, 'ok');
         document.getElementById('uploadFileInput').value = '';
 
-        // 기존 캐시를 지우지 않고 방금 올린 파일을 즉시 목록에 병합·렌더링 (오류 화면 방지)
-        const prevEntry = folderCache[targetFolderId];
+        const prevEntry = unlockedCache[targetFolderId];
         const prevItems = prevEntry && Array.isArray(prevEntry.items) ? prevEntry.items : [];
         const mergedMap = new Map();
         prevItems.forEach((item) => mergedMap.set(item.id, item));
@@ -1682,17 +1850,8 @@
         const merged = Array.from(mergedMap.values()).sort((a, b) =>
           a.isFolder === b.isFolder ? a.name.localeCompare(b.name) : a.isFolder ? -1 : 1
         );
-        folderCache[targetFolderId] = { ts: Date.now(), items: merged };
-        safeSet(STORE_FOLDER_CACHE, folderCache);
+        unlockedCache[targetFolderId] = { ts: Date.now(), items: merged };
         renderFolderItems(targetFolderId, merged);
-
-        // 백그라운드에서 조용히 최신 목록 동기화 (실패해도 이미 표시된 목록 유지)
-        fetchFolderData(targetFolderId).then((fresh) => {
-          const current = folderStack[folderStack.length - 1];
-          if (Array.isArray(fresh) && !inPreview && current && current.id === targetFolderId) {
-            renderFolderItems(targetFolderId, fresh);
-          }
-        }).catch(() => {});
       } catch (err) {
         setPanelMsg(uploadStatus, `${dict.action_fail} (${err && err.message ? err.message : 'network'})`, 'err');
       } finally {
@@ -1734,6 +1893,7 @@
         if (!data || !data.ok) {
           setPanelMsg(pwStatus, data && data.error === 'WRONG_PASSWORD' ? dict.wrong_pw : dict.action_fail, 'err');
         } else {
+          unlockedPw = newPassword;
           setPanelMsg(pwStatus, dict.pw_changed, 'ok');
           pwPanel.reset();
         }
