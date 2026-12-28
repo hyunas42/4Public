@@ -994,7 +994,7 @@
           </div>
           <div id="resultTableWrap" class="overflow-x-auto table-scroll p-3 flex-1"></div>
           <div id="sigNoticeBar" class="px-4 py-2.5 border-t border-slate-200 bg-slate-100/80 text-xs font-medium text-slate-700 leading-relaxed">
-            유의성: * p&lt;0.05, ** p&lt;0.01, *** p&lt;0.001, **** p&lt;0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.
+            유의성(다중비교 Adj.P 기준, 단일 검정·ANOVA는 P 기준): * Adj.P&lt;0.05, ** Adj.P&lt;0.01, *** Adj.P&lt;0.001, **** Adj.P&lt;0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.
           </div>
         </div>
       </div>
@@ -1554,6 +1554,7 @@
       '그룹 선택': { en: 'Select Group', ja: 'グループ選択' },
       'Rel Exp 기준': { en: 'based on Rel Exp', ja: 'Rel Exp 基準' },
       'p-value 분석: ΔCq 기준': { en: 'p-value analysis: based on ΔCq', ja: 'p-value 分析: ΔCq 基準' },
+      '유의성(다중비교 Adj.P 기준, 단일 검정·ANOVA는 P 기준): * Adj.P<0.05, ** Adj.P<0.01, *** Adj.P<0.001, **** Adj.P<0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.': { en: 'Significance (Adj.P for multiple comparisons; P for single t-test & ANOVA): * Adj.P<0.05, ** Adj.P<0.01, *** Adj.P<0.001, **** Adj.P<0.0001 · Formulas edited in the sheet are preserved in Excel downloads.', ja: '有意差(多重比較は Adj.P 基準、単一検定・ANOVA は P 基準): * Adj.P<0.05, ** Adj.P<0.01, *** Adj.P<0.001, **** Adj.P<0.0001 · シートで編集した数式は Excel ダウンロード時も保持されます。' },
       'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
       '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
@@ -7939,7 +7940,7 @@
             const d = rawDetails[idx];
             const pRaw = rawPs[idx];
             const pAdj = adjPs[idx];
-            const pForStar = useAdjust && (state.prismTest === 'oneway' || state.prismTest === 'twoway') ? pAdj : pRaw;
+            const pForStar = useAdjust ? pAdj : pRaw;
             const st = sigStars(pForStar);
             const sCls = st === 'ns' || st === '' ? 'text-slate-400' : 'text-rose-600';
             const tStr = Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—';
@@ -10822,7 +10823,7 @@
               : ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Summary'];
             const sRows = pairs.map((pr, idx) => {
               const d = details[idx], pRaw = rawPs[idx], pAdj = adjPs[idx];
-              const pForStar = useAdj && (state.prismTest === 'oneway' || state.prismTest === 'twoway') ? pAdj : pRaw;
+              const pForStar = useAdj ? pAdj : pRaw;
               const diffStr = Number.isFinite(d.diff) ? (d.diff >= 0 ? '+' : '') + d.diff.toFixed(4) : '—';
               const tStr = Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—';
               return useAdj
