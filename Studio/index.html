@@ -1624,6 +1624,7 @@
       setPanelMsg(uploadStatus, dict.uploading, '');
 
       try {
+        const uploadedItems = [];
         for (const file of files) {
           const base64 = await readFileAsBase64(file);
           const res = await fetch(APPS_SCRIPT_URL, {
@@ -1653,12 +1654,40 @@
             submitBtn.disabled = false;
             return;
           }
+          if (data.file && data.file.id) {
+            uploadedItems.push({
+              id: data.file.id,
+              name: data.file.name || file.name,
+              mimeType: data.file.mimeType || file.type || 'application/octet-stream',
+              isFolder: false,
+              previewUrl: data.file.previewUrl || `https://drive.google.com/file/d/${encodeURIComponent(data.file.id)}/preview`,
+              downloadUrl: data.file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(data.file.id)}`
+            });
+          }
         }
         setPanelMsg(uploadStatus, dict.upload_done, 'ok');
         document.getElementById('uploadFileInput').value = '';
-        delete folderCache[targetFolderId];
+
+        // 기존 캐시를 지우지 않고 방금 올린 파일을 즉시 목록에 병합·렌더링 (오류 화면 방지)
+        const prevEntry = folderCache[targetFolderId];
+        const prevItems = prevEntry && Array.isArray(prevEntry.items) ? prevEntry.items : [];
+        const mergedMap = new Map();
+        prevItems.forEach((item) => mergedMap.set(item.id, item));
+        uploadedItems.forEach((item) => mergedMap.set(item.id, item));
+        const merged = Array.from(mergedMap.values()).sort((a, b) =>
+          a.isFolder === b.isFolder ? a.name.localeCompare(b.name) : a.isFolder ? -1 : 1
+        );
+        folderCache[targetFolderId] = { ts: Date.now(), items: merged };
         safeSet(STORE_FOLDER_CACHE, folderCache);
-        await loadFolder(targetFolderId);
+        renderFolderItems(targetFolderId, merged);
+
+        // 백그라운드에서 조용히 최신 목록 동기화 (실패해도 이미 표시된 목록 유지)
+        fetchFolderData(targetFolderId).then((fresh) => {
+          const current = folderStack[folderStack.length - 1];
+          if (Array.isArray(fresh) && !inPreview && current && current.id === targetFolderId) {
+            renderFolderItems(targetFolderId, fresh);
+          }
+        }).catch(() => {});
       } catch (err) {
         setPanelMsg(uploadStatus, `${dict.action_fail} (${err && err.message ? err.message : 'network'})`, 'err');
       } finally {
