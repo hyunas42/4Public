@@ -9583,6 +9583,7 @@
         } else inp.value = oldN;
       }));
       clWrap.querySelectorAll('.cl-del-btn').forEach(btn => btn.addEventListener('click', () => {
+        if (typeof pushUndo === 'function') pushUndo();
         const rem = exp.cellLines.splice(Number(btn.dataset.cldel), 1)[0];
         if (exp.sheets[rem]) delete exp.sheets[rem];
         if (state.activeCellLine === rem) state.activeCellLine = exp.cellLines[0];
@@ -9738,6 +9739,7 @@
               ? `<p><b>${escapeHtml(targetCL)}</b> シートを削除しますか？</p>`
               : `<p><b>${escapeHtml(targetCL)}</b> 시트를 삭제할까요?</p>`);
           showConfirmModal('Detail 삭제', _clDelMsg, () => {
+            if (typeof pushUndo === 'function') pushUndo();
             const curExp = state.current;
             curExp.cellLines = curExp.cellLines.filter(x => x !== targetCL);
             if (curExp.sheets) delete curExp.sheets[targetCL];
@@ -10402,15 +10404,15 @@
              <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더별로 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
            </div>`,
           [
-            { label: trText('하나의 파일로 저장'), cls: 'whitespace-nowrap !px-3 bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') },
-            { label: trText('폴더별로 합쳐서 저장'), cls: 'whitespace-nowrap !px-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
-            { label: trText('개별 파일로 저장'), cls: 'whitespace-nowrap !px-3 bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') }
+            { label: trText('폴더별로 합쳐서 저장'), cls: 'whitespace-nowrap min-w-[168px] text-center bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
+            { label: trText('개별 파일로 저장'), cls: 'whitespace-nowrap min-w-[168px] text-center bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') },
+            { label: trText('하나의 파일로 저장'), cls: 'whitespace-nowrap min-w-[168px] text-center bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') }
           ]
         );
         const _mc = document.getElementById('modalCard');
         if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-[468px]'); }
         const _aw = document.getElementById('modalActions');
-        if (_aw) _aw.classList.add('flex-wrap', 'sm:flex-nowrap');
+        if (_aw) _aw.classList.add('flex-col', 'items-end');
       });
 
       document.getElementById('btnLibClearSel')?.addEventListener('click', () => {
@@ -11909,7 +11911,26 @@
               const ref = XLSX.utils.decode_range(sws['!ref'] || 'A1:A1');
               const srcExp = exps.find(e => sws.__meta && e.id === sws.__meta.expId);
               const srcSheet = srcExp && sws.__meta ? getSheet(srcExp, sws.__meta.cl) : null;
+              const cssColorToArgb = (val) => {
+                if (!val) return null;
+                const s = String(val).trim();
+                const hx = s.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
+                if (hx) {
+                  let h = hx[1].toUpperCase();
+                  if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+                  return h.length === 8 ? h : ('FF' + h);
+                }
+                const rgb = s.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+                if (rgb) {
+                  const toH = (n) => Math.max(0, Math.min(255, Number(n) || 0)).toString(16).padStart(2, '0').toUpperCase();
+                  return 'FF' + toH(rgb[1]) + toH(rgb[2]) + toH(rgb[3]);
+                }
+                return null;
+              };
               const cfMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellFormats) || {};
+              const _exThinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
+              const _exBaseFontSize = (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10;
+              const _exBaseFontName = (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial';
               for (let rr = ref.s.r; rr <= ref.e.r; rr++) {
                 const rowObj = ews.getRow(rr + 1);
                 // Leave rowObj.height unset (no customHeight) so Excel auto-fits row height natively on open
@@ -11921,6 +11942,8 @@
                   let nf = null;
                   if (cf && cf.type === 'dec') nf = cf.digits === 0 ? '0' : ('0.' + '0'.repeat(cf.digits));
                   else if (cf && cf.type === 'sig') nf = '0.' + '0'.repeat(Math.max(0, cf.digits - 1)) + 'E+00';
+                  const _cst = (srcSheet && srcSheet.meta && srcSheet.meta.styles) ? srcSheet.meta.styles[`${rr},${cc}`] : null;
+                  if (!nf && _cst && _cst.numFmt) nf = String(_cst.numFmt);
                   if (sc.f) {
                     ec.value = { formula: sc.f };
                     if (nf) ec.numFmt = nf;
@@ -11929,40 +11952,45 @@
                     if (nf) ec.numFmt = nf;
                   } else {
                     ec.value = sc.v;
+                    if (nf) ec.numFmt = nf;
                   }
                   ec.alignment = { horizontal: 'center', vertical: 'middle' };
                   const rawStr = String(sc.v ?? '').trim();
                   const cellHasContent = !!(sc.f || sc.t === 'n' || rawStr !== '');
                   if (cellHasContent) {
-                    const thinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
-                    ec.border = { top: thinBlk, left: thinBlk, bottom: thinBlk, right: thinBlk };
+                    ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
                   }
                   let fillArgb = null;
+                  let isSectionTitleBanner = false;
                   if (srcSheet && srcSheet.meta) {
-                    const _exBaseBlks = Array.isArray(srcSheet.meta.timeBlocks) ? srcSheet.meta.timeBlocks : [];
-                    const blks = (Array.isArray(srcSheet.meta.multiTargets) && srcSheet.meta.multiTargets.length > 1)
-                      ? [..._exBaseBlks, ...srcSheet.meta.multiTargets.flatMap(mt => Array.isArray(mt.blocks) ? mt.blocks : [])]
+                    const _mm = srcSheet.meta;
+                    const _exBaseBlks = Array.isArray(_mm.timeBlocks) ? _mm.timeBlocks : [];
+                    const blks = (Array.isArray(_mm.multiTargets) && _mm.multiTargets.length > 1)
+                      ? [..._exBaseBlks, ..._mm.multiTargets.flatMap(mt => Array.isArray(mt.blocks) ? mt.blocks : [])]
                       : _exBaseBlks;
-                    if (rr === 0 && cellHasContent) fillArgb = 'FFE0E7FF';
-                    else if (blks.some(b => rr === b.nonStdHdrR && cc >= b.sumCol0 && cc <= b.nsAvCol)) fillArgb = 'FFE0F2FE';
+                    if (rr === 0 && cellHasContent) {
+                      if (_mm.qpcrPivot && cc <= 1) fillArgb = 'FFDCFCE7';
+                      else if (_mm.qpcrPivot && cc >= 2 && cc < 2 + (_mm.nRep || 1)) fillArgb = 'FFE0F2FE';
+                      else fillArgb = 'FFE0E7FF';
+                    }
                     else if (blks.some(b => rr === b.nonStdHdrR && cc >= b.sumCol0 && cc <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.nsAvCol))) fillArgb = 'FFE0F2FE';
+                    else if (blks.some(b => (typeof b.nsTitleR === 'number' && rr === b.nsTitleR && cc === b.sumCol0) || (typeof b.stTitleR === 'number' && rr === b.stTitleR && cc === b.sumCol0))) { fillArgb = 'FFE0E7FF'; isSectionTitleBanner = true; }
                     else if (blks.some(b => rr === b.stdHdrR && cc >= b.sumCol0 && cc <= (b.transposed ? (b.gCol0 + (b.colCount || (b.groups ? b.groups.length : 1)) - 1) : b.stAvCol))) fillArgb = 'FFDCFCE7';
                     else if (blks.some(b => cc === b.sumCol0 && ((rr > b.nonStdHdrR && rr <= b.nonStdHdrR + (b.nsRowCount || (b.groups ? b.groups.length : 0))) || (rr > b.stdHdrR && rr <= b.stdHdrR + (b.stRowCount || (b.groups ? b.groups.length : 0)))))) fillArgb = 'FFF1F5F9';
-                    else if (cc === 0 && /^BG/i.test(rawStr)) fillArgb = 'FFE2E8F0';
-                    else if (srcSheet.meta.useSideBgByDay && Array.isArray(srcSheet.meta.sideBgTimeRows) && srcSheet.meta.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) fillArgb = 'FFE6F4EA';
+                    else if ((_mm.bgCol0 >= 0 && cc === _mm.bgCol0 && /^BG/i.test(rawStr)) || (cc === 0 && /^BG/i.test(rawStr))) fillArgb = 'FFE2E8F0';
+                    else if (_mm.useSideBgByDay && Array.isArray(_mm.sideBgTimeRows) && _mm.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) fillArgb = 'FFE6F4EA';
                     else if (isEditableInputCell(srcSheet, rr, cc)) {
-                      fillArgb = 'FFFEF9C3';
+                      if (!_mm.bsaMode) fillArgb = 'FFFEF9C3';
                       if (!cellHasContent) {
-                        const thinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
-                        ec.border = { top: thinBlk, left: thinBlk, bottom: thinBlk, right: thinBlk };
+                        ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
                       }
                     }
                     else if (rawStr.startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                     else if (sws[cellAddr(rr, 2)] && String(sws[cellAddr(rr, 2)].v || '').startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                   }
-                  const _cst = (srcSheet && srcSheet.meta && srcSheet.meta.styles) ? srcSheet.meta.styles[`${rr},${cc}`] : null;
                   if (_cst && _cst.bg) {
-                    fillArgb = 'FF' + String(_cst.bg).replace('#', '').toUpperCase();
+                    const _bgArgb = cssColorToArgb(_cst.bg);
+                    if (_bgArgb) fillArgb = _bgArgb;
                   }
                   if (fillArgb) {
                     ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
@@ -11979,14 +12007,14 @@
                     const mm = srcSheet.meta;
                     const tchs = Math.max(1, Number(mm.techs || (srcExp && srcExp.techCount)) || 1);
                     const blks = Array.isArray(mm.timeBlocks) ? mm.timeBlocks : [];
-                    if (rr === 0) {
+                    if (rr === 0 && !mm.qpcrPivot && !mm.xenograftMode) {
                       const _vColsEx = (Array.isArray(mm.vStartCols) && mm.vStartCols.length) ? mm.vStartCols : (typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 ? [mm.vStartCol] : []);
                       const inV = _vColsEx.some(vc => cc >= vc && cc < vc + tchs);
                       const inR = typeof mm.rStartCol === 'number' && mm.rStartCol >= 0 && (cc >= mm.rStartCol && cc < mm.rStartCol + tchs);
                       const inBg = (typeof mm.bgCol0 === 'number' && mm.bgCol0 >= 0 && (cc === mm.bgCol0 + 1 || cc === mm.bgCol0 + 2)) || (mm.bgSideVCol >= 0 && cc === mm.bgSideVCol) || (mm.bgSideRCol >= 0 && cc === mm.bgSideRCol);
                       const rs = String(sc.v || '');
                       if (inV || inR || inBg || /^BG\s*\(/i.test(rs)) isRedHdr = true;
-                    } else {
+                    } else if (rr > 0) {
                       const tCnt = (srcExp && srcExp.useTime) ? Math.max(1, (srcExp.timeLabels || []).length) : 1;
                       const sCol = typeof mm.sampleCol === 'number' ? mm.sampleCol : 0;
                       const gLen = (blks[0] && Array.isArray(blks[0].groups)) ? blks[0].groups.length : 0;
@@ -12007,36 +12035,57 @@
                     }
                   }
                   const cbMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellBold) || {};
-                  const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : (_cst && _cst.bold !== undefined ? !!_cst.bold : !isValCell);
-                  ec.font = {
-                    size: (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10,
-                    name: (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial',
+                  const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : (_cst && _cst.bold !== undefined ? !!_cst.bold : (isSectionTitleBanner || !isValCell));
+                  const fgArgb = (_cst && _cst.color ? cssColorToArgb(_cst.color) : null) || (isRedHdr ? 'FFDC2626' : 'FF0F172A');
+                  const fontSpec = {
+                    size: _exBaseFontSize,
+                    name: _exBaseFontName,
                     bold: boldFlag,
-                    color: isRedHdr ? { argb: 'FFDC2626' } : { argb: 'FF0F172A' }
+                    color: { argb: fgArgb }
                   };
+                  if (_cst && _cst.italic) fontSpec.italic = true;
+                  if (_cst && _cst.underline) fontSpec.underline = true;
+                  ec.font = fontSpec;
                 }
               }
               if (srcSheet && srcSheet.meta && srcSheet.meta.styles) {
-                const _thinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
                 Object.entries(srcSheet.meta.styles).forEach(([k, stObj]) => {
                   const [sr, scIdx] = k.split(',').map(Number);
                   if (!Number.isFinite(sr) || !Number.isFinite(scIdx)) return;
                   const ec = ews.getRow(sr + 1).getCell(scIdx + 1);
-                  if (stObj.bg) ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + String(stObj.bg).replace('#', '').toUpperCase() } };
+                  const _bgArgb = stObj.bg ? cssColorToArgb(stObj.bg) : null;
+                  if (_bgArgb) ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: _bgArgb } };
                   if (stObj.align) ec.alignment = { horizontal: stObj.align, vertical: 'middle' };
-                  if (stObj.bold !== undefined) {
-                    ec.font = Object.assign({}, ec.font || {
-                      size: (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10,
-                      name: (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial',
+                  if (stObj.numFmt) ec.numFmt = String(stObj.numFmt);
+                  const _fgArgb = stObj.color ? cssColorToArgb(stObj.color) : null;
+                  if (stObj.bold !== undefined || stObj.italic || stObj.underline || _fgArgb) {
+                    const nextFont = Object.assign({}, ec.font || {
+                      size: _exBaseFontSize,
+                      name: _exBaseFontName,
                       color: { argb: 'FF0F172A' }
-                    }, { bold: !!stObj.bold });
+                    });
+                    if (stObj.bold !== undefined) nextFont.bold = !!stObj.bold;
+                    if (stObj.italic) nextFont.italic = true;
+                    if (stObj.underline) nextFont.underline = true;
+                    if (_fgArgb) nextFont.color = { argb: _fgArgb };
+                    ec.font = nextFont;
                   }
-                  ec.border = { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk };
+                  if (!ec.border) ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
                 });
               }
               if (srcSheet && Array.isArray(srcSheet.merges)) {
                 srcSheet.merges.forEach(mg => {
                   try { ews.mergeCells(mg.s.r + 1, mg.s.c + 1, mg.e.r + 1, mg.e.c + 1); } catch (_) {}
+                  const oCell = ews.getCell(mg.s.r + 1, mg.s.c + 1);
+                  const oFill = oCell.fill;
+                  const oBorder = oCell.border;
+                  for (let mr = mg.s.r; mr <= mg.e.r; mr++) {
+                    for (let mc = mg.s.c; mc <= mg.e.c; mc++) {
+                      const mCell = ews.getCell(mr + 1, mc + 1);
+                      if (oFill && (!mCell.fill || !mCell.fill.fgColor)) mCell.fill = JSON.parse(JSON.stringify(oFill));
+                      if (oBorder && (!mCell.border || Object.keys(mCell.border).length === 0)) mCell.border = JSON.parse(JSON.stringify(oBorder));
+                    }
+                  }
                 });
               }
               (sws['!cols'] || []).forEach((cw, ci) => {
@@ -12371,7 +12420,7 @@
       const mc = document.getElementById('modalCard');
       if (mc) { mc.classList.remove('max-w-[468px]', 'max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
       const aw = document.getElementById('modalActions');
-      if (aw) aw.classList.remove('flex-wrap', 'sm:flex-nowrap');
+      if (aw) aw.classList.remove('flex-wrap', 'sm:flex-nowrap', 'flex-col', 'items-end');
       document.getElementById('modalOverlay').classList.add('hidden');
     };
     function showInputModal(title, label, defaultVal, onSubmit, confirmLabel = '확인') {
@@ -12791,6 +12840,11 @@
             return;
           }
           return;
+        }
+        if (state.activeTab === 'setup' && !isTypingTarget(e.target) && (e.ctrlKey || e.metaKey) && !e.altKey) {
+          const _zk = String(e.key || '').toLowerCase();
+          if (_zk === 'z') { e.preventDefault(); if (e.repeat) return; if (e.shiftKey) doRedo(); else doUndo(); return; }
+          if (_zk === 'y') { e.preventDefault(); doRedo(); return; }
         }
         if (state.activeTab !== 'data' || gridState.editing || isTypingTarget(e.target)) return;
         const ctrl = e.ctrlKey || e.metaKey;
