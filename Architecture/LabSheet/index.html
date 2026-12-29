@@ -767,7 +767,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pb-3 border-b border-amber-100">
           <div class="sm:col-span-2 space-y-1">
             <label for="inpBsaTitle" class="block font-semibold text-slate-700">Title (File / Sheet)</label>
-            <input id="inpBsaTitle" type="text" placeholder="YYMMDD_BSA" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
+            <input id="inpBsaTitle" type="text" placeholder="BSA_YYMMDD" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500" />
           </div>
           <div class="space-y-1">
             <label for="inpBsaDate" class="block font-semibold text-slate-700">실험 날짜</label>
@@ -2294,10 +2294,10 @@
       const ym = getExpYYMMDD(exp);
       const raw = String((exp && exp.title) || '').trim();
       if (raw) {
-        if (/^\d{6}_/.test(raw)) return sanitizeFilename(raw);
-        return sanitizeFilename(`${ym}_${raw}`);
+        if (/_\d{6}$/.test(raw)) return sanitizeFilename(raw);
+        return sanitizeFilename(`${raw}_${ym}`);
       }
-      return sanitizeFilename(`${ym}_${getExpDefaultLabel(exp)}`);
+      return sanitizeFilename(`${getExpDefaultLabel(exp)}_${ym}`);
     }
 
     function loadFavPresets() {
@@ -9039,7 +9039,7 @@
           cur.type = nextType;
           cur.calcMode = d.calcMode;
         }
-        // Set title to YYMMDD_<lowest-level displayed item>
+        // Set title to <lowest-level displayed item>_YYMMDD
         const _rd = String(cur.date || todayISO()).replace(/[^0-9]/g, '');
         const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
         let _autoLabel = (p && p.short) ? p.short : nextType;
@@ -9047,7 +9047,7 @@
         else if (nextType === 'qpcr') _autoLabel = 'qPCR';
         else if (nextType === 'xenograft') _autoLabel = 'Xenograft';
         else if (_leafName) _autoLabel = _leafName;
-        cur.title = `${_ym}_${_autoLabel}`;
+        cur.title = `${_autoLabel}_${_ym}`;
         const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = cur.title;
         const btEl = document.getElementById('inpBsaTitle'); if (btEl) btEl.value = cur.title;
         const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = cur.title;
@@ -10520,7 +10520,7 @@
               const byFolder = new Map();
               const looseFiles = [];
               exps.forEach(exp => {
-                if (exp.folderId && folderMap.has(exp.folderId)) {
+                if (exp.folderId && exp.folderId !== activeFid && folderMap.has(exp.folderId)) {
                   if (!byFolder.has(exp.folderId)) byFolder.set(exp.folderId, []);
                   byFolder.get(exp.folderId).push(exp);
                 } else {
@@ -12773,8 +12773,8 @@
                 const statSectionsList = Array.isArray(sws.__meta.statSections) ? sws.__meta.statSections : [];
                 const hasStats = statSectionsList.length > 0;
                 const isShortTable = ref.e.r <= 22;
-                const _chartSpanCols = 8;
-                const _chartSpanRows = 16;
+                const _chartSpanCols = 5;
+                const _chartSpanRows = 11;
                 if (hasChart || hasStats) {
                   if (isShortTable) {
                     const imgRow = ref.e.r + 2;
