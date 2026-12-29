@@ -321,6 +321,53 @@
       .modal-head { padding: 0.7rem 0.85rem; }
       .modal-body { padding: 0.85rem; }
       .pw-btn-label { display: none; }
+      #admModalBox:not(.adm-compact) .modal-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.45rem;
+        padding: 0.65rem 0.75rem;
+      }
+      #admModalBox:not(.adm-compact) .modal-head-left {
+        width: 100%;
+        gap: 0.35rem;
+        flex-wrap: nowrap;
+      }
+      #admModalBox:not(.adm-compact) .modal-head-left .modal-badge {
+        width: 1.75rem;
+        height: 1.75rem;
+      }
+      #admModalBox:not(.adm-compact) #admHeaderTitle {
+        flex: 1;
+        min-width: 0;
+        font-size: 0.88rem;
+      }
+      #admModalBox:not(.adm-compact) #admPickDirBtn {
+        flex-shrink: 0;
+        max-width: 6.8rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        padding: 0.32rem 0.5rem;
+        font-size: 0.7rem;
+      }
+      #admModalBox:not(.adm-compact) .modal-head-right {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 0.32rem;
+      }
+      #admModalBox:not(.adm-compact) .modal-head-right .action-btn,
+      #admModalBox:not(.adm-compact) .modal-head-right .adm-new-folder-btn {
+        padding: 0.34rem 0.52rem;
+        font-size: 0.72rem;
+        gap: 0.25rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #admModalBox:not(.adm-compact) .ghost-btn {
+        width: 1.85rem;
+        height: 1.85rem;
+      }
     }
 
     @media (max-width: 340px) {
