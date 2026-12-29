@@ -4,6 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>박사과정 부수기 — 바이오 연구실 슈팅 게임</title>
+  <meta name="theme-color" content="#020617" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <style id="offline-styles">
     *,*::before,*::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:rgb(51 65 85)}
     html,body{margin:0;padding:0;line-height:1.5}
@@ -1606,12 +1610,26 @@
         const qs = new URLSearchParams(Object.assign({}, paramsObj, { _t: Date.now() })).toString();
         const url = `${RANKING_API_URL}?${qs}`;
 
-        // Try standard CORS fetch first; if blocked, automatically fall back to JSONP
-        return fetch(url, { method: 'GET', cache: 'no-store', redirect: 'follow' })
-          .then(res => {
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            return res.json();
-          })
+        const fetchWithTimeout = () => {
+          const hasAbort = typeof AbortController !== 'undefined';
+          const controller = hasAbort ? new AbortController() : null;
+          const timer = controller ? setTimeout(() => controller.abort(), 5500) : null;
+          const opts = { method: 'GET', cache: 'no-store', redirect: 'follow' };
+          if (controller) opts.signal = controller.signal;
+          return fetch(url, opts)
+            .then(res => {
+              if (timer) clearTimeout(timer);
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              return res.json();
+            })
+            .catch(err => {
+              if (timer) clearTimeout(timer);
+              throw err;
+            });
+        };
+
+        // Try standard CORS fetch with timeout; if blocked/slow, fall back to JSONP
+        return fetchWithTimeout()
           .catch(() => {
             return new Promise((resolve, reject) => {
               const cbName = '__phdRankCb_' + Math.floor(Math.random() * 1e9);
@@ -1696,10 +1714,12 @@
               syncedCount++;
               lastRankings = data.rankings;
             } else {
-              remaining.push(entry);
+              const retries = (entry.retries || 0) + 1;
+              if (retries < 3) remaining.push(Object.assign({}, entry, { retries }));
             }
           } catch (e) {
-            remaining.push(entry);
+            const retries = (entry.retries || 0) + 1;
+            if (retries < 3) remaining.push(Object.assign({}, entry, { retries }));
           }
         }
         savePendingScores(remaining);
@@ -1735,10 +1755,10 @@
           return;
         }
         isSyncingLeaderboard = true;
+        renderLeaderboardRows(loadLeaderboard());
         leaderboardStatus.textContent = t('boardLoading');
         leaderboardStatus.className = 'text-[11px] text-sky-300 text-left mb-2.5';
         try {
-          await flushPendingScores();
           const data = await requestRankingApi({ action: 'list' });
           if (data && data.ok && Array.isArray(data.rankings)) {
             const remoteList = normalizeRankingList(data.rankings);
@@ -1746,10 +1766,13 @@
             renderLeaderboardRows(remoteList);
             leaderboardStatus.textContent = t('boardLive', { n: data.total || remoteList.length });
             leaderboardStatus.className = 'text-[11px] text-emerald-300 text-left mb-2.5';
+            // Sync any offline queued scores in the background without blocking leaderboard viewing
+            flushPendingScores();
           } else {
             throw new Error((data && data.error) || 'Invalid response');
           }
         } catch (err) {
+          renderLeaderboardRows(loadLeaderboard());
           const reason = err && err.message ? ` (${err.message})` : '';
           leaderboardStatus.textContent = t('boardFail', { r: reason });
           leaderboardStatus.className = 'text-[11px] text-amber-300 text-left mb-2.5';
@@ -3964,6 +3987,12 @@
         state.rafId = requestAnimationFrame(loop);
       };
     })();
+      // --- Offline Entry (Service Worker Registration for HTTPS / GitHub Pages) ---
+      if ('serviceWorker' in navigator && /^https?:$/.test(window.location.protocol)) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+        });
+      }
   </script>
 </body>
 </html>
