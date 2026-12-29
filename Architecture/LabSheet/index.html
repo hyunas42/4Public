@@ -10471,12 +10471,72 @@
       });
 
       document.getElementById('btnLibBulkExcel')?.addEventListener('click', () => {
-        const pickedMap = new Map();
-        state.library.filter(x => selSet.has(x.id)).forEach(x => pickedMap.set(x.id, x));
-        if (selFldSet.size > 0) {
-          collectFilesInFolders([...selFldSet]).forEach(x => pickedMap.set(x.id, x));
-        }
-        const exps = [...pickedMap.values()];
+        const _ordNum = (obj) => (obj && typeof obj.sortOrder === 'number' && Number.isFinite(obj.sortOrder)) ? obj.sortOrder : Number.MAX_SAFE_INTEGER;
+        const _cmpMixedOrder = (a, b) => {
+          const ao = _ordNum(a.obj), bo = _ordNum(b.obj);
+          if (ao !== bo) return ao - bo;
+          const at = _toTs(a.obj), bt = _toTs(b.obj);
+          if (at !== bt) return at - bt;
+          const an = String(a.kind === 'folder' ? (a.obj.name || '') : (a.obj.title || ''));
+          const bn = String(b.kind === 'folder' ? (b.obj.name || '') : (b.obj.title || ''));
+          return an.localeCompare(bn, undefined, { numeric: true, sensitivity: 'base' });
+        };
+        const _hasSelectedAncestor = (fid) => {
+          const guard = new Set();
+          let cur = folderMap.get(fid)?.parentId || null;
+          while (cur && !guard.has(cur)) {
+            guard.add(cur);
+            if (selFldSet.has(cur)) return true;
+            cur = folderMap.get(cur)?.parentId || null;
+          }
+          return false;
+        };
+        const _insideSelectedFolder = (exp) => {
+          if (!exp || !exp.folderId) return false;
+          if (selFldSet.has(exp.folderId)) return true;
+          return _hasSelectedAncestor(exp.folderId);
+        };
+        const _orderedExps = [];
+        const _seenExpIds = new Set();
+        const _walkFolderOrdered = (fid, visitedFolders) => {
+          if (!fid || visitedFolders.has(fid)) return;
+          visitedFolders.add(fid);
+          const children = [];
+          state.libFolders.forEach(cf => {
+            if ((cf.parentId || null) === fid) children.push({ kind: 'folder', obj: cf });
+          });
+          state.library.forEach(ce => {
+            if ((ce.folderId || null) === fid) children.push({ kind: 'file', obj: ce });
+          });
+          children.sort(_cmpMixedOrder);
+          children.forEach(ch => {
+            if (ch.kind === 'folder') {
+              _walkFolderOrdered(ch.obj.id, visitedFolders);
+            } else if (!_seenExpIds.has(ch.obj.id)) {
+              _seenExpIds.add(ch.obj.id);
+              _orderedExps.push(ch.obj);
+            }
+          });
+        };
+        const _topEntries = [];
+        selFldSet.forEach(fid => {
+          const f = folderMap.get(fid);
+          if (f && !_hasSelectedAncestor(fid)) _topEntries.push({ kind: 'folder', obj: f });
+        });
+        state.library.forEach(x => {
+          if (selSet.has(x.id) && !_insideSelectedFolder(x)) _topEntries.push({ kind: 'file', obj: x });
+        });
+        _topEntries.sort(_cmpMixedOrder);
+        const _visitedFolders = new Set();
+        _topEntries.forEach(ent => {
+          if (ent.kind === 'folder') {
+            _walkFolderOrdered(ent.obj.id, _visitedFolders);
+          } else if (!_seenExpIds.has(ent.obj.id)) {
+            _seenExpIds.add(ent.obj.id);
+            _orderedExps.push(ent.obj);
+          }
+        });
+        const exps = _orderedExps;
         if (!exps.length) return;
 
         const getExpFileBase = (exp) => {
@@ -10558,7 +10618,8 @@
             });
             if (mode === 'merge_all') {
               const outName = `${getFolderBase()}.xlsx`;
-              await exportExperimentsToXlsx(_sortExpsAsc(exps), outName, { dirHandle: savedDir || undefined });
+              // Keep exact hierarchical numbered order (folder/file mixed sortOrder + depth-first inside folders)
+              await exportExperimentsToXlsx(exps, outName, { dirHandle: savedDir || undefined });
               _clearLibSelectionAfterDl();
               return;
             }
@@ -10578,7 +10639,7 @@
                 const f = folderMap.get(fid);
                 const fBase = sanitizeFilename((f && f.name) || 'Folder');
                 const parentDir = getRelFolderPath(f && f.parentId ? f.parentId : null);
-                jobs.push({ list: _sortExpsAsc(fExps), filename: `${fBase}.xlsx`, subDir: parentDir });
+                jobs.push({ list: fExps, filename: `${fBase}.xlsx`, subDir: parentDir });
               }
               for (const exp of looseFiles) {
                 jobs.push({ list: [exp], filename: `${getExpFileBase(exp)}.xlsx`, subDir: '' });
@@ -13017,9 +13078,7 @@
                     else if (_mm.useSideBgByDay && Array.isArray(_mm.sideBgTimeRows) && _mm.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) fillArgb = 'FFE6F4EA';
                     else if (isEditableInputCell(srcSheet, rr, cc)) {
                       if (!_mm.bsaMode) fillArgb = 'FFFEF9C3';
-                      if (!cellHasContent) {
-                        ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
-                      }
+                      ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
                     }
                     else if (rawStr.startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                     else if (sws[cellAddr(rr, 2)] && String(sws[cellAddr(rr, 2)].v || '').startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
@@ -13083,6 +13142,54 @@
                   if (_cst && _cst.italic) fontSpec.italic = true;
                   if (_cst && _cst.underline) fontSpec.underline = true;
                   ec.font = fontSpec;
+                }
+              }
+              if (srcSheet && srcSheet.meta) {
+                const _mmB = srcSheet.meta;
+                const _allBlksB = [
+                  ...(Array.isArray(_mmB.timeBlocks) ? _mmB.timeBlocks : []),
+                  ...(Array.isArray(_mmB.multiTargets) ? _mmB.multiTargets.flatMap(mt => Array.isArray(mt.blocks) ? mt.blocks : []) : [])
+                ];
+                const _applyRectBorder = (r1, c1, r2, c2) => {
+                  if (![r1, c1, r2, c2].every(v => typeof v === 'number' && Number.isFinite(v))) return;
+                  const loR = Math.max(0, Math.min(r1, r2)), hiR = Math.max(r1, r2);
+                  const loC = Math.max(0, Math.min(c1, c2)), hiC = Math.max(c1, c2);
+                  for (let rr = loR; rr <= hiR; rr++) {
+                    for (let cc = loC; cc <= hiC; cc++) {
+                      const bc = ews.getRow(rr + 1).getCell(cc + 1);
+                      if (!bc.border) bc.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                    }
+                  }
+                };
+                _allBlksB.forEach(b => {
+                  if (!b || typeof b.sumCol0 !== 'number') return;
+                  const _nG = Math.max(1, Number(b.colCount || b.nsRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)) || 1);
+                  const _nR = Math.max(1, Number(b.nRep) || 1);
+                  if (b.transposed) {
+                    const _endC = (typeof b.gCol0 === 'number' ? b.gCol0 : b.sumCol0 + 1) + _nG - 1;
+                    if (typeof b.nsTitleR === 'number') _applyRectBorder(b.nsTitleR, b.sumCol0, b.nsTitleR, _endC);
+                    if (typeof b.nonStdHdrR === 'number') {
+                      const _endR = Math.max(b.nonStdHdrR + _nR + 2, (typeof b.nsAvR === 'number' ? b.nsAvR + 1 : b.nonStdHdrR + _nR));
+                      _applyRectBorder(b.nonStdHdrR, b.sumCol0, _endR, _endC);
+                    }
+                    if (typeof b.stTitleR === 'number') _applyRectBorder(b.stTitleR, b.sumCol0, b.stTitleR, _endC);
+                    if (typeof b.stdHdrR === 'number') {
+                      const _endR = Math.max(b.stdHdrR + _nR + 2, (typeof b.stAvR === 'number' ? b.stAvR + 1 : b.stdHdrR + _nR));
+                      _applyRectBorder(b.stdHdrR, b.sumCol0, _endR, _endC);
+                    }
+                  } else {
+                    const _nsEndC = (typeof b.nsAvCol === 'number') ? b.nsAvCol : (b.sumCol0 + _nR + 2);
+                    const _stEndC = (typeof b.stAvCol === 'number') ? b.stAvCol : (b.sumCol0 + _nR + 2);
+                    const _nsRows = Math.max(1, Number(b.nsRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)) || 1);
+                    const _stRows = Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)) || 1);
+                    if (typeof b.nsTitleR === 'number') _applyRectBorder(b.nsTitleR, b.sumCol0, b.nsTitleR, _nsEndC);
+                    if (typeof b.nonStdHdrR === 'number') _applyRectBorder(b.nonStdHdrR, b.sumCol0, b.nonStdHdrR + _nsRows, _nsEndC);
+                    if (typeof b.stTitleR === 'number') _applyRectBorder(b.stTitleR, b.sumCol0, b.stTitleR, _stEndC);
+                    if (typeof b.stdHdrR === 'number') _applyRectBorder(b.stdHdrR, b.sumCol0, b.stdHdrR + _stRows, _stEndC);
+                  }
+                });
+                if (Array.isArray(_mmB.repBoxes)) {
+                  _mmB.repBoxes.forEach(bx => _applyRectBorder(bx.r1, bx.c1, bx.r2, bx.c2));
                 }
               }
               if (srcSheet && srcSheet.meta && srcSheet.meta.styles) {
@@ -13285,10 +13392,13 @@
                 const hasChart = !!(useNativeCharts || (sws.__meta.chartImg && sws.__meta.chartImg.base64));
                 const statSectionsList = Array.isArray(sws.__meta.statSections) ? sws.__meta.statSections : [];
                 const hasStats = statSectionsList.length > 0;
-                const _chartSpanCols = 5;
+                const _chartSpanCols = Math.max(4, Math.min(5, (ref.e.c >= 5 ? 5 : 4)));
                 const _chartSpanRows = 11;
                 if (hasChart || hasStats) {
-                  // Smart 2D empty-space packer: fills open gaps tightly without overlapping data, charts, or stat tables
+                  // Compact inward 2D empty-space packer:
+                  // - Strictly avoids frozen panes (_minFreeR, _minFreeC)
+                  // - Never lets charts or individual stat tables poke far out horizontally
+                  // - Packs each stat table (t-test / ANOVA) independently so no single table dominates one edge
                   const _occ = new Set();
                   const _markOcc = (r0, c0, h, w) => {
                     for (let rr = r0; rr < r0 + h; rr++) {
@@ -13316,26 +13426,36 @@
                       if (_hasVal || _hasSt || _inBox || _isInp) _occ.add(`${rr},${cc}`);
                     }
                   }
+                  const _fzView = (Array.isArray(ews.views) && ews.views[0]) ? ews.views[0] : {};
+                  const _minFreeR = Math.max(0, Number(_fzView.ySplit) || 0);
+                  const _minFreeC = Math.max(2, Number(_fzView.xSplit) || 0);
                   let _maxBottomR = ref.e.r;
                   let _maxRightC = ref.e.c;
-                  const _findFreeSpot = (h, w, startR, startC, maxCol) => {
-                    const searchBottom = Math.max(_maxBottomR + h + 3, startR + 28);
-                    const safeMaxCol = Math.max(startC, maxCol);
-                    const _colWeight = 2.0; // visual balance: 1 Excel col is wider than 1 row
+                  // Hard outer right column ceiling: keep everything tucked within the sheet's data footprint
+                  // (only allow minimal overflow if an item itself is wider than the free span)
+                  const _dataRightCap = Math.max(ref.e.c, _minFreeC + _chartSpanCols - 1);
+                  const _findFreeSpot = (h, w, startR, startC, maxColEnd) => {
+                    const _capEnd = Math.max(startC + w - 1, maxColEnd);
+                    const _maxStartC = Math.max(startC, _capEnd - w + 1);
+                    const searchBottom = Math.max(_maxBottomR + h + 4, startR + 30);
+                    const _colWeight = 2.15;
                     let best = null;
                     let bestScore = Infinity;
                     for (let r = startR; r <= searchBottom; r++) {
-                      for (let c = startC; c <= safeMaxCol; c++) {
+                      for (let c = startC; c <= _maxStartC; c++) {
                         if (!_isRectFree(r, c, h, w)) continue;
                         const newMaxR = Math.max(_maxBottomR, r + h - 1);
                         const newMaxC = Math.max(_maxRightC, c + w - 1);
                         const bboxH = newMaxR + 1;
                         const bboxW = (newMaxC + 1) * _colWeight;
                         const area = bboxH * bboxW;
-                        const aspectPenalty = Math.abs(bboxW - bboxH) * 28;
-                        const expandPenalty = Math.max(0, newMaxC - _maxRightC) * 45 + Math.max(0, newMaxR - _maxBottomR) * 18;
-                        const distBias = (r - startR) * 2.2 + Math.abs(c - startC) * 3.0;
-                        const score = area + aspectPenalty + expandPenalty + distBias;
+                        const overflowRight = Math.max(0, newMaxC - _maxRightC);
+                        const overflowDown = Math.max(0, newMaxR - _maxBottomR);
+                        // Strongly prefer packing inward inside existing bounds instead of poking out right or down
+                        const expandPenalty = overflowRight * 140 + overflowDown * 32;
+                        const aspectPenalty = Math.abs(bboxW - bboxH) * 20;
+                        const inwardPull = r * 1.4 + c * 2.6;
+                        const score = area + expandPenalty + aspectPenalty + inwardPull;
                         if (score < bestScore) {
                           bestScore = score;
                           best = { r, c };
@@ -13344,11 +13464,8 @@
                     }
                     return best || { r: _maxBottomR + 2, c: startC };
                   };
-                  const _fzView = (Array.isArray(ews.views) && ews.views[0]) ? ews.views[0] : {};
-                  const _minFreeR = Math.max(0, Number(_fzView.ySplit) || 0);
-                  const _minFreeC = Math.max(2, Number(_fzView.xSplit) || 0);
-                  const _packMaxCol = Math.max(ref.e.c + 2, _minFreeC + 10);
                   const _baseC = _minFreeC;
+                  const _isRescueSheet = String((srcExp && srcExp.subPreset) || '').toLowerCase() === 'rescue_assay';
 
                   if (useNativeCharts) {
                     if (_tMatrix) {
@@ -13356,10 +13473,11 @@
                       const _tmRows = 1 + _tMatrix.rows.length;
                       const _pairW = Math.max(_tmCols, _chartSpanCols);
                       const _pairH = _tmRows + 1 + _chartSpanRows;
-                      const _pairSpot = _findFreeSpot(_pairH, _pairW, _minFreeR, _baseC, Math.max(_packMaxCol, _baseC + _pairW));
+                      // For Rescue (and whenever possible), keep Group/Time matrix + chart tightly paired inside data bounds
+                      const _pairSpot = _findFreeSpot(_pairH, _pairW, _minFreeR, _baseC, _isRescueSheet ? Math.max(_dataRightCap, _baseC + _pairW - 1) : _dataRightCap);
                       const _tmSpot = _isRectFree(_pairSpot.r, _pairSpot.c, _pairH, _pairW)
                         ? _pairSpot
-                        : _findFreeSpot(_tmRows, _pairW, _minFreeR, _baseC, Math.max(_packMaxCol, _baseC + _pairW));
+                        : _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _dataRightCap);
                       const _cL0 = (idx) => { let s = '', n = idx + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
                       const _hdrRow1 = _tmSpot.r + 1;
                       const _lblCol1 = _tmSpot.c + 1;
@@ -13412,9 +13530,9 @@
                       _maxBottomR = Math.max(_maxBottomR, _tmSpot.r + _tmRows - 1);
                       _maxRightC = Math.max(_maxRightC, _tmSpot.c + _tmCols - 1);
                       const _directChartR = _tmSpot.r + _tmRows + 1;
-                      const _cSpot = _isRectFree(_directChartR, _tmSpot.c, _chartSpanRows, _chartSpanCols)
+                      const _cSpot = _isRectFree(_directChartR, _tmSpot.c, _chartSpanRows, _chartSpanCols) && (_tmSpot.c + _chartSpanCols - 1 <= _dataRightCap)
                         ? { r: _directChartR, c: _tmSpot.c }
-                        : _findFreeSpot(_chartSpanRows, _chartSpanCols, _directChartR, _baseC, _packMaxCol);
+                        : _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _dataRightCap);
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
                         fromCol: _cSpot.c,
@@ -13428,7 +13546,7 @@
                       _maxRightC = Math.max(_maxRightC, _cSpot.c + _chartSpanCols - 1);
                     }
                     _nSpecs.forEach((sp) => {
-                      const spot = _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _packMaxCol);
+                      const spot = _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _dataRightCap);
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
                         fromCol: spot.c,
@@ -13443,8 +13561,8 @@
                     });
                   } else if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
                     const _imgH = Math.max(4, Math.ceil(sws.__meta.chartImg.height / 19.2));
-                    const _imgW = Math.max(3, Math.ceil(sws.__meta.chartImg.width / 64));
-                    const spot = _findFreeSpot(_imgH, _imgW, _minFreeR, _baseC, _packMaxCol);
+                    const _imgW = Math.min(_chartSpanCols, Math.max(3, Math.ceil(sws.__meta.chartImg.width / 64)));
+                    const spot = _findFreeSpot(_imgH, _imgW, _minFreeR, _baseC, _dataRightCap);
                     const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
                     ews.addImage(cid, {
                       tl: { col: spot.c, row: spot.r },
@@ -13456,13 +13574,16 @@
                   }
 
                   if (hasStats) {
-                    const _statMaxCols = Math.max(4, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                    const _statTotalRows = statSectionsList.reduce((acc, sec) => acc + 2 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0);
-                    const _statSpot = _findFreeSpot(_statTotalRows, _statMaxCols, _minFreeR, _baseC, Math.max(_packMaxCol, _baseC + _statMaxCols + 2));
-                    writeStatSectionsAsExcelTable(statSectionsList, _statSpot.r + 1, _statSpot.c + 1);
-                    _markOcc(_statSpot.r, _statSpot.c, _statTotalRows, _statMaxCols);
-                    _maxBottomR = Math.max(_maxBottomR, _statSpot.r + _statTotalRows - 1);
-                    _maxRightC = Math.max(_maxRightC, _statSpot.c + _statMaxCols - 1);
+                    // Place EACH stat table section independently so no single wide/tall section pushes everything off-balance
+                    statSectionsList.forEach(sec => {
+                      const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
+                      const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
+                      const _sSpot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, Math.max(_dataRightCap, _baseC + _sCols - 1));
+                      writeStatSectionsAsExcelTable([sec], _sSpot.r + 1, _sSpot.c + 1);
+                      _markOcc(_sSpot.r, _sSpot.c, _sRows, _sCols);
+                      _maxBottomR = Math.max(_maxBottomR, _sSpot.r + _sRows - 1);
+                      _maxRightC = Math.max(_maxRightC, _sSpot.c + _sCols - 1);
+                    });
                   }
                 }
               }
