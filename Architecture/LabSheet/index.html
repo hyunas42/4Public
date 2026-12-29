@@ -2103,6 +2103,10 @@
       '지정': { en: 'Custom', ja: '指定' },
       '폴더 순서 번호 (1~': { en: 'Folder position (1~', ja: 'フォルダー順序番号 (1~' },
       '파일 순서 번호 (1~': { en: 'File position (1~', ja: 'ファイル順序番号 (1~' },
+      '선택한 폴더 묶음 위치 (1~': { en: 'Selected folders position (1~', ja: '選択フォルダーの移動位置 (1~' },
+      '선택한 파일 묶음 위치 (1~': { en: 'Selected files position (1~', ja: '選択ファイルの移動位置 (1~' },
+      '개 폴더의 순서를 변경했습니다': { en: ' folders reordered', ja: '件のフォルダー順序を変更しました' },
+      '개 파일의 순서를 변경했습니다': { en: ' files reordered', ja: '件のファイル順序を変更しました' },
       '이름 수정': { en: 'Rename', ja: '名前を編集' },
       '시트 삭제': { en: 'Delete Sheet', ja: 'シート削除' },
       'Detail 이름 수정': { en: 'Rename Details', ja: 'Detail名を一括変更' },
@@ -10791,7 +10795,7 @@
           <div data-kind="file" data-id="${escapeAttr(item.id)}" draggable="true" class="lib-item lib-file-card group bg-white border rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/50 ring-2 ring-rose-500/25' : (cur ? 'border-indigo-400 ring-1 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300')}">
             <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1 min-w-0">
-                ${_customOrderEditable ? `<button type="button" data-xorder="${escapeAttr(item.id)}" class="inline-flex items-center justify-center min-w-[20px] h-4 px-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 text-[9px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${_fBaseOffset + fIdx + 1}</button>` : ''}
+                ${_customOrderEditable ? `<button type="button" data-xorder="${escapeAttr(item.id)}" class="inline-flex items-center justify-center min-w-[20px] h-4 px-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 text-[9px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${fIdx + 1}</button>` : ''}
                 <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border truncate ${_libBadgeCls}">${p.short}</span>
               </div>
               <div class="flex items-center gap-0.5 shrink-0">
@@ -10814,49 +10818,70 @@
         wrap.style.paddingBottom = '78px';
         wrap.style.minHeight = `${(_rows + 1) * 78 + 16}px`;
       }
-      wrap.querySelectorAll('[data-xorder]').forEach(btn => btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const targetId = String(btn.dataset.xorder || '');
-        const maxPos = visibleFiles.length;
-        const curIdx = visibleFiles.findIndex(x => String(x.id) === targetId);
-        if (curIdx < 0 || maxPos < 2) return;
-        showInputModal('지정', `${trText('파일 순서 번호 (1~')}${maxPos})`, String(curIdx + 1), (val) => {
-          const nextNum = parseInt(String(val || '').trim(), 10);
-          if (!Number.isFinite(nextNum)) return;
-          const destIdx = Math.max(0, Math.min(maxPos - 1, nextNum - 1));
-          const ordered = visibleFiles.map(x => String(x.id));
-          const [moved] = ordered.splice(curIdx, 1);
-          ordered.splice(destIdx, 0, moved);
-          const dirtyIds = [];
-          const nowTs = Date.now();
-          ordered.forEach((fid, idx) => {
-            const liveX = (state.library || []).find(x => x && String(x.id) === fid);
-            if (liveX) {
-              liveX.sortOrder = idx + 1;
-              liveX.updatedAt = Math.max(nowTs, ((typeof _getItemTs === 'function' ? _getItemTs(liveX) : 0) || 0) + 1);
-              dirtyIds.push(liveX.id);
-            }
+      // Apply smooth FLIP swap animation if a previous reorder captured card positions
+      if (window._libFlipRects && window._libFlipRects.size > 0) {
+        const _prevRects = window._libFlipRects;
+        window._libFlipRects = null;
+        const _movedEls = [];
+        wrap.querySelectorAll('.lib-item[data-kind][data-id]').forEach(cardEl => {
+          const key = `${cardEl.dataset.kind}:${cardEl.dataset.id}`;
+          const prev = _prevRects.get(key);
+          if (!prev) return;
+          const next = cardEl.getBoundingClientRect();
+          const dx = prev.left - next.left;
+          const dy = prev.top - next.top;
+          if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+            cardEl.style.transition = 'none';
+            cardEl.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+            cardEl.style.willChange = 'transform';
+            cardEl.style.zIndex = '10';
+            _movedEls.push(cardEl);
+          }
+        });
+        if (_movedEls.length > 0) {
+          void wrap.offsetWidth;
+          requestAnimationFrame(() => {
+            _movedEls.forEach(cardEl => {
+              cardEl.style.transition = 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)';
+              cardEl.style.transform = 'translate3d(0, 0, 0)';
+            });
+            setTimeout(() => {
+              _movedEls.forEach(cardEl => {
+                cardEl.style.transition = '';
+                cardEl.style.transform = '';
+                cardEl.style.willChange = '';
+                cardEl.style.zIndex = '';
+              });
+            }, 310);
           });
-          saveLibrary({ dirtyExpIds: dirtyIds, dirtyFolders: false, immediate: true });
-          renderLibrary();
-        }, '확인');
-      }));
-      wrap.querySelectorAll('[data-forder]').forEach(btn => btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const targetFid = String(btn.dataset.forder || '');
-        const maxPos = _reorderableFolders.length;
-        const curIdx = _reorderableFolders.findIndex(x => String(x.id) === targetFid);
-        if (curIdx < 0 || maxPos < 2) return;
-        showInputModal('지정', `${trText('폴더 순서 번호 (1~')}${maxPos})`, String(curIdx + 1), (val) => {
-          const nextNum = parseInt(String(val || '').trim(), 10);
-          if (!Number.isFinite(nextNum)) return;
-          const destIdx = Math.max(0, Math.min(maxPos - 1, nextNum - 1));
-          const ordered = _reorderableFolders.map(x => String(x.id));
-          const [moved] = ordered.splice(curIdx, 1);
-          ordered.splice(destIdx, 0, moved);
-          const dirtyIds = [];
-          const nowTs = Date.now();
-          ordered.forEach((fid, idx) => {
+        }
+      }
+
+      const _captureLibFlip = () => {
+        const map = new Map();
+        wrap.querySelectorAll('.lib-item[data-kind][data-id]').forEach(cardEl => {
+          map.set(`${cardEl.dataset.kind}:${cardEl.dataset.id}`, cardEl.getBoundingClientRect());
+        });
+        window._libFlipRects = map;
+      };
+
+      const _reorderLibGroup = (kind, movingIds, destIdxRaw) => {
+        const isFld = kind === 'folder';
+        const srcList = isFld ? _reorderableFolders : visibleFiles;
+        const ordered = srcList.map(x => String(x.id));
+        const movingSet = new Set(movingIds.map(String));
+        const groupOrdered = ordered.filter(id => movingSet.has(id));
+        if (!groupOrdered.length || ordered.length < 2) return false;
+        const rest = ordered.filter(id => !movingSet.has(id));
+        const insertAt = Math.max(0, Math.min(rest.length, destIdxRaw));
+        const nextOrdered = rest.slice(0, insertAt).concat(groupOrdered, rest.slice(insertAt));
+        const sameOrder = nextOrdered.length === ordered.length && nextOrdered.every((id, i) => id === ordered[i]);
+        if (sameOrder) return false;
+        _captureLibFlip();
+        const dirtyIds = [];
+        const nowTs = Date.now();
+        if (isFld) {
+          nextOrdered.forEach((fid, idx) => {
             const liveF = (state.libFolders || []).find(x => x && String(x.id) === fid);
             if (liveF) {
               liveF.sortOrder = idx + 1;
@@ -10865,7 +10890,60 @@
             }
           });
           saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: dirtyIds, immediate: true });
-          renderLibrary();
+        } else {
+          nextOrdered.forEach((fid, idx) => {
+            const liveX = (state.library || []).find(x => x && String(x.id) === fid);
+            if (liveX) {
+              liveX.sortOrder = idx + 1;
+              liveX.updatedAt = Math.max(nowTs, ((typeof _getItemTs === 'function' ? _getItemTs(liveX) : 0) || 0) + 1);
+              dirtyIds.push(liveX.id);
+            }
+          });
+          saveLibrary({ dirtyExpIds: dirtyIds, dirtyFolders: false, immediate: true });
+        }
+        renderLibrary();
+        if (groupOrdered.length > 1) {
+          toast(`${groupOrdered.length}${trText(isFld ? '개 폴더의 순서를 변경했습니다' : '개 파일의 순서를 변경했습니다')}`);
+        }
+        return true;
+      };
+
+      wrap.querySelectorAll('[data-xorder]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetId = String(btn.dataset.xorder || '');
+        const maxPos = visibleFiles.length;
+        const curIdx = visibleFiles.findIndex(x => String(x.id) === targetId);
+        if (curIdx < 0 || maxPos < 2) return;
+        const batchIds = (selSet.has(targetId) && selSet.size > 1)
+          ? visibleFiles.filter(x => selSet.has(x.id)).map(x => String(x.id))
+          : [targetId];
+        const maxStart = Math.max(1, maxPos - batchIds.length + 1);
+        const promptLabel = batchIds.length > 1
+          ? `${trText('선택한 파일 묶음 위치 (1~')}${maxStart})`
+          : `${trText('파일 순서 번호 (1~')}${maxPos})`;
+        showInputModal('지정', promptLabel, String(Math.min(curIdx + 1, maxStart)), (val) => {
+          const nextNum = parseInt(String(val || '').trim(), 10);
+          if (!Number.isFinite(nextNum)) return;
+          _reorderLibGroup('file', batchIds, nextNum - 1);
+        }, '확인');
+      }));
+      wrap.querySelectorAll('[data-forder]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetFid = String(btn.dataset.forder || '');
+        const maxPos = _reorderableFolders.length;
+        const curIdx = _reorderableFolders.findIndex(x => String(x.id) === targetFid);
+        if (curIdx < 0 || maxPos < 2) return;
+        const batchIds = (selFldSet.has(targetFid) && selFldSet.size > 1)
+          ? _reorderableFolders.filter(x => selFldSet.has(x.id)).map(x => String(x.id))
+          : [targetFid];
+        const maxStart = Math.max(1, maxPos - batchIds.length + 1);
+        const promptLabel = batchIds.length > 1
+          ? `${trText('선택한 폴더 묶음 위치 (1~')}${maxStart})`
+          : `${trText('폴더 순서 번호 (1~')}${maxPos})`;
+        showInputModal('지정', promptLabel, String(Math.min(curIdx + 1, maxStart)), (val) => {
+          const nextNum = parseInt(String(val || '').trim(), 10);
+          if (!Number.isFinite(nextNum)) return;
+          _reorderLibGroup('folder', batchIds, nextNum - 1);
         }, '확인');
       }));
       const _gtCardEl = wrap.querySelector('[data-kind="gtemp"]');
@@ -11101,6 +11179,38 @@
           e.preventDefault();
           _clearLibClickGuard();
           _openLibFile(id);
+        });
+        el.addEventListener('dragover', (e) => {
+          if (!_customOrderEditable) return;
+          const payload = window._libHtmlDrag;
+          if (!payload || !payload.fileIds || !payload.fileIds.length) return;
+          if (payload.fldIds && payload.fldIds.length > 0) return;
+          if (payload.fileIds.includes(id)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          el.classList.add('ring-2', 'ring-indigo-500', 'border-indigo-500');
+        });
+        el.addEventListener('dragleave', () => {
+          el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
+        });
+        el.addEventListener('drop', (e) => {
+          if (!_customOrderEditable) return;
+          const payload = window._libHtmlDrag;
+          if (!payload || !payload.fileIds || !payload.fileIds.length) return;
+          if (payload.fldIds && payload.fldIds.length > 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
+          window._libHtmlDrag = null;
+          if (payload.fileIds.includes(id)) return;
+          const movingSet = new Set(payload.fileIds.map(String));
+          const rest = visibleFiles.filter(x => !movingSet.has(String(x.id)));
+          const tgtIdx = rest.findIndex(x => String(x.id) === String(id));
+          if (tgtIdx < 0) return;
+          const rect = el.getBoundingClientRect();
+          const insertAfter = (e.clientX - rect.left) > (rect.width / 2);
+          _reorderLibGroup('file', payload.fileIds, insertAfter ? tgtIdx + 1 : tgtIdx);
         });
       });
 
