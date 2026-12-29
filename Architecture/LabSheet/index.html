@@ -1237,7 +1237,7 @@
   </div>
 
   <div id="modalOverlay" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 p-5 space-y-4">
+    <div id="modalCard" class="bg-white rounded-xl max-w-md w-full shadow-xl border border-slate-200 p-5 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <h3 id="modalTitle" class="text-sm font-bold text-slate-900">안내</h3>
         <button id="modalClose" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -2445,19 +2445,19 @@
       if (typeof fav.useTime === 'boolean') exp.useTime = fav.useTime;
       if (Array.isArray(fav.timeLabels) && fav.timeLabels.length) exp.timeLabels = [...fav.timeLabels];
     }
-    const COLORS_LIGHT = ['#1e293b', '#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#ea580c', '#475569'];
-    const COLORS_DARK  = ['#e2e8f0', '#60a5fa', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#22d3ee', '#f472b6', '#fb923c', '#94a3b8'];
+    const COLORS_LIGHT = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#f97316', '#6366f1', '#14b8a6'];
+    const COLORS_DARK  = ['#60a5fa', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#22d3ee', '#f472b6', '#fb923c', '#818cf8', '#2dd4bf'];
     const COLORS = COLORS_LIGHT;
     function getActiveChartTheme(forceLight) {
       const isDark = !forceLight && !window._chartExportForceLight && document.documentElement.classList.contains('theme-dark');
       return {
         isDark,
         colors: isDark ? COLORS_DARK : COLORS_LIGHT,
-        ctrlColor: isDark ? '#e2e8f0' : '#1e293b',
+        ctrlColor: isDark ? '#94a3b8' : '#64748b',
         textColor: isDark ? '#cbd5e1' : '#334155',
-        gridColor: isDark ? 'rgba(148, 163, 184, 0.20)' : 'rgba(15, 23, 42, 0.08)',
-        lineAlpha: isDark ? '33' : '22',
-        barAlpha: isDark ? 'e0' : 'cc'
+        gridColor: isDark ? 'rgba(148, 163, 184, 0.20)' : 'rgba(100, 116, 139, 0.14)',
+        lineAlpha: isDark ? '33' : '24',
+        barAlpha: isDark ? 'e6' : 'd9'
       };
     }
 
@@ -5793,26 +5793,45 @@
     // =========================================================================
     // 5. SPREADSHEET ENGINE (Selection, Edit, Copy/Cut/Paste, Delete, Fill, Undo)
     // =========================================================================
-    function getActiveSheet() {
-      if (state.current && Array.isArray(state.current.cellLines)) {
-        let _renamed = false;
-        state.current.cellLines = state.current.cellLines.map((cl) => {
-          const m = String(cl || '').trim().match(/^Cell\s*Line\s*([A-Z])$/i);
-          if (m) {
-            const newName = 'Detail_' + (m[1].toUpperCase().charCodeAt(0) - 64);
-            if (!state.current.cellLines.includes(newName)) {
-              if (state.current.sheets && Object.prototype.hasOwnProperty.call(state.current.sheets, cl)) {
-                state.current.sheets[newName] = state.current.sheets[cl];
-                delete state.current.sheets[cl];
-              }
-              if (state.activeCellLine === cl) state.activeCellLine = newName;
-              _renamed = true;
-              return newName;
-            }
+    function normalizeLegacyDetailNames(exp) {
+      if (!exp || !Array.isArray(exp.cellLines)) return false;
+      let changed = false;
+      const used = new Set();
+      exp.cellLines = exp.cellLines.map((cl, i) => {
+        const raw = String(cl || '').trim();
+        let next = raw;
+        const mLetter = raw.match(/^Cell\s*Line\s*([A-Z])$/i);
+        const mNum = raw.match(/^Cell\s*Line\s*(\d+)$/i) || raw.match(/^Cell\s+(\d+)$/i);
+        if (mLetter) next = 'Detail_' + (mLetter[1].toUpperCase().charCodeAt(0) - 64);
+        else if (mNum) next = 'Detail_' + Number(mNum[1]);
+        else if (!raw) next = 'Detail_' + (i + 1);
+        if (next !== raw) {
+          let cand = next;
+          let k = i + 1;
+          while (used.has(cand)) { k++; cand = 'Detail_' + k; }
+          if (exp.sheets && Object.prototype.hasOwnProperty.call(exp.sheets, cl)) {
+            exp.sheets[cand] = exp.sheets[cl];
+            delete exp.sheets[cl];
           }
-          return cl;
-        });
-      }
+          if (exp.chartTypes && Object.prototype.hasOwnProperty.call(exp.chartTypes, cl)) {
+            exp.chartTypes[cand] = exp.chartTypes[cl];
+            delete exp.chartTypes[cl];
+          }
+          if (typeof state !== 'undefined' && state.current === exp && state.activeCellLine === cl) {
+            state.activeCellLine = cand;
+          }
+          changed = true;
+          used.add(cand);
+          return cand;
+        }
+        used.add(raw);
+        return raw;
+      });
+      return changed;
+    }
+
+    function getActiveSheet() {
+      normalizeLegacyDetailNames(state.current);
       ensureSheets(state.current, false);
       if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
       const tCount = state.current.useTime ? state.current.timeLabels.length : 1;
@@ -8873,7 +8892,7 @@
       ['setup', 'data', 'library'].forEach(id => document.getElementById('view-' + id).classList.toggle('hidden', state.activeTab !== id));
       if (typeof updateDataTabLockUI === 'function') updateDataTabLockUI();
       const _isDataTab = state.activeTab === 'data';
-      const _showSaveBtn = _isDataTab || state.activeTab === 'setup';
+      const _showSaveBtn = _isDataTab;
       document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_showSaveBtn);
       document.getElementById('btnExportCurrent')?.classList.toggle('hidden', !_isDataTab);
       if (typeof window._updateApplySetupButtons === 'function') window._updateApplySetupButtons();
@@ -9326,6 +9345,7 @@
 
     function renderSetupForm() {
       const exp = state.current;
+      normalizeLegacyDetailNames(exp);
       const isBsa = exp.calcMode === 'bsa_std';
       const bsaPanel = document.getElementById('bsaSetupPanel');
       const defPanel = document.getElementById('defaultSetupGrid');
@@ -10373,11 +10393,15 @@
              <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더별로 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
            </div>`,
           [
-            { label: trText('개별 파일로 저장'), cls: 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') },
-            { label: trText('폴더별로 합쳐서 저장'), cls: 'bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
-            { label: trText('하나의 파일로 저장'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') }
+            { label: trText('하나의 파일로 저장'), cls: 'whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') },
+            { label: trText('폴더별로 합쳐서 저장'), cls: 'whitespace-nowrap bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
+            { label: trText('개별 파일로 저장'), cls: 'whitespace-nowrap bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') }
           ]
         );
+        const _mc = document.getElementById('modalCard');
+        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-xl'); }
+        const _aw = document.getElementById('modalActions');
+        if (_aw) _aw.classList.add('flex-wrap', 'sm:flex-nowrap');
       });
 
       document.getElementById('btnLibClearSel')?.addEventListener('click', () => {
@@ -11136,6 +11160,7 @@
         });
         // Clear selection when tapping empty space inside #libraryList (works for both touch & mouse)
         document.addEventListener('click', (e) => {
+          if (window._libMarqSuppressClick && Date.now() < window._libMarqSuppressClick) return;
           if (state.activeTab !== 'library') return;
           const listEl = document.getElementById('libraryList');
           if (!listEl || !listEl.contains(e.target)) return;
@@ -11362,6 +11387,7 @@
             if (m.box) m.box.remove();
             removeDragBadge();
             if (m.active && m.nextF && m.nextD) {
+              window._libMarqSuppressClick = Date.now() + 350;
               state.libSelectedIds = [...m.nextF];
               state.libSelectedFolderIds = [...m.nextD];
               renderLibrary();
@@ -12333,6 +12359,10 @@
     }
     const closeModal = () => {
       _modalConfirmAction = null;
+      const mc = document.getElementById('modalCard');
+      if (mc) { mc.classList.remove('max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
+      const aw = document.getElementById('modalActions');
+      if (aw) aw.classList.remove('flex-wrap', 'sm:flex-nowrap');
       document.getElementById('modalOverlay').classList.add('hidden');
     };
     function showInputModal(title, label, defaultVal, onSubmit, confirmLabel = '확인') {
