@@ -2103,6 +2103,7 @@
       '지정': { en: 'Custom', ja: '指定' },
       '폴더 순서 번호 (1~': { en: 'Folder position (1~', ja: 'フォルダー順序番号 (1~' },
       '파일 순서 번호 (1~': { en: 'File position (1~', ja: 'ファイル順序番号 (1~' },
+      '자리배치': { en: 'Arrange', ja: '並び替え' },
       '선택한 폴더 묶음 위치 (1~': { en: 'Selected folders position (1~', ja: '選択フォルダーの移動位置 (1~' },
       '선택한 파일 묶음 위치 (1~': { en: 'Selected files position (1~', ja: '選択ファイルの移動位置 (1~' },
       '개 폴더의 순서를 변경했습니다': { en: ' folders reordered', ja: '件のフォルダー順序を変更しました' },
@@ -10216,6 +10217,7 @@
       fBar.innerHTML = `${_gTempAboveHtml}
         <div class="flex items-center gap-2 min-w-0 z-10">${breadcrumbHtml}</div>
         <div class="inline-flex items-center gap-1.5 flex-wrap shrink-0 md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
+          ${_sBy === 'custom' ? `<button id="btnLibArrange" type="button" class="px-2.5 py-1 rounded-md text-[11px] font-semibold border transition ${state.libArrangeMode ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs' : 'bg-white text-indigo-700 border-indigo-300 hover:bg-indigo-50'}">${escapeHtml(trText('자리배치'))}</button>` : ''}
           <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
             <button id="btnLibSortCustom" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'custom' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('지정'))}</button>
             <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
@@ -10240,12 +10242,18 @@
           state.libSort = { by: 'custom', dir: 'asc' };
         } else if (state.libSort && state.libSort.by === by) {
           state.libSort.dir = state.libSort.dir === 'asc' ? 'desc' : 'asc';
+          state.libArrangeMode = false;
         } else {
           state.libSort = { by, dir: 'asc' };
+          state.libArrangeMode = false;
         }
         try { localStorage.setItem('labsheet_lib_sort_v1', JSON.stringify(state.libSort)); } catch (_) {}
         renderLibrary();
       };
+      document.getElementById('btnLibArrange')?.addEventListener('click', () => {
+        state.libArrangeMode = !state.libArrangeMode;
+        renderLibrary();
+      });
       document.getElementById('btnLibSortCustom')?.addEventListener('click', () => _toggleLibSort('custom'));
       document.getElementById('btnLibSortName')?.addEventListener('click', () => _toggleLibSort('name'));
       document.getElementById('btnLibSortDate')?.addEventListener('click', () => _toggleLibSort('date'));
@@ -10522,9 +10530,15 @@
           if (btn) { btn.disabled = true; btn.innerHTML = _dlSpin + escapeHtml(trText('다운로드 중...')); }
           const sleep = (ms) => new Promise(r => setTimeout(r, ms));
           try {
+            const _sortExpsAsc = (arr) => arr.slice().sort((a, b) => {
+              const ao = (typeof a.sortOrder === 'number' && Number.isFinite(a.sortOrder)) ? a.sortOrder : Number.MAX_SAFE_INTEGER;
+              const bo = (typeof b.sortOrder === 'number' && Number.isFinite(b.sortOrder)) ? b.sortOrder : Number.MAX_SAFE_INTEGER;
+              if (ao !== bo) return ao - bo;
+              return _toTs(a) - _toTs(b);
+            });
             if (mode === 'merge_all') {
               const outName = `${getFolderBase()}.xlsx`;
-              await exportExperimentsToXlsx(exps, outName, { dirHandle: savedDir || undefined });
+              await exportExperimentsToXlsx(_sortExpsAsc(exps), outName, { dirHandle: savedDir || undefined });
               return;
             }
             if (mode === 'merge_by_folder') {
@@ -10543,7 +10557,7 @@
                 const f = folderMap.get(fid);
                 const fBase = sanitizeFilename((f && f.name) || 'Folder');
                 const parentDir = getRelFolderPath(f && f.parentId ? f.parentId : null);
-                jobs.push({ list: fExps, filename: `${fBase}.xlsx`, subDir: parentDir });
+                jobs.push({ list: _sortExpsAsc(fExps), filename: `${fBase}.xlsx`, subDir: parentDir });
               }
               for (const exp of looseFiles) {
                 jobs.push({ list: [exp], filename: `${getExpFileBase(exp)}.xlsx`, subDir: '' });
@@ -10768,7 +10782,8 @@
       }
 
       const isFromOutsideFolder = (f) => !!(f && !f.parentId && String(f.name || '').trim() === 'From Outside');
-      const _customOrderEditable = (_sBy === 'custom');
+      const _isCustomSort = (_sBy === 'custom');
+      const _customOrderEditable = (_isCustomSort && !!state.libArrangeMode);
       const _pinnedOutsideFolders = visibleFolders.filter(x => activeFid === null && isFromOutsideFolder(x));
       const _reorderableFolders = visibleFolders.filter(x => !(activeFid === null && isFromOutsideFolder(x)));
       const _unifiedCustom = [
@@ -10831,7 +10846,7 @@
         `;
       };
 
-      wrap.innerHTML = _customOrderEditable
+      wrap.innerHTML = _isCustomSort
         ? (_gTempCardHtml + _pinnedOutsideFolders.map(_renderFolderCard).join('') + _unifiedCustom.map(e => e.kind === 'folder' ? _renderFolderCard(e.item) : _renderFileCard(e.item)).join(''))
         : (_gTempCardHtml + visibleFolders.map(_renderFolderCard).join('') + visibleFiles.map(_renderFileCard).join(''));
       {
@@ -11034,7 +11049,53 @@
       };
       wrap.querySelectorAll('.lib-folder-card').forEach(el => {
         const fid = el.dataset.id;
-        attachDropZone(el, fid);
+        if (_customOrderEditable && !(activeFid === null && isFromOutsideFolder(folderMap.get(fid)))) {
+          el.addEventListener('dragover', (e) => {
+            const payload = window._libHtmlDrag;
+            if (!payload) return;
+            const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+            const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
+            if (!fList.length && !dList.length) return;
+            if (dList.includes(fid)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+            el.classList.add('ring-2', 'ring-indigo-500', 'border-indigo-500');
+          });
+          el.addEventListener('dragleave', () => {
+            el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
+          });
+          el.addEventListener('drop', (e) => {
+            const payload = window._libHtmlDrag;
+            if (!payload) return;
+            const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+            const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
+            if (!fList.length && !dList.length) return;
+            e.preventDefault();
+            e.stopPropagation();
+            el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
+            window._libHtmlDrag = null;
+            if (dList.includes(fid)) return;
+            const movingKeys = [
+              ...dList.map(xid => `folder:${xid}`),
+              ...fList.map(xid => `file:${xid}`)
+            ];
+            const movingSet = new Set(movingKeys);
+            const rest = _unifiedCustom.filter(u => !movingSet.has(`${u.kind}:${u.id}`));
+            const tgtKey = `folder:${fid}`;
+            const tgtIdx = rest.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
+            if (tgtIdx < 0) return;
+            const origMoveIdxs = _unifiedCustom
+              .map((u, idx) => movingSet.has(`${u.kind}:${u.id}`) ? idx : -1)
+              .filter(idx => idx >= 0);
+            const origTgtIdx = _unifiedCustom.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
+            const minMoveIdx = origMoveIdxs.length ? Math.min(...origMoveIdxs) : origTgtIdx;
+            const insertAfter = origTgtIdx > minMoveIdx;
+            _reorderUnified(movingKeys, insertAfter ? tgtIdx + 1 : tgtIdx);
+          });
+        } else {
+          attachDropZone(el, fid);
+        }
         el.addEventListener('click', (e) => {
           if (e.target.closest('button')) return;
           clearTimeout(window._libHoldTimer);
@@ -11187,7 +11248,7 @@
           window._libHoldTimer = null;
           if (window._libSuppressClick && e.detail < 2) { window._libSuppressClick = false; return; }
           window._libSuppressClick = false;
-          if ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('file', id, e.detail)) {
+          if (!_customOrderEditable && ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('file', id, e.detail))) {
             _clearLibClickGuard();
             _openLibFile(id);
             return;
@@ -11202,6 +11263,7 @@
           if (e.target.closest('button')) return;
           e.preventDefault();
           _clearLibClickGuard();
+          if (_customOrderEditable) return;
           _openLibFile(id);
         });
         el.addEventListener('dragover', (e) => {
@@ -12129,7 +12191,10 @@
           // Append Prism Statistical Analysis BELOW the data sheet (chart reads directly from 표준/비표준 모델 table!)
           const groups = allGroups(exp);
           const isQpcr = exp.calcMode === 'delta_ct';
-          const isStdMetric = state.chartMetric !== 'nonstd';
+          const _expCp = (exp && exp.chartPrefs && typeof exp.chartPrefs === 'object') ? exp.chartPrefs : null;
+          const isStdMetric = (_expCp && (_expCp.chartMetric === 'std' || _expCp.chartMetric === 'nonstd'))
+            ? (_expCp.chartMetric !== 'nonstd')
+            : (state.chartMetric !== 'nonstd');
           const getVals = (rw) => rw ? ((isQpcr && Array.isArray(rw.dCqValsRaw)) ? rw.dCqValsRaw : (isStdMetric ? rw.stValsRaw : rw.nsValsRaw)) || [] : [];
           const ctrlName = exp.ctrlGroups[exp.primaryCtrlIdx] || exp.ctrlGroups[0];
           const blocksExp = (sheet.meta && Array.isArray(sheet.meta.timeBlocks)) ? sheet.meta.timeBlocks : [];
@@ -12421,22 +12486,27 @@
                   _nativeChartSpecs.push({ title: `${tLbl} (AV)`, chartType: _resolvedChartType, catFormula, series });
                 });
               }
-            } else if (exp.useTime && Array.isArray(exp.timeLabels) && exp.timeLabels.length > 1 && blocksExp.length >= 2) {
+            } else if (exp.useTime && Array.isArray(exp.timeLabels) && exp.timeLabels.length > 1 && blocksExp.length >= 1) {
               // Multi-timepoint / conditional assay (Time point, Proliferation, Sensitivity, Rescue):
               // Build live formula references from EVERY time block's AV cell for EVERY group!
               const _gList = allGroups(exp);
-              const _tLabels = exp.timeLabels.slice(0, blocksExp.length);
+              const _nT = Math.min(exp.timeLabels.length, blocksExp.length);
+              const _tLabels = _nT >= 2 ? exp.timeLabels.slice(0, _nT) : exp.timeLabels.slice();
               const _rows = _gList.map((g, gi) => {
                 const formulas = _tLabels.map((_, ti) => {
-                  const blk = blocksExp[ti];
+                  const blk = blocksExp[ti] || blocksExp[0];
                   if (!blk) return null;
+                  const _nRepB = Math.max(1, Number(blk.nRep) || 1);
                   if (blk.transposed) {
-                    const _avR = isStdMetric ? blk.stAvR : blk.nsAvR;
-                    const _gc = (blk.gCol0 ?? (blk.sumCol0 + 1)) + gi;
+                    const _rawAvR = isStdMetric ? blk.stAvR : blk.nsAvR;
+                    const _dataStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
+                    const _avR = (typeof _rawAvR === 'number') ? _rawAvR : (typeof _dataStartR === 'number' ? _dataStartR + _nRepB : null);
+                    const _gc = (typeof blk.gCol0 === 'number' ? blk.gCol0 : (blk.sumCol0 + 1)) + gi;
                     return (typeof _avR === 'number') ? `=${cellAddr(_avR, _gc)}` : null;
                   } else {
-                    const _avC = isStdMetric ? blk.stAvCol : blk.nsAvCol;
+                    const _rawAvC = isStdMetric ? blk.stAvCol : blk.nsAvCol;
                     const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+                    const _avC = (typeof _rawAvC === 'number') ? _rawAvC : (typeof blk.sumCol0 === 'number' ? blk.sumCol0 + 1 + _nRepB : null);
                     return (typeof _avC === 'number' && typeof _hdrR === 'number') ? `=${cellAddr(_hdrR + 1 + gi, _avC)}` : null;
                   }
                 });
@@ -12707,11 +12777,20 @@
                 const _thinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
                 srcSheet.meta.sideMerges.forEach(mg => {
                   try { ews.mergeCells(mg.r1 + 1, mg.c1 + 1, mg.r2 + 1, mg.c2 + 1); } catch (_) {}
-                  if (_dayRows.has(mg.r1) && mg.r1 === mg.r2) {
+                  const oCell = ews.getCell(mg.r1 + 1, mg.c1 + 1);
+                  const oFill = oCell.fill;
+                  const oBorder = oCell.border;
+                  const isDay = _dayRows.has(mg.r1) && mg.r1 === mg.r2;
+                  for (let mr = mg.r1; mr <= mg.r2; mr++) {
                     for (let mc = mg.c1; mc <= mg.c2; mc++) {
-                      const ec = ews.getCell(mg.r1 + 1, mc + 1);
-                      ec.border = { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk };
-                      if (!ec.fill || !ec.fill.fgColor) ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4EA' } };
+                      const ec = ews.getCell(mr + 1, mc + 1);
+                      if (isDay) {
+                        ec.border = { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk };
+                        if (!ec.fill || !ec.fill.fgColor) ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6F4EA' } };
+                      } else {
+                        if (oFill && (!ec.fill || !ec.fill.fgColor)) ec.fill = JSON.parse(JSON.stringify(oFill));
+                        if (oBorder && (!ec.border || Object.keys(ec.border).length === 0)) ec.border = JSON.parse(JSON.stringify(oBorder));
+                      }
                     }
                   }
                 });
@@ -12884,14 +12963,17 @@
                     }
                     return { r: _maxBottomR + 2, c: startC };
                   };
-                  const _packMaxCol = Math.max(ref.e.c + 6, 15);
-                  const _baseC = Math.max(0, Math.min(2, ref.e.c + 1));
+                  const _fzView = (Array.isArray(ews.views) && ews.views[0]) ? ews.views[0] : {};
+                  const _minFreeR = Math.max(0, Number(_fzView.ySplit) || 0);
+                  const _minFreeC = Math.max(2, Number(_fzView.xSplit) || 0);
+                  const _packMaxCol = Math.max(ref.e.c + 6, _minFreeC + 14);
+                  const _baseC = _minFreeC;
 
                   if (useNativeCharts) {
                     if (_tMatrix) {
                       const _tmCols = 1 + _tMatrix.timeLabels.length;
                       const _tmRows = 1 + _tMatrix.rows.length;
-                      const _tmSpot = _findFreeSpot(_tmRows, Math.max(_tmCols, _chartSpanCols), 0, _baseC, _packMaxCol);
+                      const _tmSpot = _findFreeSpot(_tmRows, Math.max(_tmCols, _chartSpanCols), _minFreeR, _baseC, _packMaxCol);
                       const _cL0 = (idx) => { let s = '', n = idx + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
                       const _hdrRow1 = _tmSpot.r + 1;
                       const _lblCol1 = _tmSpot.c + 1;
@@ -12951,7 +13033,7 @@
                       _maxBottomR = Math.max(_maxBottomR, _cSpot.r + _chartSpanRows);
                     }
                     _nSpecs.forEach((sp) => {
-                      const spot = _findFreeSpot(_chartSpanRows, _chartSpanCols, 0, _baseC, _packMaxCol);
+                      const spot = _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _packMaxCol);
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
                         fromCol: spot.c,
@@ -12966,7 +13048,7 @@
                   } else if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
                     const _imgH = Math.max(4, Math.ceil(sws.__meta.chartImg.height / 19.2));
                     const _imgW = Math.max(3, Math.ceil(sws.__meta.chartImg.width / 64));
-                    const spot = _findFreeSpot(_imgH, _imgW, 0, _baseC, _packMaxCol);
+                    const spot = _findFreeSpot(_imgH, _imgW, _minFreeR, _baseC, _packMaxCol);
                     const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
                     ews.addImage(cid, {
                       tl: { col: spot.c, row: spot.r },
@@ -12979,7 +13061,7 @@
                   if (hasStats) {
                     const _statMaxCols = Math.max(4, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                     const _statTotalRows = statSectionsList.reduce((acc, sec) => acc + 2 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0);
-                    const _statSpot = _findFreeSpot(_statTotalRows, _statMaxCols, 0, _baseC, Math.max(_packMaxCol, _baseC + _statMaxCols + 2));
+                    const _statSpot = _findFreeSpot(_statTotalRows, _statMaxCols, _minFreeR, _baseC, Math.max(_packMaxCol, _baseC + _statMaxCols + 2));
                     writeStatSectionsAsExcelTable(statSectionsList, _statSpot.r + 1, _statSpot.c + 1);
                     _markOcc(_statSpot.r, _statSpot.c, _statTotalRows, _statMaxCols);
                   }
