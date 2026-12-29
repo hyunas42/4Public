@@ -831,7 +831,7 @@
 
           <div class="border-t border-slate-100 pt-4 space-y-3">
             <div class="flex items-center justify-between">
-              <div class="text-xs font-semibold text-slate-800">Cell Line 관리 (시트 분리)</div>
+              <div class="text-xs font-semibold text-slate-800">Detail 관리 (시트 분리)</div>
               <button id="btnAddCellLine" type="button" class="px-2 py-1 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition flex items-center gap-1">
                 <i data-lucide="plus" class="w-3 h-3"></i>추가
               </button>
@@ -986,9 +986,9 @@
           </div>
           <div id="dataSubBar" class="flex items-center gap-2 flex-wrap xl:flex-nowrap pl-2 border-l border-slate-200 min-w-0">
             <div id="dataCellLineWrap" class="flex items-center gap-1 flex-nowrap shrink-0">
-              <span class="text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Cell Line:</span>
+              <span class="text-[11px] font-semibold text-slate-500 uppercase whitespace-nowrap">Detail:</span>
               <div id="dataCellLineTabs" class="flex items-center gap-1 flex-nowrap"></div>
-              <button id="btnDataAddCL" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition shrink-0" title="Cell Line 추가">+</button>
+              <button id="btnDataAddCL" type="button" class="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200 transition shrink-0" title="Detail 추가">+</button>
             </div>
             <div id="dataTargetWrap" class="hidden flex items-center gap-1 flex-nowrap pl-2 border-l border-slate-200 shrink-0">
               <span class="text-[11px] font-semibold text-slate-500 whitespace-nowrap">측정 항목:</span>
@@ -1655,7 +1655,7 @@
         formula: 'Loading Ctrl 대비',
         icon: 'align-justify', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         defaults: {
-          title: '', cellLines: ['Cell Line A'], target: 'Target Protein',
+          title: '', cellLines: ['Detail A'], target: 'Target Protein',
           valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 'ctrl_avg',
           bgCount: 2, techCount: 1, useTime: false, timeLabels: ['0h', '2h', '4h', '6h', '8h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
@@ -1668,7 +1668,7 @@
         formula: 'OD · Proliferation · Colony formation',
         icon: 'bar-chart-3', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
         defaults: {
-          title: '', cellLines: ['Cell Line A'], target: 'OD / Proliferation',
+          title: '', cellLines: ['Detail A'], target: 'OD / Proliferation',
           valLabel: 'Value', refLabel: '', calcMode: 'subtract_bg', normMode: 't0_per_group',
           setsPerGel: 1, bgCount: 2, bgMode: 'per_time', techCount: 3,
           useTime: true, timeLayout: 'by_time',
@@ -1684,7 +1684,7 @@
         formula: 'Scratch · Wound healing',
         icon: 'move-horizontal', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
         defaults: {
-          title: '', cellLines: ['Cell Line A'], target: 'Wound healing',
+          title: '', cellLines: ['Detail A'], target: 'Wound healing',
           valLabel: 'Before', refLabel: 'After', calcMode: 'closure_rate', normMode: 'ctrl_avg',
           bgCount: 0, techCount: 3, useTime: false, timeLabels: ['0h', '12h', '24h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
@@ -1697,7 +1697,7 @@
         formula: '2^-ΔΔCq',
         icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         defaults: {
-          title: '', cellLines: ['Cell Line A'], target: 'Gene A',
+          title: '', cellLines: ['Detail A'], target: 'Gene A',
           valLabel: 'Target 1', valLabels: ['Target 1'], refLabel: 'HKG', calcMode: 'delta_ct', normMode: 'ctrl_avg',
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h', '6h', '12h', '24h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
@@ -1711,7 +1711,7 @@
         formula: 'V=(L·W²)/2 · Weight',
         icon: 'flask-conical', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
         defaults: {
-          title: '', cellLines: ['Cell Line A'], target: 'Xenograft',
+          title: '', cellLines: ['Detail A'], target: 'Xenograft',
           valLabel: 'V(mm3)', valLabels: ['V(mm3)', 'weight(mg)'], refLabel: '', calcMode: 'xenograft', normMode: 'ctrl_avg',
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h'],
           ctrlGroups: ['WT'], expGroups: ['KO', 'TM'],
@@ -1962,6 +1962,20 @@
       '이 파일/폴더를 Drive 휴지통으로 이동할까요?': { en: 'Move this item to Google Drive trash?', ja: 'この項目をGoogle Driveのゴミ箱へ移動しますか？' },
       '다운로드 중...': { en: 'Downloading...', ja: 'ダウンロード中...' },
       '다운로드 완료!': { en: 'Download complete!', ja: 'ダウンロード完了！' },
+      'Detail 관리 (시트 분리)': { en: 'Details (1 Sheet Each)', ja: 'Detail 管理 (シート分離)' },
+      'Detail 추가': { en: 'Add Detail', ja: 'Detailを追加' },
+      'Detail 삭제': { en: 'Delete Detail', ja: 'Detailを削除' },
+      '전체 Detail 비교': { en: 'Compare All Details', ja: '全Detail比較' },
+      '전체 Detail': { en: 'All Details', ja: '全 Detail' },
+      '저장 중...': { en: 'Saving...', ja: '保存中...' },
+      '엑셀 저장 방식 선택': { en: 'Choose Excel Export Mode', ja: 'Excel保存方法を選択' },
+      '선택한 파일/폴더를 어떤 방식으로 저장할까요?': { en: 'How would you like to save the selected items?', ja: '選択した項目をどの方法で保存しますか？' },
+      '개별 파일로 저장': { en: 'Save as individual files', ja: '個別ファイルで保存' },
+      '하나의 파일로 저장': { en: 'Merge into one file', ja: '1つのファイルに結合して保存' },
+      '폴더의 파일은 합쳐서 저장': { en: 'Merge files by folder', ja: 'フォルダーごとに結合して保存' },
+      '파일마다 별도 .xlsx로 저장 (폴더 구조 유지)': { en: 'Each experiment as its own .xlsx (keeps folder structure)', ja: 'ファイルごとに別々の.xlsxで保存（フォルダー構造維持）' },
+      '선택한 모든 항목을 한 .xlsx의 시트로 합쳐 저장': { en: 'All selected items as separate sheets in one .xlsx', ja: '選択した全項目を1つの.xlsxの別シートとして保存' },
+      '같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장': { en: 'Files in the same folder combined as sheets in folderName.xlsx', ja: '同じフォルダー内のファイルをフォルダー名.xlsxの別シートに結合して保存' },
       '시작 메인 화면': { en: 'Default Start Screen', ja: '起動時のメイン画面' },
       '이 기기에만 별도로 저장되며, 처음 열 때 표시할 화면을 선택합니다.': { en: 'Saved on this device only. Choose which screen opens first.', ja: 'この端末にのみ保存され、起動時に最初に表示する画面を選択できます。' },
       '다운로드 저장 폴더': { en: 'Download Folder', ja: 'ダウンロード保存フォルダー' },
@@ -2198,7 +2212,7 @@
         return trimmed.replace('조건/시점별 추이', lang === 'en' ? 'Time-Course Trend' : '時点別推移');
       }
       if (trimmed.includes('전체 Cell Line 비교')) {
-        return trimmed.replace('전체 Cell Line 비교', lang === 'en' ? 'All Cell Lines' : '全 Cell Line 比較').replace('표준', 'Norm').replace('비표준', 'Raw');
+        return trimmed.replace('전체 Detail 비교', lang === 'en' ? 'All Details' : '全 Detail 比較').replace('전체 Cell Line 비교', lang === 'en' ? 'All Details' : '全 Detail 比較').replace('표준', 'Norm').replace('비표준', 'Raw');
       }
       return s;
     }
@@ -2417,7 +2431,7 @@
         try { return normalizeLangParam(localStorage.getItem(LANG_KEY)) || 'ko'; } catch (e) { return 'ko'; }
       })(),
       activeTab: getDeviceStartTab(),
-      activeCellLine: 'Cell Line A',
+      activeCellLine: 'Detail A',
       activeTimeIdx: 0,
       activeTargetIdx: 0,
       sigDigits: 4,
@@ -4875,7 +4889,7 @@
     }
 
     function ensureSheets(exp, fillDemo = false) {
-      if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Cell Line A'];
+      if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Detail A'];
       if (!exp.sheets) exp.sheets = {};
       exp.cellLines.forEach(cl => {
         const cur = exp.sheets[cl];
@@ -9618,7 +9632,7 @@
             : (_clLang === 'ja'
               ? `<p><b>${escapeHtml(targetCL)}</b> シートを削除しますか？</p>`
               : `<p><b>${escapeHtml(targetCL)}</b> 시트를 삭제할까요?</p>`);
-          showConfirmModal('Cell Line 삭제', _clDelMsg, () => {
+          showConfirmModal('Detail 삭제', _clDelMsg, () => {
             const curExp = state.current;
             curExp.cellLines = curExp.cellLines.filter(x => x !== targetCL);
             if (curExp.sheets) delete curExp.sheets[targetCL];
@@ -9785,6 +9799,12 @@
         : state.libFolders.filter(f => f.parentId === activeFid))
         .slice()
         .sort((a, b) => {
+          if (activeFid === null) {
+            const aGt = String(a.name || '').trim() === 'From G_tem';
+            const bGt = String(b.name || '').trim() === 'From G_tem';
+            if (aGt && !bGt) return -1;
+            if (!aGt && bGt) return 1;
+          }
           if (_sBy === 'name') return _cmpName(a.name, b.name);
           const diff = _toTs(a) - _toTs(b);
           if (diff !== 0) return diff * _sDir;
@@ -10098,7 +10118,7 @@
         });
       });
 
-      document.getElementById('btnLibBulkExcel')?.addEventListener('click', async () => {
+      document.getElementById('btnLibBulkExcel')?.addEventListener('click', () => {
         const pickedMap = new Map();
         state.library.filter(x => selSet.has(x.id)).forEach(x => pickedMap.set(x.id, x));
         if (selFldSet.size > 0) {
@@ -10107,71 +10127,154 @@
         const exps = [...pickedMap.values()];
         if (!exps.length) return;
 
-        // Single directly-selected file downloads as .xlsx
-        if (exps.length === 1 && selFldSet.size === 0) {
-          const fname = formatDefaultExpFilename(exps[0]) + '.xlsx';
-          exportExperimentsToXlsx([exps[0]], fname);
-          return;
-        }
-
-        // Folder(s) or multiple files -> individual .xlsx files inside a .zip!
-        if (typeof JSZip === 'undefined') {
-          const fallbackName = `LabSheet_선택_${exps.length}개_${todayISO()}.xlsx`;
-          exportExperimentsToXlsx(exps, fallbackName);
-          return;
-        }
-        const zip = new JSZip();
-        const usedPaths = new Set();
-        const btn = document.getElementById('btnLibBulkExcel');
-        const origLabel = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = '압축 중...'; }
-        try {
-          const getRelFolderPath = (fid) => {
-            if (!fid || !folderMap.has(fid)) return '';
-            const parts = [];
-            const guard = new Set();
-            let cur = fid;
-            while (cur && folderMap.has(cur) && !guard.has(cur)) {
-              guard.add(cur);
-              if (activeFid && cur === activeFid) break;
-              const f = folderMap.get(cur);
-              parts.unshift(sanitizeFilename(f.name || 'Folder'));
-              cur = f.parentId || null;
-            }
-            return parts.join('/');
-          };
-          for (const exp of exps) {
-            const base = formatDefaultExpFilename(exp);
-            const dir = getRelFolderPath(exp.folderId);
-            let relPath = dir ? `${dir}/${base}.xlsx` : `${base}.xlsx`;
-            let n = 2;
-            while (usedPaths.has(relPath)) {
-              relPath = dir ? `${dir}/${base} (${n}).xlsx` : `${base} (${n}).xlsx`;
-              n++;
-            }
-            usedPaths.add(relPath);
-            const buf = await exportExperimentsToXlsx([exp], `${base}.xlsx`, { returnBuffer: true });
-            zip.file(relPath, buf);
-          }
-          const zipBlob = await zip.generateAsync({ type: 'blob' });
-          let zipName;
+        const getExpFileBase = (exp) => {
+          const raw = String((exp && exp.title) || '').trim();
+          return sanitizeFilename(raw || formatDefaultExpFilename(exp) || 'Experiment');
+        };
+        const getFolderBase = () => {
           if (selFldSet.size === 1 && selSet.size === 0) {
             const f = folderMap.get([...selFldSet][0]);
-            zipName = sanitizeFilename((f && f.name) || 'Folder') + `_${todayISO()}.zip`;
-          } else {
-            zipName = `LabSheet_선택_${exps.length}개_${todayISO()}.zip`;
+            if (f && f.name) return sanitizeFilename(f.name);
           }
-          const url = URL.createObjectURL(zipBlob);
+          if (activeFid && folderMap.has(activeFid)) {
+            const af = folderMap.get(activeFid);
+            if (af && af.name) return sanitizeFilename(af.name);
+          }
+          return 'LabSheet_Export';
+        };
+        const getRelFolderPath = (fid) => {
+          if (!fid || !folderMap.has(fid)) return '';
+          const parts = [];
+          const guard = new Set();
+          let cur = fid;
+          while (cur && folderMap.has(cur) && !guard.has(cur)) {
+            guard.add(cur);
+            if (activeFid && cur === activeFid) break;
+            const f = folderMap.get(cur);
+            parts.unshift(sanitizeFilename(f.name || 'Folder'));
+            cur = f.parentId || null;
+          }
+          return parts.join('/');
+        };
+        const downloadBlob = (blob, name) => {
+          const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = zipName;
+          a.download = name;
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 3000);
-        } finally {
-          if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+        };
+
+        // Single directly-selected file downloads immediately using its assigned name
+        if (exps.length === 1 && selFldSet.size === 0) {
+          exportExperimentsToXlsx([exps[0]], `${getExpFileBase(exps[0])}.xlsx`);
+          return;
         }
+
+        const runExportMode = async (mode) => {
+          closeModal();
+          const btn = document.getElementById('btnLibBulkExcel');
+          const origLabel = btn ? btn.textContent : '';
+          if (btn) { btn.disabled = true; btn.textContent = trText('저장 중...'); }
+          try {
+            if (mode === 'merge_all') {
+              const outName = `${getFolderBase()}.xlsx`;
+              await exportExperimentsToXlsx(exps, outName);
+              return;
+            }
+            if (typeof JSZip === 'undefined') {
+              await exportExperimentsToXlsx(exps, `${getFolderBase()}.xlsx`);
+              return;
+            }
+            if (mode === 'merge_by_folder') {
+              const byFolder = new Map();
+              const looseFiles = [];
+              exps.forEach(exp => {
+                if (exp.folderId && folderMap.has(exp.folderId)) {
+                  if (!byFolder.has(exp.folderId)) byFolder.set(exp.folderId, []);
+                  byFolder.get(exp.folderId).push(exp);
+                } else {
+                  looseFiles.push(exp);
+                }
+              });
+              // Single folder only & no loose files -> download single merged .xlsx directly!
+              if (byFolder.size === 1 && looseFiles.length === 0) {
+                const [fid, fExps] = [...byFolder.entries()][0];
+                const f = folderMap.get(fid);
+                await exportExperimentsToXlsx(fExps, `${sanitizeFilename((f && f.name) || 'Folder')}.xlsx`);
+                return;
+              }
+              const zip = new JSZip();
+              const usedPaths = new Set();
+              const addUnique = (relPath, buf) => {
+                let p = relPath;
+                if (usedPaths.has(p)) {
+                  const dot = p.lastIndexOf('.');
+                  const stem = dot >= 0 ? p.slice(0, dot) : p;
+                  const ext = dot >= 0 ? p.slice(dot) : '';
+                  let n = 2;
+                  while (usedPaths.has(`${stem}_${n}${ext}`)) n++;
+                  p = `${stem}_${n}${ext}`;
+                }
+                usedPaths.add(p);
+                zip.file(p, buf);
+              };
+              for (const [fid, fExps] of byFolder.entries()) {
+                const f = folderMap.get(fid);
+                const fBase = sanitizeFilename((f && f.name) || 'Folder');
+                const parentDir = getRelFolderPath(f && f.parentId ? f.parentId : null);
+                const rel = parentDir ? `${parentDir}/${fBase}.xlsx` : `${fBase}.xlsx`;
+                const buf = await exportExperimentsToXlsx(fExps, `${fBase}.xlsx`, { returnBuffer: true });
+                addUnique(rel, buf);
+              }
+              for (const exp of looseFiles) {
+                const base = getExpFileBase(exp);
+                const buf = await exportExperimentsToXlsx([exp], `${base}.xlsx`, { returnBuffer: true });
+                addUnique(`${base}.xlsx`, buf);
+              }
+              const zipBlob = await zip.generateAsync({ type: 'blob' });
+              downloadBlob(zipBlob, `${getFolderBase()}.zip`);
+              return;
+            }
+            // mode === 'individual'
+            const zip = new JSZip();
+            const usedPaths = new Set();
+            for (const exp of exps) {
+              const base = getExpFileBase(exp);
+              const dir = getRelFolderPath(exp.folderId);
+              let relPath = dir ? `${dir}/${base}.xlsx` : `${base}.xlsx`;
+              let n = 2;
+              while (usedPaths.has(relPath)) {
+                relPath = dir ? `${dir}/${base}_${n}.xlsx` : `${base}_${n}.xlsx`;
+                n++;
+              }
+              usedPaths.add(relPath);
+              const buf = await exportExperimentsToXlsx([exp], `${base}.xlsx`, { returnBuffer: true });
+              zip.file(relPath, buf);
+            }
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            downloadBlob(zipBlob, `${getFolderBase()}.zip`);
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+          }
+        };
+
+        showModal(
+          trText('엑셀 저장 방식 선택'),
+          `<p class="text-xs text-slate-600 mb-2">${escapeHtml(trText('선택한 파일/폴더를 어떤 방식으로 저장할까요?'))}</p>
+           <div class="space-y-1.5 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+             <div>• <strong class="text-slate-700">${escapeHtml(trText('개별 파일로 저장'))}</strong>: ${escapeHtml(trText('파일마다 별도 .xlsx로 저장 (폴더 구조 유지)'))}</div>
+             <div>• <strong class="text-slate-700">${escapeHtml(trText('하나의 파일로 저장'))}</strong>: ${escapeHtml(trText('선택한 모든 항목을 한 .xlsx의 시트로 합쳐 저장'))}</div>
+             <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더의 파일은 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
+           </div>`,
+          [
+            { label: trText('개별 파일로 저장'), cls: 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') },
+            { label: trText('폴더의 파일은 합쳐서 저장'), cls: 'bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100', onClick: () => runExportMode('merge_by_folder') },
+            { label: trText('하나의 파일로 저장'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') }
+          ]
+        );
       });
 
       document.getElementById('btnLibClearSel')?.addEventListener('click', () => {
@@ -11294,13 +11397,31 @@
       const prevExp = state.current;
       const prevCl = state.activeCellLine;
       const prevAnim = (window.Chart && window.Chart.defaults) ? window.Chart.defaults.animation : undefined;
+      const viewData = document.getElementById('view-data');
+      const wasHidden = !!(viewData && viewData.classList.contains('hidden'));
+      const prevCssText = viewData ? viewData.style.cssText : '';
       try {
+        if (viewData && wasHidden) {
+          viewData.classList.remove('hidden');
+          viewData.style.cssText = 'position:fixed;left:-99999px;top:0;width:960px;visibility:hidden;pointer-events:none;z-index:-1;';
+        }
         if (window.Chart && window.Chart.defaults) window.Chart.defaults.animation = false;
         state.current = exp;
         state.activeCellLine = cl;
         renderAnalysisAndChart();
         const srcCv = document.getElementById('analysisChart');
-        if (!srcCv || !srcCv.width || !srcCv.height) return null;
+        if (!srcCv) return null;
+        if ((!srcCv.width || !srcCv.height) && srcCv.parentElement) {
+          const pw = srcCv.parentElement.clientWidth || 640;
+          const ph = srcCv.parentElement.clientHeight || 256;
+          srcCv.width = pw * 2;
+          srcCv.height = ph * 2;
+          if (typeof chartInstance !== 'undefined' && chartInstance && typeof chartInstance.resize === 'function') {
+            chartInstance.resize(pw, ph);
+            chartInstance.update('none');
+          }
+        }
+        if (!srcCv.width || !srcCv.height) return null;
         const out = document.createElement('canvas');
         out.width = srcCv.width;
         out.height = srcCv.height;
@@ -11318,10 +11439,14 @@
       } catch (_) {
         return null;
       } finally {
+        if (viewData && wasHidden) {
+          viewData.classList.add('hidden');
+          viewData.style.cssText = prevCssText;
+        }
         state.current = prevExp;
         state.activeCellLine = prevCl;
         if (window.Chart && window.Chart.defaults && prevAnim !== undefined) window.Chart.defaults.animation = prevAnim;
-        try { renderAnalysisAndChart(); } catch (_) {}
+        try { if (!wasHidden) renderAnalysisAndChart(); } catch (_) {}
       }
     }
 
@@ -11542,7 +11667,7 @@
 
           const _bsaRdSn = String(exp.date || todayISO()).replace(/[^0-9]/g, '');
           const _bsaYmSn = _bsaRdSn.length === 8 ? _bsaRdSn.slice(2) : _bsaRdSn;
-          const sn = safeSheetName(exp.calcMode === 'bsa_std' ? _bsaYmSn : `${cl}_${(exp.title || '').slice(0, 14)}`, used);
+          const sn = safeSheetName(exp.calcMode === 'bsa_std' ? _bsaYmSn : `${cl || 'Detail'}`, used);
           const _isBsaExp = exp.calcMode === 'bsa_std';
           XLSX.utils.book_append_sheet(wb, ws, sn);
           ws.__meta = { outR, maxC, cl, expId: exp.id, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, statSections: _isBsaExp ? [] : exportStatSections, statCol0 };
@@ -11772,7 +11897,7 @@
                       const tCell = ews.getCell(curR, startCol1);
                       tCell.value = String(sec.title);
                       tCell.font = { name: fontFamily, size: baseSize, bold: true, color: { argb: fg } };
-                      tCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+                      tCell.alignment = { vertical: 'middle', horizontal: 'center' };
                       curR++;
                     }
                     // Header row
@@ -11788,7 +11913,7 @@
                         left: c === startCol1 ? medSlate : thinSlate,
                         right: c === endCol1 ? medSlate : thinSlate
                       };
-                      cell.alignment = { vertical: 'middle', horizontal: idx === 0 ? 'left' : (idx === nCols - 1 ? 'center' : 'right') };
+                      cell.alignment = { vertical: 'middle', horizontal: 'center' };
                       const colObj = ews.getColumn(c);
                       const needW = Math.min(40, Math.max(10, visLen(h) + 2.5));
                       if (!colObj.width || colObj.width < needW) colObj.width = Number(needW.toFixed(1));
@@ -11818,7 +11943,7 @@
                           left: c === startCol1 ? medSlate : thinSlate,
                           right: c === endCol1 ? medSlate : thinSlate
                         };
-                        cell.alignment = { vertical: 'middle', horizontal: idx === 0 ? 'left' : (isSummary ? 'center' : 'right') };
+                        cell.alignment = { vertical: 'middle', horizontal: 'center' };
                         const colObj = ews.getColumn(c);
                         const needW = Math.min(42, Math.max(8, visLen(val) + 2.2));
                         if (!colObj.width || colObj.width < needW) colObj.width = Number(needW.toFixed(1));
@@ -12334,8 +12459,8 @@
         _btnDataAddCL.addEventListener('click', () => {
           const exp = state.current;
           const idx = exp.cellLines.length + 1;
-          let name = `Cell Line ${String.fromCharCode(64 + idx)}`;
-          if (idx > 26 || exp.cellLines.includes(name)) name = `Cell Line ${idx}`;
+          let name = `Detail ${String.fromCharCode(64 + idx)}`;
+          if (idx > 26 || exp.cellLines.includes(name)) name = `Detail ${idx}`;
           exp.cellLines.push(name);
           ensureSheets(exp, false);
           state.activeCellLine = name;
@@ -12913,8 +13038,8 @@
 
       document.getElementById('btnAddCellLine').addEventListener('click', () => {
         const idx = state.current.cellLines.length + 1;
-        let name = `Cell Line ${String.fromCharCode(64 + idx)}`;
-        if (idx > 26 || state.current.cellLines.includes(name)) name = `Cell Line ${idx}`;
+        let name = `Detail ${String.fromCharCode(64 + idx)}`;
+        if (idx > 26 || state.current.cellLines.includes(name)) name = `Detail ${idx}`;
         state.current.cellLines.push(name); ensureSheets(state.current, false); renderSetupForm(); renderStrip();
         if (window.lucide) lucide.createIcons();
       });
@@ -13118,7 +13243,7 @@
         );
       });
 
-      document.getElementById('btnExportCurrent').addEventListener('click', () => exportExperimentsToXlsx([state.current], formatDefaultExpFilename(state.current) + '.xlsx'));
+      document.getElementById('btnExportCurrent').addEventListener('click', () => { const _t = String((state.current && state.current.title) || '').trim(); exportExperimentsToXlsx([state.current], sanitizeFilename(_t || formatDefaultExpFilename(state.current)) + '.xlsx'); });
       const bkpBtn = document.getElementById('btnBackupMenu');
       const bkpDrop = document.getElementById('backupDropdown');
       const bkpWrap = document.getElementById('backupMenuWrap');
