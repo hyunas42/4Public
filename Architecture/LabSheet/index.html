@@ -10554,9 +10554,11 @@
         return;
       }
 
+      const isFromOutsideFolder = (f) => !!(f && !f.parentId && String(f.name || '').trim() === 'From Outside');
       const folderCardsHtml = visibleFolders.map(f => {
         const checked = selFldSet.has(f.id);
         const cnt = getFolderTreeFileCount(f.id);
+        const _isProtectedOutside = isFromOutsideFolder(f);
         return `
           <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-500/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
             <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
@@ -10564,9 +10566,9 @@
               <span class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(f.name)}">${escapeHtml(f.name)}</span>
               <span class="text-[10px] text-amber-700/80 font-mono-num shrink-0">${cnt}</span>
             </div>
-            <div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition shrink-0">
+            ${_isProtectedOutside ? '' : `<div class="flex items-center gap-0.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition shrink-0">
               <button type="button" data-frename="${escapeAttr(f.id)}" class="inline-flex items-center justify-center w-6 h-6 rounded-md bg-white/95 border border-amber-300 text-amber-800 hover:bg-indigo-50 hover:border-indigo-400 hover:text-indigo-700 shadow-2xs transition" title="이름 변경" aria-label="이름 변경"><svg viewBox="0 0 24 24" class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-            </div>
+            </div>`}
           </div>
         `;
       }).join('');
@@ -10693,12 +10695,18 @@
 
       wrap.querySelectorAll('[data-frename]').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const f = folderMap.get(btn.dataset.frename);
-        if (!f) return;
+        const targetFid = String(btn.dataset.frename || '');
+        const f = (state.libFolders || []).find(x => x && String(x.id) === targetFid);
+        if (!f || isFromOutsideFolder(f)) return;
         showInputModal('폴더 이름 변경', '폴더 이름 변경:', f.name, (next) => {
-          f.name = next;
-          f.updatedAt = Date.now();
-          saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [f.id], immediate: true });
+          const clean = String(next || '').trim();
+          if (!clean) return;
+          const liveF = (state.libFolders || []).find(x => x && String(x.id) === targetFid);
+          if (!liveF || isFromOutsideFolder(liveF)) return;
+          const prevTs = (typeof _getItemTs === 'function') ? (_getItemTs(liveF) || 0) : (Number(liveF.updatedAt) || 0);
+          liveF.name = clean;
+          liveF.updatedAt = Math.max(Date.now(), prevTs + 1);
+          saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [liveF.id], immediate: true });
           renderLibrary();
         }, '확인');
       }));
