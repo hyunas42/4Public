@@ -10399,7 +10399,7 @@
           ]
         );
         const _mc = document.getElementById('modalCard');
-        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-lg'); }
+        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-xl'); }
         const _aw = document.getElementById('modalActions');
         if (_aw) _aw.classList.add('flex-wrap', 'sm:flex-nowrap');
       });
@@ -12307,29 +12307,33 @@
     // =========================================================================
     // 9. TOAST, MODAL, CLIPBOARD, GLOBAL EVENTS
     // =========================================================================
-    function toast(msg, type = 'success', duration = 2200) {
+    function toast(msg, type = 'success', duration = 2600) {
       const text = String(msg || '').trim();
       if (!text) return;
+      let stack = document.getElementById('appToastStack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'appToastStack';
+        stack.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:92vw;';
+        document.body.appendChild(stack);
+      }
+      const el = document.createElement('div');
       const isErr = type === 'error';
       const isInfo = type === 'info';
-      let el = document.getElementById('saveTopNotice');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'saveTopNotice';
-        el.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[80] px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-lg pointer-events-none flex items-center gap-1.5 transition-opacity duration-200 opacity-0 max-w-[92vw] whitespace-nowrap';
-        document.body.appendChild(el);
-      }
-      el.classList.toggle('bg-rose-600', isErr);
-      el.classList.toggle('bg-slate-700', !isErr && isInfo);
-      el.classList.toggle('bg-emerald-600', !isErr && !isInfo);
+      const bg = isErr ? '#dc2626' : (isInfo ? '#334155' : '#0f172a');
+      const border = isErr ? '#ef4444' : (isInfo ? '#475569' : '#334155');
+      el.style.cssText = `background:${bg};color:#fff;border:1px solid ${border};border-radius:10px;padding:9px 16px;font-size:12px;font-weight:600;box-shadow:0 10px 25px rgba(15,23,42,.28);opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90vw;`;
       el.textContent = text;
-      el.classList.remove('opacity-0');
-      el.classList.add('opacity-100');
-      if (typeof _saveNoticeTimer !== 'undefined' && _saveNoticeTimer) clearTimeout(_saveNoticeTimer);
-      window._saveNoticeTimer = _saveNoticeTimer = setTimeout(() => {
-        el.classList.remove('opacity-100');
-        el.classList.add('opacity-0');
-      }, isErr ? Math.max(duration, 3200) : duration);
+      stack.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, duration);
     }
 
     let _modalConfirmAction = null;
@@ -12353,55 +12357,13 @@
       ov.classList.remove('hidden');
       if (getLang() !== 'ko') applyI18n(ov);
     }
-    const _MODAL_OVERLAY_IDS = [
-      'modalOverlay', 'settingsModalOverlay', 'trashModalOverlay',
-      'saveChoiceModalOverlay', 'loginModalOverlay', 'signupModalOverlay',
-      'deleteAccountModalOverlay', 'changePasswordModalOverlay', 'gTempDriveModalOverlay'
-    ];
-    function _getOpenModalOverlay() {
-      for (const id of _MODAL_OVERLAY_IDS) {
-        const el = document.getElementById(id);
-        if (el && !el.classList.contains('hidden')) return el;
-      }
-      return null;
-    }
-    function syncModalScrollLock() {
-      const open = !!_getOpenModalOverlay();
-      document.documentElement.classList.toggle('overflow-hidden', open);
-      document.body.classList.toggle('overflow-hidden', open);
-    }
-    if (!window._modalScrollLockBound) {
-      window._modalScrollLockBound = true;
-      window.addEventListener('wheel', (e) => {
-        const activeOv = _getOpenModalOverlay();
-        if (!activeOv) return;
-        let node = e.target;
-        while (node && node !== activeOv && node !== document.body) {
-          if (node.scrollHeight > node.clientHeight + 1) {
-            const ovY = getComputedStyle(node).overflowY;
-            if (ovY === 'auto' || ovY === 'scroll') return;
-          }
-          node = node.parentElement;
-        }
-        e.preventDefault();
-      }, { passive: false });
-      const _mo = new MutationObserver(() => syncModalScrollLock());
-      document.addEventListener('DOMContentLoaded', () => {
-        _MODAL_OVERLAY_IDS.forEach(id => {
-          const el = document.getElementById(id);
-          if (el) _mo.observe(el, { attributes: true, attributeFilter: ['class'] });
-        });
-        syncModalScrollLock();
-      });
-    }
     const closeModal = () => {
       _modalConfirmAction = null;
       const mc = document.getElementById('modalCard');
-      if (mc) { mc.classList.remove('max-w-lg', 'max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
+      if (mc) { mc.classList.remove('max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
       const aw = document.getElementById('modalActions');
       if (aw) aw.classList.remove('flex-wrap', 'sm:flex-nowrap');
       document.getElementById('modalOverlay').classList.add('hidden');
-      syncModalScrollLock();
     };
     function showInputModal(title, label, defaultVal, onSubmit, confirmLabel = '확인') {
       const inpId = 'modalTextInp';
@@ -15558,7 +15520,6 @@
         el.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[80] px-3.5 py-1.5 rounded-full bg-emerald-600 text-white text-xs font-semibold shadow-lg pointer-events-none flex items-center gap-1.5 transition-opacity duration-200 opacity-0';
         document.body.appendChild(el);
       }
-      el.classList.toggle('bg-slate-700', false);
       el.classList.toggle('bg-rose-600', !!isErr);
       el.classList.toggle('bg-emerald-600', !isErr);
       el.textContent = label || trText('클라우드에 저장됨');
