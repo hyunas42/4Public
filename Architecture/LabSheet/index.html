@@ -15251,9 +15251,11 @@
             parentId: f.parentId || null,
             createdAt: f.createdAt,
             updatedAt: f.updatedAt,
-            sortOrder: (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) ? f.sortOrder : undefined,
             deleted: false
           };
+          if (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) {
+            folderMapPatch[f.id].sortOrder = f.sortOrder;
+          }
         });
         Object.keys(prunedFolderTombs).forEach(id => {
           const delTs = prunedFolderTombs[id];
