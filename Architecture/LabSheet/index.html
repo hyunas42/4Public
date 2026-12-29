@@ -5699,7 +5699,7 @@
                 if (lm.type === 'bsa') {
                   const _rd = String(state.current.date || todayISO()).replace(/[^0-9]/g, '');
                   const _ym = _rd.length === 8 ? _rd.slice(2) : _rd;
-                  state.current.title = `${_ym}_BSA`;
+                  state.current.title = `BSA_${_ym}`;
                 }
               }
             }
@@ -8646,7 +8646,7 @@
       if (getLang() !== 'ko') applyI18n(wrap);
 
       // Chart (user-selectable bar / line)
-      const _BAR_DEFAULT_LEAVES = new Set(['expression', 'multi_target', 'rescue_assay', 'colony_formation', 'migration_assay', 'scratch_assay']);
+      const _BAR_DEFAULT_LEAVES = new Set(['expression', 'multi_target', 'colony_formation', 'migration_assay', 'scratch_assay']);
       const _defaultChartType = (_BAR_DEFAULT_LEAVES.has(String(exp.subPreset || '').toLowerCase()) || exp.calcMode === 'delta_ct') ? 'bar' : 'line';
       const _sheetChartType = (exp.chartTypes && (exp.chartTypes[state.activeCellLine] === 'bar' || exp.chartTypes[state.activeCellLine] === 'line'))
         ? exp.chartTypes[state.activeCellLine]
@@ -9158,7 +9158,7 @@
                   state.current.subPreset = cid;
                   state.current.date = todayISO();
                   const _cym = String(state.current.date).replace(/[^0-9]/g, '').slice(2);
-                  state.current.title = `${_cym}_${name}`;
+                  state.current.title = `${name}_${_cym}`;
                   const _itC = document.getElementById('inpTitle'); if (_itC) _itC.value = state.current.title;
                   const _dtC = document.getElementById('inpDataTitle'); if (_dtC) _dtC.value = state.current.title;
                   persistLastMode(state.current.type, cid, state.activeTopCategory || 'compare');
@@ -9224,7 +9224,7 @@
                   cur.calcMode = baseD.calcMode;
                 }
                 const _lym = String(cur.date || todayISO()).replace(/[^0-9]/g, '').slice(2);
-                cur.title = `${_lym}_${leafObj.name}`;
+                cur.title = `${leafObj.name}_${_lym}`;
                 const _itL = document.getElementById('inpTitle'); if (_itL) _itL.value = cur.title;
                 const _dtL = document.getElementById('inpDataTitle'); if (_dtL) _dtL.value = cur.title;
                 persistLastMode(cur.type, cur.subPreset || '', state.activeTopCategory || 'compare');
@@ -9359,7 +9359,7 @@
         const _curDate = normalizeDateISO(exp.date);
         if (exp.date !== _curDate) exp.date = _curDate;
         const _ymBsa = String(_curDate).replace(/[^0-9]/g, '').slice(2);
-        if (!exp.title || !String(exp.title).trim()) exp.title = `${_ymBsa}_BSA`;
+        if (!exp.title || !String(exp.title).trim()) exp.title = `BSA_${_ymBsa}`;
         if (bt) bt.value = exp.title;
         if (bd) bd.value = _curDate;
         if (rh) rh.textContent = trText(autoOn
@@ -10290,6 +10290,17 @@
           const now = Date.now();
           const fObj = { id: 'fld_' + uid(), name, createdAt: now, updatedAt: now };
           if (activeFid) fObj.parentId = activeFid;
+          {
+            const _destFid = fObj.parentId || null;
+            let _maxOrd = 0;
+            (state.libFolders || []).forEach(f => {
+              if (((f && f.parentId) || null) === _destFid && typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) _maxOrd = Math.max(_maxOrd, f.sortOrder);
+            });
+            (state.library || []).forEach(x => {
+              if (((x && x.folderId) || null) === _destFid && typeof x.sortOrder === 'number' && Number.isFinite(x.sortOrder)) _maxOrd = Math.max(_maxOrd, x.sortOrder);
+            });
+            fObj.sortOrder = _maxOrd + 1;
+          }
           state.libFolders.push(fObj);
           saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [fObj.id], immediate: true });
           renderLibrary();
@@ -10758,12 +10769,24 @@
 
       const isFromOutsideFolder = (f) => !!(f && !f.parentId && String(f.name || '').trim() === 'From Outside');
       const _customOrderEditable = (_sBy === 'custom');
+      const _pinnedOutsideFolders = visibleFolders.filter(x => activeFid === null && isFromOutsideFolder(x));
       const _reorderableFolders = visibleFolders.filter(x => !(activeFid === null && isFromOutsideFolder(x)));
-      const folderCardsHtml = visibleFolders.map(f => {
+      const _unifiedCustom = [
+        ..._reorderableFolders.map(f => ({ kind: 'folder', id: String(f.id), item: f, ord: (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) ? f.sortOrder : Number.MAX_SAFE_INTEGER, ts: _toTs(f) })),
+        ...visibleFiles.map(x => ({ kind: 'file', id: String(x.id), item: x, ord: (typeof x.sortOrder === 'number' && Number.isFinite(x.sortOrder)) ? x.sortOrder : Number.MAX_SAFE_INTEGER, ts: _toTs(x) }))
+      ].sort((a, b) => {
+        if (a.ord !== b.ord) return a.ord - b.ord;
+        if (a.ts !== b.ts) return a.ts - b.ts;
+        if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1;
+        return 0;
+      });
+      const _unifiedIdxMap = new Map(_unifiedCustom.map((entry, idx) => [`${entry.kind}:${entry.id}`, idx]));
+
+      const _renderFolderCard = (f) => {
         const checked = selFldSet.has(f.id);
         const cnt = getFolderTreeFileCount(f.id);
         const _isProtectedOutside = isFromOutsideFolder(f);
-        const _ordPos = _reorderableFolders.findIndex(x => x.id === f.id);
+        const _ordPos = _unifiedIdxMap.has(`folder:${f.id}`) ? _unifiedIdxMap.get(`folder:${f.id}`) : -1;
         return `
           <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-50/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
             ${(_customOrderEditable && _ordPos >= 0) ? `<button type="button" data-forder="${escapeAttr(f.id)}" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${_ordPos + 1}</button>` : ''}
@@ -10777,13 +10800,13 @@
             </div>`}
           </div>
         `;
-      }).join('');
+      };
 
-      const _fBaseOffset = _reorderableFolders.length;
-      const fileCardsHtml = visibleFiles.map((item, fIdx) => {
+      const _renderFileCard = (item) => {
         const p = getPreset(item.type);
         const cur = state.current && state.current.id === item.id;
         const checked = selSet.has(item.id);
+        const _ordPos = _unifiedIdxMap.has(`file:${item.id}`) ? _unifiedIdxMap.get(`file:${item.id}`) : -1;
         const _libBadgeCls = item.type === 'single'
           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
           : (item.type === 'change'
@@ -10795,7 +10818,7 @@
           <div data-kind="file" data-id="${escapeAttr(item.id)}" draggable="true" class="lib-item lib-file-card group bg-white border rounded-lg px-2.5 py-2 flex flex-col gap-1 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/50 ring-2 ring-rose-500/25' : (cur ? 'border-indigo-400 ring-1 ring-indigo-500/15' : 'border-slate-200 hover:border-slate-300')}">
             <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1 min-w-0">
-                ${_customOrderEditable ? `<button type="button" data-xorder="${escapeAttr(item.id)}" class="inline-flex items-center justify-center min-w-[20px] h-4 px-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 text-[9px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${fIdx + 1}</button>` : ''}
+                ${(_customOrderEditable && _ordPos >= 0) ? `<button type="button" data-xorder="${escapeAttr(item.id)}" class="inline-flex items-center justify-center min-w-[20px] h-4 px-1 rounded bg-sky-100 hover:bg-sky-200 text-sky-800 text-[9px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${_ordPos + 1}</button>` : ''}
                 <span class="px-1.5 py-0.5 rounded text-[9px] font-semibold border truncate ${_libBadgeCls}">${p.short}</span>
               </div>
               <div class="flex items-center gap-0.5 shrink-0">
@@ -10806,9 +10829,11 @@
             <h4 class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(item.title)}">${escapeHtml(item.title)}</h4>
           </div>
         `;
-      }).join('');
+      };
 
-      wrap.innerHTML = _gTempCardHtml + folderCardsHtml + fileCardsHtml;
+      wrap.innerHTML = _customOrderEditable
+        ? (_gTempCardHtml + _pinnedOutsideFolders.map(_renderFolderCard).join('') + _unifiedCustom.map(e => e.kind === 'folder' ? _renderFolderCard(e.item) : _renderFileCard(e.item)).join(''))
+        : (_gTempCardHtml + visibleFolders.map(_renderFolderCard).join('') + visibleFiles.map(_renderFileCard).join(''));
       {
         const _vw = window.innerWidth || 1024;
         const _cols = _vw >= 1024 ? 5 : (_vw >= 768 ? 4 : (_vw >= 640 ? 3 : 2));
@@ -10865,86 +10890,81 @@
         window._libFlipRects = map;
       };
 
-      const _reorderLibGroup = (kind, movingIds, destIdxRaw) => {
-        const isFld = kind === 'folder';
-        const srcList = isFld ? _reorderableFolders : visibleFiles;
-        const ordered = srcList.map(x => String(x.id));
-        const movingSet = new Set(movingIds.map(String));
-        const groupOrdered = ordered.filter(id => movingSet.has(id));
-        if (!groupOrdered.length || ordered.length < 2) return false;
-        const rest = ordered.filter(id => !movingSet.has(id));
+      const _reorderUnified = (movingKeys, destIdxRaw) => {
+        const orderedKeys = _unifiedCustom.map(e => `${e.kind}:${e.id}`);
+        const movingSet = new Set(movingKeys.map(String));
+        const groupOrdered = orderedKeys.filter(k => movingSet.has(k));
+        if (!groupOrdered.length || orderedKeys.length < 2) return false;
+        const rest = orderedKeys.filter(k => !movingSet.has(k));
         const insertAt = Math.max(0, Math.min(rest.length, destIdxRaw));
         const nextOrdered = rest.slice(0, insertAt).concat(groupOrdered, rest.slice(insertAt));
-        const sameOrder = nextOrdered.length === ordered.length && nextOrdered.every((id, i) => id === ordered[i]);
+        const sameOrder = nextOrdered.length === orderedKeys.length && nextOrdered.every((k, i) => k === orderedKeys[i]);
         if (sameOrder) return false;
         _captureLibFlip();
-        const dirtyIds = [];
+        const dirtyExpIds = [];
+        const dirtyFldIds = [];
         const nowTs = Date.now();
-        if (isFld) {
-          nextOrdered.forEach((fid, idx) => {
-            const liveF = (state.libFolders || []).find(x => x && String(x.id) === fid);
+        nextOrdered.forEach((key, idx) => {
+          const colon = key.indexOf(':');
+          const kind = key.slice(0, colon);
+          const id = key.slice(colon + 1);
+          if (kind === 'folder') {
+            const liveF = (state.libFolders || []).find(x => x && String(x.id) === id);
             if (liveF) {
               liveF.sortOrder = idx + 1;
               liveF.updatedAt = Math.max(nowTs, ((typeof _getItemTs === 'function' ? _getItemTs(liveF) : 0) || 0) + 1);
-              dirtyIds.push(liveF.id);
+              dirtyFldIds.push(liveF.id);
             }
-          });
-          saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: dirtyIds, immediate: true });
-        } else {
-          nextOrdered.forEach((fid, idx) => {
-            const liveX = (state.library || []).find(x => x && String(x.id) === fid);
+          } else {
+            const liveX = (state.library || []).find(x => x && String(x.id) === id);
             if (liveX) {
               liveX.sortOrder = idx + 1;
               liveX.updatedAt = Math.max(nowTs, ((typeof _getItemTs === 'function' ? _getItemTs(liveX) : 0) || 0) + 1);
-              dirtyIds.push(liveX.id);
+              dirtyExpIds.push(liveX.id);
             }
-          });
-          saveLibrary({ dirtyExpIds: dirtyIds, dirtyFolders: false, immediate: true });
+          }
+        });
+        if (dirtyFldIds.length > 0 && dirtyExpIds.length > 0) {
+          saveLibrary({ dirtyExpIds, dirtyFolders: true, dirtyFolderIds: dirtyFldIds, immediate: true });
+        } else if (dirtyFldIds.length > 0) {
+          saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: dirtyFldIds, immediate: true });
+        } else if (dirtyExpIds.length > 0) {
+          saveLibrary({ dirtyExpIds, dirtyFolders: false, immediate: true });
         }
         renderLibrary();
         if (groupOrdered.length > 1) {
-          toast(`${groupOrdered.length}${trText(isFld ? '개 폴더의 순서를 변경했습니다' : '개 파일의 순서를 변경했습니다')}`);
+          toast(`${groupOrdered.length}${trText('개 파일의 순서를 변경했습니다')}`);
         }
         return true;
       };
 
-      wrap.querySelectorAll('[data-xorder]').forEach(btn => btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const targetId = String(btn.dataset.xorder || '');
-        const maxPos = visibleFiles.length;
-        const curIdx = visibleFiles.findIndex(x => String(x.id) === targetId);
+      const _promptUnifiedOrder = (kind, targetId) => {
+        const key = `${kind}:${targetId}`;
+        const maxPos = _unifiedCustom.length;
+        const curIdx = _unifiedCustom.findIndex(e => `${e.kind}:${e.id}` === key);
         if (curIdx < 0 || maxPos < 2) return;
-        const batchIds = (selSet.has(targetId) && selSet.size > 1)
-          ? visibleFiles.filter(x => selSet.has(x.id)).map(x => String(x.id))
-          : [targetId];
-        const maxStart = Math.max(1, maxPos - batchIds.length + 1);
-        const promptLabel = batchIds.length > 1
+        const isSel = kind === 'folder' ? selFldSet.has(targetId) : selSet.has(targetId);
+        const batchKeys = (isSel && (selSet.size + selFldSet.size) > 1)
+          ? _unifiedCustom.filter(e => e.kind === 'folder' ? selFldSet.has(e.id) : selSet.has(e.id)).map(e => `${e.kind}:${e.id}`)
+          : [key];
+        const maxStart = Math.max(1, maxPos - batchKeys.length + 1);
+        const promptLabel = batchKeys.length > 1
           ? `${trText('선택한 파일 묶음 위치 (1~')}${maxStart})`
-          : `${trText('파일 순서 번호 (1~')}${maxPos})`;
+          : `${trText(kind === 'folder' ? '폴더 순서 번호 (1~' : '파일 순서 번호 (1~')}${maxPos})`;
         showInputModal('지정', promptLabel, String(Math.min(curIdx + 1, maxStart)), (val) => {
           const nextNum = parseInt(String(val || '').trim(), 10);
           if (!Number.isFinite(nextNum)) return;
-          _reorderLibGroup('file', batchIds, nextNum - 1);
+          _reorderUnified(batchKeys, nextNum - 1);
         }, '확인');
+      };
+
+      wrap.querySelectorAll('[data-xorder]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        _promptUnifiedOrder('file', String(btn.dataset.xorder || ''));
       }));
       wrap.querySelectorAll('[data-forder]').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const targetFid = String(btn.dataset.forder || '');
-        const maxPos = _reorderableFolders.length;
-        const curIdx = _reorderableFolders.findIndex(x => String(x.id) === targetFid);
-        if (curIdx < 0 || maxPos < 2) return;
-        const batchIds = (selFldSet.has(targetFid) && selFldSet.size > 1)
-          ? _reorderableFolders.filter(x => selFldSet.has(x.id)).map(x => String(x.id))
-          : [targetFid];
-        const maxStart = Math.max(1, maxPos - batchIds.length + 1);
-        const promptLabel = batchIds.length > 1
-          ? `${trText('선택한 폴더 묶음 위치 (1~')}${maxStart})`
-          : `${trText('폴더 순서 번호 (1~')}${maxPos})`;
-        showInputModal('지정', promptLabel, String(Math.min(curIdx + 1, maxStart)), (val) => {
-          const nextNum = parseInt(String(val || '').trim(), 10);
-          if (!Number.isFinite(nextNum)) return;
-          _reorderLibGroup('folder', batchIds, nextNum - 1);
-        }, '확인');
+        _promptUnifiedOrder('folder', String(btn.dataset.forder || ''));
       }));
       const _gtCardEl = wrap.querySelector('[data-kind="gtemp"]');
       if (_gtCardEl) {
@@ -11060,23 +11080,27 @@
 
       wrap.querySelectorAll('[data-erename]').forEach(btn => btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        const found = state.library.find(x => String(x.id) === String(btn.dataset.erename));
-        if (!found) return;
-        showInputModal('파일 이름 변경', '파일 이름 변경:', found.title || '', (next) => {
+        const targetId = String(btn.dataset.erename || '');
+        const initial = state.library.find(x => x && String(x.id) === targetId);
+        if (!initial) return;
+        showInputModal('파일 이름 변경', '파일 이름 변경:', initial.title || '', (next) => {
           const clean = String(next || '').trim();
           if (!clean) return;
-          const nowTs = Date.now();
-          found.title = clean;
-          found.updatedAt = nowTs;
-          if (state.savedDataExp && String(state.savedDataExp.id) === String(found.id)) {
+          const live = state.library.find(x => x && String(x.id) === targetId);
+          if (!live) return;
+          const prevTs = (typeof _getItemTs === 'function' ? _getItemTs(live) : 0) || 0;
+          const nowTs = Math.max(Date.now(), prevTs + 1);
+          live.title = clean;
+          live.updatedAt = nowTs;
+          if (state.savedDataExp && String(state.savedDataExp.id) === targetId) {
             state.savedDataExp.title = clean;
             state.savedDataExp.updatedAt = nowTs;
           }
-          if (state.setupDraft && String(state.setupDraft.id) === String(found.id)) {
+          if (state.setupDraft && String(state.setupDraft.id) === targetId) {
             state.setupDraft.title = clean;
             state.setupDraft.updatedAt = nowTs;
           }
-          if (state.current && String(state.current.id) === String(found.id)) {
+          if (state.current && String(state.current.id) === targetId) {
             state.current.title = clean;
             state.current.updatedAt = nowTs;
             const _it = document.getElementById('inpTitle'); if (_it) _it.value = clean;
@@ -11087,7 +11111,7 @@
             renderDataHeader();
             renderAnalysisAndChart();
           }
-          saveLibrary({ dirtyExpIds: [found.id], dirtyFolders: false, immediate: true });
+          saveLibrary({ dirtyExpIds: [live.id], dirtyFolders: false, immediate: true });
           renderLibrary();
           const _lang = getLang();
           toast(_lang === 'en' ? 'File renamed' : (_lang === 'ja' ? 'ファイル名を変更しました' : '파일 이름을 변경했습니다'));
@@ -11183,9 +11207,11 @@
         el.addEventListener('dragover', (e) => {
           if (!_customOrderEditable) return;
           const payload = window._libHtmlDrag;
-          if (!payload || !payload.fileIds || !payload.fileIds.length) return;
-          if (payload.fldIds && payload.fldIds.length > 0) return;
-          if (payload.fileIds.includes(id)) return;
+          if (!payload) return;
+          const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+          const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
+          if (!fList.length && !dList.length) return;
+          if (fList.includes(id)) return;
           e.preventDefault();
           e.stopPropagation();
           if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
@@ -11197,24 +11223,31 @@
         el.addEventListener('drop', (e) => {
           if (!_customOrderEditable) return;
           const payload = window._libHtmlDrag;
-          if (!payload || !payload.fileIds || !payload.fileIds.length) return;
-          if (payload.fldIds && payload.fldIds.length > 0) return;
+          if (!payload) return;
+          const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+          const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
+          if (!fList.length && !dList.length) return;
           e.preventDefault();
           e.stopPropagation();
           el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
           window._libHtmlDrag = null;
-          if (payload.fileIds.includes(id)) return;
-          const movingSet = new Set(payload.fileIds.map(String));
-          const rest = visibleFiles.filter(x => !movingSet.has(String(x.id)));
-          const tgtIdx = rest.findIndex(x => String(x.id) === String(id));
+          if (fList.includes(id)) return;
+          const movingKeys = [
+            ...dList.map(fid => `folder:${fid}`),
+            ...fList.map(fid => `file:${fid}`)
+          ];
+          const movingSet = new Set(movingKeys);
+          const rest = _unifiedCustom.filter(u => !movingSet.has(`${u.kind}:${u.id}`));
+          const tgtKey = `file:${id}`;
+          const tgtIdx = rest.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
           if (tgtIdx < 0) return;
-          const origMoveIdxs = visibleFiles
-            .map((x, idx) => movingSet.has(String(x.id)) ? idx : -1)
+          const origMoveIdxs = _unifiedCustom
+            .map((u, idx) => movingSet.has(`${u.kind}:${u.id}`) ? idx : -1)
             .filter(idx => idx >= 0);
-          const origTgtIdx = visibleFiles.findIndex(x => String(x.id) === String(id));
+          const origTgtIdx = _unifiedCustom.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
           const minMoveIdx = origMoveIdxs.length ? Math.min(...origMoveIdxs) : origTgtIdx;
           const insertAfter = origTgtIdx > minMoveIdx;
-          _reorderLibGroup('file', payload.fileIds, insertAfter ? tgtIdx + 1 : tgtIdx);
+          _reorderUnified(movingKeys, insertAfter ? tgtIdx + 1 : tgtIdx);
         });
       });
 
@@ -12341,12 +12374,18 @@
           const _isBsaExp = exp.calcMode === 'bsa_std';
           XLSX.utils.book_append_sheet(wb, ws, sn);
           const _nativeChartSpecs = [];
+          let _timeChartMatrix = null;
           if (!_isBsaExp && state.exportChartImg !== false) {
             const _cmE = sheet.meta || {};
             const _colL = (idx) => { let s = '', n = idx + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
             const _qSheetName = (nm) => `'${String(nm).replace(/'/g, "''")}'`;
             const _snEsc = _qSheetName(sn);
             const _palette = ['4F46E5', '0EA5E9', '10B981', 'F59E0B', 'EF4444', '8B5CF6'];
+            const _BAR_DEF_EX = new Set(['expression', 'multi_target', 'colony_formation', 'migration_assay', 'scratch_assay']);
+            const _defCTypeEx = (_BAR_DEF_EX.has(String(exp.subPreset || '').toLowerCase()) || exp.calcMode === 'delta_ct') ? 'bar' : 'line';
+            const _resolvedChartType = (exp.chartTypes && (exp.chartTypes[cl] === 'bar' || exp.chartTypes[cl] === 'line'))
+              ? exp.chartTypes[cl]
+              : _defCTypeEx;
             if (_cmE.qpcrPivot && Array.isArray(_cmE.targetMeta) && _cmE.targetMeta.length > 0) {
               const _nG = Array.isArray(_cmE.groups) ? _cmE.groups.length : 0;
               const _nR = Math.max(1, _cmE.nRep || 1);
@@ -12379,8 +12418,38 @@
                       color: _palette[ti % _palette.length]
                     });
                   }
-                  _nativeChartSpecs.push({ title: `${tLbl} (AV)`, catFormula, series });
+                  _nativeChartSpecs.push({ title: `${tLbl} (AV)`, chartType: _resolvedChartType, catFormula, series });
                 });
+              }
+            } else if (exp.useTime && Array.isArray(exp.timeLabels) && exp.timeLabels.length > 1 && blocksExp.length >= 2) {
+              // Multi-timepoint / conditional assay (Time point, Proliferation, Sensitivity, Rescue):
+              // Build live formula references from EVERY time block's AV cell for EVERY group!
+              const _gList = allGroups(exp);
+              const _tLabels = exp.timeLabels.slice(0, blocksExp.length);
+              const _rows = _gList.map((g, gi) => {
+                const formulas = _tLabels.map((_, ti) => {
+                  const blk = blocksExp[ti];
+                  if (!blk) return null;
+                  if (blk.transposed) {
+                    const _avR = isStdMetric ? blk.stAvR : blk.nsAvR;
+                    const _gc = (blk.gCol0 ?? (blk.sumCol0 + 1)) + gi;
+                    return (typeof _avR === 'number') ? `=${cellAddr(_avR, _gc)}` : null;
+                  } else {
+                    const _avC = isStdMetric ? blk.stAvCol : blk.nsAvCol;
+                    const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+                    return (typeof _avC === 'number' && typeof _hdrR === 'number') ? `=${cellAddr(_hdrR + 1 + gi, _avC)}` : null;
+                  }
+                });
+                return { group: g, formulas };
+              }).filter(r => r.formulas.some(Boolean));
+              if (_rows.length > 0 && _tLabels.length > 1) {
+                _timeChartMatrix = {
+                  title: `${exp.title || cl || 'Chart'} (${isStdMetric ? 'Standard' : 'Non-Standard'})`,
+                  chartType: _resolvedChartType,
+                  timeLabels: _tLabels,
+                  rows: _rows,
+                  sheetNameEsc: _snEsc
+                };
               }
             } else if (sheet.__chartRange && sheet.__chartRange.nCats > 0) {
               const cr = sheet.__chartRange;
@@ -12420,13 +12489,14 @@
               if (catFormula && series.length > 0) {
                 _nativeChartSpecs.push({
                   title: `${exp.title || cl || 'Chart'} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
+                  chartType: _resolvedChartType,
                   catFormula,
                   series
                 });
               }
             }
           }
-          ws.__meta = { outR, maxC, cl, expId: exp.id, sheetName: sn, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, nativeChartSpecs: _nativeChartSpecs, statSections: _isBsaExp ? [] : exportStatSections, statCol0 };
+          ws.__meta = { outR, maxC, cl, expId: exp.id, sheetName: sn, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, nativeChartSpecs: _nativeChartSpecs, timeChartMatrix: _timeChartMatrix, statSections: _isBsaExp ? [] : exportStatSections, statCol0 };
         });
       });
 
@@ -12768,72 +12838,150 @@
                 };
 
                 const _nSpecs = (typeof JSZip !== 'undefined' && Array.isArray(sws.__meta.nativeChartSpecs)) ? sws.__meta.nativeChartSpecs : [];
-                const useNativeCharts = _nSpecs.length > 0;
+                const _tMatrix = (typeof JSZip !== 'undefined' && sws.__meta.timeChartMatrix) ? sws.__meta.timeChartMatrix : null;
+                const useNativeCharts = _nSpecs.length > 0 || !!_tMatrix;
                 const hasChart = !!(useNativeCharts || (sws.__meta.chartImg && sws.__meta.chartImg.base64));
                 const statSectionsList = Array.isArray(sws.__meta.statSections) ? sws.__meta.statSections : [];
                 const hasStats = statSectionsList.length > 0;
-                const isShortTable = ref.e.r <= 22;
                 const _chartSpanCols = 5;
                 const _chartSpanRows = 11;
                 if (hasChart || hasStats) {
-                  if (isShortTable) {
-                    const imgRow = ref.e.r + 2;
-                    let curCol = 2;
-                    if (useNativeCharts) {
-                      _nSpecs.forEach((sp, si) => {
-                        chartMetaList.push({
-                          sheetName: sws.__meta.sheetName || sn,
-                          fromCol: curCol + si * (_chartSpanCols + 1),
-                          fromRow: imgRow,
-                          toCol: curCol + si * (_chartSpanCols + 1) + _chartSpanCols,
-                          toRow: imgRow + _chartSpanRows,
-                          spec: sp
-                        });
-                      });
-                      curCol += _nSpecs.length * (_chartSpanCols + 1);
-                    } else if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
-                      const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
-                      ews.addImage(cid, {
-                        tl: { col: curCol, row: imgRow },
-                        ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
-                      });
-                      const needPx = sws.__meta.chartImg.width + 24;
-                      let accPx = 0;
-                      while (accPx < needPx) {
-                        const colW = ews.getColumn(curCol + 1).width || 8.43;
-                        accPx += colW * 7.5 + 5;
-                        curCol++;
+                  // Smart 2D empty-space packer: fills open gaps tightly without overlapping data, charts, or stat tables
+                  const _occ = new Set();
+                  const _markOcc = (r0, c0, h, w) => {
+                    for (let rr = r0; rr < r0 + h; rr++) {
+                      for (let cc = c0; cc < c0 + w; cc++) _occ.add(`${rr},${cc}`);
+                    }
+                  };
+                  const _isRectFree = (r0, c0, h, w) => {
+                    const padR0 = Math.max(0, r0 - 1);
+                    const padC0 = Math.max(0, c0 - 1);
+                    for (let rr = padR0; rr <= r0 + h; rr++) {
+                      for (let cc = padC0; cc <= c0 + w; cc++) {
+                        if (_occ.has(`${rr},${cc}`)) return false;
                       }
                     }
-                    if (hasStats) {
-                      writeStatSectionsAsExcelTable(statSectionsList, imgRow + 1, curCol + 1);
+                    return true;
+                  };
+                  // Mark all existing non-empty / bordered / styled data cells from the worksheet
+                  for (let rr = ref.s.r; rr <= ref.e.r; rr++) {
+                    for (let cc = ref.s.c; cc <= ref.e.c; cc++) {
+                      const _sc = sws[cellAddr(rr, cc)];
+                      const _hasVal = !!(_sc && (_sc.f || _sc.t === 'n' || String(_sc.v ?? '').trim() !== ''));
+                      const _hasSt = !!(srcSheet && srcSheet.meta && srcSheet.meta.styles && srcSheet.meta.styles[`${rr},${cc}`]);
+                      const _inBox = !!(srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.repBoxes) && srcSheet.meta.repBoxes.some(b => rr >= b.r1 && rr <= b.r2 && cc >= b.c1 && cc <= b.c2));
+                      const _isInp = !!(srcSheet && isEditableInputCell(srcSheet, rr, cc));
+                      if (_hasVal || _hasSt || _inBox || _isInp) _occ.add(`${rr},${cc}`);
                     }
-                  } else {
-                    const baseCol = sws.__meta.statCol0 ?? 2;
-                    let imgRow = sws.__meta.outR ?? (ref.e.r + 2);
-                    if (useNativeCharts) {
-                      _nSpecs.forEach((sp, si) => {
-                        chartMetaList.push({
-                          sheetName: sws.__meta.sheetName || sn,
-                          fromCol: baseCol + si * (_chartSpanCols + 1),
-                          fromRow: imgRow,
-                          toCol: baseCol + si * (_chartSpanCols + 1) + _chartSpanCols,
-                          toRow: imgRow + _chartSpanRows,
-                          spec: sp
+                  }
+                  let _maxBottomR = ref.e.r;
+                  const _findFreeSpot = (h, w, startR, startC, maxCol) => {
+                    const searchBottom = Math.max(_maxBottomR + 4, startR + 40);
+                    for (let r = startR; r <= searchBottom; r++) {
+                      for (let c = startC; c <= maxCol; c++) {
+                        if (_isRectFree(r, c, h, w)) return { r, c };
+                      }
+                    }
+                    return { r: _maxBottomR + 2, c: startC };
+                  };
+                  const _packMaxCol = Math.max(ref.e.c + 6, 15);
+                  const _baseC = Math.max(0, Math.min(2, ref.e.c + 1));
+
+                  if (useNativeCharts) {
+                    if (_tMatrix) {
+                      const _tmCols = 1 + _tMatrix.timeLabels.length;
+                      const _tmRows = 1 + _tMatrix.rows.length;
+                      const _tmSpot = _findFreeSpot(_tmRows, Math.max(_tmCols, _chartSpanCols), 0, _baseC, _packMaxCol);
+                      const _cL0 = (idx) => { let s = '', n = idx + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
+                      const _hdrRow1 = _tmSpot.r + 1;
+                      const _lblCol1 = _tmSpot.c + 1;
+                      const _hdrCell0 = ews.getCell(_hdrRow1, _lblCol1);
+                      _hdrCell0.value = 'Group / Time';
+                      _hdrCell0.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
+                      _hdrCell0.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
+                      _hdrCell0.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                      _hdrCell0.alignment = { horizontal: 'center', vertical: 'middle' };
+                      _tMatrix.timeLabels.forEach((tl, ti) => {
+                        const c = ews.getCell(_hdrRow1, _lblCol1 + 1 + ti);
+                        c.value = String(tl);
+                        c.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
+                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
+                        c.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                        c.alignment = { horizontal: 'center', vertical: 'middle' };
+                      });
+                      const _tmPal = ['4F46E5', '0EA5E9', '10B981', 'F59E0B', 'EF4444', '8B5CF6'];
+                      const _tSeries = [];
+                      const _cStartL = _cL0(_tmSpot.c + 1);
+                      const _cEndL = _cL0(_tmSpot.c + _tMatrix.timeLabels.length);
+                      const _catFormula = `${_tMatrix.sheetNameEsc}!$${_cStartL}$${_hdrRow1}:$${_cEndL}$${_hdrRow1}`;
+                      _tMatrix.rows.forEach((rw, ri) => {
+                        const r1 = _hdrRow1 + 1 + ri;
+                        const gCell = ews.getCell(r1, _lblCol1);
+                        gCell.value = rw.group;
+                        gCell.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
+                        gCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+                        gCell.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                        gCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        rw.formulas.forEach((fm, ti) => {
+                          const vCell = ews.getCell(r1, _lblCol1 + 1 + ti);
+                          if (fm && fm.startsWith('=')) vCell.value = { formula: fm.slice(1) };
+                          vCell.numFmt = '0.00';
+                          vCell.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), color: { argb: 'FF0F172A' } };
+                          vCell.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                          vCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        });
+                        _tSeries.push({
+                          nameFormula: `${_tMatrix.sheetNameEsc}!$${_cL0(_tmSpot.c)}$${r1}`,
+                          valFormula: `${_tMatrix.sheetNameEsc}!$${_cStartL}$${r1}:$${_cEndL}$${r1}`,
+                          color: _tmPal[ri % _tmPal.length]
                         });
                       });
-                      imgRow += _chartSpanRows + 2;
-                    } else if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
-                      const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
-                      ews.addImage(cid, {
-                        tl: { col: baseCol, row: imgRow },
-                        ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
+                      _markOcc(_tmSpot.r, _tmSpot.c, _tmRows, _tmCols);
+                      _maxBottomR = Math.max(_maxBottomR, _tmSpot.r + _tmRows);
+                      const _cSpot = _findFreeSpot(_chartSpanRows, _chartSpanCols, _tmSpot.r + _tmRows + 1, _tmSpot.c, _packMaxCol);
+                      chartMetaList.push({
+                        sheetName: sws.__meta.sheetName || sName,
+                        fromCol: _cSpot.c,
+                        fromRow: _cSpot.r,
+                        toCol: _cSpot.c + _chartSpanCols,
+                        toRow: _cSpot.r + _chartSpanRows,
+                        spec: { title: _tMatrix.title, chartType: _tMatrix.chartType, catFormula: _catFormula, series: _tSeries }
                       });
-                      imgRow += Math.ceil(sws.__meta.chartImg.height / 19.2) + 1;
+                      _markOcc(_cSpot.r, _cSpot.c, _chartSpanRows, _chartSpanCols);
+                      _maxBottomR = Math.max(_maxBottomR, _cSpot.r + _chartSpanRows);
                     }
-                    if (hasStats) {
-                      writeStatSectionsAsExcelTable(statSectionsList, imgRow + 1, baseCol + 1);
-                    }
+                    _nSpecs.forEach((sp) => {
+                      const spot = _findFreeSpot(_chartSpanRows, _chartSpanCols, 0, _baseC, _packMaxCol);
+                      chartMetaList.push({
+                        sheetName: sws.__meta.sheetName || sName,
+                        fromCol: spot.c,
+                        fromRow: spot.r,
+                        toCol: spot.c + _chartSpanCols,
+                        toRow: spot.r + _chartSpanRows,
+                        spec: sp
+                      });
+                      _markOcc(spot.r, spot.c, _chartSpanRows, _chartSpanCols);
+                      _maxBottomR = Math.max(_maxBottomR, spot.r + _chartSpanRows);
+                    });
+                  } else if (sws.__meta.chartImg && sws.__meta.chartImg.base64) {
+                    const _imgH = Math.max(4, Math.ceil(sws.__meta.chartImg.height / 19.2));
+                    const _imgW = Math.max(3, Math.ceil(sws.__meta.chartImg.width / 64));
+                    const spot = _findFreeSpot(_imgH, _imgW, 0, _baseC, _packMaxCol);
+                    const cid = ewb.addImage({ base64: sws.__meta.chartImg.base64, extension: 'png' });
+                    ews.addImage(cid, {
+                      tl: { col: spot.c, row: spot.r },
+                      ext: { width: sws.__meta.chartImg.width, height: sws.__meta.chartImg.height }
+                    });
+                    _markOcc(spot.r, spot.c, _imgH, _imgW);
+                    _maxBottomR = Math.max(_maxBottomR, spot.r + _imgH);
+                  }
+
+                  if (hasStats) {
+                    const _statMaxCols = Math.max(4, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                    const _statTotalRows = statSectionsList.reduce((acc, sec) => acc + 2 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0);
+                    const _statSpot = _findFreeSpot(_statTotalRows, _statMaxCols, 0, _baseC, Math.max(_packMaxCol, _baseC + _statMaxCols + 2));
+                    writeStatSectionsAsExcelTable(statSectionsList, _statSpot.r + 1, _statSpot.c + 1);
+                    _markOcc(_statSpot.r, _statSpot.c, _statTotalRows, _statMaxCols);
                   }
                 }
               }
@@ -12871,15 +13019,40 @@
               try {
                 const _xmlEsc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const _buildChartXml = (spec) => {
-                  const sers = spec.series.map((sr, idx) => `
+                  const _isLine = spec.chartType === 'line';
+                  const sers = spec.series.map((sr, idx) => {
+                    const colHex = sr.color || '4F46E5';
+                    const spPr = _isLine
+                      ? `<c:spPr><a:ln w="25400" cap="rnd"><a:solidFill><a:srgbClr val="${colHex}"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr><a:solidFill><a:srgbClr val="${colHex}"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:marker>`
+                      : `<c:spPr><a:solidFill><a:srgbClr val="${colHex}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>`;
+                    return `
                     <c:ser>
                       <c:idx val="${idx}"/>
                       <c:order val="${idx}"/>
                       <c:tx><c:strRef><c:f>${_xmlEsc(sr.nameFormula)}</c:f></c:strRef></c:tx>
-                      <c:spPr><a:solidFill><a:srgbClr val="${sr.color || '4F46E5'}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>
+                      ${spPr}
                       <c:cat><c:strRef><c:f>${_xmlEsc(spec.catFormula)}</c:f></c:strRef></c:cat>
                       <c:val><c:numRef><c:f>${_xmlEsc(sr.valFormula)}</c:f></c:numRef></c:val>
-                    </c:ser>`).join('');
+                      ${_isLine ? '<c:smooth val="0"/>' : ''}
+                    </c:ser>`;
+                  }).join('');
+                  const plotBody = _isLine
+                    ? `<c:lineChart>
+        <c:grouping val="standard"/>
+        <c:varyColors val="0"/>${sers}
+        <c:marker val="1"/>
+        <c:smooth val="0"/>
+        <c:axId val="1001"/>
+        <c:axId val="1002"/>
+      </c:lineChart>`
+                    : `<c:barChart>
+        <c:barDir val="col"/>
+        <c:grouping val="clustered"/>
+        <c:varyColors val="0"/>${sers}
+        <c:gapWidth val="120"/>
+        <c:axId val="1001"/>
+        <c:axId val="1002"/>
+      </c:barChart>`;
                   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <c:lang val="ko-KR"/>
@@ -12889,14 +13062,7 @@
     <c:autoTitleDeleted val="0"/>
     <c:plotArea>
       <c:layout/>
-      <c:barChart>
-        <c:barDir val="col"/>
-        <c:grouping val="clustered"/>
-        <c:varyColors val="0"/>${sers}
-        <c:gapWidth val="120"/>
-        <c:axId val="1001"/>
-        <c:axId val="1002"/>
-      </c:barChart>
+      ${plotBody}
       <c:catAx>
         <c:axId val="1001"/>
         <c:scaling><c:orientation val="minMax"/></c:scaling>
@@ -13845,7 +14011,7 @@
         const idt = document.getElementById('inpDate'); if (idt) idt.value = state.current.date;
         if (!state.current.title || /^\d{6}_BSA( 정량표)?$/.test(String(state.current.title).trim())) {
           const _ym = String(state.current.date).replace(/[^0-9]/g, '').slice(2);
-          state.current.title = `${_ym}_BSA`;
+          state.current.title = `BSA_${_ym}`;
           const bt = document.getElementById('inpBsaTitle'); if (bt) bt.value = state.current.title;
           const it = document.getElementById('inpTitle'); if (it) it.value = state.current.title;
           const dt = document.getElementById('inpDataTitle'); if (dt) dt.value = state.current.title;
@@ -13884,7 +14050,7 @@
             if (!state.current.title || /^(\d{4}-\d{2}-\d{2}|\d{6})_BSA( 정량표)?$/.test(String(state.current.title).trim())) {
               const _dr = String(e.target.value || todayISO()).replace(/[^0-9]/g, '');
               const _dym = _dr.length === 8 ? _dr.slice(2) : _dr;
-              state.current.title = `${_dym}_BSA`;
+              state.current.title = `BSA_${_dym}`;
               const itEl = document.getElementById('inpTitle'); if (itEl) itEl.value = state.current.title;
               const dtEl = document.getElementById('inpDataTitle'); if (dtEl) dtEl.value = state.current.title;
             }
@@ -14614,7 +14780,7 @@
       document.getElementById('btnOpenTrash')?.addEventListener('click', () => { closeSettingsModal(); openTrashModal(); });
       document.getElementById('trashModalClose')?.addEventListener('click', closeTrashModal);
       document.getElementById('btnTrashDone')?.addEventListener('click', closeTrashModal);
-      document.getElementById('trashModalOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'trashModalOverlay') closeTrashModal(); });
+      document.getElementById('trashModalOverlay')?.addEventListener('click', (e) => { if (e.target.id === 'trashModalOverlay' && window._lastOverlayDownId === 'trashModalOverlay') closeTrashModal(); });
       document.getElementById('btnTrashToggleAll')?.addEventListener('click', () => {
         const total = (state.trash || []).length;
         if (total > 0 && state.trashSelectedIds.length === total) state.trashSelectedIds = [];
@@ -14777,7 +14943,13 @@
       });
 
       document.getElementById('modalClose').addEventListener('click', closeModal);
-      document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay') closeModal(); });
+      window._lastOverlayDownId = '';
+      ['pointerdown', 'mousedown'].forEach(evNm => {
+        document.addEventListener(evNm, (ev) => {
+          window._lastOverlayDownId = (ev.target && ev.target.id) ? ev.target.id : '';
+        }, true);
+      });
+      document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target.id === 'modalOverlay' && window._lastOverlayDownId === 'modalOverlay') closeModal(); });
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape') return;
         const _mo = document.getElementById('modalOverlay');
@@ -16382,6 +16554,18 @@
       } else {
         copy.createdAt = nowTs;
         copy.updatedAt = nowTs;
+        if (typeof copy.sortOrder !== 'number' || !Number.isFinite(copy.sortOrder)) {
+          const _destFid = copy.folderId || null;
+          let _maxOrd = 0;
+          (state.libFolders || []).forEach(f => {
+            if (((f && f.parentId) || null) === _destFid && typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) _maxOrd = Math.max(_maxOrd, f.sortOrder);
+          });
+          (state.library || []).forEach(x => {
+            if (((x && x.folderId) || null) === _destFid && typeof x.sortOrder === 'number' && Number.isFinite(x.sortOrder)) _maxOrd = Math.max(_maxOrd, x.sortOrder);
+          });
+          copy.sortOrder = _maxOrd + 1;
+          state.current.sortOrder = copy.sortOrder;
+        }
         state.current.createdAt = nowTs;
         state.current.updatedAt = nowTs;
         state.library.unshift(copy);
@@ -16503,7 +16687,7 @@
       }
       document.getElementById('signupClose')?.addEventListener('click', closeSignup);
       document.getElementById('btnCancelSignup')?.addEventListener('click', closeSignup);
-      suOv?.addEventListener('click', e => { if (e.target.id === 'signupModalOverlay') closeSignup(); });
+      suOv?.addEventListener('click', e => { if (e.target.id === 'signupModalOverlay' && window._lastOverlayDownId === 'signupModalOverlay') closeSignup(); });
 
       suPw?.addEventListener('input', updatePwMatchUI);
       suPw2?.addEventListener('input', updatePwMatchUI);
@@ -16620,7 +16804,7 @@
       });
       document.getElementById('delAccountClose')?.addEventListener('click', closeDel);
       document.getElementById('btnCancelDeleteAccount')?.addEventListener('click', closeDel);
-      delOv?.addEventListener('click', e => { if (e.target.id === 'deleteAccountModalOverlay') closeDel(); });
+      delOv?.addEventListener('click', e => { if (e.target.id === 'deleteAccountModalOverlay' && window._lastOverlayDownId === 'deleteAccountModalOverlay') closeDel(); });
 
       delInput?.addEventListener('input', () => {
         const expected = getDeleteConfirmPhrase();
@@ -16687,7 +16871,7 @@
       });
       document.getElementById('chgPwClose')?.addEventListener('click', closeCp);
       document.getElementById('btnCancelChangePassword')?.addEventListener('click', closeCp);
-      cpOv?.addEventListener('click', e => { if (e.target.id === 'changePasswordModalOverlay') closeCp(); });
+      cpOv?.addEventListener('click', e => { if (e.target.id === 'changePasswordModalOverlay' && window._lastOverlayDownId === 'changePasswordModalOverlay') closeCp(); });
       [cpCur, cpNew, cpNew2].forEach(el => {
         if (!el) return;
         el.addEventListener('input', _syncCpState);
@@ -16800,7 +16984,7 @@
       });
       window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSavePop(); });
       document.getElementById('saveChoiceClose')?.addEventListener('click', closeSC);
-      scOv?.addEventListener('click', e => { if (e.target.id === 'saveChoiceModalOverlay') closeSC(); });
+      scOv?.addEventListener('click', e => { if (e.target.id === 'saveChoiceModalOverlay' && window._lastOverlayDownId === 'saveChoiceModalOverlay') closeSC(); });
       document.getElementById('btnChoiceLocalSave')?.addEventListener('click', () => {
         closeSC();
         saveCurrentExpToLibrary(false, _pendingSaveAsNew);
