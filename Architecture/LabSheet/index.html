@@ -1655,7 +1655,7 @@
         formula: 'Loading Ctrl 대비',
         icon: 'align-justify', badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
         defaults: {
-          title: '', cellLines: ['Detail 1'], target: 'Target Protein',
+          title: '', cellLines: ['Detail_1'], target: 'Target Protein',
           valLabel: 'Target', refLabel: 'Loading Ctrl', calcMode: 'ratio_bg', normMode: 'ctrl_avg',
           bgCount: 2, techCount: 1, useTime: false, timeLabels: ['0h', '2h', '4h', '6h', '8h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
@@ -1668,7 +1668,7 @@
         formula: 'OD · Proliferation · Colony formation',
         icon: 'bar-chart-3', badgeClass: 'bg-sky-50 text-sky-700 border-sky-200',
         defaults: {
-          title: '', cellLines: ['Detail 1'], target: 'OD / Proliferation',
+          title: '', cellLines: ['Detail_1'], target: 'OD / Proliferation',
           valLabel: 'Value', refLabel: '', calcMode: 'subtract_bg', normMode: 't0_per_group',
           setsPerGel: 1, bgCount: 2, bgMode: 'per_time', techCount: 3,
           useTime: true, timeLayout: 'by_time',
@@ -1684,7 +1684,7 @@
         formula: 'Scratch · Wound healing',
         icon: 'move-horizontal', badgeClass: 'bg-orange-50 text-orange-700 border-orange-200',
         defaults: {
-          title: '', cellLines: ['Detail 1'], target: 'Wound healing',
+          title: '', cellLines: ['Detail_1'], target: 'Wound healing',
           valLabel: 'Before', refLabel: 'After', calcMode: 'closure_rate', normMode: 'ctrl_avg',
           bgCount: 0, techCount: 3, useTime: false, timeLabels: ['0h', '12h', '24h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
@@ -1697,7 +1697,7 @@
         formula: '2^-ΔΔCq',
         icon: 'dna', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
         defaults: {
-          title: '', cellLines: ['Detail 1'], target: 'Gene A',
+          title: '', cellLines: ['Detail_1'], target: 'Gene A',
           valLabel: 'Target 1', valLabels: ['Target 1'], refLabel: 'HKG', calcMode: 'delta_ct', normMode: 'ctrl_avg',
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h', '6h', '12h', '24h'],
           ctrlGroups: ['Control 1'], expGroups: ['Group 1', 'Group 2'],
@@ -1711,7 +1711,7 @@
         formula: 'V=(L·W²)/2 · Weight',
         icon: 'flask-conical', badgeClass: 'bg-violet-50 text-violet-700 border-violet-200',
         defaults: {
-          title: '', cellLines: ['Detail 1'], target: 'Xenograft',
+          title: '', cellLines: ['Detail_1'], target: 'Xenograft',
           valLabel: 'V(mm3)', valLabels: ['V(mm3)', 'weight(mg)'], refLabel: '', calcMode: 'xenograft', normMode: 'ctrl_avg',
           setsPerGel: 1, bgCount: 0, techCount: 1, useTime: false, timeLabels: ['0h'],
           ctrlGroups: ['WT'], expGroups: ['KO', 'TM'],
@@ -1965,6 +1965,7 @@
       'Detail 관리 (시트 분리)': { en: 'Details (1 Sheet Each)', ja: 'Detail 管理 (シート分離)' },
       'Detail 추가': { en: 'Add Detail', ja: 'Detailを追加' },
       'Detail 삭제': { en: 'Delete Detail', ja: 'Detailを削除' },
+      '클릭하여 이름 수정': { en: 'Click to rename', ja: 'クリックして名前を変更' },
       '전체 Detail 비교': { en: 'Compare All Details', ja: '全Detail比較' },
       '전체 Detail': { en: 'All Details', ja: '全 Detail' },
       '저장 중...': { en: 'Saving...', ja: '保存中...' },
@@ -2008,7 +2009,8 @@
       'LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.': { en: 'This Excel file does not contain LabSheet metadata.', ja: 'LabSheetのメタデータがない通常のExcelファイルです。' },
       '외부에서 시트 구조가 변경된 흔적이 있습니다. 원본 설정으로 복원할까요?': { en: 'The sheet structure appears modified externally. Restore using the original settings?', ja: '外部でシート構造が変更された可能性があります。元の設定で復元しますか？' },
       'LabSheet로 복원되었습니다.': { en: 'Restored to LabSheet.', ja: 'LabSheetに復元しました。' },
-      'From G_tem 폴더에 저장되었습니다.': { en: 'Saved to the From G_tem folder.', ja: 'From G_tem フォルダーに保存されました。' },
+      'From Outside 폴더에 저장되었습니다.': { en: 'Saved to the From Outside folder.', ja: 'From Outside フォルダーに保存されました。' },
+      'From Outside 폴더 안으로는 이동할 수 없습니다.': { en: 'Cannot move items into the From Outside folder.', ja: 'From Outside フォルダーの中へは移動できません。' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
       '여기에 놓으면 업로드됩니다': { en: 'Drop here to upload', ja: 'ここにドロップしてアップロード' },
       '외부 파일은 그대로, LabSheet 파일은 .xlsx로 자동 변환되어 저장됩니다.': { en: 'External files upload as-is; LabSheet files auto-convert to .xlsx.', ja: '外部ファイルはそのまま、LabSheetファイルは.xlsxに自動変換されます。' },
@@ -2439,7 +2441,7 @@
         try { return normalizeLangParam(localStorage.getItem(LANG_KEY)) || 'ko'; } catch (e) { return 'ko'; }
       })(),
       activeTab: getDeviceStartTab(),
-      activeCellLine: 'Detail 1',
+      activeCellLine: 'Detail_1',
       activeTimeIdx: 0,
       activeTargetIdx: 0,
       sigDigits: 4,
@@ -4897,7 +4899,7 @@
     }
 
     function ensureSheets(exp, fillDemo = false) {
-      if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Detail 1'];
+      if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Detail_1'];
       if (!exp.sheets) exp.sheets = {};
       exp.cellLines.forEach(cl => {
         const cur = exp.sheets[cl];
@@ -9483,7 +9485,7 @@
         </div>
       `).join('');
       clWrap.querySelectorAll('.cl-name-inp').forEach(inp => inp.addEventListener('change', () => {
-        const i = Number(inp.dataset.clidx), oldN = exp.cellLines[i], newN = inp.value.trim() || `Cell_${i + 1}`;
+        const i = Number(inp.dataset.clidx), oldN = exp.cellLines[i], newN = inp.value.trim() || `Detail_${i + 1}`;
         if (newN !== oldN && !exp.cellLines.includes(newN)) {
           exp.cellLines[i] = newN;
           if (exp.sheets[oldN]) { exp.sheets[newN] = exp.sheets[oldN]; delete exp.sheets[oldN]; }
@@ -9581,11 +9583,8 @@
       document.getElementById('dataCellLineTabs').innerHTML = exp.cellLines.map(cl => {
         const active = cl === state.activeCellLine;
         return `<div class="cl-tab-wrap inline-flex items-center rounded-md overflow-hidden border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
-          <button type="button" data-cl="${escapeAttr(cl)}" class="cl-tab-btn px-2.5 py-1 text-xs font-semibold">${escapeHtml(cl)}</button>
-          <button type="button" data-cl-edit="${escapeAttr(cl)}" class="cl-edit-btn px-1 py-1 opacity-70 hover:opacity-100 transition" title="이름 수정">
-            <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
-          </button>
-          ${canDelCL ? `<button type="button" data-cl-del="${escapeAttr(cl)}" class="cl-del-btn pr-1.5 pl-0.5 py-1 opacity-60 hover:opacity-100 hover:text-rose-400 transition" title="Cell Line 삭제">
+          <button type="button" data-cl="${escapeAttr(cl)}" class="cl-tab-btn px-2.5 py-1 text-xs font-semibold" title="${escapeAttr(trText('클릭하여 이름 수정'))}">${escapeHtml(cl)}</button>
+          ${canDelCL ? `<button type="button" data-cl-del="${escapeAttr(cl)}" class="cl-del-btn pr-1.5 pl-0.5 py-1 opacity-60 hover:opacity-100 hover:text-rose-400 transition" title="${escapeAttr(trText('Detail 삭제'))}">
             <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>` : ''}
         </div>`;
@@ -9624,11 +9623,19 @@
         });
       };
       document.querySelectorAll('.cl-tab-btn').forEach(btn => {
-        btn.addEventListener('click', () => { state.activeCellLine = btn.dataset.cl; renderDataHeader(); renderExcelGrid(); renderAnalysisAndChart(); });
+        btn.addEventListener('click', (e) => {
+          const clName = btn.dataset.cl;
+          if (state.activeCellLine === clName) {
+            e.stopPropagation();
+            startCLRename(btn.closest('.cl-tab-wrap'), clName);
+          } else {
+            state.activeCellLine = clName;
+            renderDataHeader();
+            renderExcelGrid();
+            renderAnalysisAndChart();
+          }
+        });
         btn.addEventListener('dblclick', (e) => { e.stopPropagation(); startCLRename(btn.closest('.cl-tab-wrap'), btn.dataset.cl); });
-      });
-      document.querySelectorAll('.cl-edit-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => { e.stopPropagation(); startCLRename(btn.closest('.cl-tab-wrap'), btn.dataset.clEdit); });
       });
       document.querySelectorAll('.cl-del-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
@@ -9809,8 +9816,8 @@
         .slice()
         .sort((a, b) => {
           if (activeFid === null) {
-            const aGt = String(a.name || '').trim() === 'From G_tem';
-            const bGt = String(b.name || '').trim() === 'From G_tem';
+            const aGt = ['From Outside', 'From G_tem'].includes(String(a.name || '').trim());
+            const bGt = ['From Outside', 'From G_tem'].includes(String(b.name || '').trim());
             if (aGt && !bGt) return -1;
             if (!aGt && bGt) return 1;
           }
@@ -9838,8 +9845,17 @@
       const totalSelected = selSet.size + selFldSet.size;
 
       // Move helper (files & folders) with cycle protection
+      const _isFromOutsideFld = (fid) => {
+        if (!fid) return false;
+        const f = folderMap.get(fid);
+        return !!(f && !f.parentId && ['From Outside', 'From G_tem'].includes(String(f.name || '').trim()));
+      };
       const moveItemsToFolder = (fileIds, fldIds, targetFid) => {
         const dest = targetFid || null;
+        if (_isFromOutsideFld(dest)) {
+          toast(trText('From Outside 폴더 안으로는 이동할 수 없습니다.'), 'error');
+          return;
+        }
         const now = Date.now();
         const dirtyExpIds = [];
         let folderChanged = false;
@@ -9882,6 +9898,7 @@
       const attachDropZone = (el, targetFid) => {
         el.addEventListener('dragover', (e) => {
           if (!window._libHtmlDrag) return;
+          if (_isFromOutsideFld(targetFid)) return;
           const payload = window._libHtmlDrag;
           if (payload.fldIds && targetFid) {
             for (const fid of payload.fldIds) {
@@ -10076,6 +10093,12 @@
           forbidden.add(fid);
           getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
         });
+        state.libFolders.forEach(f => {
+          if (!f.parentId && ['From Outside', 'From G_tem'].includes(String(f.name || '').trim())) {
+            forbidden.add(f.id);
+            getDescendantFolderIds(f.id).forEach(d => forbidden.add(d));
+          }
+        });
         _openLibFolderPicker(trText('선택 항목 복사'), trText('복사할 폴더를 선택하세요.'), forbidden, (targetFid) => {
           const now = Date.now();
           const origFiles = state.library.slice();
@@ -10239,7 +10262,7 @@
                 if (res && !res.cancelled) savedCount++;
                 if (!savedDir && i < jobs.length - 1) await sleep(220);
               }
-              if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} ${trText('저장 완료')}`);
+              if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`);
               return;
             }
             // mode === 'individual': save each experiment as its OWN .xlsx file (NO .zip!)
@@ -10259,7 +10282,7 @@
               if (res && !res.cancelled) savedCount++;
               if (!savedDir && i < exps.length - 1) await sleep(220);
             }
-            if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} ${trText('저장 완료')}`);
+            if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`);
           } finally {
             if (btn) { btn.disabled = false; btn.textContent = origLabel; }
           }
@@ -10292,6 +10315,12 @@
         selFldSet.forEach(fid => {
           forbidden.add(fid);
           getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
+        });
+        state.libFolders.forEach(f => {
+          if (!f.parentId && ['From Outside', 'From G_tem'].includes(String(f.name || '').trim())) {
+            forbidden.add(f.id);
+            getDescendantFolderIds(f.id).forEach(d => forbidden.add(d));
+          }
         });
         _openLibFolderPicker(trText('선택 항목 이동'), trText('이동할 폴더를 선택하세요.'), forbidden, (targetFid) => {
           const now = Date.now();
@@ -11135,8 +11164,13 @@
           // Never activate Library marquee inside G_Temporary or inside modals/header
           if (state.libActiveFolder === '__G_TEMP__') return;
           if (e.target.closest('header, #modalOverlay, #settingsModalOverlay, #trashModalOverlay, #gTempCtxMenu')) return;
-          const libSection = document.getElementById('tab-library') || document.getElementById('panelLibrary') || listEl.parentElement;
-          const inLibZone = listEl.contains(e.target) || (libSection && libSection.contains(e.target)) || e.target === document.body || e.target === document.documentElement || (e.target.tagName === 'MAIN');
+          const libSection = document.getElementById('view-library') || listEl.parentElement;
+          const inLibZone = listEl.contains(e.target)
+            || (libSection && libSection.contains(e.target))
+            || e.target === document.body
+            || e.target === document.documentElement
+            || e.target.tagName === 'MAIN'
+            || (e.target.closest && !!e.target.closest('main'));
           if (!inLibZone) return;
           if (e.button !== 0) return;
           if (e.target.closest('.lib-item, .gti-item, .lib-gtemp-card, button, a, input, select, textarea, label, [draggable="true"]')) return;
@@ -12038,7 +12072,7 @@
             if (typeof _gTempSaveBlobClean === 'function') {
               const res = await _gTempSaveBlobClean(blob, filename, opts);
               if (!(opts && opts.silent) && res && !res.cancelled && !res.missingDir) {
-                toast(`${(res.name || filename)} ${trText('저장 완료')}`);
+                toast(`${(res.name || filename)} — ${trText('다운로드 완료!')}`);
               }
             } else {
               const url = URL.createObjectURL(blob);
@@ -12472,8 +12506,8 @@
         _btnDataAddCL.addEventListener('click', () => {
           const exp = state.current;
           const idx = exp.cellLines.length + 1;
-          let name = `Detail ${idx}`;
-          while (exp.cellLines.includes(name)) { idx++; name = `Detail ${idx}`; }
+          let name = `Detail_${idx}`;
+          while (exp.cellLines.includes(name)) { idx++; name = `Detail_${idx}`; }
           exp.cellLines.push(name);
           ensureSheets(exp, false);
           state.activeCellLine = name;
@@ -13055,8 +13089,8 @@
 
       document.getElementById('btnAddCellLine').addEventListener('click', () => {
         const idx = state.current.cellLines.length + 1;
-        let name = `Detail ${idx}`;
-        while (state.current.cellLines.includes(name)) { idx++; name = `Detail ${idx}`; }
+        let name = `Detail_${idx}`;
+        while (state.current.cellLines.includes(name)) { idx++; name = `Detail_${idx}`; }
         state.current.cellLines.push(name); ensureSheets(state.current, false); renderSetupForm(); renderStrip();
         if (window.lucide) lucide.createIcons();
       });
@@ -16489,10 +16523,16 @@
 
     function _ensureFromGTemFolder() {
       if (!Array.isArray(state.libFolders)) state.libFolders = [];
-      let f = state.libFolders.find(x => !x.parentId && String(x.name || '').trim() === 'From G_tem');
+      let f = state.libFolders.find(x => !x.parentId && String(x.name || '').trim() === 'From Outside');
       if (!f) {
+        const legacy = state.libFolders.find(x => !x.parentId && String(x.name || '').trim() === 'From G_tem');
+        if (legacy) {
+          legacy.name = 'From Outside';
+          legacy.updatedAt = Date.now();
+          return { folder: legacy, created: true };
+        }
         const now = Date.now();
-        f = { id: 'fld_' + uid(), name: 'From G_tem', createdAt: now, updatedAt: now };
+        f = { id: 'fld_' + uid(), name: 'From Outside', createdAt: now, updatedAt: now };
         state.libFolders.push(f);
         return { folder: f, created: true };
       }
@@ -16550,7 +16590,7 @@
           const saved = _saveRestoredExpToFromGTem(res.exp);
           showModal(
             'G_Temporary',
-            `<p class="text-xs text-emerald-700 font-semibold">${escapeHtml(trText('From G_tem 폴더에 저장되었습니다.'))}<br/><span class="text-slate-600 font-normal">${escapeHtml(saved.title)}</span></p>`,
+            `<p class="text-xs text-emerald-700 font-semibold">${escapeHtml(trText('From Outside 폴더에 저장되었습니다.'))}<br/><span class="text-slate-600 font-normal">${escapeHtml(saved.title)}</span></p>`,
             [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
           );
         };
@@ -16592,8 +16632,8 @@
       }
       if (restored.length) {
         showModal(
-          'From G_tem',
-          `<p class="text-xs text-emerald-700 font-semibold">${escapeHtml(trText('From G_tem 폴더에 저장되었습니다.'))} (${restored.length})</p><p class="text-[11px] text-slate-600 mt-1">${escapeHtml(restored.join(', '))}</p>`,
+          'From Outside',
+          `<p class="text-xs text-emerald-700 font-semibold">${escapeHtml(trText('From Outside 폴더에 저장되었습니다.'))} (${restored.length})</p><p class="text-[11px] text-slate-600 mt-1">${escapeHtml(restored.join(', '))}</p>`,
           [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
         );
       } else if (skipped > 0) {
@@ -17319,6 +17359,7 @@
             await _gTempWriteIntoDirPath(dirRes.handle, entry.relPath, fetched.blob);
           }
           _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} (${results.length})`, pct: 100, done: true, autoHideMs: 2000 });
+          toast(`${trText('다운로드 완료!')} (${results.length})`);
           return;
         }
 
@@ -17346,6 +17387,7 @@
           return;
         }
         _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${zipName}`, pct: 100, done: true, autoHideMs: 2000 });
+        toast(`${trText('다운로드 완료!')} ${zipName}`);
       } catch (err) {
         const msg = String((err && err.message) || err);
         _gTempSetProgress({ active: true, mode: 'download', label: msg, pct: 100, error: true, autoHideMs: 3500 });
