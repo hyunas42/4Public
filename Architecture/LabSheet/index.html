@@ -3247,7 +3247,7 @@
     // =========================================================================
     // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
     // =========================================================================
-    const QPCR_SCHEMA_V = 8;
+    const QPCR_SCHEMA_V = 9;
     function buildBsaSheet(exp, cellLine, fillDemo = false) {
       const cells = {};
       const styles = {};
@@ -3868,7 +3868,7 @@
           targetMeta[ti].prismCol0 = pCol0;
           targetMeta[ti].prismTransposed = _qpcrTrans;
           targetMeta[ti].dCqStartR = cBaseR;
-          qSet(pHdrR, pCol0, `Standard [${tName}_standard]`);
+          qSet(pHdrR, pCol0, `[${tName}_standard]`);
           if (_qpcrTrans) {
             // Rows = Groups, Cols = Rel Exp_1..N + AV
             for (let rep = 0; rep < nRep; rep++) qSet(pHdrR, pCol0 + 1 + rep, `Rel Exp_${rep + 1}`);
@@ -11208,8 +11208,12 @@
           const rest = visibleFiles.filter(x => !movingSet.has(String(x.id)));
           const tgtIdx = rest.findIndex(x => String(x.id) === String(id));
           if (tgtIdx < 0) return;
-          const rect = el.getBoundingClientRect();
-          const insertAfter = (e.clientX - rect.left) > (rect.width / 2);
+          const origMoveIdxs = visibleFiles
+            .map((x, idx) => movingSet.has(String(x.id)) ? idx : -1)
+            .filter(idx => idx >= 0);
+          const origTgtIdx = visibleFiles.findIndex(x => String(x.id) === String(id));
+          const minMoveIdx = origMoveIdxs.length ? Math.min(...origMoveIdxs) : origTgtIdx;
+          const insertAfter = origTgtIdx > minMoveIdx;
           _reorderLibGroup('file', payload.fileIds, insertAfter ? tgtIdx + 1 : tgtIdx);
         });
       });
@@ -12355,29 +12359,27 @@
                   let catFormula = '';
                   if (tm.prismTransposed) {
                     const cL = _colL(pCol0);
+                    const avColIdx = typeof tm.prismAvCol === 'number' ? tm.prismAvCol : (pCol0 + 1 + _nR);
+                    const vL = _colL(avColIdx);
                     catFormula = `${_snEsc}!$${cL}$${pHdrR + 2}:$${cL}$${pHdrR + 1 + _nG}`;
-                    for (let rep = 0; rep < _nR; rep++) {
-                      const vL = _colL(pCol0 + 1 + rep);
-                      series.push({
-                        nameFormula: `${_snEsc}!$${vL}$${pHdrR + 1}`,
-                        valFormula: `${_snEsc}!$${vL}$${pHdrR + 2}:$${vL}$${pHdrR + 1 + _nG}`,
-                        color: _palette[rep % _palette.length]
-                      });
-                    }
+                    series.push({
+                      nameFormula: `${_snEsc}!$${vL}$${pHdrR + 1}`,
+                      valFormula: `${_snEsc}!$${vL}$${pHdrR + 2}:$${vL}$${pHdrR + 1 + _nG}`,
+                      color: _palette[ti % _palette.length]
+                    });
                   } else {
                     const cStart = _colL(pCol0 + 1);
                     const cEnd = _colL(pCol0 + _nG);
+                    const avRow0 = typeof tm.prismAvR === 'number' ? tm.prismAvR : (pHdrR + 1 + _nR);
+                    const rNum = avRow0 + 1;
                     catFormula = `${_snEsc}!$${cStart}$${pHdrR + 1}:$${cEnd}$${pHdrR + 1}`;
-                    for (let rep = 0; rep < _nR; rep++) {
-                      const rNum = pHdrR + 2 + rep;
-                      series.push({
-                        nameFormula: `${_snEsc}!$${_colL(pCol0)}$${rNum}`,
-                        valFormula: `${_snEsc}!$${cStart}$${rNum}:$${cEnd}$${rNum}`,
-                        color: _palette[rep % _palette.length]
-                      });
-                    }
+                    series.push({
+                      nameFormula: `${_snEsc}!$${_colL(pCol0)}$${rNum}`,
+                      valFormula: `${_snEsc}!$${cStart}$${rNum}:$${cEnd}$${rNum}`,
+                      color: _palette[ti % _palette.length]
+                    });
                   }
-                  _nativeChartSpecs.push({ title: `${tLbl} (Standard)`, catFormula, series });
+                  _nativeChartSpecs.push({ title: `${tLbl} (AV)`, catFormula, series });
                 });
               }
             } else if (sheet.__chartRange && sheet.__chartRange.nCats > 0) {
@@ -12388,35 +12390,36 @@
               const series = [];
               let catFormula = '';
               if (_isTrans) {
+                const _tAvR = isStdMetric ? activeBlk.stAvR : activeBlk.nsAvR;
                 const _tDataStartR = isStdMetric ? activeBlk.stDataStartR : activeBlk.nsDataStartR;
                 const _tHdrR = isStdMetric ? activeBlk.stdHdrR : activeBlk.nonStdHdrR;
                 const _gCol0 = activeBlk.gCol0 ?? (activeBlk.sumCol0 + 1);
-                if (typeof _tDataStartR === 'number' && typeof _tHdrR === 'number') {
+                const _avRow0 = (typeof _tAvR === 'number') ? _tAvR : (typeof _tDataStartR === 'number' ? _tDataStartR + _nSer : null);
+                if (typeof _avRow0 === 'number' && typeof _tHdrR === 'number') {
                   catFormula = `${_snEsc}!$${_colL(_gCol0)}$${_tHdrR + 1}:$${_colL(_gCol0 + _nCats - 1)}$${_tHdrR + 1}`;
-                  for (let rep = 0; rep < _nSer; rep++) {
-                    const rNum = _tDataStartR + rep + 1;
-                    series.push({
-                      nameFormula: `${_snEsc}!$${_colL(_gCol0 - 1)}$${rNum}`,
-                      valFormula: `${_snEsc}!$${_colL(_gCol0)}$${rNum}:$${_colL(_gCol0 + _nCats - 1)}$${rNum}`,
-                      color: _palette[rep % _palette.length]
-                    });
-                  }
+                  const rNum = _avRow0 + 1;
+                  series.push({
+                    nameFormula: `${_snEsc}!$${_colL(_gCol0 - 1)}$${rNum}`,
+                    valFormula: `${_snEsc}!$${_colL(_gCol0)}$${rNum}:$${_colL(_gCol0 + _nCats - 1)}$${rNum}`,
+                    color: _palette[0]
+                  });
                 }
               } else {
                 const cL = _colL(cr.catCol);
+                const avColIdx = isStdMetric
+                  ? (typeof activeBlk.stAvCol === 'number' ? activeBlk.stAvCol : (cr.valStartCol + _nSer))
+                  : (typeof activeBlk.nsAvCol === 'number' ? activeBlk.nsAvCol : (cr.valStartCol + _nSer));
+                const vL = _colL(avColIdx);
                 catFormula = `${_snEsc}!$${cL}$${cr.hdrR + 2}:$${cL}$${cr.hdrR + 1 + _nCats}`;
-                for (let rep = 0; rep < _nSer; rep++) {
-                  const vL = _colL(cr.valStartCol + rep);
-                  series.push({
-                    nameFormula: `${_snEsc}!$${vL}$${cr.hdrR + 1}`,
-                    valFormula: `${_snEsc}!$${vL}$${cr.hdrR + 2}:$${vL}$${cr.hdrR + 1 + _nCats}`,
-                    color: _palette[rep % _palette.length]
-                  });
-                }
+                series.push({
+                  nameFormula: `${_snEsc}!$${vL}$${cr.hdrR + 1}`,
+                  valFormula: `${_snEsc}!$${vL}$${cr.hdrR + 2}:$${vL}$${cr.hdrR + 1 + _nCats}`,
+                  color: _palette[0]
+                });
               }
               if (catFormula && series.length > 0) {
                 _nativeChartSpecs.push({
-                  title: `${exp.title || cl || 'Chart'} (${isStdMetric ? 'Standard' : 'Non-Standard'})`,
+                  title: `${exp.title || cl || 'Chart'} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
                   catFormula,
                   series
                 });
@@ -12469,7 +12472,8 @@
                   const _cst = (srcSheet && srcSheet.meta && srcSheet.meta.styles) ? srcSheet.meta.styles[`${rr},${cc}`] : null;
                   const _isInpEmpty = !scRaw && !!(srcSheet && isEditableInputCell(srcSheet, rr, cc));
                   const _hasStyleEmpty = !scRaw && !!_cst;
-                  if (!scRaw && !_isInpEmpty && !_hasStyleEmpty) continue;
+                  const _inRepBox = !!(srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.repBoxes) && srcSheet.meta.repBoxes.some(b => rr >= b.r1 && rr <= b.r2 && cc >= b.c1 && cc <= b.c2));
+                  if (!scRaw && !_isInpEmpty && !_hasStyleEmpty && !_inRepBox) continue;
                   const sc = scRaw || { t: 's', v: '' };
                   const ec = rowObj.getCell(cc + 1);
                   const cf = cfMap[`${rr},${cc}`];
@@ -12490,7 +12494,7 @@
                   ec.alignment = { horizontal: 'center', vertical: 'middle' };
                   const rawStr = String(sc.v ?? '').trim();
                   const cellHasContent = !!(sc.f || sc.t === 'n' || rawStr !== '');
-                  if (cellHasContent) {
+                  if (cellHasContent || _inRepBox || _hasStyleEmpty) {
                     ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
                   }
                   let fillArgb = null;
