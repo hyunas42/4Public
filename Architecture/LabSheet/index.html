@@ -8196,6 +8196,110 @@
       return { groups, rows };
     }
 
+    function getMultiTargetListForSheet(sheet, exp) {
+      const cm = sheet && sheet.meta;
+      let list = (cm && Array.isArray(cm.multiTargets) && cm.multiTargets.length > 1)
+        ? cm.multiTargets
+        : null;
+      if (!list && cm && cm.qpcrPivot && Array.isArray(cm.targetMeta) && cm.targetMeta.length > 0) {
+        list = cm.targetMeta.map((tm, ti) => ({
+          targetIdx: ti,
+          targetLabel: tm.tName || `Target ${ti + 1}`,
+          blocks: [{
+            ...cm,
+            targetIdx: ti,
+            targetLabel: tm.tName || `Target ${ti + 1}`,
+            transposed: true,
+            gCol0: (tm.prismCol0 ?? 2) + 1,
+            prismCol0: tm.prismCol0 ?? 2,
+            prismHdrR: tm.prismHdrR ?? 0,
+            nsDataStartR: (tm.prismHdrR ?? 0) + 1,
+            stDataStartR: (tm.prismHdrR ?? 0) + 1,
+            nsAvR: tm.nsDataStartR,
+            stAvR: tm.compDataStartR,
+            nsAvCol: cm.nsAvCol,
+            stAvCol: cm.compAvgCol ?? cm.stAvCol,
+            qpcrPivotTarget: true,
+            qpcrRelStartR: tm.nsDataStartR,
+            qpcrCompStartR: tm.compDataStartR,
+            pvHdrR: tm.pvHdrR
+          }]
+        }));
+      }
+      if (list && exp && exp.calcMode !== 'xenograft' && Array.isArray(exp.valLabels)) {
+        list = list.map((mt, mi) => ({
+          ...mt,
+          targetLabel: (exp.valLabels[mi] && String(exp.valLabels[mi]).trim()) ? String(exp.valLabels[mi]).trim() : mt.targetLabel
+        }));
+      }
+      return list;
+    }
+
+    function extractMultiTargetRowsAt(sheet, mt, tIdx, groups, ctrlName, isStdMetric) {
+      const blks = (mt && Array.isArray(mt.blocks)) ? mt.blocks : [];
+      const b0 = blks[tIdx] || blks[0];
+      if (!b0 || !sheet) return [];
+      const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
+      const sd = a => {
+        if (a.length < 2) return NaN;
+        const m = avg(a);
+        return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
+      };
+      return groups.map((g, gi) => {
+        const nsVals = [];
+        const stVals = [];
+        const dCqVals = [];
+        if (b0.qpcrPivotTarget) {
+          for (let rep = 0; rep < b0.nRep; rep++) {
+            const nv = toNum(evalCell(sheet, b0.qpcrRelStartR + gi, b0.nsCol0 + rep));
+            const sv = toNum(evalCell(sheet, b0.qpcrCompStartR + gi, (b0.compCol0 ?? b0.stCol0) + rep));
+            let dv = NaN;
+            if (typeof b0.pvHdrR === 'number' && typeof b0.prismCol0 === 'number') {
+              dv = b0.prismTransposed
+                ? toNum(evalCell(sheet, b0.pvHdrR + 1 + gi, b0.prismCol0 + 1 + rep))
+                : toNum(evalCell(sheet, b0.pvHdrR + 1 + rep, b0.prismCol0 + 1 + gi));
+            }
+            if (!Number.isFinite(dv)) {
+              dv = toNum(evalCell(sheet, b0.qpcrRelStartR + gi, b0.sumCol0 + rep));
+            }
+            if (Number.isFinite(nv)) nsVals.push(nv);
+            if (Number.isFinite(sv)) stVals.push(sv);
+            if (Number.isFinite(dv)) dCqVals.push(dv);
+          }
+        } else if (b0.transposed && typeof b0.nsDataStartR === 'number' && typeof b0.stDataStartR === 'number') {
+          const col = (b0.gCol0 ?? (b0.sumCol0 + 1)) + gi;
+          for (let rep = 0; rep < b0.nRep; rep++) {
+            const nv = toNum(evalCell(sheet, b0.nsDataStartR + rep, col));
+            const sv = toNum(evalCell(sheet, b0.stDataStartR + rep, col));
+            if (Number.isFinite(nv)) nsVals.push(nv);
+            if (Number.isFinite(sv)) stVals.push(sv);
+          }
+        } else {
+          const nsR = Array.isArray(b0.nsRows) ? b0.nsRows[gi] : undefined;
+          const stR = Array.isArray(b0.stRows) ? b0.stRows[gi] : undefined;
+          for (let rep = 0; rep < b0.nRep; rep++) {
+            const nv = typeof nsR === 'number' ? toNum(evalCell(sheet, nsR, b0.sumCol0 + 1 + rep)) : NaN;
+            const sv = typeof stR === 'number' ? toNum(evalCell(sheet, stR, b0.sumCol0 + 1 + rep)) : NaN;
+            if (Number.isFinite(nv)) nsVals.push(nv);
+            if (Number.isFinite(sv)) stVals.push(sv);
+          }
+        }
+        const vals = isStdMetric ? stVals : nsVals;
+        const s = sd(vals);
+        const sNs = sd(nsVals);
+        return {
+          group: g,
+          isCtrl: g === ctrlName,
+          n: vals.length,
+          nsVals, stVals, dCqVals,
+          nsValsRaw: nsVals, stValsRaw: stVals, dCqValsRaw: dCqVals,
+          nsMean: avg(nsVals), nsSD: sNs,
+          stMean: avg(stVals), stSD: s,
+          stSEM: (Number.isFinite(s) && vals.length > 0) ? s / Math.sqrt(vals.length) : NaN
+        };
+      });
+    }
+
     function renderAnalysisAndChart() {
       const exp = state.current;
       const _acGrid = document.getElementById('analysisChartGrid');
@@ -8323,35 +8427,7 @@
 
       // Populate & sync #selChartTarget when multiple targets exist (Xenograft, Multi target, and ALL qPCR sheets including cached ones!)
       const _curSheetMT = getSheet(exp, state.activeCellLine);
-      const _cmMT = _curSheetMT && _curSheetMT.meta;
-      let _multiTList = (_cmMT && Array.isArray(_cmMT.multiTargets) && _cmMT.multiTargets.length > 1)
-        ? _cmMT.multiTargets
-        : null;
-      if (!_multiTList && _cmMT && _cmMT.qpcrPivot && Array.isArray(_cmMT.targetMeta) && _cmMT.targetMeta.length > 0) {
-        _multiTList = _cmMT.targetMeta.map((tm, ti) => ({
-          targetIdx: ti,
-          targetLabel: tm.tName || `Target ${ti + 1}`,
-          blocks: [{
-            ..._cmMT,
-            targetIdx: ti,
-            targetLabel: tm.tName || `Target ${ti + 1}`,
-            transposed: true,
-            gCol0: (tm.prismCol0 ?? 2) + 1,
-            prismCol0: tm.prismCol0 ?? 2,
-            prismHdrR: tm.prismHdrR ?? 0,
-            nsDataStartR: (tm.prismHdrR ?? 0) + 1,
-            stDataStartR: (tm.prismHdrR ?? 0) + 1,
-            nsAvR: tm.nsDataStartR,
-            stAvR: tm.compDataStartR,
-            nsAvCol: _cmMT.nsAvCol,
-            stAvCol: _cmMT.compAvgCol ?? _cmMT.stAvCol,
-            qpcrPivotTarget: true,
-            qpcrRelStartR: tm.nsDataStartR,
-            qpcrCompStartR: tm.compDataStartR,
-            pvHdrR: tm.pvHdrR
-          }]
-        }));
-      }
+      let _multiTList = getMultiTargetListForSheet(_curSheetMT, exp);
       const _selCTEl = document.getElementById('selChartTarget');
       if (_selCTEl) {
         if (_multiTList) {
@@ -8371,77 +8447,57 @@
           state.chartTargetFilter = 'all';
         }
       }
-      if (_multiTList && exp.calcMode !== 'xenograft' && Array.isArray(exp.valLabels)) {
-        _multiTList = _multiTList.map((mt, mi) => ({
-          ...mt,
-          targetLabel: (exp.valLabels[mi] && String(exp.valLabels[mi]).trim()) ? String(exp.valLabels[mi]).trim() : mt.targetLabel
-        }));
-      }
       const _targetFilter = _multiTList ? (state.chartTargetFilter || 'all') : 'all';
+      const _extractTargetRows = (mt, tIdx = 0) => extractMultiTargetRowsAt(_curSheetMT, mt, tIdx, groups, ctrlName, isStdMetric);
 
-      const _extractTargetRows = (mt) => {
-        const b0 = mt && mt.blocks && mt.blocks[0];
-        if (!b0 || !_curSheetMT) return [];
-        return groups.map((g, gi) => {
-          const nsVals = [];
-          const stVals = [];
-          const dCqVals = [];
-          if (b0.qpcrPivotTarget) {
-            for (let rep = 0; rep < b0.nRep; rep++) {
-              const nv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.nsCol0 + rep));
-              const sv = toNum(evalCell(_curSheetMT, b0.qpcrCompStartR + gi, (b0.compCol0 ?? b0.stCol0) + rep));
-              let dv = NaN;
-              if (typeof b0.pvHdrR === 'number' && typeof b0.prismCol0 === 'number') {
-                dv = b0.prismTransposed
-                  ? toNum(evalCell(_curSheetMT, b0.pvHdrR + 1 + gi, b0.prismCol0 + 1 + rep))
-                  : toNum(evalCell(_curSheetMT, b0.pvHdrR + 1 + rep, b0.prismCol0 + 1 + gi));
-              }
-              if (!Number.isFinite(dv)) {
-                dv = toNum(evalCell(_curSheetMT, b0.qpcrRelStartR + gi, b0.sumCol0 + rep));
-              }
-              if (Number.isFinite(nv)) nsVals.push(nv);
-              if (Number.isFinite(sv)) stVals.push(sv);
-              if (Number.isFinite(dv)) dCqVals.push(dv);
-            }
-          } else if (b0.transposed && typeof b0.nsDataStartR === 'number' && typeof b0.stDataStartR === 'number') {
-            const col = (b0.gCol0 ?? (b0.sumCol0 + 1)) + gi;
-            for (let rep = 0; rep < b0.nRep; rep++) {
-              const nv = toNum(evalCell(_curSheetMT, b0.nsDataStartR + rep, col));
-              const sv = toNum(evalCell(_curSheetMT, b0.stDataStartR + rep, col));
-              if (Number.isFinite(nv)) nsVals.push(nv);
-              if (Number.isFinite(sv)) stVals.push(sv);
-            }
-          } else {
-            const nsR = Array.isArray(b0.nsRows) ? b0.nsRows[gi] : undefined;
-            const stR = Array.isArray(b0.stRows) ? b0.stRows[gi] : undefined;
-            for (let rep = 0; rep < b0.nRep; rep++) {
-              const nv = typeof nsR === 'number' ? toNum(evalCell(_curSheetMT, nsR, b0.sumCol0 + 1 + rep)) : NaN;
-              const sv = typeof stR === 'number' ? toNum(evalCell(_curSheetMT, stR, b0.sumCol0 + 1 + rep)) : NaN;
-              if (Number.isFinite(nv)) nsVals.push(nv);
-              if (Number.isFinite(sv)) stVals.push(sv);
+      if (_multiTList && exp.useTime && exp.timeLabels.length > 1) {
+        const _shownMTs = _targetFilter === 'all' ? _multiTList : [_multiTList[Number(_targetFilter)]].filter(Boolean);
+        _shownMTs.forEach((mt, sIdx) => {
+          if (sIdx > 0) html += '<div class="mt-4 pt-3 border-t border-slate-200"></div>';
+          const _isQpcrMT = !!(mt.blocks && mt.blocks[0] && mt.blocks[0].qpcrPivotTarget);
+          const _mtStatFn = _isQpcrMT ? (rw => rw.dCqVals) : getVals;
+          const _hdrQpcrBadge = _isQpcrMT ? ` <span class="ml-1.5 text-[10px] font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded">${escapeHtml(trText('p-value 분석: ΔCq 기준'))}</span>` : '';
+          html += `<div class="text-xs font-bold text-indigo-800 bg-indigo-50/70 px-2.5 py-1 rounded-md border border-indigo-100 mb-2 flex items-center flex-wrap gap-1"><span>${escapeHtml(mt.targetLabel)}</span>${_hdrQpcrBadge}</div>`;
+          const allStatsByT = exp.timeLabels.map((_, ti) => ({ groups, rows: _extractTargetRows(mt, ti) }));
+          html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">전체 시점 세트 요약 (${isStdMetric ? '표준' : '비표준'} AV ± SD · ${NORM_LABELS[exp.normMode] || exp.normMode})</div>`;
+          html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-slate-100 text-slate-700">';
+          html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Group</th>';
+          exp.timeLabels.forEach(tl => {
+            html += `<th class="border border-slate-200 px-2 py-1.5 text-center whitespace-nowrap">${escapeHtml(tl)}</th>`;
+          });
+          html += '</tr></thead><tbody>';
+          groups.forEach((g, gi) => {
+            const isCtrl = g === ctrlName;
+            html += `<tr class="hover:bg-slate-50"><td class="border border-slate-200 px-2 py-1 text-center font-semibold whitespace-nowrap">${escapeHtml(g)}${isCtrl ? ' <span class="text-[10px] text-indigo-600">(Ctrl)</span>' : ''}</td>`;
+            exp.timeLabels.forEach((_, ti) => {
+              const rw = allStatsByT[ti].rows[gi];
+              const av = rw ? (isStdMetric ? rw.stMean : rw.nsMean) : NaN;
+              const sdVal = rw ? (isStdMetric ? rw.stSD : rw.nsSD) : NaN;
+              const txt = Number.isFinite(av) ? `${av.toFixed(3)}${Number.isFinite(sdVal) ? `<br><span class="text-[10px] text-slate-400">±${sdVal.toFixed(3)}</span>` : ''}` : '—';
+              html += `<td class="border border-slate-200 px-1.5 py-1 text-center font-mono-num">${txt}</td>`;
+            });
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          if (chosenTest === 'twoway') {
+            const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => _mtStatFn(allStatsByT[ti].rows[gi])));
+            const tw = twoWayAnova(matrix);
+            if (tw) {
+              html += `<div class="text-[11px] font-semibold text-slate-700 mb-1.5">Two-Way ANOVA (Prism Grouped Analysis${_isQpcrMT ? ' · ΔCq' : ''})</div>`;
+              html += '<table class="w-full text-[11px] border-collapse mb-3"><thead><tr class="bg-emerald-50/70 text-emerald-900">';
+              html += '<th class="border border-slate-200 px-2 py-1.5 text-center">Source</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">F (DFn, DFd)</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">P value</th><th class="border border-slate-200 px-1.5 py-1.5 text-center">Summary</th></tr></thead><tbody>';
+              html += buildAnovaRow('Interaction (Group × Time)', tw.interaction);
+              html += buildAnovaRow('Time Factor', tw.time);
+              html += buildAnovaRow('Group Factor', tw.group);
+              html += '</tbody></table>';
             }
           }
-          const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
-          const sd = a => {
-            if (a.length < 2) return NaN;
-            const m = avg(a);
-            return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1));
-          };
-          const vals = isStdMetric ? stVals : nsVals;
-          const s = sd(vals);
-          return {
-            group: g,
-            isCtrl: g === ctrlName,
-            n: vals.length,
-            nsVals, stVals, dCqVals,
-            nsValsRaw: nsVals, stValsRaw: stVals,
-            nsMean: avg(nsVals), stMean: avg(stVals),
-            stSD: s, stSEM: (Number.isFinite(s) && vals.length > 0) ? s / Math.sqrt(vals.length) : NaN
-          };
+          const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, _mtStatFn);
+          const useAdj = pairs.length > 1;
+          const postTitle = `${mt.targetLabel}${_isQpcrMT ? ' (ΔCq)' : ''} · ` + (useAdj ? `Multiple Comparisons (${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? 'Welch' : 'Holm–Šidák')})` : `${pairMode === 'paired' ? 'Paired' : (pairMode === 'welch' ? "Welch's" : 'Unpaired')} t-test`);
+          html += buildPairsTable(postTitle, pairMode, pairs, useAdj, 'Adj. P (Holm–Šidák)');
         });
-      };
-
-      if (_multiTList && !(exp.useTime && exp.timeLabels.length > 1)) {
+      } else if (_multiTList && !(exp.useTime && exp.timeLabels.length > 1)) {
         const _shownMTs = _targetFilter === 'all' ? _multiTList : [_multiTList[Number(_targetFilter)]].filter(Boolean);
         _shownMTs.forEach((mt, sIdx) => {
           const tRows = _extractTargetRows(mt);
@@ -11969,7 +12025,69 @@
             statSections.push({ title, headers, rows: sRows, accentBg: '#e0e7ff', accentFg: '#1e1b4b' });
           };
 
-          if (exp.useTime && exp.timeLabels.length > 1) {
+          const _exportMultiT = getMultiTargetListForSheet(sheet, exp);
+          if (_exportMultiT && _exportMultiT.length > 0) {
+            const mode = state.prismTest === 'paired' ? 'paired' : (state.prismTest === 'welch' ? 'welch' : 'unpaired');
+            _exportMultiT.forEach(mt => {
+              const _isQpcrMT = !!(mt.blocks && mt.blocks[0] && mt.blocks[0].qpcrPivotTarget);
+              const _mtStatFn = _isQpcrMT ? (rw => (rw && Array.isArray(rw.dCqVals)) ? rw.dCqVals : []) : getVals;
+              const _tPrefix = mt.targetLabel ? `${mt.targetLabel} · ` : '';
+              if (exp.useTime && exp.timeLabels.length > 1) {
+                const allStatsByT = exp.timeLabels.map((_, ti) => ({
+                  groups,
+                  rows: extractMultiTargetRowsAt(sheet, mt, ti, groups, ctrlName, isStdMetric)
+                }));
+                const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => _mtStatFn(allStatsByT[ti].rows[gi])));
+                const tw = twoWayAnova(matrix);
+                if (tw) {
+                  statSections.push({
+                    title: `${_tPrefix}${_isQpcrMT ? 'Two-Way ANOVA (Prism Grouped Analysis · ΔCq)' : 'Two-Way ANOVA (Prism Grouped Analysis)'}`,
+                    headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
+                    rows: [
+                      ['Interaction (Group × Time)', tw.interaction],
+                      ['Time Factor', tw.time],
+                      ['Group Factor', tw.group]
+                    ].map(([lbl, rr]) => [
+                      lbl,
+                      Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—',
+                      fmtP(rr.p),
+                      sigStars(rr.p) || '—'
+                    ]),
+                    accentBg: '#dcfce7',
+                    accentFg: '#14532d'
+                  });
+                }
+                const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, _mtStatFn);
+                const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
+                const useAdj = pairs.length > 1;
+                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+              } else {
+                const rows = extractMultiTargetRowsAt(sheet, mt, 0, groups, ctrlName, isStdMetric);
+                const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
+                if (useOneWay) {
+                  const ov = oneWayAnova(rows.map(rw => _mtStatFn(rw)));
+                  if (ov) {
+                    statSections.push({
+                      title: `${_tPrefix}${_isQpcrMT ? 'One-Way ANOVA (Prism Column Analysis · ΔCq)' : 'One-Way ANOVA (Prism Column Analysis)'}`,
+                      headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
+                      rows: [[
+                        `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`,
+                        Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—',
+                        fmtP(ov.p),
+                        sigStars(ov.p) || '—'
+                      ]],
+                      accentBg: '#dcfce7',
+                      accentFg: '#14532d'
+                    });
+                  }
+                }
+                const pairs = buildSingleComparePairs(rows, _mtStatFn);
+                const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
+                const useAdj = pairs.length > 1;
+                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+              }
+            });
+          } else if (exp.useTime && exp.timeLabels.length > 1) {
             const allStatsByT = exp.timeLabels.map((_, ti) => extractStatsFromSheet(exp, cl, ti));
             const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => getVals(allStatsByT[ti].rows[gi])));
             const tw = twoWayAnova(matrix);
