@@ -620,6 +620,15 @@
       border-radius: 9999px;
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
     }
+    /* Lock background scroll while any modal overlay is open */
+    html:has(#modalOverlay:not(.hidden), #settingsModalOverlay:not(.hidden), #trashModalOverlay:not(.hidden), #saveChoiceModalOverlay:not(.hidden), #loginModalOverlay:not(.hidden), #signupModalOverlay:not(.hidden), #deleteAccountModalOverlay:not(.hidden), #changePasswordModalOverlay:not(.hidden), #gTempDriveModalOverlay:not(.hidden)),
+    body:has(#modalOverlay:not(.hidden), #settingsModalOverlay:not(.hidden), #trashModalOverlay:not(.hidden), #saveChoiceModalOverlay:not(.hidden), #loginModalOverlay:not(.hidden), #signupModalOverlay:not(.hidden), #deleteAccountModalOverlay:not(.hidden), #changePasswordModalOverlay:not(.hidden), #gTempDriveModalOverlay:not(.hidden)) {
+      overflow: hidden !important;
+      overscroll-behavior: none;
+    }
+    #modalOverlay, #settingsModalOverlay, #trashModalOverlay, #saveChoiceModalOverlay, #loginModalOverlay, #signupModalOverlay, #deleteAccountModalOverlay, #changePasswordModalOverlay, #gTempDriveModalOverlay {
+      overscroll-behavior: contain;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -10286,7 +10295,7 @@
         const downloadBlob = async (blob, name) => {
           if (typeof _gTempSaveBlobClean === 'function') {
             const res = await _gTempSaveBlobClean(blob, name);
-            if (res && !res.cancelled) toast(`${(res.name || name)} ${trText('저장 완료')}`);
+            if (res && !res.cancelled) { const _dlMsg = `${(res.name || name)} ${trText('저장 완료')}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
             return;
           }
           const url = URL.createObjectURL(blob);
@@ -10358,7 +10367,7 @@
                 if (res && !res.cancelled) savedCount++;
                 if (!savedDir && i < jobs.length - 1) await sleep(220);
               }
-              if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`);
+              if (savedCount > 0) { const _dlMsg = `${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
               return;
             }
             // mode === 'individual': save each experiment as its OWN .xlsx file (NO .zip!)
@@ -10378,7 +10387,7 @@
               if (res && !res.cancelled) savedCount++;
               if (!savedDir && i < exps.length - 1) await sleep(220);
             }
-            if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`);
+            if (savedCount > 0) { const _dlMsg = `${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
           } finally {
             if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
           }
@@ -10393,13 +10402,13 @@
              <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더별로 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
            </div>`,
           [
-            { label: trText('하나의 파일로 저장'), cls: 'whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') },
-            { label: trText('폴더별로 합쳐서 저장'), cls: 'whitespace-nowrap bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
-            { label: trText('개별 파일로 저장'), cls: 'whitespace-nowrap bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') }
+            { label: trText('하나의 파일로 저장'), cls: 'whitespace-nowrap !px-3 bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') },
+            { label: trText('폴더별로 합쳐서 저장'), cls: 'whitespace-nowrap !px-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
+            { label: trText('개별 파일로 저장'), cls: 'whitespace-nowrap !px-3 bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') }
           ]
         );
         const _mc = document.getElementById('modalCard');
-        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-xl'); }
+        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-[468px]'); }
         const _aw = document.getElementById('modalActions');
         if (_aw) _aw.classList.add('flex-wrap', 'sm:flex-nowrap');
       });
@@ -12246,7 +12255,7 @@
             if (typeof _gTempSaveBlobClean === 'function') {
               const res = await _gTempSaveBlobClean(blob, filename, opts);
               if (!(opts && opts.silent) && res && !res.cancelled && !res.missingDir) {
-                toast(`${(res.name || filename)} — ${trText('다운로드 완료!')}`);
+                const _dlMsg = `${(res.name || filename)} — ${trText('다운로드 완료!')}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg);
               }
             } else {
               const url = URL.createObjectURL(blob);
@@ -12360,7 +12369,7 @@
     const closeModal = () => {
       _modalConfirmAction = null;
       const mc = document.getElementById('modalCard');
-      if (mc) { mc.classList.remove('max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
+      if (mc) { mc.classList.remove('max-w-[468px]', 'max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
       const aw = document.getElementById('modalActions');
       if (aw) aw.classList.remove('flex-wrap', 'sm:flex-nowrap');
       document.getElementById('modalOverlay').classList.add('hidden');
@@ -17625,7 +17634,7 @@
             await _gTempWriteIntoDirPath(dirRes.handle, entry.relPath, fetched.blob);
           }
           _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} (${results.length})`, pct: 100, done: true, autoHideMs: 2000 });
-          toast(`${trText('다운로드 완료!')} (${results.length})`);
+          { const _dlMsg = `${trText('다운로드 완료!')} (${results.length})`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
           return;
         }
 
@@ -17653,7 +17662,7 @@
           return;
         }
         _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${zipName}`, pct: 100, done: true, autoHideMs: 2000 });
-        toast(`${trText('다운로드 완료!')} ${zipName}`);
+        { const _dlMsg = `${trText('다운로드 완료!')} ${zipName}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
       } catch (err) {
         const msg = String((err && err.message) || err);
         _gTempSetProgress({ active: true, mode: 'download', label: msg, pct: 100, error: true, autoHideMs: 3500 });
