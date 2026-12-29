@@ -1969,6 +1969,7 @@
       '전체 Detail': { en: 'All Details', ja: '全 Detail' },
       '저장 중...': { en: 'Saving...', ja: '保存中...' },
       '저장 완료': { en: 'saved', ja: '保存完了' },
+      '개 파일': { en: ' file(s)', ja: '件のファイル' },
       '로그인 시간이 만료되었습니다': { en: 'Session Expired', ja: 'ログイン時間が終了しました' },
       '계속 이용하고 이 시트를 저장하려면 다시 로그인해 주세요.': { en: 'Please log in again to continue editing and saving this sheet.', ja: '引き続き編集・保存するには再度ログインしてください。' },
       '다시 로그인하지 않으면 실험 설정에서 새 시트를 만들기 전까지 이 시트 편집 화면을 사용할 수 없습니다.': { en: 'Without logging back in, you cannot use this sheet editor or save until you create a new sheet in Setup.', ja: '再ログインしない場合、実験設定で新しいシートを作成するまでこの編集画面は利用・保存できません。' },
@@ -10167,7 +10168,7 @@
         const downloadBlob = async (blob, name) => {
           if (typeof _gTempSaveBlobClean === 'function') {
             const res = await _gTempSaveBlobClean(blob, name);
-            if (res && res.saved) toast(`${res.name} ${trText('저장 완료')}`);
+            if (res && !res.cancelled) toast(`${(res.name || name)} ${trText('저장 완료')}`);
             return;
           }
           const url = URL.createObjectURL(blob);
@@ -10180,25 +10181,27 @@
           setTimeout(() => URL.revokeObjectURL(url), 3000);
         };
 
-        // Single directly-selected file downloads immediately using its assigned name
+        // Single directly-selected file downloads immediately using its assigned name (preserving user gesture!)
         if (exps.length === 1 && selFldSet.size === 0) {
-          exportExperimentsToXlsx([exps[0]], `${getExpFileBase(exps[0])}.xlsx`);
+          (async () => {
+            const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null;
+            exportExperimentsToXlsx([exps[0]], `${getExpFileBase(exps[0])}.xlsx`, { dirHandle: savedDir || undefined });
+          })();
           return;
         }
 
         const runExportMode = async (mode) => {
+          // Verify saved folder permission IMMEDIATELY while user click gesture is still active
+          const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null;
           closeModal();
           const btn = document.getElementById('btnLibBulkExcel');
           const origLabel = btn ? btn.textContent : '';
           if (btn) { btn.disabled = true; btn.textContent = trText('저장 중...'); }
+          const sleep = (ms) => new Promise(r => setTimeout(r, ms));
           try {
             if (mode === 'merge_all') {
               const outName = `${getFolderBase()}.xlsx`;
-              await exportExperimentsToXlsx(exps, outName);
-              return;
-            }
-            if (typeof JSZip === 'undefined') {
-              await exportExperimentsToXlsx(exps, `${getFolderBase()}.xlsx`);
+              await exportExperimentsToXlsx(exps, outName, { dirHandle: savedDir || undefined });
               return;
             }
             if (mode === 'merge_by_folder') {
@@ -10212,63 +10215,51 @@
                   looseFiles.push(exp);
                 }
               });
-              // Single folder only & no loose files -> download single merged .xlsx directly!
-              if (byFolder.size === 1 && looseFiles.length === 0) {
-                const [fid, fExps] = [...byFolder.entries()][0];
-                const f = folderMap.get(fid);
-                await exportExperimentsToXlsx(fExps, `${sanitizeFilename((f && f.name) || 'Folder')}.xlsx`);
-                return;
-              }
-              const zip = new JSZip();
-              const usedPaths = new Set();
-              const addUnique = (relPath, buf) => {
-                let p = relPath;
-                if (usedPaths.has(p)) {
-                  const dot = p.lastIndexOf('.');
-                  const stem = dot >= 0 ? p.slice(0, dot) : p;
-                  const ext = dot >= 0 ? p.slice(dot) : '';
-                  let n = 2;
-                  while (usedPaths.has(`${stem}_${n}${ext}`)) n++;
-                  p = `${stem}_${n}${ext}`;
-                }
-                usedPaths.add(p);
-                zip.file(p, buf);
-              };
+              const jobs = [];
               for (const [fid, fExps] of byFolder.entries()) {
                 const f = folderMap.get(fid);
                 const fBase = sanitizeFilename((f && f.name) || 'Folder');
                 const parentDir = getRelFolderPath(f && f.parentId ? f.parentId : null);
-                const rel = parentDir ? `${parentDir}/${fBase}.xlsx` : `${fBase}.xlsx`;
-                const buf = await exportExperimentsToXlsx(fExps, `${fBase}.xlsx`, { returnBuffer: true });
-                addUnique(rel, buf);
+                jobs.push({ list: fExps, filename: `${fBase}.xlsx`, subDir: parentDir });
               }
               for (const exp of looseFiles) {
-                const base = getExpFileBase(exp);
-                const buf = await exportExperimentsToXlsx([exp], `${base}.xlsx`, { returnBuffer: true });
-                addUnique(`${base}.xlsx`, buf);
+                jobs.push({ list: [exp], filename: `${getExpFileBase(exp)}.xlsx`, subDir: '' });
               }
-              const zipBlob = await zip.generateAsync({ type: 'blob' });
-              await downloadBlob(zipBlob, `${getFolderBase()}.zip`);
+              let savedCount = 0;
+              for (let i = 0; i < jobs.length; i++) {
+                const jb = jobs[i];
+                const buf = await exportExperimentsToXlsx(jb.list, jb.filename, { returnBuffer: true });
+                const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+                const res = await _gTempSaveBlobClean(blob, jb.filename, {
+                  dirHandle: savedDir || undefined,
+                  subDir: savedDir ? jb.subDir : '',
+                  noPicker: true
+                });
+                if (res && res.missingDir) return;
+                if (res && !res.cancelled) savedCount++;
+                if (!savedDir && i < jobs.length - 1) await sleep(220);
+              }
+              if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} ${trText('저장 완료')}`);
               return;
             }
-            // mode === 'individual'
-            const zip = new JSZip();
-            const usedPaths = new Set();
-            for (const exp of exps) {
+            // mode === 'individual': save each experiment as its OWN .xlsx file (NO .zip!)
+            let savedCount = 0;
+            for (let i = 0; i < exps.length; i++) {
+              const exp = exps[i];
               const base = getExpFileBase(exp);
               const dir = getRelFolderPath(exp.folderId);
-              let relPath = dir ? `${dir}/${base}.xlsx` : `${base}.xlsx`;
-              let n = 2;
-              while (usedPaths.has(relPath)) {
-                relPath = dir ? `${dir}/${base}_${n}.xlsx` : `${base}_${n}.xlsx`;
-                n++;
-              }
-              usedPaths.add(relPath);
               const buf = await exportExperimentsToXlsx([exp], `${base}.xlsx`, { returnBuffer: true });
-              zip.file(relPath, buf);
+              const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+              const res = await _gTempSaveBlobClean(blob, `${base}.xlsx`, {
+                dirHandle: savedDir || undefined,
+                subDir: savedDir ? dir : '',
+                noPicker: true
+              });
+              if (res && res.missingDir) return;
+              if (res && !res.cancelled) savedCount++;
+              if (!savedDir && i < exps.length - 1) await sleep(220);
             }
-            const zipBlob = await zip.generateAsync({ type: 'blob' });
-            await downloadBlob(zipBlob, `${getFolderBase()}.zip`);
+            if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} ${trText('저장 완료')}`);
           } finally {
             if (btn) { btn.disabled = false; btn.textContent = origLabel; }
           }
@@ -12014,8 +12005,8 @@
               }
             });
 
-            // Embed hidden _LabSheetMeta sheet for safe round-trip restore (single-experiment export only)
-            if (exps.length === 1 && exps[0]) {
+            // Embed hidden _LabSheetMeta sheet for safe round-trip restore (single and merged exports)
+            if (exps.length >= 1 && exps[0]) {
               try {
                 const _metaDims = {};
                 wb.SheetNames.forEach(sn => {
@@ -12030,6 +12021,7 @@
                   app: 'LabSheetStudio',
                   exportedAt: Date.now(),
                   exp: exps[0],
+                  exps: exps,
                   sheetDims: _metaDims
                 });
                 const _metaWs = ewb.addWorksheet('_LabSheetMeta', { state: 'hidden' });
@@ -12044,8 +12036,10 @@
             if (_returnBuffer) return outBuf;
             const blob = new Blob([outBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             if (typeof _gTempSaveBlobClean === 'function') {
-              const res = await _gTempSaveBlobClean(blob, filename);
-              if (res && res.saved) toast(`${res.name} ${trText('저장 완료')}`);
+              const res = await _gTempSaveBlobClean(blob, filename, opts);
+              if (!(opts && opts.silent) && res && !res.cancelled && !res.missingDir) {
+                toast(`${(res.name || filename)} ${trText('저장 완료')}`);
+              }
             } else {
               const url = URL.createObjectURL(blob);
               const a = document.createElement('a');
@@ -12066,7 +12060,7 @@
         return;
       }
 
-      if (exps.length === 1 && exps[0]) {
+      if (exps.length >= 1 && exps[0]) {
         try {
           const _metaDims = {};
           wb.SheetNames.forEach(sn => {
@@ -12081,6 +12075,7 @@
             app: 'LabSheetStudio',
             exportedAt: Date.now(),
             exp: exps[0],
+            exps: exps,
             sheetDims: _metaDims
           });
           const _metaCells = {};
@@ -13265,7 +13260,7 @@
         );
       });
 
-      document.getElementById('btnExportCurrent').addEventListener('click', () => { const _t = String((state.current && state.current.title) || '').trim(); exportExperimentsToXlsx([state.current], sanitizeFilename(_t || formatDefaultExpFilename(state.current)) + '.xlsx'); });
+      document.getElementById('btnExportCurrent').addEventListener('click', async () => { const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null; const _t = String((state.current && state.current.title) || '').trim(); exportExperimentsToXlsx([state.current], sanitizeFilename(_t || formatDefaultExpFilename(state.current)) + '.xlsx', { dirHandle: savedDir || undefined }); });
       const bkpBtn = document.getElementById('btnBackupMenu');
       const bkpDrop = document.getElementById('backupDropdown');
       const bkpWrap = document.getElementById('backupMenuWrap');
@@ -15389,7 +15384,9 @@
       const badge = document.getElementById('libCountBadge');
       if (badge) badge.textContent = state.library.length;
       if (state.activeTab === 'library') renderLibrary();
-      flashSaveBtnDone(trText(syncCloud && fbUser ? '클라우드에 저장됨' : '로컬에 저장됨'));
+      const _savedMsg = trText(syncCloud && fbUser ? '클라우드에 저장됨' : '로컬에 저장됨');
+      flashSaveBtnDone(_savedMsg);
+      toast(`${finalTitle} — ${_savedMsg}`);
     }
 
     function bindFirebaseUI() {
@@ -16467,7 +16464,10 @@
           if (cell && typeof cell.v === 'string') jsonStr += cell.v;
         }
         const meta = JSON.parse(jsonStr);
-        if (!meta || meta.app !== 'LabSheetStudio' || !meta.exp || typeof meta.exp !== 'object') {
+        const _expsList = Array.isArray(meta && meta.exps) && meta.exps.length
+          ? meta.exps.filter(x => x && typeof x === 'object')
+          : ((meta && meta.exp && typeof meta.exp === 'object') ? [meta.exp] : []);
+        if (!meta || meta.app !== 'LabSheetStudio' || !_expsList.length) {
           return { ok: false, reason: 'BAD_META' };
         }
         let modifiedStructure = false;
@@ -16481,7 +16481,7 @@
             break;
           }
         }
-        return { ok: true, exp: meta.exp, modifiedStructure };
+        return { ok: true, exp: _expsList[0], exps: _expsList, modifiedStructure };
       } catch (_) {
         return { ok: false, reason: 'PARSE_ERROR' };
       }
@@ -17017,30 +17017,53 @@
       else init();
     })();
 
-    async function _gTempSaveBlobClean(blob, suggestedName) {
+    async function _resolveSavedDlDirHandle() {
+      const handle = await _getSavedDownloadDirHandle();
+      if (!handle || typeof handle.getFileHandle !== 'function') return null;
+      try {
+        let perm = await handle.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') return null;
+        return handle;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function _gTempSaveBlobClean(blob, suggestedName, opts = {}) {
       const safeName = String(suggestedName || 'download').trim() || 'download';
-      // 1) If user configured a default download folder in Settings, save directly there
-      const dirHandle = await _getSavedDownloadDirHandle();
-      if (dirHandle && typeof dirHandle.getFileHandle === 'function') {
+      const subDirPath = String((opts && opts.subDir) || '').trim();
+      const skipPicker = !!(opts && opts.noPicker);
+      // 1) If user configured a default download folder in Settings, save directly there (NEVER open OS Save-As picker)
+      const configuredHandle = (opts && opts.dirHandle) ? opts.dirHandle : await _getSavedDownloadDirHandle();
+      const hasConfiguredDir = !!(configuredHandle && typeof configuredHandle.getFileHandle === 'function');
+      if (hasConfiguredDir) {
         try {
-          let perm = await dirHandle.queryPermission({ mode: 'readwrite' });
-          if (perm !== 'granted') perm = await dirHandle.requestPermission({ mode: 'readwrite' });
+          let perm = await configuredHandle.queryPermission({ mode: 'readwrite' });
+          if (perm !== 'granted') perm = await configuredHandle.requestPermission({ mode: 'readwrite' });
           if (perm === 'granted') {
             // Proactively verify directory still exists before writing
             try {
-              const iter = dirHandle.values();
+              const iter = configuredHandle.values();
               await iter.next();
             } catch (chkErr) {
               if (chkErr && (chkErr.name === 'NotFoundError' || chkErr.name === 'InvalidStateError')) {
                 throw chkErr;
               }
             }
-            const finalName = await _uniqueLocalFileName(dirHandle, safeName);
-            const fh = await dirHandle.getFileHandle(finalName, { create: true });
+            let targetDir = configuredHandle;
+            if (subDirPath) {
+              const segs = subDirPath.split('/').map(s => s.trim()).filter(Boolean);
+              for (const seg of segs) {
+                targetDir = await targetDir.getDirectoryHandle(sanitizeFilename(seg), { create: true });
+              }
+            }
+            const finalName = await _uniqueLocalFileName(targetDir, safeName);
+            const fh = await targetDir.getFileHandle(finalName, { create: true });
             const writable = await fh.createWritable();
             await writable.write(blob);
             await writable.close();
-            return { saved: true, name: finalName };
+            return { saved: true, name: finalName, direct: true };
           }
         } catch (err) {
           if (err && err.name === 'AbortError') return { cancelled: true };
@@ -17072,8 +17095,8 @@
           }
         }
       }
-      // 2) Otherwise open clean OS Save-As explorer dialog
-      if (typeof window.showSaveFilePicker === 'function') {
+      // 2) Only open OS Save-As explorer dialog when NO folder is configured and picker is allowed
+      if (!hasConfiguredDir && !skipPicker && typeof window.showSaveFilePicker === 'function') {
         try {
           const handle = await window.showSaveFilePicker({ suggestedName: safeName });
           const writable = await handle.createWritable();
