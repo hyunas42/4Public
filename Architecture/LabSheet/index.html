@@ -1999,6 +1999,8 @@
 
       '엑셀 저장 방식 선택': { en: 'Choose Excel Export Mode', ja: 'Excel保存方法を選択' },
       '선택한 파일/폴더를 어떤 방식으로 저장할까요?': { en: 'How would you like to save the selected items?', ja: '選択した項目をどの方法で保存しますか？' },
+      '같은 폴더의 파일들은 폴더명으로 합쳐 저장': { en: 'Merge files in the same folder by folder name', ja: '同じフォルダー内のファイルをフォルダー名で結合して保存' },
+      '선택한 모든 항목을 하나의 파일로 합쳐 저장': { en: 'Merge all selected items into one file', ja: '選択したすべての項目を1つのファイルに結合して保存' },
       '개별 파일로 저장': { en: 'Save as individual files', ja: '個別ファイルで保存' },
       '하나의 파일로 저장': { en: 'Merge into one file', ja: '1つのファイルに結合して保存' },
       '폴더별로 합쳐서 저장': { en: 'Merge by folder', ja: 'フォルダー別に結合して保存' },
@@ -2192,6 +2194,8 @@
       'Xenograft': { en: 'Xenograft', ja: 'Xenograft' },
       '전체': { en: 'All', ja: '全体' },
       '항목 선택': { en: 'Select Target', ja: '項目選択' },
+      '지정': { en: 'Custom', ja: '指定' },
+      '폴더 순서 번호 (1~': { en: 'Folder position (1~', ja: 'フォルダー順序番号 (1~' },
       '이름순': { en: 'Name', ja: '名前順' },
       '생성일순': { en: 'Date', ja: '作成日順' },
       '복사했습니다.': { en: 'Copied.', ja: 'コピーしました。' },
@@ -9670,15 +9674,53 @@
       const exp = state.current;
       syncDataGroupViewToggle(exp);
       const canDelCL = exp.cellLines.length > 1;
-      document.getElementById('dataCellLineTabs').innerHTML = exp.cellLines.map(cl => {
+      document.getElementById('dataCellLineTabs').innerHTML = exp.cellLines.map((cl, clIdx) => {
         const active = cl === state.activeCellLine;
-        return `<div class="cl-tab-wrap inline-flex items-center rounded-md overflow-hidden border transition ${active ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
+        return `<div draggable="true" data-cl-wrap="${escapeAttr(cl)}" data-cl-idx="${clIdx}" class="cl-tab-wrap inline-flex items-center rounded-md overflow-hidden border transition cursor-grab active:cursor-grabbing ${active ? 'bg-sky-600 text-white border-sky-600 shadow-xs ring-2 ring-sky-200' : 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200'}">
           <button type="button" data-cl="${escapeAttr(cl)}" class="cl-tab-btn px-2.5 py-1 text-xs font-semibold" title="${escapeAttr(trText('클릭하여 이름 수정'))}">${escapeHtml(cl)}</button>
-          ${canDelCL ? `<button type="button" data-cl-del="${escapeAttr(cl)}" class="cl-del-btn pr-1.5 pl-0.5 py-1 opacity-60 hover:opacity-100 hover:text-rose-400 transition" title="${escapeAttr(trText('Detail 삭제'))}">
+          ${canDelCL ? `<button type="button" data-cl-del="${escapeAttr(cl)}" class="cl-del-btn pr-1.5 pl-0.5 py-1 ${active ? 'opacity-80 hover:opacity-100 hover:text-sky-100' : 'opacity-60 hover:opacity-100 hover:text-rose-500'} transition" title="${escapeAttr(trText('Detail 삭제'))}">
             <svg viewBox="0 0 24 24" class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>` : ''}
         </div>`;
       }).join('');
+      let _draggedCLName = null;
+      document.querySelectorAll('#dataCellLineTabs .cl-tab-wrap').forEach(wrapEl => {
+        const clName = wrapEl.dataset.clWrap;
+        wrapEl.addEventListener('dragstart', (e) => {
+          _draggedCLName = clName;
+          wrapEl.classList.add('opacity-50');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', clName); } catch (_) {}
+        });
+        wrapEl.addEventListener('dragend', () => {
+          _draggedCLName = null;
+          document.querySelectorAll('#dataCellLineTabs .cl-tab-wrap').forEach(el => el.classList.remove('opacity-50', 'ring-2', 'ring-indigo-400'));
+        });
+        wrapEl.addEventListener('dragover', (e) => {
+          if (!_draggedCLName || _draggedCLName === clName) return;
+          e.preventDefault();
+          try { e.dataTransfer.dropEffect = 'move'; } catch (_) {}
+          wrapEl.classList.add('ring-2', 'ring-indigo-400');
+        });
+        wrapEl.addEventListener('dragleave', () => {
+          wrapEl.classList.remove('ring-2', 'ring-indigo-400');
+        });
+        wrapEl.addEventListener('drop', (e) => {
+          e.preventDefault();
+          wrapEl.classList.remove('ring-2', 'ring-indigo-400');
+          const srcName = _draggedCLName || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          if (!srcName || srcName === clName) return;
+          const curExp = state.current;
+          const fromIdx = curExp.cellLines.indexOf(srcName);
+          const toIdx = curExp.cellLines.indexOf(clName);
+          if (fromIdx < 0 || toIdx < 0) return;
+          if (typeof pushUndo === 'function') pushUndo();
+          curExp.cellLines.splice(fromIdx, 1);
+          curExp.cellLines.splice(toIdx, 0, srcName);
+          renderDataHeader();
+          renderExcelGrid();
+          renderAnalysisAndChart();
+        });
+      });
       const startCLRename = (wrapEl, oldName) => {
         const inp = document.createElement('input');
         inp.type = 'text';
@@ -9893,7 +9935,7 @@
       if (!state.libSort || typeof state.libSort !== 'object') {
         try {
           const _rs = JSON.parse(localStorage.getItem('labsheet_lib_sort_v1') || 'null');
-          state.libSort = (_rs && (_rs.by === 'name' || _rs.by === 'date')) ? _rs : { by: 'date', dir: 'asc' };
+          state.libSort = (_rs && (_rs.by === 'custom' || _rs.by === 'name' || _rs.by === 'date')) ? _rs : { by: 'date', dir: 'asc' };
         } catch (_) {
           state.libSort = { by: 'date', dir: 'asc' };
         }
@@ -9926,6 +9968,12 @@
             const bGt = _isOutNm(b.name);
             if (aGt && !bGt) return -1;
             if (!aGt && bGt) return 1;
+          }
+          if (_sBy === 'custom') {
+            const ao = (typeof a.sortOrder === 'number' && Number.isFinite(a.sortOrder)) ? a.sortOrder : Number.MAX_SAFE_INTEGER;
+            const bo = (typeof b.sortOrder === 'number' && Number.isFinite(b.sortOrder)) ? b.sortOrder : Number.MAX_SAFE_INTEGER;
+            if (ao !== bo) return ao - bo;
+            return (_fldOrd.get(a.id) ?? 0) - (_fldOrd.get(b.id) ?? 0);
           }
           if (_sBy === 'name') return _cmpName(a.name, b.name);
           const diff = _toTs(a) - _toTs(b);
@@ -10065,6 +10113,7 @@
         <div class="flex items-center gap-2 min-w-0 z-10">${breadcrumbHtml}</div>
         <div class="inline-flex items-center gap-1.5 flex-wrap shrink-0 md:absolute md:left-1/2 md:-translate-x-1/2 md:z-10 whitespace-nowrap">
           <div class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-medium">
+            <button id="btnLibSortCustom" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'custom' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('지정'))}</button>
             <button id="btnLibSortName" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'name' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('이름순'))}${_sBy === 'name' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
             <button id="btnLibSortDate" type="button" class="px-2 py-0.5 rounded transition ${_sBy === 'date' ? 'bg-white text-indigo-700 shadow-xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(trText('생성일순'))}${_sBy === 'date' ? (state.libSort.dir === 'asc' ? ' ↑' : ' ↓') : ''}</button>
           </div>
@@ -10083,7 +10132,9 @@
       `;
 
       const _toggleLibSort = (by) => {
-        if (state.libSort && state.libSort.by === by) {
+        if (by === 'custom') {
+          state.libSort = { by: 'custom', dir: 'asc' };
+        } else if (state.libSort && state.libSort.by === by) {
           state.libSort.dir = state.libSort.dir === 'asc' ? 'desc' : 'asc';
         } else {
           state.libSort = { by, dir: 'asc' };
@@ -10091,6 +10142,7 @@
         try { localStorage.setItem('labsheet_lib_sort_v1', JSON.stringify(state.libSort)); } catch (_) {}
         renderLibrary();
       };
+      document.getElementById('btnLibSortCustom')?.addEventListener('click', () => _toggleLibSort('custom'));
       document.getElementById('btnLibSortName')?.addEventListener('click', () => _toggleLibSort('name'));
       document.getElementById('btnLibSortDate')?.addEventListener('click', () => _toggleLibSort('date'));
       fBar.querySelectorAll('.lib-nav-btn').forEach(btn => {
@@ -10211,12 +10263,36 @@
           const origFolders = state.libFolders.slice();
           const newFiles = [];
           const newFolders = [];
+          const _usedFolderNamesByParent = new Map();
+          origFolders.forEach(ff => {
+            const pk = ff.parentId || '__ROOT__';
+            if (!_usedFolderNamesByParent.has(pk)) _usedFolderNamesByParent.set(pk, new Set());
+            _usedFolderNamesByParent.get(pk).add(String(ff.name || '').trim().toLowerCase());
+          });
+          const _usedFileNamesByFolder = new Map();
+          origFiles.forEach(xx => {
+            const fk = xx.folderId || '__ROOT__';
+            if (!_usedFileNamesByFolder.has(fk)) _usedFileNamesByFolder.set(fk, new Set());
+            _usedFileNamesByFolder.get(fk).add(String(xx.title || '').trim().toLowerCase());
+          });
+          const _nextNumberedName = (rawName, nameSet) => {
+            const trimmed = String(rawName || '').trim() || 'LabSheet';
+            const base = trimmed.replace(/_(\d+)$/, '');
+            let n = 2;
+            while (nameSet.has(`${base}_${n}`.toLowerCase())) n++;
+            const res = `${base}_${n}`;
+            nameSet.add(res.toLowerCase());
+            return res;
+          };
           const cloneFolderRecursive = (origFid, newParentId, isRoot) => {
             const orig = folderMap.get(origFid);
             if (!orig) return;
             const newFid = 'fld_' + uid();
             const sameParent = (newParentId || null) === (orig.parentId || null);
-            const nf = { id: newFid, name: orig.name + (isRoot && sameParent ? ' (복사본)' : ''), createdAt: now, updatedAt: now };
+            const pk = newParentId || '__ROOT__';
+            if (!_usedFolderNamesByParent.has(pk)) _usedFolderNamesByParent.set(pk, new Set());
+            const nextFolderName = (isRoot && sameParent) ? _nextNumberedName(orig.name, _usedFolderNamesByParent.get(pk)) : orig.name;
+            const nf = { id: newFid, name: nextFolderName, createdAt: now, updatedAt: now };
             if (newParentId) nf.parentId = newParentId;
             newFolders.push(nf);
             origFiles.filter(x => x.folderId === origFid).forEach(ex => {
@@ -10239,7 +10315,9 @@
             const c = deepClone(srcExp);
             c.id = uid();
             const sameFolder = (targetFid || null) === (srcExp.folderId || null);
-            c.title = (c.title || 'LabSheet') + (sameFolder ? ' (복사본)' : '');
+            const fk = targetFid || '__ROOT__';
+            if (!_usedFileNamesByFolder.has(fk)) _usedFileNamesByFolder.set(fk, new Set());
+            c.title = sameFolder ? _nextNumberedName(c.title || 'LabSheet', _usedFileNamesByFolder.get(fk)) : (c.title || 'LabSheet');
             if (targetFid) c.folderId = targetFid;
             else delete c.folderId;
             c.createdAt = now;
@@ -10397,22 +10475,42 @@
 
         showModal(
           trText('엑셀 저장 방식 선택'),
-          `<p class="text-xs text-slate-600 mb-2">${escapeHtml(trText('선택한 파일/폴더를 어떤 방식으로 저장할까요?'))}</p>
-           <div class="space-y-1.5 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-             <div>• <strong class="text-slate-700">${escapeHtml(trText('개별 파일로 저장'))}</strong>: ${escapeHtml(trText('파일마다 별도 .xlsx로 저장 (폴더 구조 유지)'))}</div>
-             <div>• <strong class="text-slate-700">${escapeHtml(trText('하나의 파일로 저장'))}</strong>: ${escapeHtml(trText('선택한 모든 항목을 한 .xlsx의 시트로 합쳐 저장'))}</div>
-             <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더별로 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
+          `<p class="text-xs text-slate-600 mb-2.5">${escapeHtml(trText('선택한 파일/폴더를 어떤 방식으로 저장할까요?'))}</p>
+           <div class="space-y-2">
+             <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+               <div class="min-w-0">
+                 <div class="text-xs font-semibold text-slate-800">- ${escapeHtml(trText('폴더별로 합쳐서 저장'))}</div>
+                 <div class="text-[11px] text-slate-500 mt-0.5 pl-2.5">${escapeHtml(trText('같은 폴더의 파일들은 폴더명으로 합쳐 저장'))}</div>
+               </div>
+               <button type="button" data-expmode="merge_by_folder" class="shrink-0 whitespace-nowrap min-w-[152px] px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center bg-amber-600 hover:bg-amber-700 text-white">${escapeHtml(trText('폴더별로 합쳐서 저장'))}</button>
+             </div>
+             <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+               <div class="min-w-0">
+                 <div class="text-xs font-semibold text-slate-800">- ${escapeHtml(trText('개별 파일로 저장'))}</div>
+                 <div class="text-[11px] text-slate-500 mt-0.5 pl-2.5">${escapeHtml(trText('파일마다 별도 .xlsx로 저장 (폴더 구조 유지)'))}</div>
+               </div>
+               <button type="button" data-expmode="individual" class="shrink-0 whitespace-nowrap min-w-[152px] px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center bg-white border border-slate-300 text-slate-800 hover:bg-slate-100">${escapeHtml(trText('개별 파일로 저장'))}</button>
+             </div>
+             <div class="flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+               <div class="min-w-0">
+                 <div class="text-xs font-semibold text-slate-800">- ${escapeHtml(trText('하나의 파일로 저장'))}</div>
+                 <div class="text-[11px] text-slate-500 mt-0.5 pl-2.5">${escapeHtml(trText('선택한 모든 항목을 하나의 파일로 합쳐 저장'))}</div>
+               </div>
+               <button type="button" data-expmode="merge_all" class="shrink-0 whitespace-nowrap min-w-[152px] px-3 py-1.5 rounded-lg text-xs font-semibold transition text-center bg-indigo-600 hover:bg-indigo-700 text-white">${escapeHtml(trText('하나의 파일로 저장'))}</button>
+             </div>
            </div>`,
-          [
-            { label: trText('폴더별로 합쳐서 저장'), cls: 'whitespace-nowrap min-w-[168px] text-center bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
-            { label: trText('개별 파일로 저장'), cls: 'whitespace-nowrap min-w-[168px] text-center bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') },
-            { label: trText('하나의 파일로 저장'), cls: 'whitespace-nowrap min-w-[168px] text-center bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') }
-          ]
+          [],
+          () => runExportMode('merge_all')
         );
         const _mc = document.getElementById('modalCard');
-        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-[468px]'); }
+        if (_mc) { _mc.classList.remove('max-w-md'); _mc.classList.add('max-w-lg'); }
         const _aw = document.getElementById('modalActions');
-        if (_aw) _aw.classList.add('flex-col', 'items-end');
+        if (_aw) _aw.classList.add('hidden');
+        document.querySelectorAll('#modalBody [data-expmode]').forEach(b => b.addEventListener('click', () => {
+          const m = b.dataset.expmode;
+          closeModal();
+          runExportMode(m);
+        }));
       });
 
       document.getElementById('btnLibClearSel')?.addEventListener('click', () => {
@@ -10555,12 +10653,16 @@
       }
 
       const isFromOutsideFolder = (f) => !!(f && !f.parentId && String(f.name || '').trim() === 'From Outside');
+      const _customOrderEditable = (_sBy === 'custom');
+      const _reorderableFolders = visibleFolders.filter(x => !(activeFid === null && isFromOutsideFolder(x)));
       const folderCardsHtml = visibleFolders.map(f => {
         const checked = selFldSet.has(f.id);
         const cnt = getFolderTreeFileCount(f.id);
         const _isProtectedOutside = isFromOutsideFolder(f);
+        const _ordPos = _reorderableFolders.findIndex(x => x.id === f.id);
         return `
-          <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-500/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
+          <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-50/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
+            ${(_customOrderEditable && _ordPos >= 0) ? `<button type="button" data-forder="${escapeAttr(f.id)}" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${_ordPos + 1}</button>` : ''}
             <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
             <div class="min-w-0 flex-1 flex items-baseline gap-1">
               <span class="text-xs font-semibold text-slate-900 truncate" title="${escapeAttr(f.name)}">${escapeHtml(f.name)}</span>
@@ -10599,6 +10701,41 @@
       }).join('');
 
       wrap.innerHTML = _gTempCardHtml + folderCardsHtml + fileCardsHtml;
+      {
+        const _vw = window.innerWidth || 1024;
+        const _cols = _vw >= 1024 ? 5 : (_vw >= 768 ? 4 : (_vw >= 640 ? 3 : 2));
+        const _totalCards = (_gTempCardHtml ? 1 : 0) + visibleFolders.length + visibleFiles.length;
+        const _rows = Math.max(1, Math.ceil(_totalCards / _cols));
+        wrap.style.alignContent = 'start';
+        wrap.style.minHeight = `${(_rows + 1) * 58}px`;
+      }
+      wrap.querySelectorAll('[data-forder]').forEach(btn => btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const targetFid = String(btn.dataset.forder || '');
+        const maxPos = _reorderableFolders.length;
+        const curIdx = _reorderableFolders.findIndex(x => String(x.id) === targetFid);
+        if (curIdx < 0 || maxPos < 2) return;
+        showInputModal('지정', `${trText('폴더 순서 번호 (1~')}${maxPos})`, String(curIdx + 1), (val) => {
+          const nextNum = parseInt(String(val || '').trim(), 10);
+          if (!Number.isFinite(nextNum)) return;
+          const destIdx = Math.max(0, Math.min(maxPos - 1, nextNum - 1));
+          const ordered = _reorderableFolders.map(x => String(x.id));
+          const [moved] = ordered.splice(curIdx, 1);
+          ordered.splice(destIdx, 0, moved);
+          const dirtyIds = [];
+          const nowTs = Date.now();
+          ordered.forEach((fid, idx) => {
+            const liveF = (state.libFolders || []).find(x => x && String(x.id) === fid);
+            if (liveF) {
+              liveF.sortOrder = idx + 1;
+              liveF.updatedAt = Math.max(nowTs, ((typeof _getItemTs === 'function' ? _getItemTs(liveF) : 0) || 0) + 1);
+              dirtyIds.push(liveF.id);
+            }
+          });
+          saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: dirtyIds, immediate: true });
+          renderLibrary();
+        }, '확인');
+      }));
       const _gtCardEl = wrap.querySelector('[data-kind="gtemp"]');
       if (_gtCardEl) {
         _gtCardEl.addEventListener('dblclick', (e) => {
@@ -11943,14 +12080,17 @@
                 const rowObj = ews.getRow(rr + 1);
                 // Leave rowObj.height unset (no customHeight) so Excel auto-fits row height natively on open
                 for (let cc = ref.s.c; cc <= ref.e.c; cc++) {
-                  const sc = sws[cellAddr(rr, cc)];
-                  if (!sc) continue;
+                  const scRaw = sws[cellAddr(rr, cc)];
+                  const _cst = (srcSheet && srcSheet.meta && srcSheet.meta.styles) ? srcSheet.meta.styles[`${rr},${cc}`] : null;
+                  const _isInpEmpty = !scRaw && !!(srcSheet && isEditableInputCell(srcSheet, rr, cc));
+                  const _hasStyleEmpty = !scRaw && !!_cst;
+                  if (!scRaw && !_isInpEmpty && !_hasStyleEmpty) continue;
+                  const sc = scRaw || { t: 's', v: '' };
                   const ec = rowObj.getCell(cc + 1);
                   const cf = cfMap[`${rr},${cc}`];
                   let nf = null;
                   if (cf && cf.type === 'dec') nf = cf.digits === 0 ? '0' : ('0.' + '0'.repeat(cf.digits));
                   else if (cf && cf.type === 'sig') nf = '0.' + '0'.repeat(Math.max(0, cf.digits - 1)) + 'E+00';
-                  const _cst = (srcSheet && srcSheet.meta && srcSheet.meta.styles) ? srcSheet.meta.styles[`${rr},${cc}`] : null;
                   if (!nf && _cst && _cst.numFmt) nf = String(_cst.numFmt);
                   if (sc.f) {
                     ec.value = { formula: sc.f };
@@ -12002,6 +12142,7 @@
                   }
                   if (fillArgb) {
                     ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
+                    if (!ec.border) ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
                   }
                   if (_cst && _cst.align) {
                     ec.alignment = { horizontal: _cst.align, vertical: 'middle' };
@@ -12044,7 +12185,7 @@
                   }
                   const cbMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellBold) || {};
                   const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : (_cst && _cst.bold !== undefined ? !!_cst.bold : (isSectionTitleBanner || !isValCell));
-                  const fgArgb = (_cst && _cst.color ? cssColorToArgb(_cst.color) : null) || (isRedHdr ? 'FFDC2626' : 'FF0F172A');
+                  const fgArgb = (_cst && _cst.color ? cssColorToArgb(_cst.color) : null) || 'FF0F172A';
                   const fontSpec = {
                     size: _exBaseFontSize,
                     name: _exBaseFontName,
@@ -12426,9 +12567,9 @@
     const closeModal = () => {
       _modalConfirmAction = null;
       const mc = document.getElementById('modalCard');
-      if (mc) { mc.classList.remove('max-w-[468px]', 'max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
+      if (mc) { mc.classList.remove('max-w-[468px]', 'max-w-lg', 'max-w-xl', 'max-w-2xl'); mc.classList.add('max-w-md'); }
       const aw = document.getElementById('modalActions');
-      if (aw) aw.classList.remove('flex-wrap', 'sm:flex-nowrap', 'flex-col', 'items-end');
+      if (aw) aw.classList.remove('hidden', 'flex-wrap', 'sm:flex-nowrap', 'flex-col', 'items-end');
       document.getElementById('modalOverlay').classList.add('hidden');
     };
     function showInputModal(title, label, defaultVal, onSubmit, confirmLabel = '확인') {
@@ -15205,6 +15346,7 @@
           .map(f => {
             const out = { id: String(f.id), name: f.name || 'Folder', createdAt: f.createdAt || now, updatedAt: _getItemTs(f) || now };
             if (f.parentId) out.parentId = String(f.parentId);
+            if (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) out.sortOrder = f.sortOrder;
             return out;
           });
         const prunedFolderTombs = _pruneTombstones(state.libFolderTombstones);
@@ -15219,6 +15361,7 @@
             parentId: f.parentId || null,
             createdAt: f.createdAt,
             updatedAt: f.updatedAt,
+            sortOrder: (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) ? f.sortOrder : undefined,
             deleted: false
           };
         });
