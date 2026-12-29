@@ -10808,7 +10808,7 @@
         const _isProtectedOutside = isFromOutsideFolder(f);
         const _ordPos = _unifiedIdxMap.has(`folder:${f.id}`) ? _unifiedIdxMap.get(`folder:${f.id}`) : -1;
         return `
-          <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="true" class="lib-item lib-folder-card group min-h-[60px] bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-50/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
+          <div data-kind="folder" data-id="${escapeAttr(f.id)}" draggable="${_isProtectedOutside ? 'false' : 'true'}" class="lib-item lib-folder-card group min-h-[60px] bg-amber-50/40 border rounded-lg px-2.5 py-2 flex items-center gap-2 transition cursor-pointer ${checked ? 'border-rose-400 bg-rose-50/60 ring-2 ring-rose-50/25' : 'border-amber-200/80 hover:border-amber-400 hover:bg-amber-50/80'}">
             ${(_customOrderEditable && _ordPos >= 0) ? `<button type="button" data-forder="${escapeAttr(f.id)}" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[10px] font-bold font-mono-num shrink-0 transition" title="${escapeAttr(trText('지정'))}">${_ordPos + 1}</button>` : ''}
             <svg viewBox="0 0 24 24" class="w-4 h-4 text-amber-500 fill-amber-400/80 shrink-0 pointer-events-none"><path d="M3 6a2 2 0 0 1 2-2h4.2a2 2 0 0 1 1.6.8L12 6.4A1 1 0 0 0 12.8 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6z"/></svg>
             <div class="min-w-0 flex-1 flex items-baseline gap-1">
@@ -11474,6 +11474,34 @@
         });
       });
 
+      if (_customOrderEditable) {
+        wrap.addEventListener('dragover', (e) => {
+          if (e.target.closest('.lib-item')) return;
+          const payload = window._libHtmlDrag;
+          if (!payload) return;
+          const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+          const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
+          if (!fList.length && !dList.length) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        });
+        wrap.addEventListener('drop', (e) => {
+          if (e.target.closest('.lib-item')) return;
+          const payload = window._libHtmlDrag;
+          if (!payload) return;
+          const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+          const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
+          if (!fList.length && !dList.length) return;
+          e.preventDefault();
+          window._libHtmlDrag = null;
+          const movingKeys = [
+            ...dList.map(xid => `folder:${xid}`),
+            ...fList.map(xid => `file:${xid}`)
+          ];
+          _reorderUnified(movingKeys, _unifiedCustom.length);
+        });
+      }
+
       // Helper for visual selection badge during hold-drag / marquee
       const showDragBadge = (text) => {
         let badge = document.getElementById('libDragBadgeEl');
@@ -11508,6 +11536,7 @@
           window._lastLibPtrType = e.pointerType || 'mouse';
           if (e.pointerType === 'mouse' && e.button !== 0) return;
           if (e.target.closest('button, input, select, a')) return;
+          if (_customOrderEditable) return;
           const kind = el.dataset.kind;
           const id = el.dataset.id;
           clearTimeout(window._libHoldTimer);
@@ -15058,6 +15087,17 @@
       });
 
       document.getElementById('modalClose').addEventListener('click', closeModal);
+            if (!window._libArrangeEscBound) {
+        window._libArrangeEscBound = true;
+        document.addEventListener('keydown', (e) => {
+          if (e.key !== 'Escape' || !state.libArrangeMode) return;
+          if (document.querySelector('#modalOverlay:not(.hidden), #settingsModalOverlay:not(.hidden), #trashModalOverlay:not(.hidden)')) return;
+          state.libArrangeMode = false;
+          window._libHtmlDrag = null;
+          clearLibDropTargets();
+          renderLibrary();
+        });
+      }
       window._lastOverlayDownId = '';
       ['pointerdown', 'mousedown'].forEach(evNm => {
         document.addEventListener(evNm, (ev) => {
