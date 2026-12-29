@@ -11030,8 +11030,12 @@
       // Folder: single-tap open in touch/app (when no selection active), desktop single-click select + double-click enter
       const _openLibFolder = (fid) => {
         state.libActiveFolder = fid;
+        state.libArrangeMode = false;
         state.libSelectedIds = [];
         state.libSelectedFolderIds = [];
+        window._libLastClick = null;
+        window._libSlowRen = null;
+        window._libSuppressClick = false;
         try { history.pushState({ appView: 'library', libFolder: fid }, ''); } catch (_) {}
         renderLibrary();
       };
@@ -11327,6 +11331,7 @@
         state.savedDataExp = deepClone(state.current);
         state.libSelectedIds = [];
         state.libSelectedFolderIds = [];
+        state.libArrangeMode = false;
         state.activeCellLine = (state.current.cellLines && state.current.cellLines[0]) || 'Detail_1';
         state.activeTimeIdx = 0;
         applyChartPrefsFromExp(state.current);
@@ -15887,6 +15892,7 @@
         const f = fMap.get(cur);
         const item = { id: String(f.id), name: f.name || 'Folder', createdAt: f.createdAt || Date.now(), updatedAt: _getItemTs(f) || Date.now() };
         if (f.parentId) item.parentId = String(f.parentId);
+        if (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) item.sortOrder = f.sortOrder;
         trail.unshift(item);
         cur = f.parentId ? String(f.parentId) : null;
       }
@@ -15909,6 +15915,7 @@
           if (delTs > ts) return;
           const clean = { id, name: tf.name || 'Folder', createdAt: tf.createdAt || ts, updatedAt: ts };
           if (tf.parentId) clean.parentId = String(tf.parentId);
+          if (typeof tf.sortOrder === 'number' && Number.isFinite(tf.sortOrder)) clean.sortOrder = tf.sortOrder;
           existing.set(id, clean);
           added = true;
         });
@@ -15958,6 +15965,7 @@
           } else {
             const clean = { id, name: f.name || 'Folder', createdAt: f.createdAt || ts || Date.now(), updatedAt: ts || f.createdAt || Date.now() };
             if (f.parentId) clean.parentId = f.parentId;
+            if (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) clean.sortOrder = f.sortOrder;
             remoteFolders.push(clean);
           }
         });
@@ -15987,7 +15995,11 @@
           if (!prev) {
             byId.set(id, { item: f, ts, isLocal });
           } else if (ts > prev.ts || (ts === prev.ts && !isLocal)) {
-            byId.set(id, { item: f, ts, isLocal });
+            if (!(typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) && (typeof prev.item.sortOrder === 'number' && Number.isFinite(prev.item.sortOrder)) && ts === prev.ts) {
+              byId.set(id, { item: { ...f, sortOrder: prev.item.sortOrder }, ts, isLocal });
+            } else {
+              byId.set(id, { item: f, ts, isLocal });
+            }
           }
         });
       };
