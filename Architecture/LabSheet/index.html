@@ -5653,7 +5653,7 @@
           // Restore the exact last-saved snapshot from library so F5 never wipes saved settings or cell values
           state.current = deepClone(_savedMatch);
           if (restored.activeTopCategory) state.activeTopCategory = restored.activeTopCategory;
-          if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
+          if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Detail_1'];
           ensureSheets(state.current, false);
           state.savedDataExp = deepClone(state.current);
         } else {
@@ -9732,6 +9732,20 @@
         _libListClean.ondrop = null;
         _libListClean.oncontextmenu = null;
       }
+      // Auto-migrate legacy "From G_tem" folder name -> "From Outside" immediately on view
+      const _migratedOutsideIds = [];
+      state.libFolders.forEach(f => {
+        if (!f || f.parentId) return;
+        const nm = String(f.name || '').trim().toLowerCase();
+        if (nm === 'from g_tem' || nm === 'from g_temporary') {
+          f.name = 'From Outside';
+          f.updatedAt = Date.now();
+          _migratedOutsideIds.push(f.id);
+        }
+      });
+      if (_migratedOutsideIds.length && typeof saveLibrary === 'function') {
+        try { saveLibrary({ dirtyFolders: true, dirtyFolderIds: _migratedOutsideIds, immediate: false }); } catch (_) {}
+      }
       const folderMap = new Map(state.libFolders.map(f => [f.id, f]));
       if (state.libActiveFolder !== 'ALL' && !folderMap.has(state.libActiveFolder)) {
         state.libActiveFolder = 'ALL';
@@ -9818,8 +9832,9 @@
         .slice()
         .sort((a, b) => {
           if (activeFid === null) {
-            const aGt = ['From Outside', 'From G_tem'].includes(String(a.name || '').trim());
-            const bGt = ['From Outside', 'From G_tem'].includes(String(b.name || '').trim());
+            const _isOutNm = (nm) => ['from outside', 'from g_tem', 'from g_temporary'].includes(String(nm || '').trim().toLowerCase());
+            const aGt = _isOutNm(a.name);
+            const bGt = _isOutNm(b.name);
             if (aGt && !bGt) return -1;
             if (!aGt && bGt) return 1;
           }
@@ -9850,7 +9865,7 @@
       const _isFromOutsideFld = (fid) => {
         if (!fid) return false;
         const f = folderMap.get(fid);
-        return !!(f && !f.parentId && ['From Outside', 'From G_tem'].includes(String(f.name || '').trim()));
+        return !!(f && !f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase()));
       };
       const moveItemsToFolder = (fileIds, fldIds, targetFid) => {
         const dest = targetFid || null;
@@ -10096,7 +10111,7 @@
           getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
         });
         state.libFolders.forEach(f => {
-          if (!f.parentId && ['From Outside', 'From G_tem'].includes(String(f.name || '').trim())) {
+          if (!f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase())) {
             forbidden.add(f.id);
             getDescendantFolderIds(f.id).forEach(d => forbidden.add(d));
           }
@@ -10319,7 +10334,7 @@
           getDescendantFolderIds(fid).forEach(d => forbidden.add(d));
         });
         state.libFolders.forEach(f => {
-          if (!f.parentId && ['From Outside', 'From G_tem'].includes(String(f.name || '').trim())) {
+          if (!f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase())) {
             forbidden.add(f.id);
             getDescendantFolderIds(f.id).forEach(d => forbidden.add(d));
           }
@@ -11264,6 +11279,7 @@
           const m = window._libMarq;
           if (m) {
             window._libMarq = null;
+            document.querySelectorAll('.lib-marquee-box').forEach(b => b.remove());
             if (m.box) m.box.remove();
             removeDragBadge();
             if (m.active && m.nextF && m.nextD) {
@@ -12135,7 +12151,34 @@
     // =========================================================================
     // 9. TOAST, MODAL, CLIPBOARD, GLOBAL EVENTS
     // =========================================================================
-    function toast() {}
+    function toast(msg, type = 'success', duration = 2600) {
+      const text = String(msg || '').trim();
+      if (!text) return;
+      let stack = document.getElementById('appToastStack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'appToastStack';
+        stack.style.cssText = 'position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:99999;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;max-width:92vw;';
+        document.body.appendChild(stack);
+      }
+      const el = document.createElement('div');
+      const isErr = type === 'error';
+      const isInfo = type === 'info';
+      const bg = isErr ? '#dc2626' : (isInfo ? '#334155' : '#0f172a');
+      const border = isErr ? '#ef4444' : (isInfo ? '#475569' : '#334155');
+      el.style.cssText = `background:${bg};color:#fff;border:1px solid ${border};border-radius:10px;padding:9px 16px;font-size:12px;font-weight:600;box-shadow:0 10px 25px rgba(15,23,42,.28);opacity:0;transform:translateY(8px);transition:opacity .18s ease,transform .18s ease;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90vw;`;
+      el.textContent = text;
+      stack.appendChild(el);
+      requestAnimationFrame(() => {
+        el.style.opacity = '1';
+        el.style.transform = 'translateY(0)';
+      });
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 220);
+      }, duration);
+    }
 
     let _modalConfirmAction = null;
     function showModal(title, bodyHtml, actions, confirmFn = null) {
@@ -12775,7 +12818,7 @@
             title: (keepTitle && String(keepTitle).trim()) ? keepTitle : draft.title,
             chartTypes: keepChartTypes || draft.chartTypes
           });
-          if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
+          if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Detail_1'];
           if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
           state.setupDraft = null;
           rebuildAllSheets(state.current, false);
@@ -12808,7 +12851,7 @@
             chartTypes: keepChartTypes
           });
         }
-        if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Sheet 1'];
+        if (!Array.isArray(state.current.cellLines) || !state.current.cellLines.length) state.current.cellLines = ['Detail_1'];
         if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
         pushUndo();
         state.setupDraft = null;
