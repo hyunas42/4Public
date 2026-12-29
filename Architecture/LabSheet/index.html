@@ -1982,7 +1982,8 @@
       '선택한 파일/폴더를 어떤 방식으로 저장할까요?': { en: 'How would you like to save the selected items?', ja: '選択した項目をどの方法で保存しますか？' },
       '개별 파일로 저장': { en: 'Save as individual files', ja: '個別ファイルで保存' },
       '하나의 파일로 저장': { en: 'Merge into one file', ja: '1つのファイルに結合して保存' },
-      '폴더의 파일은 합쳐서 저장': { en: 'Merge files by folder', ja: 'フォルダーごとに結合して保存' },
+      '폴더별로 합쳐서 저장': { en: 'Merge by folder', ja: 'フォルダー別に結合して保存' },
+      '폴더의 파일은 합쳐서 저장': { en: 'Merge by folder', ja: 'フォルダー別に結合して保存' },
       '파일마다 별도 .xlsx로 저장 (폴더 구조 유지)': { en: 'Each experiment as its own .xlsx (keeps folder structure)', ja: 'ファイルごとに別々の.xlsxで保存（フォルダー構造維持）' },
       '선택한 모든 항목을 한 .xlsx의 시트로 합쳐 저장': { en: 'All selected items as separate sheets in one .xlsx', ja: '選択した全項目を1つの.xlsxの別シートとして保存' },
       '같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장': { en: 'Files in the same folder combined as sheets in folderName.xlsx', ja: '同じフォルダー内のファイルをフォルダー名.xlsxの別シートに結合して保存' },
@@ -2403,7 +2404,13 @@
       if (!fav) return;
       if (fav.title !== undefined && !/^실험\s+\d{4}-\d{2}-\d{2}$/.test(String(fav.title).trim())) exp.title = '';
       if (fav.target !== undefined) exp.target = fav.target;
-      if (Array.isArray(fav.cellLines) && fav.cellLines.length) exp.cellLines = [...fav.cellLines];
+      if (Array.isArray(fav.cellLines) && fav.cellLines.length) {
+        exp.cellLines = fav.cellLines.map((cl, i) => {
+          const t = String(cl || '').trim();
+          if (/^(Cell\s*Line\s*[A-Z]|Detail\s+[A-Z0-9]+|Sheet\s*\d*)$/i.test(t)) return `Detail_${i + 1}`;
+          return t || `Detail_${i + 1}`;
+        });
+      }
       if (fav.valLabel !== undefined) exp.valLabel = fav.valLabel;
       if (fav.refLabel !== undefined) exp.refLabel = fav.refLabel;
       if (fav.calcMode) exp.calcMode = fav.calcMode;
@@ -10235,8 +10242,9 @@
           const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null;
           closeModal();
           const btn = document.getElementById('btnLibBulkExcel');
-          const origLabel = btn ? btn.textContent : '';
-          if (btn) { btn.disabled = true; btn.textContent = trText('저장 중...'); }
+          const origHtml = btn ? btn.innerHTML : '';
+          const _dlSpin = '<svg class="w-3.5 h-3.5 animate-spin inline-block mr-1 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>';
+          if (btn) { btn.disabled = true; btn.innerHTML = _dlSpin + escapeHtml(trText('다운로드 중...')); }
           const sleep = (ms) => new Promise(r => setTimeout(r, ms));
           try {
             if (mode === 'merge_all') {
@@ -10301,7 +10309,7 @@
             }
             if (savedCount > 0) toast(`${savedCount}${trText('개 파일')} — ${trText('다운로드 완료!')}`);
           } finally {
-            if (btn) { btn.disabled = false; btn.textContent = origLabel; }
+            if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
           }
         };
 
@@ -10311,11 +10319,11 @@
            <div class="space-y-1.5 text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
              <div>• <strong class="text-slate-700">${escapeHtml(trText('개별 파일로 저장'))}</strong>: ${escapeHtml(trText('파일마다 별도 .xlsx로 저장 (폴더 구조 유지)'))}</div>
              <div>• <strong class="text-slate-700">${escapeHtml(trText('하나의 파일로 저장'))}</strong>: ${escapeHtml(trText('선택한 모든 항목을 한 .xlsx의 시트로 합쳐 저장'))}</div>
-             <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더의 파일은 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
+             <div>• <strong class="text-slate-700">${escapeHtml(trText('폴더별로 합쳐서 저장'))}</strong>: ${escapeHtml(trText('같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장'))}</div>
            </div>`,
           [
             { label: trText('개별 파일로 저장'), cls: 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') },
-            { label: trText('폴더의 파일은 합쳐서 저장'), cls: 'bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100', onClick: () => runExportMode('merge_by_folder') },
+            { label: trText('폴더별로 합쳐서 저장'), cls: 'bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100', onClick: () => runExportMode('merge_by_folder') },
             { label: trText('하나의 파일로 저장'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') }
           ]
         );
@@ -11181,16 +11189,11 @@
           // Never activate Library marquee inside G_Temporary or inside modals/header
           if (state.libActiveFolder === '__G_TEMP__') return;
           if (e.target.closest('header, #modalOverlay, #settingsModalOverlay, #trashModalOverlay, #gTempCtxMenu')) return;
-          const libSection = document.getElementById('view-library') || listEl.parentElement;
-          const inLibZone = listEl.contains(e.target)
-            || (libSection && libSection.contains(e.target))
-            || e.target === document.body
-            || e.target === document.documentElement
-            || e.target.tagName === 'MAIN'
-            || (e.target.closest && !!e.target.closest('main'));
-          if (!inLibZone) return;
-          if (e.button !== 0) return;
           if (e.target.closest('.lib-item, .gti-item, .lib-gtemp-card, button, a, input, select, textarea, label, [draggable="true"]')) return;
+          // Allow starting marquee box from ANY empty space inside the Library view or page backdrop
+          const isBackdrop = e.target === document.body || e.target === document.documentElement || e.target.tagName === 'MAIN'
+            || (e.target.closest && (!!e.target.closest('#view-library') || !!e.target.closest('main')));
+          if (!isBackdrop) return;
           e.preventDefault();
           window._libMarq = {
             x0: e.clientX, y0: e.clientY, active: false,
@@ -11314,11 +11317,55 @@
         wrap.addEventListener('drop', async (e) => {
           wrap.classList.remove('ring-2', 'ring-indigo-400');
           if (state.libActiveFolder === '__G_TEMP__') return;
-          const files = (e.dataTransfer && e.dataTransfer.files) ? Array.from(e.dataTransfer.files) : [];
-          if (!files.some(f => String(f.name || '').toLowerCase().endsWith('.xlsx'))) return;
+          const dt = e.dataTransfer;
+          if (!dt) return;
+          const entries = [];
+          if (dt.items && dt.items.length) {
+            for (const it of Array.from(dt.items)) {
+              if (it.kind === 'file' && typeof it.webkitGetAsEntry === 'function') {
+                const ent = it.webkitGetAsEntry();
+                if (ent) entries.push(ent);
+              }
+            }
+          }
+          const hasDir = entries.some(en => en && en.isDirectory);
+          const rawFiles = dt.files ? Array.from(dt.files) : [];
+          if (!hasDir && !rawFiles.some(f => String(f.name || '').toLowerCase().endsWith('.xlsx'))) return;
           e.preventDefault();
           e.stopPropagation();
-          await _importOsXlsxFilesToFromGTem(files);
+          if (hasDir && entries.length) {
+            const readEntryAll = async (entry, relDir) => {
+              const out = [];
+              if (entry.isFile) {
+                const file = await new Promise((res, rej) => entry.file(res, rej));
+                if (file && String(file.name || '').toLowerCase().endsWith('.xlsx')) {
+                  out.push({ file, relDir });
+                }
+              } else if (entry.isDirectory) {
+                const nextDir = relDir ? `${relDir}/${entry.name}` : entry.name;
+                const reader = entry.createReader();
+                let batch;
+                do {
+                  batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+                  for (const child of batch) {
+                    const sub = await readEntryAll(child, nextDir);
+                    out.push(...sub);
+                  }
+                } while (batch && batch.length > 0);
+              }
+              return out;
+            };
+            const collected = [];
+            for (const en of entries) {
+              try {
+                const got = await readEntryAll(en, '');
+                collected.push(...got);
+              } catch (_) {}
+            }
+            await _importOsXlsxFilesToFromGTem(collected);
+          } else {
+            await _importOsXlsxFilesToFromGTem(rawFiles);
+          }
         });
       }
 
@@ -13339,7 +13386,19 @@
         );
       });
 
-      document.getElementById('btnExportCurrent').addEventListener('click', async () => { const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null; const _t = String((state.current && state.current.title) || '').trim(); exportExperimentsToXlsx([state.current], sanitizeFilename(_t || formatDefaultExpFilename(state.current)) + '.xlsx', { dirHandle: savedDir || undefined }); });
+      document.getElementById('btnExportCurrent').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        const origHtml = btn ? btn.innerHTML : '';
+        const _dlSpin = '<svg class="w-3.5 h-3.5 animate-spin inline-block mr-1 shrink-0" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>';
+        try {
+          const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null;
+          if (btn) { btn.disabled = true; btn.innerHTML = _dlSpin + escapeHtml(trText('다운로드 중...')); }
+          const _t = String((state.current && state.current.title) || '').trim();
+          await exportExperimentsToXlsx([state.current], sanitizeFilename(_t || formatDefaultExpFilename(state.current)) + '.xlsx', { dirHandle: savedDir || undefined });
+        } finally {
+          if (btn) { btn.disabled = false; btn.innerHTML = origHtml; }
+        }
+      });
       const bkpBtn = document.getElementById('btnBackupMenu');
       const bkpDrop = document.getElementById('backupDropdown');
       const bkpWrap = document.getElementById('backupMenuWrap');
@@ -16658,22 +16717,71 @@
       }
     }
 
-    async function _importOsXlsxFilesToFromGTem(files) {
-      const xlsxFiles = Array.from(files || []).filter(f => f && String(f.name || '').toLowerCase().endsWith('.xlsx'));
-      if (!xlsxFiles.length) return false;
+    function _ensureSubFolderPath(rootFolderId, relDir) {
+      let curParent = rootFolderId;
+      let anyCreated = false;
+      const createdIds = [];
+      const segs = String(relDir || '').split('/').map(s => s.trim()).filter(Boolean);
+      for (const seg of segs) {
+        let f = state.libFolders.find(x => (x.parentId || null) === (curParent || null) && String(x.name || '').trim() === seg);
+        if (!f) {
+          const now = Date.now();
+          f = { id: 'fld_' + uid(), name: seg, parentId: curParent || undefined, createdAt: now, updatedAt: now };
+          state.libFolders.push(f);
+          anyCreated = true;
+          createdIds.push(f.id);
+        }
+        curParent = f.id;
+      }
+      return { folderId: curParent, anyCreated, createdIds };
+    }
+
+    async function _importOsXlsxFilesToFromGTem(items) {
+      const list = Array.from(items || []).map(x => (x && x.file) ? { file: x.file, relDir: x.relDir || '' } : { file: x, relDir: '' })
+        .filter(x => x.file && String(x.file.name || '').toLowerCase().endsWith('.xlsx'));
+      if (!list.length) return false;
       const restored = [];
       let skipped = 0;
-      for (const f of xlsxFiles) {
+      for (const entry of list) {
+        const f = entry.file;
         try {
           const ab = await f.arrayBuffer();
           const res = _importLabSheetFromXlsxBuffer(ab);
           if (!res.ok) { skipped++; continue; }
-          if (!res.exp.title) res.exp.title = String(f.name || 'LabSheet').replace(/\.xlsx$/i, '');
-          const saved = _saveRestoredExpToFromGTem(res.exp);
-          restored.push(saved.title);
+          const expsToSave = Array.isArray(res.exps) && res.exps.length ? res.exps : [res.exp];
+          const { folder: rootFld, created: rootCreated } = _ensureFromGTemFolder();
+          let targetFldId = rootFld.id;
+          let createdIds = rootCreated ? [rootFld.id] : [];
+          if (entry.relDir) {
+            const sub = _ensureSubFolderPath(rootFld.id, entry.relDir);
+            targetFldId = sub.folderId;
+            if (sub.anyCreated) createdIds.push(...sub.createdIds);
+          }
+          const dirtyExpIds = [];
+          for (const rawExp of expsToSave) {
+            if (!rawExp || typeof rawExp !== 'object') continue;
+            const copy = JSON.parse(JSON.stringify(rawExp));
+            copy.id = 'exp_' + uid();
+            copy.folderId = targetFldId;
+            const fallbackTitle = String(f.name || 'LabSheet').replace(/\.xlsx$/i, '');
+            copy.title = _uniqueExpTitleInFolder(copy.title || fallbackTitle, targetFldId);
+            copy.createdAt = Date.now();
+            copy.updatedAt = Date.now();
+            if (!Array.isArray(state.library)) state.library = [];
+            state.library.unshift(copy);
+            dirtyExpIds.push(copy.id);
+            restored.push(entry.relDir ? `${entry.relDir}/${copy.title}` : copy.title);
+          }
+          if (dirtyExpIds.length || createdIds.length) {
+            saveLibrary({ dirtyExpIds, dirtyFolders: createdIds.length > 0, dirtyFolderIds: createdIds, immediate: true });
+          }
         } catch (_) {
           skipped++;
         }
+      }
+      if (typeof updateLibCountBadge === 'function') updateLibCountBadge();
+      if (state.libActiveFolder !== '__G_TEMP__' && state.activeTab === 'library' && typeof renderLibrary === 'function') {
+        renderLibrary();
       }
       if (restored.length) {
         showModal(
@@ -17594,7 +17702,7 @@
                 for (let j = 0; j < list.length; j++) {
                   const exp = JSON.parse(JSON.stringify(list[j]));
                   if (!exp.title) exp.title = list.length === 1 ? baseFallback : `${baseFallback}_${j + 1}`;
-                  if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Sheet1'];
+                  if (!Array.isArray(exp.cellLines) || !exp.cellLines.length) exp.cellLines = ['Detail_1'];
                   if (typeof ensureSheets === 'function') {
                     try { ensureSheets(exp, false); } catch (_) {}
                   }
