@@ -376,6 +376,16 @@
       background: rgba(99, 102, 241, 0.14);
       border-radius: 6px;
     }
+    .lib-item.lib-marq-sel {
+      border-color: #fb7185 !important;
+      background-color: rgba(255, 241, 242, 0.72) !important;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.25) !important;
+    }
+    html.theme-dark .lib-item.lib-marq-sel {
+      border-color: #fb7185 !important;
+      background-color: rgba(136, 19, 55, 0.28) !important;
+      box-shadow: 0 0 0 2px rgba(251, 113, 133, 0.35) !important;
+    }
     html.theme-dark #deleteAccountModalOverlay .text-slate-700,
     html.theme-dark #deleteAccountModalOverlay .text-slate-900 {
       color: #f1f5f9 !important;
@@ -1092,7 +1102,7 @@
               </div>
             </div>
           </div>
-          <div class="relative h-64 w-full">
+          <div class="relative h-64 w-full border border-slate-200 rounded-lg p-2">
             <canvas id="analysisChart"></canvas>
           </div>
           <div id="chartEmptyNotice" class="hidden text-center text-xs text-slate-400 mt-2">데이터 없음</div>
@@ -2435,7 +2445,21 @@
       if (typeof fav.useTime === 'boolean') exp.useTime = fav.useTime;
       if (Array.isArray(fav.timeLabels) && fav.timeLabels.length) exp.timeLabels = [...fav.timeLabels];
     }
-    const COLORS = ['#111827', '#16a34a', '#2563eb', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316', '#64748b'];
+    const COLORS_LIGHT = ['#1e293b', '#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0891b2', '#db2777', '#ea580c', '#475569'];
+    const COLORS_DARK  = ['#e2e8f0', '#60a5fa', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#22d3ee', '#f472b6', '#fb923c', '#94a3b8'];
+    const COLORS = COLORS_LIGHT;
+    function getActiveChartTheme(forceLight) {
+      const isDark = !forceLight && !window._chartExportForceLight && document.documentElement.classList.contains('theme-dark');
+      return {
+        isDark,
+        colors: isDark ? COLORS_DARK : COLORS_LIGHT,
+        ctrlColor: isDark ? '#e2e8f0' : '#1e293b',
+        textColor: isDark ? '#cbd5e1' : '#334155',
+        gridColor: isDark ? 'rgba(148, 163, 184, 0.20)' : 'rgba(15, 23, 42, 0.08)',
+        lineAlpha: isDark ? '33' : '22',
+        barAlpha: isDark ? 'e0' : 'cc'
+      };
+    }
 
     // =========================================================================
     // 2. STATE & HELPERS
@@ -5770,6 +5794,25 @@
     // 5. SPREADSHEET ENGINE (Selection, Edit, Copy/Cut/Paste, Delete, Fill, Undo)
     // =========================================================================
     function getActiveSheet() {
+      if (state.current && Array.isArray(state.current.cellLines)) {
+        let _renamed = false;
+        state.current.cellLines = state.current.cellLines.map((cl) => {
+          const m = String(cl || '').trim().match(/^Cell\s*Line\s*([A-Z])$/i);
+          if (m) {
+            const newName = 'Detail_' + (m[1].toUpperCase().charCodeAt(0) - 64);
+            if (!state.current.cellLines.includes(newName)) {
+              if (state.current.sheets && Object.prototype.hasOwnProperty.call(state.current.sheets, cl)) {
+                state.current.sheets[newName] = state.current.sheets[cl];
+                delete state.current.sheets[cl];
+              }
+              if (state.activeCellLine === cl) state.activeCellLine = newName;
+              _renamed = true;
+              return newName;
+            }
+          }
+          return cl;
+        });
+      }
       ensureSheets(state.current, false);
       if (!state.current.cellLines.includes(state.activeCellLine)) state.activeCellLine = state.current.cellLines[0];
       const tCount = state.current.useTime ? state.current.timeLabels.length : 1;
@@ -8646,11 +8689,19 @@
         });
       }
       const _isGroupAxis = _canGroupToggle && state.chartGroupAxis === 'group';
+      const _ct = getActiveChartTheme();
+      const _cPal = _ct.colors;
+      const _cScales = { x: { ticks: { color: _ct.textColor }, grid: { color: _ct.gridColor } }, y: { beginAtZero: true, ticks: { color: _ct.textColor }, grid: { color: _ct.gridColor } } };
+      const _cLegend = { position: 'bottom', labels: { color: _ct.textColor } };
+      const _chartTitleText = String((exp && exp.title) || '').trim();
+      const _cTitle = _chartTitleText
+        ? { display: true, text: _chartTitleText, color: _ct.isDark ? '#f1f5f9' : '#0f172a', font: { size: 13, weight: 'bold' }, padding: { top: 2, bottom: 8 } }
+        : { display: false };
 
       if (exp.useTime) {
         if (_isGroupAxis) {
           const datasets = exp.timeLabels.map((tl, ti) => {
-            const color = COLORS[ti % COLORS.length];
+            const color = _cPal[ti % _cPal.length];
             const st = extractStatsFromSheet(exp, state.activeCellLine, ti);
             return {
               label: tl,
@@ -8670,10 +8721,10 @@
           });
           notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
           document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('Group별 비교')}${_groupFilter !== 'all' ? ` · ${_filteredGrpEntries[0].g}` : ''}`;
-          chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: _filteredGrpEntries.map(x => x.g), datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { beginAtZero: true } } } });
+          chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: _filteredGrpEntries.map(x => x.g), datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { title: _cTitle, legend: _cLegend, tooltip: { mode: 'index', intersect: false } }, scales: _cScales } });
         } else {
           const datasets = _filteredGrpEntries.map(({ g, gi }) => {
-            const color = COLORS[gi % COLORS.length];
+            const color = _cPal[gi % _cPal.length];
             return {
               label: g,
               data: exp.timeLabels.map((_, ti) => {
@@ -8693,7 +8744,7 @@
           });
           notice.classList.toggle('hidden', datasets.some(d => d.data.some(v => v !== null && v !== 0)));
           document.getElementById('chartSubtitle').textContent = `${state.activeCellLine} · ${trText('조건/시점별 추이')}`;
-          chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: { y: { beginAtZero: true } } } });
+          chartInstance = new Chart(canvas, { type: activeChartType, data: { labels: exp.timeLabels, datasets }, options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { title: _cTitle, legend: _cLegend, tooltip: { mode: 'index', intersect: false, itemSort: (a, b) => (b.parsed.y ?? 0) - (a.parsed.y ?? 0) } }, scales: _cScales } });
         }
       } else if (_multiTList && _multiTList.length > 1) {
         const sheet = getSheet(exp, state.activeCellLine);
@@ -8721,7 +8772,7 @@
         };
         if (_isGroupAxis) {
           const datasets = _filteredGrpEntries.map(({ g, gi }) => {
-            const color = COLORS[gi % COLORS.length];
+            const color = _cPal[gi % _cPal.length];
             return {
               label: g,
               data: _mts.map(mt => {
@@ -8746,13 +8797,13 @@
               responsive: true,
               maintainAspectRatio: false,
               interaction: { mode: 'index', intersect: false },
-              plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
-              scales: { y: { beginAtZero: true } }
+              plugins: { title: _cTitle, legend: _cLegend, tooltip: { mode: 'index', intersect: false } },
+              scales: _cScales
             }
           });
         } else {
           const datasets = _mts.map((mt, mi) => {
-            const color = COLORS[mi % COLORS.length];
+            const color = _cPal[mi % _cPal.length];
             const vals = _filteredGrpEntries.map(({ gi }) => {
               const v = _getMtVal(mt, gi);
               return Number.isFinite(v) ? Number(v.toFixed(4)) : (activeChartType === 'line' ? null : 0);
@@ -8778,8 +8829,8 @@
               responsive: true,
               maintainAspectRatio: false,
               interaction: { mode: 'index', intersect: false },
-              plugins: { legend: { position: 'bottom' }, tooltip: { mode: 'index', intersect: false } },
-              scales: { y: { beginAtZero: true } }
+              plugins: { title: _cTitle, legend: _cLegend, tooltip: { mode: 'index', intersect: false } },
+              scales: _cScales
             }
           });
         }
@@ -8795,8 +8846,8 @@
             datasets: [{
               label: isStdMetric ? '표준 AV' : '비표준 AV',
               data,
-              borderColor: activeChartType === 'line' ? '#111827' : _dispRows.map((r, i) => r.isCtrl ? '#111827' : COLORS[i % COLORS.length]),
-              backgroundColor: activeChartType === 'line' ? '#11182722' : _dispRows.map((r, i) => r.isCtrl ? '#111827' : COLORS[i % COLORS.length] + 'cc'),
+              borderColor: activeChartType === 'line' ? _ct.ctrlColor : _dispRows.map((r, i) => r.isCtrl ? _ct.ctrlColor : _cPal[i % _cPal.length]),
+              backgroundColor: activeChartType === 'line' ? _ct.ctrlColor + _ct.lineAlpha : _dispRows.map((r, i) => r.isCtrl ? _ct.ctrlColor : _cPal[i % _cPal.length] + _ct.barAlpha),
               borderWidth: activeChartType === 'line' ? 2.5 : 0,
               borderRadius: activeChartType === 'bar' ? 6 : 0,
               pointRadius: activeChartType === 'line' ? 5 : 0,
@@ -8804,7 +8855,7 @@
               maxBarThickness: 56
             }]
           },
-          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false } }, scales: { y: { beginAtZero: true } } }
+          options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false }, plugins: { title: _cTitle, legend: { display: false }, tooltip: { mode: 'index', intersect: false } }, scales: _cScales }
         });
       }
     }
@@ -10323,7 +10374,7 @@
            </div>`,
           [
             { label: trText('개별 파일로 저장'), cls: 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-50', onClick: () => runExportMode('individual') },
-            { label: trText('폴더별로 합쳐서 저장'), cls: 'bg-amber-50 border border-amber-300 text-amber-900 hover:bg-amber-100', onClick: () => runExportMode('merge_by_folder') },
+            { label: trText('폴더별로 합쳐서 저장'), cls: 'bg-amber-600 hover:bg-amber-700 text-white font-semibold', onClick: () => runExportMode('merge_by_folder') },
             { label: trText('하나의 파일로 저장'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => runExportMode('merge_all') }
           ]
         );
@@ -10713,7 +10764,7 @@
         state.savedDataExp = deepClone(state.current);
         state.libSelectedIds = [];
         state.libSelectedFolderIds = [];
-        state.activeCellLine = (state.current.cellLines && state.current.cellLines[0]) || 'Cell 1';
+        state.activeCellLine = (state.current.cellLines && state.current.cellLines[0]) || 'Detail_1';
         state.activeTimeIdx = 0;
         applyChartPrefsFromExp(state.current);
         state.activeTab = 'data';
@@ -10995,6 +11046,29 @@
         });
         window.libGoUpFolder = () => {
           if (!state.libActiveFolder || state.libActiveFolder === 'ALL') return false;
+          if (state.libActiveFolder === '__G_TEMP__') {
+            if (Array.isArray(_gTempStack) && _gTempStack.length > 1) {
+              _gTempInlinePreviewFile = null;
+              _gTempSelIds.clear();
+              _gTempSelAnchorId = null;
+              _gTempStack = _gTempStack.slice(0, _gTempStack.length - 1);
+              renderGTempInline();
+              return true;
+            }
+            const retFid = window._gTempReturnFolder;
+            const validRet = (retFid && retFid !== 'ALL' && retFid !== '__G_TEMP__' && (state.libFolders || []).some(f => f.id === retFid))
+              ? retFid
+              : 'ALL';
+            window._gTempReturnFolder = 'ALL';
+            _gTempInlinePreviewFile = null;
+            _gTempSelIds.clear();
+            _gTempSelAnchorId = null;
+            state.libActiveFolder = validRet;
+            state.libSelectedIds = [];
+            state.libSelectedFolderIds = [];
+            renderLibrary();
+            return true;
+          }
           const curF = (state.libFolders || []).find(f => f.id === state.libActiveFolder);
           const nextFid = (curF && curF.parentId && (state.libFolders || []).some(f => f.id === curF.parentId))
             ? curF.parentId
@@ -11259,6 +11333,7 @@
             const on = hit || (m.addMode && (isF ? m.baseD.has(id) : m.baseF.has(id)));
             if (hit) { if (isF) nextD.add(id); else nextF.add(id); }
 
+            el.classList.toggle('lib-marq-sel', on);
             el.classList.toggle('border-rose-400', on);
             el.classList.toggle('bg-rose-50/50', on);
             el.classList.toggle('ring-2', on);
@@ -11283,6 +11358,7 @@
           if (m) {
             window._libMarq = null;
             document.querySelectorAll('.lib-marquee-box').forEach(b => b.remove());
+            document.querySelectorAll('#libraryList .lib-item.lib-marq-sel').forEach(el => el.classList.remove('lib-marq-sel'));
             if (m.box) m.box.remove();
             removeDragBadge();
             if (m.active && m.nextF && m.nextD) {
@@ -11509,6 +11585,7 @@
           viewData.style.cssText = 'position:fixed;left:-99999px;top:0;width:960px;visibility:hidden;pointer-events:none;z-index:-1;';
         }
         if (window.Chart && window.Chart.defaults) window.Chart.defaults.animation = false;
+        window._chartExportForceLight = true;
         state.current = exp;
         state.activeCellLine = cl;
         renderAnalysisAndChart();
@@ -11525,13 +11602,18 @@
           }
         }
         if (!srcCv.width || !srcCv.height) return null;
+        const pad = Math.max(12, Math.round(srcCv.width * 0.018));
         const out = document.createElement('canvas');
-        out.width = srcCv.width;
-        out.height = srcCv.height;
+        out.width = srcCv.width + pad * 2;
+        out.height = srcCv.height + pad * 2;
         const ctx = out.getContext('2d');
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, out.width, out.height);
-        ctx.drawImage(srcCv, 0, 0);
+        ctx.drawImage(srcCv, pad, pad);
+        const bw = Math.max(2, Math.round(out.width * 0.0025));
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = bw;
+        ctx.strokeRect(bw / 2, bw / 2, out.width - bw, out.height - bw);
         const aspect = out.height / out.width;
         const targetW = Math.round(10 * 96 / 2.54); // 10cm @ 96 DPI (~378px)
         return {
@@ -11546,6 +11628,7 @@
           viewData.classList.add('hidden');
           viewData.style.cssText = prevCssText;
         }
+        window._chartExportForceLight = false;
         state.current = prevExp;
         state.activeCellLine = prevCl;
         if (window.Chart && window.Chart.defaults && prevAnim !== undefined) window.Chart.defaults.animation = prevAnim;
@@ -11993,8 +12076,8 @@
                         cell.border = {
                           top: medSlate,
                           bottom: thinSlate,
-                          left: c === startCol1 ? medSlate : undefined,
-                          right: c === endCol1 ? medSlate : undefined
+                          left: medSlate,
+                          right: medSlate
                         };
                       }
                       const tCell = ews.getCell(curR, startCol1);
@@ -12597,7 +12680,7 @@
       if (_btnDataAddCL) {
         _btnDataAddCL.addEventListener('click', () => {
           const exp = state.current;
-          const idx = exp.cellLines.length + 1;
+          let idx = exp.cellLines.length + 1;
           let name = `Detail_${idx}`;
           while (exp.cellLines.includes(name)) { idx++; name = `Detail_${idx}`; }
           exp.cellLines.push(name);
@@ -13180,7 +13263,7 @@
       document.getElementById('inpBgCount').addEventListener('change', e => { state.current.bgCount = Math.max(0, Math.min(20, Number(e.target.value) || 0)); e.target.value = state.current.bgCount; renderSetupForm(); });
 
       document.getElementById('btnAddCellLine').addEventListener('click', () => {
-        const idx = state.current.cellLines.length + 1;
+        let idx = state.current.cellLines.length + 1;
         let name = `Detail_${idx}`;
         while (state.current.cellLines.includes(name)) { idx++; name = `Detail_${idx}`; }
         state.current.cellLines.push(name); ensureSheets(state.current, false); renderSetupForm(); renderStrip();
@@ -17768,6 +17851,11 @@
 
     function openGTempInline() {
       const cfg = loadGTempCfg();
+      if (state.libActiveFolder && state.libActiveFolder !== '__G_TEMP__') {
+        window._gTempReturnFolder = state.libActiveFolder;
+      } else {
+        window._gTempReturnFolder = 'ALL';
+      }
       _gTempStack = [{ id: cfg.rootFolderId || G_TEMP_DEFAULT_FOLDER_ID, name: 'G_Temporary' }];
       _gTempInlinePreviewFile = null;
       state.libActiveFolder = '__G_TEMP__';
