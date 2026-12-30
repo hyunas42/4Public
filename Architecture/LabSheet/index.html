@@ -13763,7 +13763,7 @@
 
                   if (hasStats) {
                     const _isQpcrSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'qpcr';
-                    const _isScratchSheet = _subPresetLc === 'scratch_assay';
+                    const _isScratchSheet = _subPresetLc === 'scratch_assay' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
                     const _placeAlignedGrid = (startR, startC, gridCols) => {
                       let _curGridR = startR;
                       for (let _si = 0; _si < statSectionsList.length; _si += gridCols) {
