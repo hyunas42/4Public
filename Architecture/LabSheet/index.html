@@ -10103,10 +10103,95 @@
         renderLibrary();
         return true;
       };
+      const _restoreLibDeleteEntry = (entry) => {
+        if (!entry || entry.kind !== 'delete') return false;
+        const now = Date.now();
+        const existFids = new Set((state.libFolders || []).map(f => String(f.id)));
+        const existIds = new Set((state.library || []).map(x => String(x.id)));
+        const restoredExpIds = [];
+        const restoredFldIds = [];
+        (entry.deletedFolders || []).forEach(rawF => {
+          if (!rawF || !rawF.id) return;
+          const sid = String(rawF.id);
+          if (existFids.has(sid)) return;
+          const f = JSON.parse(JSON.stringify(rawF));
+          f.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(f) : 0) || 0) + 1);
+          if (state.libFolderTombstones) delete state.libFolderTombstones[sid];
+          state.libFolders.push(f);
+          existFids.add(sid);
+          restoredFldIds.push(f.id);
+        });
+        (entry.deletedFiles || []).forEach(rawX => {
+          if (!rawX || !rawX.id) return;
+          const sid = String(rawX.id);
+          if (existIds.has(sid)) return;
+          const fx = JSON.parse(JSON.stringify(rawX));
+          if (fx.folderId && !existFids.has(String(fx.folderId))) delete fx.folderId;
+          fx.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(fx) : 0) || 0) + 1);
+          if (state.libFileTombstones) delete state.libFileTombstones[sid];
+          state.library.push(fx);
+          existIds.add(sid);
+          restoredExpIds.push(fx.id);
+        });
+        if (!restoredFldIds.length && !restoredExpIds.length) return false;
+        if (Array.isArray(entry.trashIds) && entry.trashIds.length && Array.isArray(state.trash)) {
+          const tDrop = new Set(entry.trashIds);
+          state.trash = state.trash.filter(item => !tDrop.has(item.trashId));
+          if (typeof saveTrash === 'function') saveTrash();
+        }
+        state.libSelectedIds = restoredExpIds.slice();
+        state.libSelectedFolderIds = restoredFldIds.slice();
+        saveLibrary({
+          dirtyExpIds: restoredExpIds,
+          dirtyFolders: restoredFldIds.length > 0,
+          dirtyFolderIds: restoredFldIds.length ? restoredFldIds : null,
+          immediate: true
+        });
+        if (typeof updateLibCountBadge === 'function') updateLibCountBadge();
+        renderLibrary();
+        return true;
+      };
+      const _reapplyLibDeleteEntry = (entry) => {
+        if (!entry || entry.kind !== 'delete') return false;
+        const dropFids = new Set((entry.deletedFolders || []).filter(f => f && f.id).map(f => String(f.id)));
+        const dropFileIds = new Set((entry.deletedFiles || []).filter(x => x && x.id).map(x => String(x.id)));
+        if (!dropFids.size && !dropFileIds.size) return false;
+        if (!Array.isArray(state.trash)) state.trash = (typeof loadTrash === 'function') ? loadTrash() : [];
+        const existTrashIds = new Set(state.trash.map(t => t && t.trashId).filter(Boolean));
+        let trashAdded = false;
+        (entry.trashItems || []).forEach(ti => {
+          if (ti && ti.trashId && !existTrashIds.has(ti.trashId)) {
+            state.trash.push(JSON.parse(JSON.stringify(ti)));
+            existTrashIds.add(ti.trashId);
+            trashAdded = true;
+          }
+        });
+        if (trashAdded && typeof saveTrash === 'function') saveTrash();
+        state.libFolders = (state.libFolders || []).filter(f => !dropFids.has(String(f.id)));
+        state.library = (state.library || []).filter(x => !dropFileIds.has(String(x.id)));
+        state.libSelectedIds = [];
+        state.libSelectedFolderIds = [];
+        saveLibrary({
+          dirtyExpIds: [],
+          deletedExpIds: [...dropFileIds],
+          dirtyFolders: dropFids.size > 0 || dropFileIds.size > 0,
+          deletedFolderIds: [...dropFids],
+          immediate: true
+        });
+        if (typeof updateLibCountBadge === 'function') updateLibCountBadge();
+        renderLibrary();
+        return true;
+      };
       window._libUndoMove = () => {
         if (!window._libUndoStack.length) return false;
-        const curSnap = _captureLibMoveSnap();
         const prevSnap = window._libUndoStack.pop();
+        if (prevSnap && prevSnap.kind === 'delete') {
+          window._libRedoStack.push(prevSnap);
+          const ok = _restoreLibDeleteEntry(prevSnap);
+          if (ok) toast(trText('실행 취소됨'));
+          return ok;
+        }
+        const curSnap = _captureLibMoveSnap();
         window._libRedoStack.push(curSnap);
         const ok = _applyLibMoveSnap(prevSnap);
         if (ok) toast(trText('실행 취소됨'));
@@ -10114,8 +10199,14 @@
       };
       window._libRedoMove = () => {
         if (!window._libRedoStack.length) return false;
-        const curSnap = _captureLibMoveSnap();
         const nextSnap = window._libRedoStack.pop();
+        if (nextSnap && nextSnap.kind === 'delete') {
+          window._libUndoStack.push(nextSnap);
+          const ok = _reapplyLibDeleteEntry(nextSnap);
+          if (ok) toast(trText('다시 실행됨'));
+          return ok;
+        }
+        const curSnap = _captureLibMoveSnap();
         window._libUndoStack.push(curSnap);
         const ok = _applyLibMoveSnap(nextSnap);
         if (ok) toast(trText('다시 실행됨'));
@@ -10935,6 +11026,18 @@
             });
           });
           saveTrash();
+          const _delFoldersSnap = JSON.parse(JSON.stringify(state.libFolders.filter(f => dropFids.has(f.id))));
+          const _delFilesSnap = JSON.parse(JSON.stringify(state.library.filter(x => dropFileIds.has(x.id))));
+          const _delTrashItems = JSON.parse(JSON.stringify(state.trash.filter(t => t && t.deletedAt === _nowTs)));
+          const _delTrashIds = _delTrashItems.map(t => t.trashId).filter(Boolean);
+          _pushLibUndoSnap({
+            kind: 'delete',
+            label: 'delete',
+            deletedFolders: _delFoldersSnap,
+            deletedFiles: _delFilesSnap,
+            trashIds: _delTrashIds,
+            trashItems: _delTrashItems
+          });
           state.libFolders = state.libFolders.filter(f => !dropFids.has(f.id));
           state.library = state.library.filter(x => !dropFileIds.has(x.id));
           state.libSelectedIds = [];
@@ -12929,7 +13032,7 @@
                   ec.alignment = { horizontal: 'center', vertical: 'middle' };
                   const rawStr = String(sc.v ?? '').trim();
                   const cellHasContent = !!(sc.f || sc.t === 'n' || rawStr !== '');
-                  if (cellHasContent || _inRepBox || _hasStyleEmpty) {
+                  if (cellHasContent || _inRepBox || (_hasStyleEmpty && _cst && _cst.bg)) {
                     ec.border = _exAllThinBlk;
                   }
                   let fillArgb = null;
@@ -13007,7 +13110,7 @@
                   }
                   const cbMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellBold) || {};
                   const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : (_cst && _cst.bold !== undefined ? !!_cst.bold : (isSectionTitleBanner || !isValCell));
-                  const fgArgb = (_cst && _cst.color ? cssColorToArgb(_cst.color) : null) || (isRedHdr ? 'FFDC2626' : 'FF0F172A');
+                  const fgArgb = (_cst && _cst.color ? cssColorToArgb(_cst.color) : null) || 'FF0F172A';
                   const fontSpec = {
                     size: _exBaseFontSize,
                     name: _exBaseFontName,
@@ -13031,6 +13134,16 @@
                   const loR = Math.max(0, Math.min(r1, r2)), hiR = Math.max(r1, r2);
                   const loC = Math.max(0, Math.min(c1, c2)), hiC = Math.max(c1, c2);
                   for (let rr = loR; rr <= hiR; rr++) {
+                    let _rowPopulated = false;
+                    for (let cc = loC; cc <= hiC; cc++) {
+                      const _scB = sws[cellAddr(rr, cc)];
+                      const _hasV = !!(_scB && (_scB.f || _scB.t === 'n' || String(_scB.v ?? '').trim() !== ''));
+                      const _isInpB = !!(srcSheet && isEditableInputCell(srcSheet, rr, cc));
+                      const _bcCheck = ews.getRow(rr + 1).getCell(cc + 1);
+                      const _hasFillB = !!(_bcCheck.fill && _bcCheck.fill.fgColor);
+                      if (_hasV || _isInpB || _hasFillB) { _rowPopulated = true; break; }
+                    }
+                    if (!_rowPopulated) continue;
                     for (let cc = loC; cc <= hiC; cc++) {
                       const bc = ews.getRow(rr + 1).getCell(cc + 1);
                       if (!bc.border) bc.border = _cloneThinB();
@@ -13116,7 +13229,7 @@
                     if (_fgArgb) nextFont.color = { argb: _fgArgb };
                     ec.font = nextFont;
                   }
-                  if (!ec.border) ec.border = _exAllThinBlk;
+                  if (!ec.border && _bgArgb) ec.border = _exAllThinBlk;
                 });
               }
               if (srcSheet && Array.isArray(srcSheet.merges)) {
@@ -13373,13 +13486,27 @@
                     if (_tMatrix) {
                       const _tmCols = 1 + _tMatrix.timeLabels.length;
                       const _tmRows = 1 + _tMatrix.rows.length;
-                      const _pairW = Math.max(_tmCols, _chartSpanCols);
-                      const _pairH = _tmRows + 1 + _chartSpanRows;
-                      // For Rescue (and whenever possible), keep Group/Time matrix + chart tightly paired inside data bounds
-                      const _pairSpot = _findFreeSpot(_pairH, _pairW, _minFreeR, _baseC, _isRescueSheet ? Math.max(_dataRightCap, _baseC + _pairW - 1) : _dataRightCap);
-                      const _tmSpot = _isRectFree(_pairSpot.r, _pairSpot.c, _pairH, _pairW)
-                        ? _pairSpot
-                        : _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _dataRightCap);
+                      const _sidePairW = _tmCols + 1 + _chartSpanCols;
+                      const _sidePairH = Math.max(_tmRows, _chartSpanRows);
+                      const _vertPairW = Math.max(_tmCols, _chartSpanCols);
+                      const _vertPairH = _tmRows + 1 + _chartSpanRows;
+                      const _preferSideBySide = _isRescueSheet || (_tmRows <= 8 && _sidePairW <= Math.max(_dataRightCap - _baseC + 1, _sidePairW));
+                      let _useSideBySide = false;
+                      let _tmSpot = null;
+                      if (_preferSideBySide) {
+                        const _sideCap = Math.max(_dataRightCap, _baseC + _sidePairW - 1);
+                        const _sideCand = _findFreeSpot(_sidePairH, _sidePairW, _minFreeR, _baseC, _sideCap);
+                        if (_isRectFree(_sideCand.r, _sideCand.c, _sidePairH, _sidePairW)) {
+                          _useSideBySide = true;
+                          _tmSpot = _sideCand;
+                        }
+                      }
+                      if (!_tmSpot) {
+                        const _pairSpot = _findFreeSpot(_vertPairH, _vertPairW, _minFreeR, _baseC, _isRescueSheet ? Math.max(_dataRightCap, _baseC + _vertPairW - 1) : _dataRightCap);
+                        _tmSpot = _isRectFree(_pairSpot.r, _pairSpot.c, _vertPairH, _vertPairW)
+                          ? _pairSpot
+                          : _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _dataRightCap);
+                      }
                       const _hdrRow1 = _tmSpot.r + 1;
                       const _lblCol1 = _tmSpot.c + 1;
                       const _tmFontSz = Math.max(9, _exBaseFontSize - 0.5);
@@ -13426,10 +13553,13 @@
                       _markOcc(_tmSpot.r, _tmSpot.c, _tmRows, _tmCols);
                       _maxBottomR = Math.max(_maxBottomR, _tmSpot.r + _tmRows - 1);
                       _maxRightC = Math.max(_maxRightC, _tmSpot.c + _tmCols - 1);
+                      const _sideChartC = _tmSpot.c + _tmCols + 1;
                       const _directChartR = _tmSpot.r + _tmRows + 1;
-                      const _cSpot = _isRectFree(_directChartR, _tmSpot.c, _chartSpanRows, _chartSpanCols) && (_tmSpot.c + _chartSpanCols - 1 <= _dataRightCap)
-                        ? { r: _directChartR, c: _tmSpot.c }
-                        : _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _dataRightCap);
+                      const _cSpot = (_useSideBySide && _isRectFree(_tmSpot.r, _sideChartC, _chartSpanRows, _chartSpanCols))
+                        ? { r: _tmSpot.r, c: _sideChartC }
+                        : (_isRectFree(_directChartR, _tmSpot.c, _chartSpanRows, _chartSpanCols)
+                          ? { r: _directChartR, c: _tmSpot.c }
+                          : _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _dataRightCap));
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
                         fromCol: _cSpot.c,
@@ -13471,36 +13601,17 @@
                   }
 
                   if (hasStats) {
-                    // Align all t-test / ANOVA stat tables to a clean common right edge (_statEndC) so layout stays crisp & orderly
+                    // Pack t-test / ANOVA stat tables evenly within the active visual footprint without skewing everything to one edge
                     const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                    let _statEndC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
-                    const _findAlignedRow = (fixedC, h, w) => {
-                      const _limR = Math.max(_maxBottomR + h + 6, _minFreeR + 60);
-                      for (let r = _minFreeR; r <= _limR; r++) {
-                        if (_isRectFree(r, fixedC, h, w)) return r;
-                      }
-                      return _maxBottomR + 2;
-                    };
+                    const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
                     statSectionsList.forEach(sec => {
                       const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
                       const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
-                      const _rightAlignedC = Math.max(_baseC, _statEndC - _sCols + 1);
-                      const _rRight = _findAlignedRow(_rightAlignedC, _sRows, _sCols);
-                      let _chosenR = _rRight;
-                      let _chosenC = _rightAlignedC;
-                      // Only if right-aligned column would extend far downward AND left-aligned column (_baseC) fits cleanly inside current height
-                      if (_rightAlignedC > _baseC && (_rRight + _sRows - 1) > _maxBottomR + 10) {
-                        const _rLeft = _findAlignedRow(_baseC, _sRows, _sCols);
-                        if ((_rLeft + _sRows - 1) <= _maxBottomR + 2 && _rLeft + 4 < _rRight) {
-                          _chosenR = _rLeft;
-                          _chosenC = _baseC;
-                        }
-                      }
-                      writeStatSectionsAsExcelTable([sec], _chosenR + 1, _chosenC + 1);
-                      _markOcc(_chosenR, _chosenC, _sRows, _sCols);
-                      _maxBottomR = Math.max(_maxBottomR, _chosenR + _sRows - 1);
-                      _maxRightC = Math.max(_maxRightC, _chosenC + _sCols - 1);
-                      _statEndC = Math.max(_statEndC, _chosenC + _sCols - 1);
+                      const _spot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, _statCapC);
+                      writeStatSectionsAsExcelTable([sec], _spot.r + 1, _spot.c + 1);
+                      _markOcc(_spot.r, _spot.c, _sRows, _sCols);
+                      _maxBottomR = Math.max(_maxBottomR, _spot.r + _sRows - 1);
+                      _maxRightC = Math.max(_maxRightC, _spot.c + _sCols - 1);
                     });
                   }
                 }
@@ -13665,7 +13776,7 @@
     <c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>
     <c:plotVisOnly val="1"/>
   </c:chart>
-  <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="CBD5E1"/></a:solidFill></a:ln></c:spPr>
+  <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></c:spPr>
 </c:chartSpace>`;
                 };
                 const zip = await JSZip.loadAsync(outBuf);
