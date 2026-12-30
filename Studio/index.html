@@ -2544,7 +2544,7 @@
       unlockPanel?.classList.add('hidden');
       uploadPanel.classList.remove('hidden');
 
-      const smallLimit = 15 * 1024 * 1024;
+      const smallLimit = 2 * 1024 * 1024; // 2MB 초과 파일은 Resumable Upload로 직접 전송
       const targetFolderId = folderStack[folderStack.length - 1].id;
       const submitBtn = document.getElementById('submitUploadBtn');
       submitBtn.disabled = true;
@@ -3134,7 +3134,17 @@
             reject(new Error('HTTP ' + xhr.status));
           }
         };
-        xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
+        xhr.onerror = async () => {
+          // XHR이 Apps Script 302 리다이렉트에서 실패하는 환경(모바일/Safari 등)에서는 fetch로 자동 재시도
+          try {
+            const fallback = await adminApi(payload);
+            if (typeof onUploadPct === 'function') onUploadPct(100);
+            if (typeof onDownloadPct === 'function') onDownloadPct(100);
+            resolve(fallback);
+          } catch (fetchErr) {
+            reject(new Error((fetchErr && fetchErr.message) ? fetchErr.message : 'NETWORK_ERROR'));
+          }
+        };
         xhr.send(JSON.stringify(Object.assign({ password: adminPw, deviceId: getAdmDeviceId() }, payload)));
       });
     }
@@ -3975,20 +3985,38 @@
             );
             if (!data || !data.ok) throw new Error((data && data.error) || 'UPLOAD_FAIL');
           } else {
+            const safeOrigin = (window.location.origin && window.location.origin !== 'null') ? window.location.origin : '';
             const initData = await adminApi({
               action: 'getUploadUrl',
               folderId: targetFolderId,
               name: file.name,
               mimeType: file.type || 'application/octet-stream',
-              origin: window.location.origin
+              origin: safeOrigin
             });
             if (!initData || !initData.ok || !initData.uploadUrl) {
               throw new Error((initData && initData.error) || 'INIT_FAIL');
             }
-            await putResumable(initData.uploadUrl, file, (fpct) => {
-              const overall = ((i + fpct / 100) / total) * 100;
-              setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, overall);
-            });
+            try {
+              await putResumable(initData.uploadUrl, file, (fpct) => {
+                const overall = ((i + fpct / 100) / total) * 100;
+                setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, overall);
+              });
+            } catch (putErr) {
+              // 10MB 이하 파일에서 직접 PUT이 차단되면 base64 fetch 업로드로 자동 폴백
+              if (file.size <= 10 * 1024 * 1024) {
+                const base64 = await readFileAsBase64(file);
+                const fb = await adminApi({
+                  action: 'upload',
+                  folderId: targetFolderId,
+                  name: file.name,
+                  mimeType: file.type || 'application/octet-stream',
+                  base64
+                });
+                if (!fb || !fb.ok) throw new Error((fb && fb.error) || 'UPLOAD_FAIL');
+              } else {
+                throw putErr;
+              }
+            }
           }
           setAdmProgress(`${dict.uploading}${countTxt} · ${file.name}`, ((i + 1) / total) * 100);
         }
