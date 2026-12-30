@@ -12850,10 +12850,11 @@
               if (w > maxW) maxW = w;
             }
             const _isCompactTimePreset = ['time_point', 'proliferation_assay', 'sensitivity'].includes(String(exp.subPreset || '').toLowerCase());
-            const _padAmt = hasNum ? 2.8 : (_isCompactTimePreset ? 0.65 : 1.2);
-            const padded = hasAny ? (maxW + _padAmt) : (_isCompactTimePreset ? 3.2 : 3.8);
-            const _maxCapW = _isCompactTimePreset ? 30 : 46;
-            const _minCapW = hasNum ? 10.5 : (hasAny ? (_isCompactTimePreset ? 3.8 : 4.4) : (_isCompactTimePreset ? 3.2 : 3.8));
+            const _isQpcrW = String(exp.calcMode || '').toLowerCase() === 'qpcr';
+            const _padAmt = hasNum ? (_isQpcrW ? 1.5 : 2.8) : ((_isCompactTimePreset || _isQpcrW) ? 0.65 : 1.2);
+            const padded = hasAny ? (maxW + _padAmt) : ((_isCompactTimePreset || _isQpcrW) ? 3.2 : 3.8);
+            const _maxCapW = _isQpcrW ? 22 : (_isCompactTimePreset ? 30 : 46);
+            const _minCapW = hasNum ? (_isQpcrW ? 8.8 : 10.5) : (hasAny ? ((_isCompactTimePreset || _isQpcrW) ? 3.6 : 4.4) : ((_isCompactTimePreset || _isQpcrW) ? 3.2 : 3.8));
             colWidths.push({ wch: Math.min(_maxCapW, Math.max(_minCapW, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
@@ -12913,15 +12914,19 @@
                 });
               }
             } else if (_cmE.xenograftMode && Array.isArray(_cmE.multiTargets) && _cmE.multiTargets.length > 0) {
-              // Emit a native chart for every Xenograft metric (e.g. Tumor Volume & Weight/Body Weight)
+              // Combine both Xenograft metrics into ONE chart with distinct series colors
+              let _xCatFormula = '';
+              const _xSeries = [];
+              const _xLabels = [];
               _cmE.multiTargets.forEach((mt, mi) => {
                 const blk = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
                 if (!blk) return;
                 const _nG = Array.isArray(blk.groups) ? blk.groups.length : 0;
                 if (_nG <= 0) return;
                 const _nR = Math.max(1, Number(blk.nRep) || 1);
-                let catFormula = '';
-                const series = [];
+                const _tLabel = String(mt.targetLabel || `Metric ${mi + 1}`).trim();
+                _xLabels.push(_tLabel);
+                const _sColor = _palette[mi % _palette.length];
                 if (blk.transposed) {
                   const _tHdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
                   const _tAvR = isStdMetric ? blk.stAvR : blk.nsAvR;
@@ -12929,11 +12934,14 @@
                   const _gCol0 = typeof blk.gCol0 === 'number' ? blk.gCol0 : (blk.sumCol0 + 1);
                   const _avRow0 = (typeof _tAvR === 'number') ? _tAvR : (typeof _tDataStartR === 'number' ? _tDataStartR + _nR : null);
                   if (typeof _avRow0 === 'number' && typeof _tHdrR === 'number') {
-                    catFormula = `${_snEsc}!$${colLetter(_gCol0)}$${_tHdrR + 1}:$${colLetter(_gCol0 + _nG - 1)}$${_tHdrR + 1}`;
-                    series.push({
-                      nameFormula: `${_snEsc}!$${colLetter(_gCol0 - 1)}$${_avRow0 + 1}`,
+                    if (!_xCatFormula) _xCatFormula = `${_snEsc}!$${colLetter(_gCol0)}$${_tHdrR + 1}:$${colLetter(_gCol0 + _nG - 1)}$${_tHdrR + 1}`;
+                    const _nameRef = (typeof blk.nsTitleR === 'number' || typeof blk.stTitleR === 'number')
+                      ? `${_snEsc}!$${colLetter(blk.sumCol0)}$${(isStdMetric ? (blk.stTitleR ?? blk.nsTitleR) : (blk.nsTitleR ?? blk.stTitleR)) + 1}`
+                      : `${_snEsc}!$${colLetter(_gCol0 - 1)}$${_avRow0 + 1}`;
+                    _xSeries.push({
+                      nameFormula: _nameRef,
                       valFormula: `${_snEsc}!$${colLetter(_gCol0)}$${_avRow0 + 1}:$${colLetter(_gCol0 + _nG - 1)}$${_avRow0 + 1}`,
-                      color: _palette[mi % _palette.length]
+                      color: _sColor
                     });
                   }
                 } else {
@@ -12944,23 +12952,26 @@
                   if (typeof _hdrR === 'number' && typeof blk.sumCol0 === 'number') {
                     const cL = colLetter(blk.sumCol0);
                     const vL = colLetter(_avC);
-                    catFormula = `${_snEsc}!$${cL}$${_hdrR + 2}:$${cL}$${_hdrR + 1 + _nG}`;
-                    series.push({
-                      nameFormula: `${_snEsc}!$${vL}$${_hdrR + 1}`,
+                    if (!_xCatFormula) _xCatFormula = `${_snEsc}!$${cL}$${_hdrR + 2}:$${cL}$${_hdrR + 1 + _nG}`;
+                    const _nameRef = (typeof blk.nsTitleR === 'number' || typeof blk.stTitleR === 'number')
+                      ? `${_snEsc}!$${cL}$${(isStdMetric ? (blk.stTitleR ?? blk.nsTitleR) : (blk.nsTitleR ?? blk.stTitleR)) + 1}`
+                      : `${_snEsc}!$${vL}$${_hdrR + 1}`;
+                    _xSeries.push({
+                      nameFormula: _nameRef,
                       valFormula: `${_snEsc}!$${vL}$${_hdrR + 2}:$${vL}$${_hdrR + 1 + _nG}`,
-                      color: _palette[mi % _palette.length]
+                      color: _sColor
                     });
                   }
                 }
-                if (catFormula && series.length > 0) {
-                  _nativeChartSpecs.push({
-                    title: `${mt.targetLabel || exp.title || cl || 'Chart'} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
-                    chartType: _resolvedChartType,
-                    catFormula,
-                    series
-                  });
-                }
               });
+              if (_xCatFormula && _xSeries.length > 0) {
+                _nativeChartSpecs.push({
+                  title: `${_xLabels.join(' / ') || exp.title || cl || 'Xenograft'} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
+                  chartType: _resolvedChartType,
+                  catFormula: _xCatFormula,
+                  series: _xSeries
+                });
+              }
             } else if (exp.useTime && Array.isArray(exp.timeLabels) && exp.timeLabels.length > 1 && blocksExp.length >= 1) {
               // Multi-timepoint / conditional assay (Time point, Proliferation, Sensitivity, Rescue):
               // Build live formula references + cached evaluated values from the EXACT saved sheet coordinates!
@@ -13364,7 +13375,9 @@
                 srcSheet.meta.sideMerges.forEach(mg => {
                   const _oPre = ews.getCell(mg.r1 + 1, mg.c1 + 1);
                   const oFill = _oPre.fill ? JSON.parse(JSON.stringify(_oPre.fill)) : null;
-                  const oBorder = _oPre.border ? JSON.parse(JSON.stringify(_oPre.border)) : { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk };
+                  const _smVal = _oPre.value;
+                  const _smHasContent = (_smVal !== null && _smVal !== undefined && String(_smVal).trim() !== '') || !!(_oPre.fill && _oPre.fill.fgColor);
+                  const oBorder = _oPre.border ? JSON.parse(JSON.stringify(_oPre.border)) : (_smHasContent ? { top: _thinBlk, left: _thinBlk, bottom: _thinBlk, right: _thinBlk } : null);
                   const oAlign = _oPre.alignment ? JSON.parse(JSON.stringify(_oPre.alignment)) : { horizontal: 'center', vertical: 'middle' };
                   const isDay = _dayRows.has(mg.r1) && mg.r1 === mg.r2;
                   try { ews.mergeCells(mg.r1 + 1, mg.c1 + 1, mg.r2 + 1, mg.c2 + 1); } catch (_) {}
@@ -13385,13 +13398,27 @@
               }
               if (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.repBoxes)) {
                 const medBlk = { style: 'medium', color: { argb: 'FF0F172A' } };
+                const _isQpcrRb = !!(srcSheet.meta && srcSheet.meta.qpcrPivot);
                 srcSheet.meta.repBoxes.forEach(bx => {
-                  for (let br = bx.r1; br <= bx.r2; br++) {
+                  let _effR2 = bx.r2;
+                  if (_isQpcrRb) {
+                    while (_effR2 >= bx.r1) {
+                      let _rHas = false;
+                      for (let _tc = bx.c1; _tc <= bx.c2; _tc++) {
+                        const _scT = sws[cellAddr(_effR2, _tc)];
+                        if ((_scT && (_scT.f || _scT.t === 'n' || String(_scT.v ?? '').trim() !== '')) || isEditableInputCell(srcSheet, _effR2, _tc)) { _rHas = true; break; }
+                      }
+                      if (_rHas) break;
+                      _effR2--;
+                    }
+                    if (_effR2 < bx.r1) return;
+                  }
+                  for (let br = bx.r1; br <= _effR2; br++) {
                     for (let bc = bx.c1; bc <= bx.c2; bc++) {
                       const ec = ews.getCell(br + 1, bc + 1);
                       const curB = ec.border ? { ...ec.border } : {};
                       if (br === bx.r1) curB.top = medBlk;
-                      if (br === bx.r2) curB.bottom = medBlk;
+                      if (br === _effR2) curB.bottom = medBlk;
                       if (bc === bx.c1) curB.left = medBlk;
                       if (bc === bx.c2) curB.right = medBlk;
                       ec.border = curB;
@@ -13461,7 +13488,7 @@
                       };
                       cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
                       const colObj = ews.getColumn(c);
-                      const needW = Math.min(24, Math.max(8, visLen(h) + 1.5));
+                      const _qCap1 = (srcExp && String(srcExp.calcMode || '').toLowerCase() === 'qpcr') ? 18 : 24; const needW = Math.min(_qCap1, Math.max(7, visLen(h) + 1.1));
                       if (!colObj.width || colObj.width < needW) colObj.width = Number(needW.toFixed(1));
                     });
                     curR++;
@@ -13494,7 +13521,7 @@
                         };
                         cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: isCompareCol };
                         const colObj = ews.getColumn(c);
-                        const needW = Math.min(26, Math.max(7.2, visLen(val) + 1.4));
+                        const _qCap2 = (srcExp && String(srcExp.calcMode || '').toLowerCase() === 'qpcr') ? 20 : 26; const needW = Math.min(_qCap2, Math.max(6.8, visLen(val) + 1.0));
                         if (!colObj.width || colObj.width < needW) colObj.width = Number(needW.toFixed(1));
                       }
                       curR++;
@@ -13597,10 +13624,27 @@
                       const _sidePairH = Math.max(_tmRows, _chartSpanRows);
                       const _vertPairW = Math.max(_tmCols, _chartSpanCols);
                       const _vertPairH = _tmRows + 1 + _chartSpanRows;
-                      const _preferSideBySide = _isRescueSheet || (_tmRows <= 8 && _sidePairW <= Math.max(_dataRightCap - _baseC + 1, _sidePairW));
                       let _useSideBySide = false;
+                      let _chartTopSpot = null;
                       let _tmSpot = null;
-                      if (_preferSideBySide) {
+                      if (_isTimeOrProlif) {
+                        // Place Chart at the top (tightly beside body or right below header), then _tMatrix directly underneath Chart
+                        const _topCap = Math.max(ref.e.c + _vertPairW + 2, _baseC + _vertPairW);
+                        let _sideHit = null;
+                        for (let tc = _baseC; tc <= _topCap; tc++) {
+                          if (_isRectFree(_minFreeR, tc, _chartSpanRows + 1 + _tmRows, _vertPairW)) {
+                            _sideHit = { r: _minFreeR, c: tc };
+                            break;
+                          }
+                        }
+                        if (_sideHit) {
+                          _chartTopSpot = _sideHit;
+                          _tmSpot = { r: _sideHit.r + _chartSpanRows + 1, c: _sideHit.c };
+                        } else {
+                          _chartTopSpot = _findFreeSpot(_chartSpanRows + 1 + _tmRows, _vertPairW, _minFreeR, _baseC, _topCap);
+                          _tmSpot = { r: _chartTopSpot.r + _chartSpanRows + 1, c: _chartTopSpot.c };
+                        }
+                      } else if (_isRescueSheet) {
                         const _sideCap = Math.max(_dataRightCap, _baseC + _sidePairW - 1);
                         const _sideCand = _findFreeSpot(_sidePairH, _sidePairW, _minFreeR, _baseC, _sideCap);
                         if (_isRectFree(_sideCand.r, _sideCand.c, _sidePairH, _sidePairW)) {
@@ -13670,11 +13714,13 @@
                       _maxRightC = Math.max(_maxRightC, _tmSpot.c + _tmCols - 1);
                       const _sideChartC = _tmSpot.c + _tmCols + 1;
                       const _directChartR = _tmSpot.r + _tmRows + 1;
-                      const _cSpot = (_useSideBySide && _isRectFree(_tmSpot.r, _sideChartC, _chartSpanRows, _chartSpanCols))
-                        ? { r: _tmSpot.r, c: _sideChartC }
-                        : (_isRectFree(_directChartR, _tmSpot.c, _chartSpanRows, _chartSpanCols)
-                          ? { r: _directChartR, c: _tmSpot.c }
-                          : _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _dataRightCap));
+                      const _cSpot = _chartTopSpot
+                        ? _chartTopSpot
+                        : ((_useSideBySide && _isRectFree(_tmSpot.r, _sideChartC, _chartSpanRows, _chartSpanCols))
+                          ? { r: _tmSpot.r, c: _sideChartC }
+                          : (_isRectFree(_directChartR, _tmSpot.c, _chartSpanRows, _chartSpanCols)
+                            ? { r: _directChartR, c: _tmSpot.c }
+                            : _findFreeSpot(_chartSpanRows, _chartSpanCols, _minFreeR, _baseC, _dataRightCap)));
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
                         fromCol: _cSpot.c,
@@ -13717,20 +13763,21 @@
 
                   if (hasStats) {
                     const _isQpcrSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'qpcr';
+                    const _isScratchSheet = _subPresetLc === 'scratch_assay';
                     const _placeAlignedGrid = (startR, startC, gridCols) => {
-                      const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       let _curGridR = startR;
                       for (let _si = 0; _si < statSectionsList.length; _si += gridCols) {
                         const _pair = statSectionsList.slice(_si, _si + gridCols);
                         let _rowMaxH = 0;
-                        _pair.forEach((sec, _pi) => {
+                        let _curC = startC;
+                        _pair.forEach((sec) => {
                           const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
                           const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
-                          const _cPos = startC + _pi * (_maxStatW + 1);
-                          writeStatSectionsAsExcelTable([sec], _curGridR + 1, _cPos + 1);
-                          _markOcc(_curGridR, _cPos, _sRows, _sCols);
-                          _maxRightC = Math.max(_maxRightC, _cPos + _sCols - 1);
+                          writeStatSectionsAsExcelTable([sec], _curGridR + 1, _curC + 1);
+                          _markOcc(_curGridR, _curC, _sRows, _sCols);
+                          _maxRightC = Math.max(_maxRightC, _curC + _sCols - 1);
                           if (_sRows > _rowMaxH) _rowMaxH = _sRows;
+                          _curC += _sCols + 1; // strictly 1 blank column gap between adjacent stat tables
                         });
                         _curGridR += _rowMaxH + 1;
                         _maxBottomR = Math.max(_maxBottomR, _curGridR - 2);
@@ -13740,6 +13787,9 @@
                       // Strictly start in unfrozen columns (_minFreeC) in a clean regular 2×n grid below data
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
                       _placeAlignedGrid(_maxBottomR + 2, _minFreeC, _gridCols);
+                    } else if (_isScratchSheet) {
+                      // Scratch assay: align all t-test / ANOVA tables neatly along a single vertical column
+                      _placeAlignedGrid(_maxBottomR + 2, _minFreeC, 1);
                     } else if (_isRescueSheet) {
                       // For Rescue, utilize open unfrozen right-side space (e.g. col J+) as a single aligned stack first
                       const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
@@ -13807,6 +13857,41 @@
                   if (!_col.width || _col.width < _needW) _col.width = Number(_needW.toFixed(1));
                 });
               } catch (_) {}
+              // qPCR cleanup: strip stray borders from completely empty cells under Target/Group (frozen cols A/B)
+              if (srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) {
+                try {
+                  const _maxRawCols = Math.max(2, _freezeCols);
+                  const _mergedKeep = new Set();
+                  (srcSheet.merges || []).forEach(mg => {
+                    const _av = ews.getCell(mg.s.r + 1, mg.s.c + 1).value;
+                    if (_av !== null && _av !== undefined && String(_av).trim() !== '') {
+                      for (let r = mg.s.r + 1; r <= mg.e.r + 1; r++) {
+                        for (let c = mg.s.c + 1; c <= mg.e.c + 1; c++) _mergedKeep.add(`${r},${c}`);
+                      }
+                    }
+                  });
+                  (srcSheet.meta.sideMerges || []).forEach(mg => {
+                    const _av = ews.getCell(mg.r1 + 1, mg.c1 + 1).value;
+                    if (_av !== null && _av !== undefined && String(_av).trim() !== '') {
+                      for (let r = mg.r1 + 1; r <= mg.r2 + 1; r++) {
+                        for (let c = mg.c1 + 1; c <= mg.c2 + 1; c++) _mergedKeep.add(`${r},${c}`);
+                      }
+                    }
+                  });
+                  ews.eachRow({ includeEmpty: false }, (row, r1) => {
+                    for (let c1 = 1; c1 <= _maxRawCols; c1++) {
+                      const _cell = row.getCell(c1);
+                      const _v = _cell.value;
+                      const _hasV = _v !== null && _v !== undefined && String(_v).trim() !== '';
+                      const _hasF = !!(_cell.fill && _cell.fill.fgColor);
+                      const _isInp = isEditableInputCell(srcSheet, r1 - 1, c1 - 1);
+                      if (!_hasV && !_hasF && !_isInp && !_mergedKeep.has(`${r1},${c1}`) && _cell.border) {
+                        _cell.border = undefined;
+                      }
+                    }
+                  });
+                } catch (_) {}
+              }
               // Draw a thick outer rectangular frame around ALL sheet content with a 1-cell blank margin
               try {
                 let _fMinR = Infinity, _fMinC = Infinity, _fMaxR = -1, _fMaxC = -1;
