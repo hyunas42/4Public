@@ -12635,7 +12635,7 @@
           }
           const statSections = [];
 
-          const pushPairsSection = (title, testMode, pairs, useAdj) => {
+          const pushPairsSection = (title, testMode, pairs, useAdj, blksForPair) => {
             if (!pairs.length) return;
             const details = pairs.map(pr => tTestDetail(pr.aVals, pr.bVals, testMode));
             const rawPs = details.map(d => d.p);
@@ -12643,14 +12643,90 @@
             const headers = useAdj
               ? ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Adj. P (Holm–Šidák)', 'Summary']
               : ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Summary'];
+            const _tType = testMode === 'paired' ? 1 : (testMode === 'welch' ? 3 : 2);
+            const _resolveGrpRng = (blk, gName) => {
+              if (!blk || !gName) return null;
+              const _nR = Math.max(1, Number(blk.nRep) || 1);
+              const _gArr = Array.isArray(blk.groups) ? blk.groups : groups;
+              const _gi = _gArr.indexOf(gName);
+              if (blk.transposed) {
+                const _dStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
+                const _colMap = isStdMetric ? (blk.stColByG || blk.nsColByG) : blk.nsColByG;
+                const _gc = (_colMap && _colMap[gName] !== undefined)
+                  ? _colMap[gName]
+                  : (_gi >= 0 && typeof blk.gCol0 === 'number' ? blk.gCol0 + _gi : null);
+                if (typeof _dStartR !== 'number' || typeof _gc !== 'number') return null;
+                const _cL = colLetter(_gc);
+                return `${_cL}${_dStartR + 1}:${_cL}${_dStartR + _nR}`;
+              } else {
+                const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+                const _rowMap = isStdMetric ? blk.stRowByG : blk.nsRowByG;
+                const _rr = (_rowMap && _rowMap[gName] !== undefined)
+                  ? _rowMap[gName]
+                  : (_gi >= 0 && typeof _hdrR === 'number' ? _hdrR + 1 + _gi : null);
+                if (typeof _rr !== 'number' || typeof blk.sumCol0 !== 'number') return null;
+                return `${colLetter(blk.sumCol0 + 1)}${_rr + 1}:${colLetter(blk.sumCol0 + _nR)}${_rr + 1}`;
+              }
+            };
+            const _pairToRanges = (pr, blksOverride) => {
+              const _blks = (Array.isArray(blksOverride) && blksOverride.length)
+                ? blksOverride
+                : (sheet && sheet.meta && Array.isArray(sheet.meta.timeBlocks) ? sheet.meta.timeBlocks : []);
+              if (!_blks.length || !pr || !pr.label) return null;
+              const _lbl = String(pr.label);
+              if (!_lbl.includes(' · ')) {
+                const _m = _lbl.match(/^(.+?)\s+vs\s+(.+)$/);
+                if (!_m) return null;
+                const r1 = _resolveGrpRng(_blks[0], _m[1].trim());
+                const r2 = _resolveGrpRng(_blks[0], _m[2].trim());
+                return (r1 && r2) ? [r1, r2] : null;
+              }
+              const _parts = _lbl.split(' · ');
+              if (_parts.length === 2) {
+                const _m1 = _parts[0].match(/^(.+?)\s+vs\s+(.+)$/);
+                if (_m1) {
+                  const _ti = (exp.timeLabels || []).indexOf(_parts[1].trim());
+                  const _blk = (_ti >= 0 && _blks[_ti]) ? _blks[_ti] : _blks[0];
+                  const r1 = _resolveGrpRng(_blk, _m1[1].trim());
+                  const r2 = _resolveGrpRng(_blk, _m1[2].trim());
+                  return (r1 && r2) ? [r1, r2] : null;
+                }
+                const _m2 = _parts[1].match(/^(.+?)\s+vs\s+(.+)$/);
+                if (_m2) {
+                  const _gNm = _parts[0].trim();
+                  const _t1 = (exp.timeLabels || []).indexOf(_m2[1].trim());
+                  const _t2 = (exp.timeLabels || []).indexOf(_m2[2].trim());
+                  if (_t1 >= 0 && _t2 >= 0 && _blks[_t1] && _blks[_t2]) {
+                    const r1 = _resolveGrpRng(_blks[_t1], _gNm);
+                    const r2 = _resolveGrpRng(_blks[_t2], _gNm);
+                    return (r1 && r2) ? [r1, r2] : null;
+                  }
+                }
+              }
+              return null;
+            };
             const sRows = pairs.map((pr, idx) => {
               const d = details[idx], pRaw = rawPs[idx], pAdj = adjPs[idx];
               const pForStar = useAdj ? pAdj : pRaw;
               const diffStr = Number.isFinite(d.diff) ? (d.diff >= 0 ? '+' : '') + d.diff.toFixed(4) : '—';
               const tStr = Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—';
+              const starFallback = sigStars(pForStar) || '—';
+              const rngs = _pairToRanges(pr, blksForPair);
+              const diffCell = rngs
+                ? { f: `IFERROR(AVERAGE(${rngs[1]})-AVERAGE(${rngs[0]}),"—")`, r: Number.isFinite(d.diff) ? d.diff : null, numFmt: '+0.0000;-0.0000;0.0000', disp: diffStr }
+                : diffStr;
+              const pCell = rngs
+                ? { f: `IFERROR(T.TEST(${rngs[0]},${rngs[1]},2,${_tType}),"—")`, r: Number.isFinite(pRaw) ? pRaw : null, numFmt: '0.0000', disp: fmtP(pRaw) }
+                : fmtP(pRaw);
+              const adjCell = useAdj
+                ? (Number.isFinite(pAdj) ? { v: pAdj, numFmt: '0.0000', disp: fmtP(pAdj) } : fmtP(pAdj))
+                : null;
+              const starCell = (rngs || (useAdj && Number.isFinite(pAdj)))
+                ? { starFromOffset: -1, disp: starFallback }
+                : starFallback;
               return useAdj
-                ? [pr.label, diffStr, tStr, fmtP(pRaw), fmtP(pAdj), sigStars(pForStar) || '—']
-                : [pr.label, diffStr, tStr, fmtP(pRaw), sigStars(pForStar) || '—'];
+                ? [pr.label, diffCell, tStr, pCell, adjCell, starCell]
+                : [pr.label, diffCell, tStr, pCell, starCell];
             });
             statSections.push({ title, headers, rows: sRows, accentBg: '#e0e7ff', accentFg: '#1e1b4b' });
           };
@@ -12691,7 +12767,7 @@
                 const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, _mtStatFn);
                 const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
                 const useAdj = pairs.length > 1;
-                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? null : mt.blocks);
               } else {
                 const rows = extractMultiTargetRowsAt(sheet, mt, 0, groups, ctrlName, isStdMetric);
                 const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
@@ -12715,7 +12791,7 @@
                 const pairs = buildSingleComparePairs(rows, _mtStatFn);
                 const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
                 const useAdj = pairs.length > 1;
-                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? null : mt.blocks);
               }
             });
           } else if (exp.useTime && exp.timeLabels.length > 1) {
@@ -13498,9 +13574,31 @@
                       const rowBg = rIdx % 2 === 1 ? 'FFF8FAFC' : 'FFFFFFFF';
                       for (let idx = 0; idx < nCols; idx++) {
                         const c = startCol1 + idx;
-                        const val = rVals[idx] !== undefined && rVals[idx] !== null ? String(rVals[idx]) : '—';
+                        const rawItem = rVals[idx];
                         const cell = ews.getCell(curR, c);
-                        cell.value = val;
+                        let val = '—';
+                        if (rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)) {
+                          if (rawItem.f) {
+                            cell.value = rawItem.r !== null && rawItem.r !== undefined ? { formula: rawItem.f, result: rawItem.r } : { formula: rawItem.f };
+                            if (rawItem.numFmt) cell.numFmt = rawItem.numFmt;
+                            val = rawItem.disp !== undefined ? String(rawItem.disp) : '—';
+                          } else if (typeof rawItem.starFromOffset === 'number') {
+                            const _pAddr = `${colLetter(c - 1 + rawItem.starFromOffset)}${curR}`;
+                            const _starF = `IF(ISNUMBER(${_pAddr}),IF(${_pAddr}<0.0001,"****",IF(${_pAddr}<0.001,"***",IF(${_pAddr}<0.01,"**",IF(${_pAddr}<0.05,"*","ns")))),"—")`;
+                            val = rawItem.disp !== undefined ? String(rawItem.disp) : '—';
+                            cell.value = { formula: _starF, result: val };
+                          } else if (typeof rawItem.v === 'number') {
+                            cell.value = rawItem.v;
+                            if (rawItem.numFmt) cell.numFmt = rawItem.numFmt;
+                            val = rawItem.disp !== undefined ? String(rawItem.disp) : String(rawItem.v);
+                          } else {
+                            val = rawItem.disp !== undefined ? String(rawItem.disp) : '—';
+                            cell.value = val;
+                          }
+                        } else {
+                          val = rawItem !== undefined && rawItem !== null ? String(rawItem) : '—';
+                          cell.value = val;
+                        }
                         const hdrName = String(hdrs[idx] || '').trim().toLowerCase();
                         const isCompareCol = hdrName.includes('비교') || hdrName.includes('compare') || hdrName.includes('source') || hdrName.includes('test');
                         const isPCol = hdrName.includes('p value') || hdrName.includes('adj. p');
