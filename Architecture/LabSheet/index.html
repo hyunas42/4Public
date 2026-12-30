@@ -14200,11 +14200,26 @@
                       const _pBest = _pCands[0];
                       _placeAlignedGrid(_pBest.r0, _pBest.cStart, _pBest.cols);
                     } else if (_isBeforeAfterSheet) {
-                      // Before/After (migration / scratch): place stat tables HORIZONTALLY on the SAME top row as the chart (1 blank col right of chart so _isRectFree does not push below chart)
+                      // Before/After (migration / scratch): place stat tables HORIZONTALLY on the SAME top row as the chart,
+                      // pulled 1 column left (directly at _lastChartBox.c + _lastChartBox.w) while keeping 1-row top clearance from data
                       const _gridCols = Math.max(1, statSectionsList.length);
-                      const _baStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
+                      const _baStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
                       const _baStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
-                      const _r0 = _firstFreeGridRow(_baStartR, _baStartC, _gridCols);
+                      const _baSlice = statSectionsList.slice(0, _gridCols);
+                      const _baTotW = _baSlice.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
+                      const _baH0 = Math.max(..._baSlice.map(s => (s.title ? 1 : 0) + 1 + (Array.isArray(s.rows) ? s.rows.length : 0)));
+                      const _baLim = Math.max(_maxBottomR + 4, _baStartR + 40);
+                      let _r0 = _maxBottomR + 1;
+                      for (let rr = _baStartR; rr <= _baLim; rr++) {
+                        let _ok = true;
+                        const _padR0 = Math.max(0, rr - 1);
+                        for (let rChk = _padR0; rChk <= rr + _baH0 && _ok; rChk++) {
+                          for (let cChk = _baStartC; cChk <= _baStartC + _baTotW; cChk++) {
+                            if (_occ.has(`${rChk},${cChk}`)) { _ok = false; break; }
+                          }
+                        }
+                        if (_ok) { _r0 = rr; break; }
+                      }
                       _placeAlignedGrid(_r0, _baStartC, _gridCols);
                     } else if (_isColonySheet) {
                       // Colony formation: stack stat tables VERTICALLY right beside the chart (1 blank col right of chart, aligned to chart top row to eliminate top gap)
