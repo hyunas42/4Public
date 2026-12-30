@@ -12716,7 +12716,7 @@
                 ? { f: `IFERROR(AVERAGE(${rngs[1]})-AVERAGE(${rngs[0]}),"—")`, r: Number.isFinite(d.diff) ? d.diff : null, numFmt: '+0.0000;-0.0000;0.0000', disp: diffStr }
                 : diffStr;
               const pCell = rngs
-                ? { f: `IFERROR(T.TEST(${rngs[0]},${rngs[1]},2,${_tType}),"—")`, r: Number.isFinite(pRaw) ? pRaw : null, numFmt: '0.0000', disp: fmtP(pRaw) }
+                ? { f: `IFERROR(TTEST(${rngs[0]},${rngs[1]},2,${_tType}),"—")`, r: Number.isFinite(pRaw) ? pRaw : null, numFmt: '0.0000', disp: fmtP(pRaw) }
                 : fmtP(pRaw);
               const adjCell = useAdj
                 ? (Number.isFinite(pAdj) ? { v: pAdj, numFmt: '0.0000', disp: fmtP(pAdj) } : fmtP(pAdj))
@@ -12927,10 +12927,10 @@
             }
             const _isCompactTimePreset = ['time_point', 'proliferation_assay', 'sensitivity'].includes(String(exp.subPreset || '').toLowerCase());
             const _isQpcrW = String(exp.calcMode || '').toLowerCase() === 'qpcr';
-            const _padAmt = hasNum ? (_isQpcrW ? 1.5 : 2.8) : ((_isCompactTimePreset || _isQpcrW) ? 0.65 : 1.2);
-            const padded = hasAny ? (maxW + _padAmt) : ((_isCompactTimePreset || _isQpcrW) ? 3.2 : 3.8);
-            const _maxCapW = _isQpcrW ? 22 : (_isCompactTimePreset ? 30 : 46);
-            const _minCapW = hasNum ? (_isQpcrW ? 8.8 : 10.5) : (hasAny ? ((_isCompactTimePreset || _isQpcrW) ? 3.6 : 4.4) : ((_isCompactTimePreset || _isQpcrW) ? 3.2 : 3.8));
+            const _padAmt = hasNum ? 1.6 : 0.8;
+            const padded = hasAny ? (maxW + _padAmt) : 3.2;
+            const _maxCapW = _isQpcrW ? 20 : (_isCompactTimePreset ? 26 : 38);
+            const _minCapW = hasNum ? 8.2 : (hasAny ? 3.6 : 3.2);
             colWidths.push({ wch: Math.min(_maxCapW, Math.max(_minCapW, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
@@ -13800,11 +13800,11 @@
                         });
                       });
                       const _tmLblCol = ews.getColumn(_lblCol1);
-                      const _tmLblNeed = Math.max(10.5, ...['Group / Time', ..._tMatrix.rows.map(r => r.group)].map(s => String(s || '').length * 1.15 + 2.5));
+                      const _tmLblNeed = Math.max(8.5, ...['Group / Time', ..._tMatrix.rows.map(r => r.group)].map(s => String(s || '').length * 1.05 + 1.6));
                       if (!_tmLblCol.width || _tmLblCol.width < _tmLblNeed) _tmLblCol.width = Number(_tmLblNeed.toFixed(1));
                       _tMatrix.timeLabels.forEach((tl, ti) => {
                         const _vc = ews.getColumn(_lblCol1 + 1 + ti);
-                        const _vNeed = Math.max(10.5, String(tl || '').length * 1.15 + 2.5);
+                        const _vNeed = Math.max(8.2, String(tl || '').length * 1.05 + 1.6);
                         if (!_vc.width || _vc.width < _vNeed) _vc.width = Number(_vNeed.toFixed(1));
                       });
                       _markOcc(_tmSpot.r, _tmSpot.c, _tmRows, _tmCols);
@@ -13861,7 +13861,7 @@
 
                   if (hasStats) {
                     const _isQpcrSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'qpcr';
-                    const _isScratchSheet = _subPresetLc === 'scratch_assay' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
+                    const _isScratchSheet = _subPresetLc === 'scratch_assay' || _subPresetLc === 'sensitivity' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
                     const _placeAlignedGrid = (startR, startC, gridCols) => {
                       let _curGridR = startR;
                       for (let _si = 0; _si < statSectionsList.length; _si += gridCols) {
@@ -13889,23 +13889,9 @@
                       // Scratch assay: align all t-test / ANOVA tables neatly along a single vertical column
                       _placeAlignedGrid(_maxBottomR + 2, _minFreeC, 1);
                     } else if (_isRescueSheet) {
-                      // For Rescue, utilize open unfrozen right-side space (e.g. col J+) as a single aligned stack first
-                      const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      const _totalH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
-                      let _sideStartC = -1;
-                      const _tryCapC = Math.max(ref.e.c + 2, _minFreeC + _maxStatW + 4);
-                      for (let tc = _minFreeC; tc <= _tryCapC; tc++) {
-                        if (_isRectFree(_minFreeR, tc, Math.min(_totalH, Math.max(8, _maxBottomR + 2)), _maxStatW)) {
-                          _sideStartC = tc;
-                          break;
-                        }
-                      }
-                      if (_sideStartC >= _minFreeC) {
-                        _placeAlignedGrid(_minFreeR, _sideStartC, 1);
-                      } else {
-                        const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
-                        _placeAlignedGrid(_maxBottomR + 2, _minFreeC, _gridCols);
-                      }
+                      // For Rescue, place both stat tables cleanly below the sheet content with ample breathing room
+                      const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
+                      _placeAlignedGrid(_maxBottomR + 2, _minFreeC, _gridCols);
                     } else {
                       const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
@@ -13933,7 +13919,7 @@
                     else if (_v && typeof _v === 'object' && typeof _v.result === 'number' && Number.isFinite(_v.result)) _numVal = _v.result;
                     else if (_v && typeof _v === 'object' && _v.formula) {
                       const _prev = _minColWMap.get(c1) || 0;
-                      if (10.5 > _prev) _minColWMap.set(c1, 10.5);
+                      if (8.2 > _prev) _minColWMap.set(c1, 8.2);
                       return;
                     }
                     if (_numVal !== null) {
@@ -13944,7 +13930,7 @@
                         const _m = _fmt.match(/0\.(0+)/);
                         _txt = _numVal.toFixed(_m ? _m[1].length : 2);
                       } else _txt = Number.isInteger(_numVal) ? String(_numVal) : String(Number(_numVal.toPrecision(7)));
-                      const _need = Math.min(28, Math.max(10.5, _txt.length * 1.15 + 3.0));
+                      const _need = Math.min(24, Math.max(8.2, _txt.length * 1.05 + 1.8));
                       const _prev = _minColWMap.get(c1) || 0;
                       if (_need > _prev) _minColWMap.set(c1, _need);
                     }
@@ -14195,16 +14181,31 @@
                     }
                     const cRid = `rId${idx + 1}`;
                     drawRelEntries.push(`<Relationship Id="${cRid}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/chart" Target="../charts/${chartName}"/>`);
-                    anchors.push(`<xdr:twoCellAnchor editAs="oneCell">
+                    // Exact physical chart sizing: 3 cm per X-axis category (clamped 6 cm .. 24 cm) × 6.2 cm height
+                    const _colToNum = (colLetters) => String(colLetters || '').toUpperCase().split('').reduce((a, ch) => a * 26 + (ch.charCodeAt(0) - 64), 0);
+                    let _nCatPts = 3;
+                    try {
+                      const _cf = String((cm.spec && cm.spec.catFormula) || '');
+                      const _rm = _cf.match(/\$?([A-Z]+)\$?(\d+):\$?([A-Z]+)\$?(\d+)/i);
+                      if (_rm) {
+                        const _dc = Math.abs(_colToNum(_rm[3]) - _colToNum(_rm[1])) + 1;
+                        const _dr = Math.abs(Number(_rm[4]) - Number(_rm[2])) + 1;
+                        _nCatPts = Math.max(_dc, _dr, 1);
+                      }
+                    } catch (_) {}
+                    const _chartCmW = Math.min(24, Math.max(6, _nCatPts * 3));
+                    const _cxEmu = Math.round(_chartCmW * 360000); // 1 cm = 360,000 EMU
+                    const _cyEmu = Math.round(6.2 * 360000);       // 6.2 cm tall
+                    anchors.push(`<xdr:oneCellAnchor>
   <xdr:from><xdr:col>${cm.fromCol}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${cm.fromRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from>
-  <xdr:to><xdr:col>${cm.toCol}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${cm.toRow}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>
+  <xdr:ext cx="${_cxEmu}" cy="${_cyEmu}"/>
   <xdr:graphicFrame macro="">
     <xdr:nvGraphicFramePr><xdr:cNvPr id="${idx + 2}" name="Chart ${idx + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>
     <xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm>
     <a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="${cRid}"/></a:graphicData></a:graphic>
   </xdr:graphicFrame>
   <xdr:clientData/>
-</xdr:twoCellAnchor>`);
+</xdr:oneCellAnchor>`);
                   });
                   const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">${anchors.join('')}</xdr:wsDr>`;
