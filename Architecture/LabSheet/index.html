@@ -34,11 +34,7 @@
     .xl-wrap {
       outline: none;
     }
-    body.xl-dragging .xl-wrap {
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    .xl-table {
+.xl-table {
       border-collapse: separate;
       border-spacing: 0;
       border-top: 1px solid #cbd5e1;
@@ -1570,7 +1566,6 @@
     </div>
   </div>
 
-
   <script>
     // =========================================================================
     // 1. 100% GENERIC WET-LAB PRESETS (Zero personal names/files/values)
@@ -1742,10 +1737,8 @@
       '그룹 선택': { en: 'Select Group', ja: 'グループ選択' },
       'Rel Exp 기준': { en: 'based on Rel Exp', ja: 'Rel Exp 基準' },
       'p-value 분석: ΔCq 기준': { en: 'p-value analysis: based on ΔCq', ja: 'p-value 分析: ΔCq 基準' },
-      '유의성(다중비교 Adj.P 기준, 단일 검정·ANOVA는 P 기준): * Adj.P<0.05, ** Adj.P<0.01, *** Adj.P<0.001, **** Adj.P<0.0001 · 시트에서 수정한 수식은 엑셀 다운로드 시 그대로 유지됩니다.': { en: 'Significance (Adj.P for multiple comparisons; P for single t-test & ANOVA): * Adj.P<0.05, ** Adj.P<0.01, *** Adj.P<0.001, **** Adj.P<0.0001 · Formulas edited in the sheet are preserved in Excel downloads.', ja: '有意差(多重比較は Adj.P 基準、単一検定・ANOVA は P 基準): * Adj.P<0.05, ** Adj.P<0.01, *** Adj.P<0.001, **** Adj.P<0.0001 · シートで編集した数式は Excel ダウンロード時も保持されます。' },
       'Control 슬롯 고정': { en: 'Assigned Control slot', ja: 'Controlスロット固定' },
       'Control 번호 지정': { en: 'Assign Control number', ja: 'Control番号を指定' },
-      '최소 1개의 Control이 필요합니다.': { en: 'At least 1 Control group is required.', ja: 'Controlグループは最低1つ必要です。' },
       '로그인 자동 해제': { en: 'Auto Sign-Out', ja: '自動ログアウト' },
       '자동 해제 시간 (5분~24시간)': { en: 'Idle timeout (5 min–24 hr)', ja: '自動解除時間（5分〜24時間）' },
       '이 기기에만 별도로 저장됩니다.': { en: 'Saved separately on this device only.', ja: 'この端末ごとに個別に保存されます。' },
@@ -1773,13 +1766,11 @@
       '중분류': { en: 'Sub-category', ja: '中分類' },
       '소분류': { en: 'Assay Type', ja: '小分類' },
       '실험 제목 입력': { en: 'Enter experiment title', ja: '実験タイトルを入力' },
-      '복사 (Ctrl+C)': { en: 'Copy (Ctrl+C)', ja: 'コピー (Ctrl+C)' },
       '복사': { en: 'Copy', ja: 'コピー' },
       '이 폴더가 비어 있습니다.': { en: 'This folder is empty.', ja: 'このフォルダは空です。' },
       '+ 폴더': { en: '+ Folder', ja: '+ フォルダ' },
       '백업(JSON)': { en: 'Backup (JSON)', ja: 'バックアップ(JSON)' },
       '불러오기': { en: 'Import', ja: '読み込み' },
-      '사용 가능한 아이디입니다.': { en: 'This username is available.', ja: '使用できるIDです。' },
       '이미 사용 중인 아이디입니다.': { en: 'This username is already taken.', ja: '既に使用されているIDです。' },
       '올바른 아이디(영문·숫자·._-, 3자 이상)를 입력하세요.': { en: 'Enter a valid username (letters, digits, ._-, at least 3 chars).', ja: '正しいID（英数字・._-、3文字以上）を入力してください。' },
       '올바른 아이디(영문·숫자·._-, 3자 이상)와 비밀번호를 입력하세요.': { en: 'Enter a valid username (3+ chars) and password.', ja: '正しいID（3文字以上）とパスワードを入力してください。' },
@@ -1800,7 +1791,6 @@
       '지금 동기화': { en: 'Sync now', ja: '今すぐ同期' },
       '현재 로그인되어 있지 않습니다. 계정 클라우드에 저장할지, 이 브라우저에만 로컬 저장할지 선택해 주세요.': { en: 'You are not signed in. Choose whether to save to your cloud account or locally in this browser.', ja: '現在ログインしていません。クラウドアカウントに保存するか、このブラウザにローカル保存するか選択してください。' },
       '이미지로 복사': { en: 'Copy as Image', ja: '画像としてコピー' },
-      '잘라내기 (Ctrl+X)': { en: 'Cut (Ctrl+X)', ja: '切り取り (Ctrl+X)' },
       '모델 행·열 전환': { en: 'Transpose Model', ja: 'モデル行列入替' },
       '선택 해제': { en: 'Deselect', ja: '選択解除' },
       '이동': { en: 'Move', ja: '移動' },
@@ -1840,10 +1830,6 @@
       '새 소분류 이름을 입력하세요:': { en: 'Enter a name for the new assay type:', ja: '新しい小分類名を入力してください:' },
       '새 폴더': { en: 'New Folder', ja: '新しいフォルダ' },
       '새 폴더 이름을 입력하세요:': { en: 'Enter a name for the new folder:', ja: '新しいフォルダ名を入力してください:' },
-      '폴더 이름 변경': { en: 'Rename Folder', ja: 'フォルダ名変更' },
-      '폴더 이름 변경:': { en: 'Rename folder:', ja: 'フォルダ名を変更:' },
-      '파일 이름 변경': { en: 'Rename File', ja: 'ファイル名変更' },
-      '파일 이름 변경:': { en: 'Rename file:', ja: 'ファイル名を変更:' },
       '파일 이름을 변경했습니다': { en: 'File renamed', ja: 'ファイル名を変更しました' },
       '현재 파일에 저장': { en: 'Save to current file', ja: '現在のファイルに保存' },
       '새 파일로 저장': { en: 'Save as new file', ja: '新しいファイルとして保存' },
@@ -1868,32 +1854,19 @@
       '현재 비밀번호가 올바르지 않습니다.': { en: 'Current password is incorrect.', ja: '現在のパスワードが正しくありません。' },
       '비밀번호가 변경되었습니다.': { en: 'Password updated successfully.', ja: 'パスワードを変更しました。' },
       '비밀번호 변경 완료': { en: 'Password Changed', ja: 'パスワード変更完了' },
-      '연결 설정': { en: 'Connection', ja: '接続設定' },
-      '연결 저장': { en: 'Save Link', ja: '接続を保存' },
       '잠금 해제': { en: 'Unlock', ja: 'ロック解除' },
       '해제됨': { en: 'Unlocked', ja: '解除中' },
       '파일 업로드': { en: 'Upload File', ja: 'ファイルアップロード' },
-      '현재 실험 저장(JSON)': { en: 'Save Current (JSON)', ja: '現在の実験を保存(JSON)' },
-      '고정 Drive 폴더': { en: 'Pinned Drive Folder', ja: '固定Driveフォルダー' },
-      '폴더 ID (비우면 기본 루트)': { en: 'Folder ID (blank for default root)', ja: 'フォルダーID（空欄で既定ルート）' },
-      'G_Temporary 비밀번호': { en: 'G_Temporary password', ja: 'G_Temporary パスワード' },
-      'G_Temporary 전용 Apps Script Web App URL을 입력하면 Drive와 연결됩니다.': { en: 'Enter your G_Temporary Apps Script Web App URL to connect Google Drive.', ja: 'G_Temporary専用のApps Script Web App URLを入力するとDriveに接続されます。' },
-      '비밀번호를 입력하면 업로드·삭제·비공개 파일 열람이 열립니다.': { en: 'Enter the password to enable upload, delete, and private files.', ja: 'パスワードを入力するとアップロード・削除・非公開ファイルが開きます。' },
-      '연결이 저장되었습니다.': { en: 'Connection saved.', ja: '接続を保存しました。' },
       '업로드 중...': { en: 'Uploading...', ja: 'アップロード中...' },
       '업로드 완료!': { en: 'Upload complete!', ja: 'アップロード完了！' },
-      '먼저 [연결 설정]에서 Apps Script URL을 입력해 주세요.': { en: 'Please enter the Apps Script URL in Connection settings first.', ja: '先に[接続設定]でApps Script URLを入力してください。' },
       '새 폴더 이름을 입력하세요.': { en: 'Enter a new folder name.', ja: '新しいフォルダー名を入力してください。' },
-      '이 파일/폴더를 Drive 휴지통으로 이동할까요?': { en: 'Move this item to Google Drive trash?', ja: 'この項目をGoogle Driveのゴミ箱へ移動しますか？' },
       '다운로드 중...': { en: 'Downloading...', ja: 'ダウンロード中...' },
       '다운로드 완료!': { en: 'Download complete!', ja: 'ダウンロード完了！' },
       'Detail 관리 (시트 분리)': { en: 'Details (1 Sheet Each)', ja: 'Detail 管理 (シート分離)' },
       'Detail 추가': { en: 'Add Detail', ja: 'Detailを追加' },
       'Detail 삭제': { en: 'Delete Detail', ja: 'Detailを削除' },
-      '클릭하여 이름 수정': { en: 'Click to rename', ja: 'クリックして名前を変更' },
       '전체 Detail 비교': { en: 'Compare All Details', ja: '全Detail比較' },
       '전체 Detail': { en: 'All Details', ja: '全 Detail' },
-      '저장 중...': { en: 'Saving...', ja: '保存中...' },
       '저장 완료': { en: 'saved', ja: '保存完了' },
       '개 파일': { en: ' file(s)', ja: '件のファイル' },
       '로그인 시간이 만료되었습니다': { en: 'Session Expired', ja: 'ログイン時間が終了しました' },
@@ -1901,7 +1874,6 @@
       '다시 로그인하지 않으면 시트 설정에서 새 시트를 만들기 전까지 이 시트 편집 화면을 사용할 수 없습니다.': { en: 'Without logging back in, you cannot use this sheet editor or save until you create a new sheet in Sheet Setup.', ja: '再ログインしない場合、シート設定で新しいシートを作成するまでこの編集画面は利用・保存できません。' },
       '다시 로그인': { en: 'Log In Again', ja: '再ログイン' },
       '시트 설정으로 이동': { en: 'Go to Sheet Setup', ja: 'シート設定へ移動' },
-      '실험 설정으로 이동': { en: 'Go to Sheet Setup', ja: 'シート設定へ移動' },
 
       '엑셀 저장 방식 선택': { en: 'Choose Excel Export Mode', ja: 'Excel保存方法を選択' },
       '선택한 파일/폴더를 어떤 방식으로 저장할까요?': { en: 'How would you like to save the selected items?', ja: '選択した項目をどの方法で保存しますか？' },
@@ -1910,14 +1882,10 @@
       '개별 파일로 저장': { en: 'Save as individual files', ja: '個別ファイルで保存' },
       '하나의 파일로 저장': { en: 'Merge into one file', ja: '1つのファイルに結合して保存' },
       '폴더별로 합쳐서 저장': { en: 'Merge by folder', ja: 'フォルダー別に結合して保存' },
-      '폴더의 파일은 합쳐서 저장': { en: 'Merge by folder', ja: 'フォルダー別に結合して保存' },
       '파일마다 별도 .xlsx로 저장 (폴더 구조 유지)': { en: 'Each experiment as its own .xlsx (keeps folder structure)', ja: 'ファイルごとに別々の.xlsxで保存（フォルダー構造維持）' },
-      '선택한 모든 항목을 한 .xlsx의 시트로 합쳐 저장': { en: 'All selected items as separate sheets in one .xlsx', ja: '選択した全項目を1つの.xlsxの別シートとして保存' },
-      '같은 폴더의 파일들을 폴더명 .xlsx 하나의 시트들로 합쳐 저장': { en: 'Files in the same folder combined as sheets in folderName.xlsx', ja: '同じフォルダー内のファイルをフォルダー名.xlsxの別シートに結合して保存' },
       '시작 메인 화면': { en: 'Default Start Screen', ja: '起動時のメイン画面' },
       '이 기기에만 별도로 저장되며, 처음 열 때 표시할 화면을 선택합니다.': { en: 'Saved on this device only. Choose which screen opens first.', ja: 'この端末にのみ保存され、起動時に最初に表示する画面を選択できます。' },
       '다운로드 저장 폴더': { en: 'Download Folder', ja: 'ダウンロード保存フォルダー' },
-      '매번 저장 위치 묻기 (기본값)': { en: 'Ask every time (default)', ja: '毎回保存先を確認（既定）' },
       '폴더 지정': { en: 'Choose Folder', ja: 'フォルダー指定' },
       '해제': { en: 'Clear', ja: '解除' },
       '이 기기에만 저장되며, Chrome·Edge 등 지원 브라우저에서 선택한 폴더로 바로 저장됩니다.': { en: 'Saved on this device only. Supported browsers (Chrome/Edge) save directly to this folder.', ja: 'この端末にのみ保存され、Chrome・Edge等の対応ブラウザで指定フォルダーに直接保存されます。' },
@@ -1933,11 +1901,9 @@
       'JSON 파일 변환 중...': { en: 'Converting JSON to Excel...', ja: 'JSONをExcelに変換中...' },
       '클릭하여 다른 폴더 지정': { en: 'Click to choose another folder', ja: 'クリックして別のフォルダーを指定' },
       '휴지통 복원': { en: 'Restore from Trash', ja: 'ゴミ箱から復元' },
-      '선택한 항목을 복원하시겠습니까?': { en: 'Restore the selected item(s)?', ja: '選択した項目を復元しますか？' },
       'LabSheet로 불러오기': { en: 'Import to LabSheet', ja: 'LabSheetにインポート' },
       'LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.': { en: 'This Excel file does not contain LabSheet metadata.', ja: 'LabSheetのメタデータがない通常のExcelファイルです。' },
       '외부에서 시트 구조가 변경된 흔적이 있습니다. 원본 설정으로 복원할까요?': { en: 'The sheet structure appears modified externally. Restore using the original settings?', ja: '外部でシート構造が変更された可能性があります。元の設定で復元しますか？' },
-      'LabSheet로 복원되었습니다.': { en: 'Restored to LabSheet.', ja: 'LabSheetに復元しました。' },
       'From Outside 폴더에 저장되었습니다.': { en: 'Saved to the From Outside folder.', ja: 'From Outside フォルダーに保存されました。' },
       'From Outside 폴더 안으로는 이동할 수 없습니다.': { en: 'Cannot move items into the From Outside folder.', ja: 'From Outside フォルダーの中へは移動できません。' },
       '엑셀 변환 중...': { en: 'Converting to Excel...', ja: 'Excelに変換中...' },
@@ -1981,8 +1947,6 @@
       '잊은 아이디/비밀번호는 찾을 수 없으니 잘 기억해놓으시길 바랍니다.': { en: 'Forgotten usernames/passwords cannot be recovered. Please remember them carefully.', ja: '忘れたID・パスワードは復元できないため、必ず覚えておいてください。' },
       '초기화': { en: 'Reset', ja: 'リセット' },
       '비표준/표준 모델 표의 행·열을 전환합니다': { en: 'Transpose rows and columns of summary tables', ja: '要約表の行と列を入れ替えます' },
-      '붙여넣기 (Ctrl+V)': { en: 'Paste (Ctrl+V)', ja: '貼り付け (Ctrl+V)' },
-      '값만 붙여넣기 (Ctrl+Shift+V)': { en: 'Paste Values Only (Ctrl+Shift+V)', ja: '値のみ貼り付け (Ctrl+Shift+V)' },
       '입력 배치 방식': { en: 'Input Layout', ja: '入力配置方式' },
       'Background (Blank) 구분 기준': { en: 'Background (Blank) Scope', ja: 'Background (Blank) 区分基準' },
       '시행·날짜별 개별 BG (시행·날짜마다 별도 Blank)': { en: 'Per-trial & timepoint BG (separate Blank each day/rep)', ja: '試行・日付別個別 BG (日付・試行ごと別Blank)' },
@@ -1990,7 +1954,6 @@
       '전체 공통 BG (실험 전체 공통 1개)': { en: 'Shared global BG (one Blank for entire experiment)', ja: '全体共通 BG (実験全体で共通1つ)' },
       '그룹별 시점 연속 (예: CHX assay — 한 그룹의 모든 시간대)': { en: 'Group-first (e.g., CHX assay — all timepoints per group)', ja: '群ごと時点連続 (例: CHX assay)' },
       '시점별 그룹 연속 (예: Proliferation/Sensitivity — 한 시간대의 모든 그룹)': { en: 'Time-first (e.g., Proliferation/Sensitivity — all groups per timepoint)', ja: '時点ごと群連続 (例: Proliferation/Sensitivity)' },
-      '그룹 표시 순서 (← / →)': { en: 'Group Display Order (← / →)', ja: 'グループ表示順 (← / →)' },
       '붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.': { en: 'Edit the red cells first to update linked entries and experiment settings, then fill in the yellow cells.', ja: 'まず赤い文字のセルを編集して関連項目と実験設定を合わせてから、黄色のセルに値を入力してください。' },
       // Navigation & Header
       '시트 설정': { en: 'Sheet Setup', ja: 'シート設定' },
@@ -2029,7 +1992,6 @@
       '기본 정보 · 그룹 구성': { en: 'Info & Group Setup', ja: '基本情報・グループ構成' },
       '측정 항목 (Protein / 값) · 계산 방식': { en: 'Measurements (Protein / Value) & Formula', ja: '測定項目 (Protein / 値)・計算方式' },
       'Prism 통계 분석 (t-test / ANOVA)': { en: 'Prism Statistics (t-test / ANOVA)', ja: 'Prism 統計分析 (t-test / ANOVA)' },
-      'Prism 통계 자동 분석 (t-test / ANOVA)': { en: 'Auto Prism Stats (t-test / ANOVA)', ja: 'Prism 統計自動分析 (t-test / ANOVA)' },
       '자동 (Prism 권장)': { en: 'Auto (Prism Default)', ja: '自動 (Prism 推奨)' },
       '비교:': { en: 'Compare:', ja: '比較:' },
       '계산 방식': { en: 'Calculation Method', ja: '計算方式' },
@@ -2041,9 +2003,7 @@
       '소수점 자리수': { en: 'Decimal Places', ja: '小数点桁数' },
       '유효숫자 자리수': { en: 'Significant Digits', ja: '有効数字桁数' },
       '서식 초기화': { en: 'Clear Format', ja: '書式をクリア' },
-      'Cell Line 추가': { en: 'Add Cell Line', ja: 'Cell Lineを追加' },
       '이름 수정': { en: 'Rename', ja: '名前変更' },
-      'Cell Line 삭제': { en: 'Delete Cell Line', ja: 'Cell Lineを削除' },
       '실험 제목 입력 (엑셀 파일명)': { en: 'Experiment title (Excel filename)', ja: '実験タイトル入力 (Excelファイル名)' },
       '클릭하여 Set 수 입력': { en: 'Click to enter set count', ja: 'クリックしてSet数を入力' },
       'Set 감소': { en: 'Decrease sets', ja: 'Set を減らす' },
@@ -2062,7 +2022,6 @@
 
       'Day / Timepoint / 농도·조건 축 포함': { en: 'Include Day / Timepoint / Dose axis', ja: 'Day / Timepoint / 濃度・条件軸を含む' },
       '개수': { en: 'Count', ja: '個数' },
-      'Cell Line 관리 (시트 분리)': { en: 'Cell Lines (1 Sheet Each)', ja: 'Cell Line 管理 (シート分離)' },
       '추가': { en: 'Add', ja: '追加' },
 
       // Data / Sheet View
@@ -2089,7 +2048,6 @@
       // Toasts & dynamic messages
       '세팅 초기화': { en: 'Reset Settings', ja: '設定を初期化' },
       '세팅을 초기화하시겠습니까?': { en: 'Reset settings to defaults?', ja: '設定を初期化しますか？' },
-      'Group별 모아보기': { en: 'Group by Group', ja: 'Group別にまとめる' },
       '초기화됨 ✓': { en: 'Reset ✓', ja: '初期化済み ✓' },
       '특수계산': { en: 'Special Calc', ja: '特殊計算' },
       'qPCR · Xenograft': { en: 'qPCR · Xenograft', ja: 'qPCR · Xenograft' },
@@ -2104,11 +2062,8 @@
       '폴더 순서 번호 (1~': { en: 'Folder position (1~', ja: 'フォルダー順序番号 (1~' },
       '파일 순서 번호 (1~': { en: 'File position (1~', ja: 'ファイル順序番号 (1~' },
       '자리배치': { en: 'Arrange', ja: '並び替え' },
-      '선택한 폴더 묶음 위치 (1~': { en: 'Selected folders position (1~', ja: '選択フォルダーの移動位置 (1~' },
       '선택한 파일 묶음 위치 (1~': { en: 'Selected files position (1~', ja: '選択ファイルの移動位置 (1~' },
-      '개 폴더의 순서를 변경했습니다': { en: ' folders reordered', ja: '件のフォルダー順序を変更しました' },
       '개 파일의 순서를 변경했습니다': { en: ' files reordered', ja: '件のファイル順序を変更しました' },
-      '이름 수정': { en: 'Rename', ja: '名前を編集' },
       '시트 삭제': { en: 'Delete Sheet', ja: 'シート削除' },
       'Detail 이름 수정': { en: 'Rename Details', ja: 'Detail名を一括変更' },
       '기본 이름을 입력하세요 (앞에서부터 _2, _3 번호 부여):': { en: 'Enter a base name (numbered _2, _3 from left to right):', ja: '基本名を入力してください（左から _2, _3 の連番付与）:' },
@@ -6875,20 +6830,6 @@
       renderExcelGrid();
     }
 
-    function _shiftFormulaRefs(formula, axis, atIdx) {
-      if (typeof formula !== 'string' || !formula.startsWith('=')) return formula;
-      return formula.replace(/(\$?)([A-Z]{1,3})(\$?)(\d+)/g, (m, absC, colStr, absR, rowStr) => {
-        if (axis === 'row') {
-          const rIdx = parseInt(rowStr, 10) - 1;
-          return rIdx >= atIdx ? `${absC}${colStr}${absR}${rIdx + 2}` : m;
-        } else {
-          const cIdx = colIndexFromLetter(colStr);
-          return cIdx >= atIdx ? `${absC}${colLetter(cIdx + 1)}${absR}${rowStr}` : m;
-        }
-      });
-    }
-
-
     function toggleBoldSelected() {
       const sheet = getActiveSheet();
       if (!sheet) return;
@@ -10022,14 +9963,6 @@
         allFids.add(fid);
         return state.library.filter(x => x.folderId && allFids.has(x.folderId)).length;
       };
-      const collectFilesInFolders = (fids) => {
-        const allFids = new Set();
-        fids.forEach(fid => {
-          allFids.add(fid);
-          getDescendantFolderIds(fid).forEach(d => allFids.add(d));
-        });
-        return state.library.filter(x => x.folderId && allFids.has(x.folderId));
-      };
       const getBreadcrumb = (fid) => {
         const trail = [];
         const guard = new Set();
@@ -10130,16 +10063,39 @@
         }
         const now = Date.now();
         const dirtyExpIds = [];
+        const dirtyFldIds = [];
         let folderChanged = false;
+        const _ordVal = (o) => (o && typeof o.sortOrder === 'number' && Number.isFinite(o.sortOrder)) ? o.sortOrder : Number.MAX_SAFE_INTEGER;
+        const _destFldObj = dest ? folderMap.get(dest) : null;
+        const _destParentId = _destFldObj ? (_destFldObj.parentId && folderMap.has(_destFldObj.parentId) ? _destFldObj.parentId : null) : null;
+        const _destFldOrd = _destFldObj ? _ordVal(_destFldObj) : Number.MAX_SAFE_INTEGER;
+        const _isBeforeDest = (itemObj, curParentId, kind) => {
+          if (!_destFldObj) return false;
+          if ((curParentId || null) !== _destParentId) return false;
+          const itemOrd = _ordVal(itemObj);
+          if (itemOrd !== Number.MAX_SAFE_INTEGER && _destFldOrd !== Number.MAX_SAFE_INTEGER && itemOrd !== _destFldOrd) {
+            return itemOrd < _destFldOrd;
+          }
+          // Fallback to visible DOM/card order inside current folder view
+          const cards = [...document.querySelectorAll('#libraryList .lib-item[data-kind][data-id]')];
+          const iIdx = cards.findIndex(c => c.dataset.kind === kind && c.dataset.id === String(itemObj.id));
+          const dIdx = cards.findIndex(c => c.dataset.kind === 'folder' && c.dataset.id === String(dest));
+          if (iIdx >= 0 && dIdx >= 0) return iIdx < dIdx;
+          return false;
+        };
+        const movedToFront = [];
+        const movedToBack = [];
         if (fileIds && fileIds.length) {
           const moveSet = new Set(fileIds);
           state.library.forEach(x => {
             if (moveSet.has(x.id)) {
               const cur = x.folderId && folderMap.has(x.folderId) ? x.folderId : null;
               if (cur !== dest) {
+                const goFront = _isBeforeDest(x, cur, 'file');
                 if (dest) x.folderId = dest; else delete x.folderId;
-                x.updatedAt = now;
+                x.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(x) : 0) || 0) + 1);
                 dirtyExpIds.push(x.id);
+                (goFront ? movedToFront : movedToBack).push({ kind: 'file', obj: x });
               }
             }
           });
@@ -10153,16 +10109,53 @@
             if (dest && desc.has(dest)) return; // prevent moving folder into its own child
             const cur = f.parentId && folderMap.has(f.parentId) ? f.parentId : null;
             if (cur !== dest) {
+              const goFront = _isBeforeDest(f, cur, 'folder');
               if (dest) f.parentId = dest; else delete f.parentId;
-              f.updatedAt = now;
+              f.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(f) : 0) || 0) + 1);
               folderChanged = true;
+              dirtyFldIds.push(f.id);
+              (goFront ? movedToFront : movedToBack).push({ kind: 'folder', obj: f });
             }
           });
         }
         if (dirtyExpIds.length || folderChanged) {
+          if (dest && (movedToFront.length || movedToBack.length)) {
+            const movedSet = new Set([...movedToFront, ...movedToBack].map(m => `${m.kind}:${m.obj.id}`));
+            const _cmpByOrd = (a, b) => {
+              const ao = _ordVal(a.obj), bo = _ordVal(b.obj);
+              if (ao !== bo) return ao - bo;
+              return _toTs(a.obj) - _toTs(b.obj);
+            };
+            movedToFront.sort(_cmpByOrd);
+            movedToBack.sort(_cmpByOrd);
+            const existing = [];
+            (state.libFolders || []).forEach(cf => {
+              if (((cf && cf.parentId) || null) === dest && !movedSet.has(`folder:${cf.id}`)) existing.push({ kind: 'folder', obj: cf });
+            });
+            (state.library || []).forEach(cx => {
+              if (((cx && cx.folderId) || null) === dest && !movedSet.has(`file:${cx.id}`)) existing.push({ kind: 'file', obj: cx });
+            });
+            existing.sort(_cmpByOrd);
+            const nextList = [...movedToFront, ...existing, ...movedToBack];
+            const baseTs = Math.max(now, Date.now());
+            nextList.forEach((entry, idx) => {
+              const prevOrd = entry.obj.sortOrder;
+              const nextOrd = idx + 1;
+              if (prevOrd !== nextOrd || movedSet.has(`${entry.kind}:${entry.obj.id}`)) {
+                entry.obj.sortOrder = nextOrd;
+                entry.obj.updatedAt = Math.max(baseTs, ((typeof _getItemTs === 'function' ? _getItemTs(entry.obj) : 0) || 0) + 1);
+                if (entry.kind === 'folder') {
+                  if (!dirtyFldIds.includes(entry.obj.id)) dirtyFldIds.push(entry.obj.id);
+                  folderChanged = true;
+                } else {
+                  if (!dirtyExpIds.includes(entry.obj.id)) dirtyExpIds.push(entry.obj.id);
+                }
+              }
+            });
+          }
           state.libSelectedIds = [];
           state.libSelectedFolderIds = [];
-          saveLibrary({ dirtyExpIds, dirtyFolders: folderChanged, immediate: true });
+          saveLibrary({ dirtyExpIds, dirtyFolders: folderChanged, dirtyFolderIds: dirtyFldIds, immediate: true });
           renderLibrary();
         }
       };
@@ -10270,14 +10263,69 @@
       document.getElementById('btnLibSortCustom')?.addEventListener('click', () => _toggleLibSort('custom'));
       document.getElementById('btnLibSortName')?.addEventListener('click', () => _toggleLibSort('name'));
       document.getElementById('btnLibSortDate')?.addEventListener('click', () => _toggleLibSort('date'));
+      const _startBreadcrumbFolderRename = (btnEl, targetFid) => {
+        const f = (state.libFolders || []).find(x => x && String(x.id) === String(targetFid));
+        if (!f || isFromOutsideFolder(f)) return;
+        if (btnEl.parentElement?.querySelector('input.lib-inline-rename')) return;
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = f.name || '';
+        inp.className = 'lib-inline-rename px-2 py-0.5 text-xs font-semibold text-slate-900 bg-white border border-indigo-500 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-300';
+        inp.style.width = `${Math.max(110, Math.min(260, (f.name || '').length * 10 + 36))}px`;
+        btnEl.replaceWith(inp);
+        inp.focus();
+        inp.select();
+        let done = false;
+        const stopEv = (ev) => ev.stopPropagation();
+        inp.addEventListener('click', stopEv);
+        inp.addEventListener('dblclick', stopEv);
+        inp.addEventListener('pointerdown', stopEv);
+        inp.addEventListener('mousedown', stopEv);
+        const commit = () => {
+          if (done) return;
+          done = true;
+          const clean = String(inp.value || '').trim();
+          const liveF = (state.libFolders || []).find(x => x && String(x.id) === String(targetFid));
+          if (clean && liveF && !isFromOutsideFolder(liveF) && clean !== liveF.name) {
+            const prevTs = (typeof _getItemTs === 'function') ? (_getItemTs(liveF) || 0) : (Number(liveF.updatedAt) || 0);
+            liveF.name = clean;
+            liveF.updatedAt = Math.max(Date.now(), prevTs + 1);
+            saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [liveF.id], immediate: true });
+          }
+          renderLibrary();
+        };
+        inp.addEventListener('blur', commit);
+        inp.addEventListener('keydown', (ke) => {
+          ke.stopPropagation();
+          if (ke.key === 'Enter') { ke.preventDefault(); inp.blur(); }
+          else if (ke.key === 'Escape') { done = true; ke.preventDefault(); renderLibrary(); }
+        });
+      };
       fBar.querySelectorAll('.lib-nav-btn').forEach(btn => {
         const fid = btn.dataset.navfid;
-        btn.addEventListener('click', () => {
-          state.libActiveFolder = fid;
-          state.libSelectedIds = [];
-          state.libSelectedFolderIds = [];
-          renderLibrary();
-        });
+        const isCurrentFolderBtn = Boolean(activeFid && fid === activeFid);
+        if (isCurrentFolderBtn && !isFromOutsideFolder(folderMap.get(fid))) {
+          btn.title = trText('더블클릭하여 이름 수정');
+          btn.addEventListener('dblclick', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            _startBreadcrumbFolderRename(btn, fid);
+          });
+          btn.addEventListener('click', (e) => {
+            if (e.detail >= 2) {
+              e.preventDefault();
+              e.stopPropagation();
+              _startBreadcrumbFolderRename(btn, fid);
+            }
+          });
+        } else {
+          btn.addEventListener('click', () => {
+            state.libActiveFolder = fid;
+            state.libSelectedIds = [];
+            state.libSelectedFolderIds = [];
+            renderLibrary();
+          });
+        }
         attachDropZone(btn, fid === 'ALL' ? null : fid);
       });
       const _gtAboveEl = document.getElementById('libGTempAboveCard');
@@ -10568,21 +10616,6 @@
           }
           return parts.join('/');
         };
-        const downloadBlob = async (blob, name) => {
-          if (typeof _gTempSaveBlobClean === 'function') {
-            const res = await _gTempSaveBlobClean(blob, name);
-            if (res && !res.cancelled) { const _dlMsg = `${(res.name || name)} ${trText('저장 완료')}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
-            return;
-          }
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = name;
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          setTimeout(() => URL.revokeObjectURL(url), 3000);
-        };
 
         const _clearLibSelectionAfterDl = () => {
           state.libSelectedIds = [];
@@ -10610,12 +10643,6 @@
           if (btn) { btn.disabled = true; btn.innerHTML = _dlSpin + escapeHtml(trText('다운로드 중...')); }
           const sleep = (ms) => new Promise(r => setTimeout(r, ms));
           try {
-            const _sortExpsAsc = (arr) => arr.slice().sort((a, b) => {
-              const ao = (typeof a.sortOrder === 'number' && Number.isFinite(a.sortOrder)) ? a.sortOrder : Number.MAX_SAFE_INTEGER;
-              const bo = (typeof b.sortOrder === 'number' && Number.isFinite(b.sortOrder)) ? b.sortOrder : Number.MAX_SAFE_INTEGER;
-              if (ao !== bo) return ao - bo;
-              return _toTs(a) - _toTs(b);
-            });
             if (mode === 'merge_all') {
               const outName = `${getFolderBase()}.xlsx`;
               // Keep exact hierarchical numbered order (folder/file mixed sortOrder + depth-first inside folders)
@@ -12367,119 +12394,6 @@
       return fin;
     }
 
-    function renderPrismStatsToPng(sections) {
-      if (!Array.isArray(sections) || !sections.length) return null;
-      const scale = 2;
-      const padX = 18, padY = 16;
-      const rowH = 28, hdrH = 30, titleH = 24, gapY = 16;
-      const _sFont = (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial';
-      const fontFamily = `"${_sFont}", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`;
-      const meas = document.createElement('canvas').getContext('2d');
-
-      const colWidthsPerSec = sections.map(sec => {
-        const ncols = sec.headers.length;
-        const widths = new Array(ncols).fill(72);
-        meas.font = `700 12px ${fontFamily}`;
-        sec.headers.forEach((h, i) => {
-          widths[i] = Math.max(widths[i], Math.ceil(meas.measureText(String(h ?? '')).width) + 28);
-        });
-        sec.rows.forEach(row => {
-          row.forEach((cell, i) => {
-            const txt = String(cell ?? '');
-            const boldFirst = (i === 0);
-            meas.font = `${boldFirst ? '600' : '400'} 12px ${fontFamily}`;
-            widths[i] = Math.max(widths[i], Math.ceil(meas.measureText(txt).width) + 26);
-          });
-        });
-        return widths;
-      });
-
-      const maxTableW = colWidthsPerSec.reduce((mx, ws) => Math.max(mx, ws.reduce((a, b) => a + b, 0)), 420);
-      const totalW = Math.max(460, maxTableW + padX * 2);
-      let totalH = padY * 2;
-      sections.forEach((sec, si) => {
-        totalH += titleH + hdrH + sec.rows.length * rowH;
-        if (si < sections.length - 1) totalH += gapY;
-      });
-
-      const cv = document.createElement('canvas');
-      cv.width = totalW * scale;
-      cv.height = totalH * scale;
-      const ctx = cv.getContext('2d');
-      ctx.scale(scale, scale);
-
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, totalW, totalH);
-      ctx.strokeStyle = '#cbd5e1';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(0.5, 0.5, totalW - 1, totalH - 1);
-
-      let y = padY;
-      sections.forEach((sec) => {
-        const ws = colWidthsPerSec[sections.indexOf(sec)];
-        const rawW = ws.reduce((a, b) => a + b, 0);
-        const drawW = totalW - padX * 2;
-        const scaleX = drawW / rawW;
-        const scaledWs = ws.map(w => w * scaleX);
-
-        ctx.fillStyle = '#0f172a';
-        ctx.font = `700 13px ${fontFamily}`;
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(sec.title || '', padX, y + titleH / 2);
-        y += titleH;
-
-        let x = padX;
-        ctx.fillStyle = sec.accentBg || '#e0e7ff';
-        ctx.fillRect(padX, y, drawW, hdrH);
-        sec.headers.forEach((h, i) => {
-          const cw = scaledWs[i];
-          ctx.strokeStyle = '#94a3b8';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(x, y, cw, hdrH);
-          ctx.fillStyle = sec.accentFg || '#1e1b4b';
-          ctx.font = `700 12px ${fontFamily}`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(String(h ?? ''), x + cw / 2, y + hdrH / 2);
-          x += cw;
-        });
-        y += hdrH;
-
-        sec.rows.forEach((row, ri) => {
-          x = padX;
-          ctx.fillStyle = ri % 2 === 1 ? '#f8fafc' : '#ffffff';
-          ctx.fillRect(padX, y, drawW, rowH);
-          row.forEach((val, ci) => {
-            const cw = scaledWs[ci];
-            const txt = String(val ?? '');
-            ctx.strokeStyle = '#cbd5e1';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(x, y, cw, rowH);
-            const isStarCol = ci === row.length - 1;
-            const isSig = isStarCol && /^\*+$/.test(txt);
-            const isNs = isStarCol && (txt === 'ns' || txt === '—');
-            ctx.fillStyle = isSig ? '#e11d48' : (isNs ? '#94a3b8' : '#0f172a');
-            ctx.font = `${(ci === 0 || isSig) ? '700' : '400'} 12px ${fontFamily}`;
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(txt, x + cw / 2, y + rowH / 2);
-            x += cw;
-          });
-          y += rowH;
-        });
-
-        y += gapY;
-      });
-
-      const targetW = Math.round(12 * 96 / 2.54); // 12cm @ 96 DPI (~454px)
-      return {
-        base64: cv.toDataURL('image/png'),
-        width: targetW,
-        height: Math.round(totalH * (targetW / totalW))
-      };
-    }
-
     function captureChartPngForSheet(exp, cl) {
       const prevExp = state.current;
       const prevCl = state.activeCellLine;
@@ -12555,14 +12469,8 @@
         exp.cellLines.forEach(cl => {
           const sheet = getSheet(exp, cl);
           const ws = {};
+          const _evCache = new Map();
           let maxR = 0, maxC = 0;
-          const putCell = (r, c, val) => {
-            if (r > maxR) maxR = r;
-            if (c > maxC) maxC = c;
-            const addr = cellAddr(r, c);
-            if (typeof val === 'number' && Number.isFinite(val)) ws[addr] = { t: 'n', v: val };
-            else ws[addr] = { t: 's', v: String(val ?? '') };
-          };
 
           Object.keys(sheet.cells).forEach(k => {
             const [r, c] = k.split(',').map(Number);
@@ -12804,7 +12712,7 @@
               if (_hMerged.has(`${rr},${cc}`)) continue;
               const cell = ws[cellAddr(rr, cc)];
               if (!cell) continue;
-              const rawV = cell.f ? evalCell(sheet, rr, cc) : cell.v;
+              const rawV = cell.f ? evalCell(sheet, rr, cc, new Set(), _evCache) : cell.v;
               let disp = '';
               if (typeof rawV === 'number' && Number.isFinite(rawV)) {
                 const cf = cfMeta[`${rr},${cc}`];
@@ -12839,7 +12747,6 @@
           let _timeChartMatrix = null;
           if (!_isBsaExp && state.exportChartImg !== false) {
             const _cmE = sheet.meta || {};
-            const _colL = (idx) => { let s = '', n = idx + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
             const _qSheetName = (nm) => `'${String(nm).replace(/'/g, "''")}'`;
             const _snEsc = _qSheetName(sn);
             const _palette = ['4F46E5', '0EA5E9', '10B981', 'F59E0B', 'EF4444', '8B5CF6'];
@@ -12859,9 +12766,9 @@
                   const series = [];
                   let catFormula = '';
                   if (tm.prismTransposed) {
-                    const cL = _colL(pCol0);
+                    const cL = colLetter(pCol0);
                     const avColIdx = typeof tm.prismAvCol === 'number' ? tm.prismAvCol : (pCol0 + 1 + _nR);
-                    const vL = _colL(avColIdx);
+                    const vL = colLetter(avColIdx);
                     catFormula = `${_snEsc}!$${cL}$${pHdrR + 2}:$${cL}$${pHdrR + 1 + _nG}`;
                     series.push({
                       nameFormula: `${_snEsc}!$${vL}$${pHdrR + 1}`,
@@ -12869,13 +12776,13 @@
                       color: _palette[ti % _palette.length]
                     });
                   } else {
-                    const cStart = _colL(pCol0 + 1);
-                    const cEnd = _colL(pCol0 + _nG);
+                    const cStart = colLetter(pCol0 + 1);
+                    const cEnd = colLetter(pCol0 + _nG);
                     const avRow0 = typeof tm.prismAvR === 'number' ? tm.prismAvR : (pHdrR + 1 + _nR);
                     const rNum = avRow0 + 1;
                     catFormula = `${_snEsc}!$${cStart}$${pHdrR + 1}:$${cEnd}$${pHdrR + 1}`;
                     series.push({
-                      nameFormula: `${_snEsc}!$${_colL(pCol0)}$${rNum}`,
+                      nameFormula: `${_snEsc}!$${colLetter(pCol0)}$${rNum}`,
                       valFormula: `${_snEsc}!$${cStart}$${rNum}:$${cEnd}$${rNum}`,
                       color: _palette[ti % _palette.length]
                     });
@@ -12908,7 +12815,7 @@
                       ? _colMap[g]
                       : ((typeof blk.gCol0 === 'number' ? blk.gCol0 : (blk.sumCol0 + 1)) + gi);
                     if (typeof _avR !== 'number' || typeof _gc !== 'number') return null;
-                    const _ev = toNum(evalCell(sheet, _avR, _gc));
+                    const _ev = toNum(evalCell(sheet, _avR, _gc, new Set(), _evCache));
                     return { f: `=${cellAddr(_avR, _gc)}`, v: Number.isFinite(_ev) ? _ev : null };
                   } else {
                     const _rawAvC = isStdMetric ? blk.stAvCol : blk.nsAvCol;
@@ -12919,7 +12826,7 @@
                       ? _rowMap[g]
                       : (typeof _hdrR === 'number' ? _hdrR + 1 + gi : null);
                     if (typeof _avC !== 'number' || typeof _rr !== 'number') return null;
-                    const _ev = toNum(evalCell(sheet, _rr, _avC));
+                    const _ev = toNum(evalCell(sheet, _rr, _avC, new Set(), _evCache));
                     return { f: `=${cellAddr(_rr, _avC)}`, v: Number.isFinite(_ev) ? _ev : null };
                   }
                 });
@@ -12948,20 +12855,20 @@
                 const _gCol0 = activeBlk.gCol0 ?? (activeBlk.sumCol0 + 1);
                 const _avRow0 = (typeof _tAvR === 'number') ? _tAvR : (typeof _tDataStartR === 'number' ? _tDataStartR + _nSer : null);
                 if (typeof _avRow0 === 'number' && typeof _tHdrR === 'number') {
-                  catFormula = `${_snEsc}!$${_colL(_gCol0)}$${_tHdrR + 1}:$${_colL(_gCol0 + _nCats - 1)}$${_tHdrR + 1}`;
+                  catFormula = `${_snEsc}!$${colLetter(_gCol0)}$${_tHdrR + 1}:$${colLetter(_gCol0 + _nCats - 1)}$${_tHdrR + 1}`;
                   const rNum = _avRow0 + 1;
                   series.push({
-                    nameFormula: `${_snEsc}!$${_colL(_gCol0 - 1)}$${rNum}`,
-                    valFormula: `${_snEsc}!$${_colL(_gCol0)}$${rNum}:$${_colL(_gCol0 + _nCats - 1)}$${rNum}`,
+                    nameFormula: `${_snEsc}!$${colLetter(_gCol0 - 1)}$${rNum}`,
+                    valFormula: `${_snEsc}!$${colLetter(_gCol0)}$${rNum}:$${colLetter(_gCol0 + _nCats - 1)}$${rNum}`,
                     color: _palette[0]
                   });
                 }
               } else {
-                const cL = _colL(cr.catCol);
+                const cL = colLetter(cr.catCol);
                 const avColIdx = isStdMetric
                   ? (typeof activeBlk.stAvCol === 'number' ? activeBlk.stAvCol : (cr.valStartCol + _nSer))
                   : (typeof activeBlk.nsAvCol === 'number' ? activeBlk.nsAvCol : (cr.valStartCol + _nSer));
-                const vL = _colL(avColIdx);
+                const vL = colLetter(avColIdx);
                 catFormula = `${_snEsc}!$${cL}$${cr.hdrR + 2}:$${cL}$${cr.hdrR + 1 + _nCats}`;
                 series.push({
                   nameFormula: `${_snEsc}!$${vL}$${cr.hdrR + 1}`,
@@ -12979,6 +12886,7 @@
               }
             }
           }
+          ws.__evCache = _evCache;
           ws.__meta = { outR, maxC, cl, expId: exp.id, sheetName: sn, chartRange: _isBsaExp ? null : (sheet.__chartRange || null), chartImg: _isBsaExp ? null : chartImg, nativeChartSpecs: _nativeChartSpecs, timeChartMatrix: _timeChartMatrix, statSections: _isBsaExp ? [] : exportStatSections, statCol0 };
         });
       });
@@ -13015,6 +12923,7 @@
               };
               const cfMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellFormats) || {};
               const _exThinBlk = { style: 'thin', color: { argb: 'FF0F172A' } };
+              const _exAllThinBlk = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
               const _exBaseFontSize = (typeof appSettings !== 'undefined' && appSettings.fontSize) ? appSettings.fontSize : 10;
               const _exBaseFontName = (typeof appSettings !== 'undefined' && appSettings.fontFamily) ? appSettings.fontFamily : 'Arial';
               for (let rr = ref.s.r; rr <= ref.e.r; rr++) {
@@ -13035,7 +12944,7 @@
                   else if (cf && cf.type === 'sig') nf = '0.' + '0'.repeat(Math.max(0, cf.digits - 1)) + 'E+00';
                   if (!nf && _cst && _cst.numFmt) nf = String(_cst.numFmt);
                   if (sc.f) {
-                    const _evRes = srcSheet ? evalCell(srcSheet, rr, cc) : undefined;
+                    const _evRes = srcSheet ? evalCell(srcSheet, rr, cc, new Set(), sws.__evCache || null) : undefined;
                     if (typeof _evRes === 'number' && Number.isFinite(_evRes)) {
                       ec.value = { formula: sc.f, result: _evRes };
                     } else if (typeof _evRes === 'string' && _evRes !== '' && _evRes !== '#ERR' && _evRes !== '#DIV/0!' && _evRes !== '#REF!') {
@@ -13055,7 +12964,7 @@
                   const rawStr = String(sc.v ?? '').trim();
                   const cellHasContent = !!(sc.f || sc.t === 'n' || rawStr !== '');
                   if (cellHasContent || _inRepBox || _hasStyleEmpty) {
-                    ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                    ec.border = _exAllThinBlk;
                   }
                   let fillArgb = null;
                   let isSectionTitleBanner = false;
@@ -13078,7 +12987,7 @@
                     else if (_mm.useSideBgByDay && Array.isArray(_mm.sideBgTimeRows) && _mm.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) fillArgb = 'FFE6F4EA';
                     else if (isEditableInputCell(srcSheet, rr, cc)) {
                       if (!_mm.bsaMode) fillArgb = 'FFFEF9C3';
-                      ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                      ec.border = _exAllThinBlk;
                     }
                     else if (rawStr.startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
                     else if (sws[cellAddr(rr, 2)] && String(sws[cellAddr(rr, 2)].v || '').startsWith('[Prism 통계]')) fillArgb = 'FFF3E8FF';
@@ -13089,7 +12998,7 @@
                   }
                   if (fillArgb) {
                     ec.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
-                    if (!ec.border) ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                    if (!ec.border) ec.border = _exAllThinBlk;
                   }
                   if (_cst && _cst.align) {
                     ec.alignment = { horizontal: _cst.align, vertical: 'middle' };
@@ -13150,6 +13059,7 @@
                   ...(Array.isArray(_mmB.timeBlocks) ? _mmB.timeBlocks : []),
                   ...(Array.isArray(_mmB.multiTargets) ? _mmB.multiTargets.flatMap(mt => Array.isArray(mt.blocks) ? mt.blocks : []) : [])
                 ];
+                const _cloneThinB = () => ({ top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk });
                 const _applyRectBorder = (r1, c1, r2, c2) => {
                   if (![r1, c1, r2, c2].every(v => typeof v === 'number' && Number.isFinite(v))) return;
                   const loR = Math.max(0, Math.min(r1, r2)), hiR = Math.max(r1, r2);
@@ -13157,10 +13067,29 @@
                   for (let rr = loR; rr <= hiR; rr++) {
                     for (let cc = loC; cc <= hiC; cc++) {
                       const bc = ews.getRow(rr + 1).getCell(cc + 1);
-                      if (!bc.border) bc.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                      if (!bc.border) bc.border = _cloneThinB();
                     }
                   }
                 };
+                // Border the primary left-side raw input/header table (row 0 header span down to last populated row in those cols)
+                let _hdrEndC = -1;
+                for (let cc = ref.s.c; cc <= ref.e.c; cc++) {
+                  const _hc = sws[cellAddr(0, cc)];
+                  if (_hc && (_hc.f || _hc.t === 'n' || String(_hc.v ?? '').trim() !== '')) _hdrEndC = cc;
+                  else if (_hdrEndC >= 0) break;
+                }
+                if (_hdrEndC >= 0) {
+                  let _rawLastR = 0;
+                  for (let rr = 0; rr <= ref.e.r; rr++) {
+                    for (let cc = 0; cc <= _hdrEndC; cc++) {
+                      const _rc = sws[cellAddr(rr, cc)];
+                      if ((_rc && (_rc.f || _rc.t === 'n' || String(_rc.v ?? '').trim() !== '')) || isEditableInputCell(srcSheet, rr, cc)) {
+                        if (rr > _rawLastR) _rawLastR = rr;
+                      }
+                    }
+                  }
+                  if (_rawLastR >= 1) _applyRectBorder(0, 0, _rawLastR, _hdrEndC);
+                }
                 _allBlksB.forEach(b => {
                   if (!b || typeof b.sumCol0 !== 'number') return;
                   const _nG = Math.max(1, Number(b.colCount || b.nsRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)) || 1);
@@ -13169,17 +13098,23 @@
                     const _endC = (typeof b.gCol0 === 'number' ? b.gCol0 : b.sumCol0 + 1) + _nG - 1;
                     if (typeof b.nsTitleR === 'number') _applyRectBorder(b.nsTitleR, b.sumCol0, b.nsTitleR, _endC);
                     if (typeof b.nonStdHdrR === 'number') {
-                      const _endR = Math.max(b.nonStdHdrR + _nR + 2, (typeof b.nsAvR === 'number' ? b.nsAvR + 1 : b.nonStdHdrR + _nR));
+                      const _endR = Math.max(b.nonStdHdrR + _nR + 2, (typeof b.nsSdR === 'number' ? b.nsSdR : (typeof b.nsAvR === 'number' ? b.nsAvR + 1 : b.nonStdHdrR + _nR)));
                       _applyRectBorder(b.nonStdHdrR, b.sumCol0, _endR, _endC);
                     }
                     if (typeof b.stTitleR === 'number') _applyRectBorder(b.stTitleR, b.sumCol0, b.stTitleR, _endC);
                     if (typeof b.stdHdrR === 'number') {
-                      const _endR = Math.max(b.stdHdrR + _nR + 2, (typeof b.stAvR === 'number' ? b.stAvR + 1 : b.stdHdrR + _nR));
+                      const _endR = Math.max(b.stdHdrR + _nR + 2, (typeof b.stSdR === 'number' ? b.stSdR : (typeof b.stAvR === 'number' ? b.stAvR + 1 : b.stdHdrR + _nR)));
                       _applyRectBorder(b.stdHdrR, b.sumCol0, _endR, _endC);
                     }
                   } else {
-                    const _nsEndC = (typeof b.nsAvCol === 'number') ? b.nsAvCol : (b.sumCol0 + _nR + 2);
-                    const _stEndC = (typeof b.stAvCol === 'number') ? b.stAvCol : (b.sumCol0 + _nR + 2);
+                    const _nsEndC = Math.max(
+                      (typeof b.nsAvCol === 'number') ? b.nsAvCol : (b.sumCol0 + _nR + 1),
+                      (typeof b.nsSdCol === 'number') ? b.nsSdCol : ((typeof b.nsAvCol === 'number') ? b.nsAvCol + 1 : (b.sumCol0 + _nR + 2))
+                    );
+                    const _stEndC = Math.max(
+                      (typeof b.stAvCol === 'number') ? b.stAvCol : (b.sumCol0 + _nR + 1),
+                      (typeof b.stSdCol === 'number') ? b.stSdCol : ((typeof b.stAvCol === 'number') ? b.stAvCol + 1 : (b.sumCol0 + _nR + 2))
+                    );
                     const _nsRows = Math.max(1, Number(b.nsRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)) || 1);
                     const _stRows = Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)) || 1);
                     if (typeof b.nsTitleR === 'number') _applyRectBorder(b.nsTitleR, b.sumCol0, b.nsTitleR, _nsEndC);
@@ -13215,14 +13150,14 @@
                     if (_fgArgb) nextFont.color = { argb: _fgArgb };
                     ec.font = nextFont;
                   }
-                  if (!ec.border) ec.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                  if (!ec.border) ec.border = _exAllThinBlk;
                 });
               }
               if (srcSheet && Array.isArray(srcSheet.merges)) {
                 srcSheet.merges.forEach(mg => {
                   const _oPre = ews.getCell(mg.s.r + 1, mg.s.c + 1);
                   const oFill = _oPre.fill ? JSON.parse(JSON.stringify(_oPre.fill)) : null;
-                  const oBorder = _oPre.border ? JSON.parse(JSON.stringify(_oPre.border)) : { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                  const oBorder = _oPre.border ? JSON.parse(JSON.stringify(_oPre.border)) : _exAllThinBlk;
                   const oAlign = _oPre.alignment ? JSON.parse(JSON.stringify(_oPre.alignment)) : { horizontal: 'center', vertical: 'middle' };
                   try { ews.mergeCells(mg.s.r + 1, mg.s.c + 1, mg.e.r + 1, mg.e.c + 1); } catch (_) {}
                   for (let mr = mg.s.r; mr <= mg.e.r; mr++) {
@@ -13451,11 +13386,12 @@
                         const area = bboxH * bboxW;
                         const overflowRight = Math.max(0, newMaxC - _maxRightC);
                         const overflowDown = Math.max(0, newMaxR - _maxBottomR);
-                        // Strongly prefer packing inward inside existing bounds instead of poking out right or down
+                        // Strongly prefer packing inward inside existing bounds + snapping to clean right/left edges
                         const expandPenalty = overflowRight * 140 + overflowDown * 32;
                         const aspectPenalty = Math.abs(bboxW - bboxH) * 20;
+                        const _alignBonus = (c + w - 1 === _maxRightC || c + w - 1 === _dataRightCap) ? -18 : (c === startC ? -10 : 0);
                         const inwardPull = r * 1.4 + c * 2.6;
-                        const score = area + expandPenalty + aspectPenalty + inwardPull;
+                        const score = area + expandPenalty + aspectPenalty + inwardPull + _alignBonus;
                         if (score < bestScore) {
                           bestScore = score;
                           best = { r, c };
@@ -13478,27 +13414,26 @@
                       const _tmSpot = _isRectFree(_pairSpot.r, _pairSpot.c, _pairH, _pairW)
                         ? _pairSpot
                         : _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _dataRightCap);
-                      const _cL0 = (idx) => { let s = '', n = idx + 1; while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); } return s; };
                       const _hdrRow1 = _tmSpot.r + 1;
                       const _lblCol1 = _tmSpot.c + 1;
                       const _hdrCell0 = ews.getCell(_hdrRow1, _lblCol1);
                       _hdrCell0.value = 'Group / Time';
                       _hdrCell0.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
                       _hdrCell0.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
-                      _hdrCell0.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                      _hdrCell0.border = _exAllThinBlk;
                       _hdrCell0.alignment = { horizontal: 'center', vertical: 'middle' };
                       _tMatrix.timeLabels.forEach((tl, ti) => {
                         const c = ews.getCell(_hdrRow1, _lblCol1 + 1 + ti);
                         c.value = String(tl);
                         c.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
                         c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
-                        c.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                        c.border = _exAllThinBlk;
                         c.alignment = { horizontal: 'center', vertical: 'middle' };
                       });
                       const _tmPal = ['4F46E5', '0EA5E9', '10B981', 'F59E0B', 'EF4444', '8B5CF6'];
                       const _tSeries = [];
-                      const _cStartL = _cL0(_tmSpot.c + 1);
-                      const _cEndL = _cL0(_tmSpot.c + _tMatrix.timeLabels.length);
+                      const _cStartL = colLetter(_tmSpot.c + 1);
+                      const _cEndL = colLetter(_tmSpot.c + _tMatrix.timeLabels.length);
                       const _catFormula = `${_tMatrix.sheetNameEsc}!$${_cStartL}$${_hdrRow1}:$${_cEndL}$${_hdrRow1}`;
                       _tMatrix.rows.forEach((rw, ri) => {
                         const r1 = _hdrRow1 + 1 + ri;
@@ -13506,7 +13441,7 @@
                         gCell.value = rw.group;
                         gCell.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
                         gCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
-                        gCell.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                        gCell.border = _exAllThinBlk;
                         gCell.alignment = { horizontal: 'center', vertical: 'middle' };
                         rw.formulas.forEach((fm, ti) => {
                           const vCell = ews.getCell(r1, _lblCol1 + 1 + ti);
@@ -13517,11 +13452,11 @@
                           }
                           vCell.numFmt = '0.00';
                           vCell.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), color: { argb: 'FF0F172A' } };
-                          vCell.border = { top: _exThinBlk, left: _exThinBlk, bottom: _exThinBlk, right: _exThinBlk };
+                          vCell.border = _exAllThinBlk;
                           vCell.alignment = { horizontal: 'center', vertical: 'middle' };
                         });
                         _tSeries.push({
-                          nameFormula: `${_tMatrix.sheetNameEsc}!$${_cL0(_tmSpot.c)}$${r1}`,
+                          nameFormula: `${_tMatrix.sheetNameEsc}!$${colLetter(_tmSpot.c)}$${r1}`,
                           valFormula: `${_tMatrix.sheetNameEsc}!$${_cStartL}$${r1}:$${_cEndL}$${r1}`,
                           color: _tmPal[ri % _tmPal.length]
                         });
@@ -13574,19 +13509,90 @@
                   }
 
                   if (hasStats) {
-                    // Place EACH stat table section independently so no single wide/tall section pushes everything off-balance
+                    // Align all t-test / ANOVA stat tables to a clean common right edge (_statEndC) so layout stays crisp & orderly
+                    const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                    let _statEndC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
+                    const _findAlignedRow = (fixedC, h, w) => {
+                      const _limR = Math.max(_maxBottomR + h + 6, _minFreeR + 60);
+                      for (let r = _minFreeR; r <= _limR; r++) {
+                        if (_isRectFree(r, fixedC, h, w)) return r;
+                      }
+                      return _maxBottomR + 2;
+                    };
                     statSectionsList.forEach(sec => {
                       const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
                       const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
-                      const _sSpot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, Math.max(_dataRightCap, _baseC + _sCols - 1));
-                      writeStatSectionsAsExcelTable([sec], _sSpot.r + 1, _sSpot.c + 1);
-                      _markOcc(_sSpot.r, _sSpot.c, _sRows, _sCols);
-                      _maxBottomR = Math.max(_maxBottomR, _sSpot.r + _sRows - 1);
-                      _maxRightC = Math.max(_maxRightC, _sSpot.c + _sCols - 1);
+                      const _rightAlignedC = Math.max(_baseC, _statEndC - _sCols + 1);
+                      const _rRight = _findAlignedRow(_rightAlignedC, _sRows, _sCols);
+                      let _chosenR = _rRight;
+                      let _chosenC = _rightAlignedC;
+                      // Only if right-aligned column would extend far downward AND left-aligned column (_baseC) fits cleanly inside current height
+                      if (_rightAlignedC > _baseC && (_rRight + _sRows - 1) > _maxBottomR + 10) {
+                        const _rLeft = _findAlignedRow(_baseC, _sRows, _sCols);
+                        if ((_rLeft + _sRows - 1) <= _maxBottomR + 2 && _rLeft + 4 < _rRight) {
+                          _chosenR = _rLeft;
+                          _chosenC = _baseC;
+                        }
+                      }
+                      writeStatSectionsAsExcelTable([sec], _chosenR + 1, _chosenC + 1);
+                      _markOcc(_chosenR, _chosenC, _sRows, _sCols);
+                      _maxBottomR = Math.max(_maxBottomR, _chosenR + _sRows - 1);
+                      _maxRightC = Math.max(_maxRightC, _chosenC + _sCols - 1);
+                      _statEndC = Math.max(_statEndC, _chosenC + _sCols - 1);
                     });
                   }
                 }
               }
+              // Draw a thick outer rectangular frame around ALL sheet content with a 1-cell blank margin
+              try {
+                let _fMinR = Infinity, _fMinC = Infinity, _fMaxR = -1, _fMaxC = -1;
+                ews.eachRow({ includeEmpty: false }, (row, r1) => {
+                  row.eachCell({ includeEmpty: false }, (cell, c1) => {
+                    const _v = cell.value;
+                    const _hasV = _v !== null && _v !== undefined && String(_v).trim() !== '';
+                    const _hasF = !!(cell.fill && cell.fill.fgColor);
+                    const _hasB = !!cell.border;
+                    if (_hasV || _hasF || _hasB) {
+                      if (r1 < _fMinR) _fMinR = r1;
+                      if (r1 > _fMaxR) _fMaxR = r1;
+                      if (c1 < _fMinC) _fMinC = c1;
+                      if (c1 > _fMaxC) _fMaxC = c1;
+                    }
+                  });
+                });
+                const _curSName = (sws.__meta && sws.__meta.sheetName) || sName;
+                chartMetaList.forEach(cm => {
+                  if (cm.sheetName === _curSName) {
+                    const _cr1 = cm.fromRow + 1, _cr2 = cm.toRow;
+                    const _cc1 = cm.fromCol + 1, _cc2 = cm.toCol;
+                    if (_cr1 < _fMinR) _fMinR = _cr1;
+                    if (_cr2 > _fMaxR) _fMaxR = _cr2;
+                    if (_cc1 < _fMinC) _fMinC = _cc1;
+                    if (_cc2 > _fMaxC) _fMaxC = _cc2;
+                  }
+                });
+                if (_fMaxR >= 1 && _fMaxC >= 1) {
+                  const _boxR1 = Math.max(1, _fMinR - 1);
+                  const _boxC1 = Math.max(1, _fMinC - 1);
+                  const _boxR2 = _fMaxR + 1; // 1 blank margin row below content
+                  const _boxC2 = _fMaxC + 1; // 1 blank margin col right of content
+                  const _thickFrame = { style: 'thick', color: { argb: 'FF0F172A' } };
+                  const _padCol = ews.getColumn(_boxC2);
+                  if (!_padCol.width || _padCol.width < 3.2) _padCol.width = 3.5;
+                  for (let c = _boxC1; c <= _boxC2; c++) {
+                    const _tc = ews.getCell(_boxR1, c);
+                    _tc.border = Object.assign({}, _tc.border || {}, { top: _thickFrame });
+                    const _bc = ews.getCell(_boxR2, c);
+                    _bc.border = Object.assign({}, _bc.border || {}, { bottom: _thickFrame });
+                  }
+                  for (let r = _boxR1; r <= _boxR2; r++) {
+                    const _lc = ews.getCell(r, _boxC1);
+                    _lc.border = Object.assign({}, _lc.border || {}, { left: _thickFrame });
+                    const _rc = ews.getCell(r, _boxC2);
+                    _rc.border = Object.assign({}, _rc.border || {}, { right: _thickFrame });
+                  }
+                }
+              } catch (_) {}
             });
 
             // Embed hidden _LabSheetMeta sheet for safe round-trip restore (single and merged exports)
@@ -13659,6 +13665,7 @@
 <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <c:lang val="ko-KR"/>
   <c:roundedCorners val="0"/>
+  <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="94A3B8"/></a:solidFill></a:ln></c:spPr>
   <c:chart>
     <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="0F172A"/></a:solidFill></a:defRPr></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1"/><a:t>${_xmlEsc(spec.title || 'Chart')}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
     <c:autoTitleDeleted val="0"/>
@@ -13993,9 +14000,6 @@
         };
         window._lastCopiedTSV = rawTsv;
         return rawTsv;
-      }
-      function getSelectionTSV() {
-        return captureSelectionClip(false);
       }
       document.addEventListener('copy', (e) => {
         if (state.activeTab !== 'data' || gridState.editing) return;
@@ -17716,7 +17720,7 @@
         navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
       });
     }
-  
+
     // =========================================================================
     // G_Temporary Google Drive Integration (hyunas42 / hyunas4242@gmail.com only)
     // =========================================================================
@@ -17756,34 +17760,6 @@
       }
     }
 
-    function saveGTempCfg(cfg) {
-      const clean = {
-        scriptUrl: String((cfg && cfg.scriptUrl) || '').trim(),
-        rootFolderId: String((cfg && cfg.rootFolderId) || '').trim()
-      };
-      try { localStorage.setItem(_getGTempCfgKey(), JSON.stringify(clean)); } catch (_) {}
-      if (fbReady && fbDb && fbUser && !isBrowserOffline()) {
-        try {
-          fbDb.collection('users').doc(fbUser.uid).set({
-            gTempDriveConfig: clean,
-            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-          }, { merge: true }).catch(() => {});
-        } catch (_) {}
-      }
-      return clean;
-    }
-
-    async function _pullGTempCfgFromCloud() {
-      if (!fbReady || !fbDb || !fbUser || isBrowserOffline() || !isGTempAllowedUser()) return;
-      try {
-        const snap = await fbDb.collection('users').doc(fbUser.uid).get();
-        const data = snap.exists ? snap.data() : null;
-        if (data && data.gTempDriveConfig && data.gTempDriveConfig.scriptUrl) {
-          localStorage.setItem(_getGTempCfgKey(), JSON.stringify(data.gTempDriveConfig));
-        }
-      } catch (_) {}
-    }
-
     function _gTempReadBase64(file) {
       return new Promise((resolve, reject) => {
         const rd = new FileReader();
@@ -17795,26 +17771,6 @@
         rd.onerror = () => reject(new Error('READ_ERROR'));
         rd.readAsDataURL(file);
       });
-    }
-
-    function _gTempSetActionMsg(msg, isErr = false) {
-      const el = document.getElementById('lblGTempActionMsg');
-      if (!el) return;
-      el.className = `ml-auto truncate ${isErr ? 'text-rose-600 font-semibold' : 'text-slate-600'}`;
-      el.textContent = msg || '';
-    }
-
-    function _gTempSyncUI() {
-      const lockBtn = document.getElementById('gTempLockBtn');
-      const actionBar = document.getElementById('gTempActionBar');
-      const unlocked = Boolean(_gTempUnlockedPw);
-      if (lockBtn) {
-        lockBtn.textContent = trText(unlocked ? '해제됨' : '잠금 해제');
-        lockBtn.className = unlocked
-          ? 'px-2.5 py-1.5 rounded-lg border border-emerald-300 bg-emerald-100 text-emerald-800 text-[11px] font-semibold transition'
-          : 'px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 text-[11px] font-semibold transition';
-      }
-      if (actionBar) actionBar.classList.toggle('hidden', !unlocked || _gTempInPreview);
     }
 
     async function _gTempPost(cfg, bodyObj) {
@@ -18333,25 +18289,6 @@
     var _gTempLastItems = [];
     var _gTempTokenCache = { token: '', exp: 0 };
 
-    function _gTempClientUniqueName(desiredName, existingNames, isFolder) {
-      const clean = String(desiredName || (isFolder ? 'Folder' : 'file')).trim() || (isFolder ? 'Folder' : 'file');
-      const set = new Set((existingNames || []).map(x => String(x || '')));
-      if (!set.has(clean)) return clean;
-      let base = clean;
-      let ext = '';
-      if (!isFolder) {
-        const dot = clean.lastIndexOf('.');
-        if (dot > 0) { base = clean.slice(0, dot); ext = clean.slice(dot); }
-      }
-      let n = 2;
-      while (n < 1000) {
-        const cand = `${base}_${n}${ext}`;
-        if (!set.has(cand)) return cand;
-        n++;
-      }
-      return `${base}_${Date.now()}${ext}`;
-    }
-
     async function _gTempGetDownloadToken() {
       const now = Date.now();
       if (_gTempTokenCache.token && _gTempTokenCache.exp > now) return _gTempTokenCache.token;
@@ -18483,9 +18420,6 @@
             await _setSavedDownloadDirHandle(null);
             await _refreshDownloadDirUI();
           } catch (_) {}
-        });
-        document.getElementById('btnOpenSettings')?.addEventListener('click', () => {
-          setTimeout(() => _refreshDownloadDirUI(), 20);
         });
         _refreshDownloadDirUI();
       };
