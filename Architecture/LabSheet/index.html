@@ -10191,6 +10191,17 @@
           if (ok) toast(trText('실행 취소됨'));
           return ok;
         }
+        if (prevSnap && prevSnap.kind === 'duplicate') {
+          window._libRedoStack.push(prevSnap);
+          const ok = _reapplyLibDeleteEntry({
+            kind: 'delete',
+            deletedFolders: prevSnap.createdFolders,
+            deletedFiles: prevSnap.createdFiles,
+            trashItems: []
+          });
+          if (ok) toast(trText('실행 취소됨'));
+          return ok;
+        }
         const curSnap = _captureLibMoveSnap();
         window._libRedoStack.push(curSnap);
         const ok = _applyLibMoveSnap(prevSnap);
@@ -10203,6 +10214,17 @@
         if (nextSnap && nextSnap.kind === 'delete') {
           window._libUndoStack.push(nextSnap);
           const ok = _reapplyLibDeleteEntry(nextSnap);
+          if (ok) toast(trText('다시 실행됨'));
+          return ok;
+        }
+        if (nextSnap && nextSnap.kind === 'duplicate') {
+          window._libUndoStack.push(nextSnap);
+          const ok = _restoreLibDeleteEntry({
+            kind: 'delete',
+            deletedFolders: nextSnap.createdFolders,
+            deletedFiles: nextSnap.createdFiles,
+            trashIds: []
+          });
           if (ok) toast(trText('다시 실행됨'));
           return ok;
         }
@@ -10254,7 +10276,7 @@
                 if (dest) x.folderId = dest; else delete x.folderId;
                 x.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(x) : 0) || 0) + 1);
                 dirtyExpIds.push(x.id);
-                (goFront ? movedToFront : movedToBack).push({ kind: 'file', obj: x });
+                (goFront ? movedToFront : movedToBack).push({ kind: 'file', obj: x, fromFid: cur });
               }
             }
           });
@@ -10273,12 +10295,12 @@
               f.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(f) : 0) || 0) + 1);
               folderChanged = true;
               dirtyFldIds.push(f.id);
-              (goFront ? movedToFront : movedToBack).push({ kind: 'folder', obj: f });
+              (goFront ? movedToFront : movedToBack).push({ kind: 'folder', obj: f, fromFid: cur });
             }
           });
         }
         if (dirtyExpIds.length || folderChanged) {
-          if (dest && (movedToFront.length || movedToBack.length)) {
+          if (movedToFront.length || movedToBack.length) {
             const movedSet = new Set([...movedToFront, ...movedToBack].map(m => `${m.kind}:${m.obj.id}`));
             const _cmpByOrd = (a, b) => {
               const ao = _ordVal(a.obj), bo = _ordVal(b.obj);
@@ -10295,7 +10317,29 @@
               if (((cx && cx.folderId) || null) === dest && !movedSet.has(`file:${cx.id}`)) existing.push({ kind: 'file', obj: cx });
             });
             existing.sort(_cmpByOrd);
-            const nextList = [...movedToFront, ...existing, ...movedToBack];
+            // Group items pulled directly out of a child folder so they land right after that folder
+            const _afterFolderMap = new Map();
+            const _tailBack = [];
+            movedToBack.forEach(m => {
+              const sf = m.fromFid ? folderMap.get(m.fromFid) : null;
+              const sfParent = sf ? ((sf.parentId && folderMap.has(sf.parentId)) ? sf.parentId : null) : undefined;
+              if (sf && sfParent === dest && existing.some(e => e.kind === 'folder' && String(e.obj.id) === String(m.fromFid))) {
+                const k = String(m.fromFid);
+                if (!_afterFolderMap.has(k)) _afterFolderMap.set(k, []);
+                _afterFolderMap.get(k).push(m);
+              } else {
+                _tailBack.push(m);
+              }
+            });
+            const _mergedExisting = [];
+            existing.forEach(e => {
+              _mergedExisting.push(e);
+              if (e.kind === 'folder') {
+                const k = String(e.obj.id);
+                if (_afterFolderMap.has(k)) _mergedExisting.push(..._afterFolderMap.get(k));
+              }
+            });
+            const nextList = [...movedToFront, ..._mergedExisting, ..._tailBack];
             const baseTs = Math.max(now, Date.now());
             nextList.forEach((entry, idx) => {
               const prevOrd = entry.obj.sortOrder;
@@ -10671,6 +10715,12 @@
             c.createdAt = now;
             c.updatedAt = now;
             newFiles.push(c);
+          });
+          _pushLibUndoSnap({
+            kind: 'duplicate',
+            label: 'duplicate',
+            createdFolders: JSON.parse(JSON.stringify(newFolders)),
+            createdFiles: JSON.parse(JSON.stringify(newFiles))
           });
           state.libFolders.push(...newFolders);
           state.library = [...newFiles, ...state.library];
@@ -12777,6 +12827,7 @@
           for (let cc = 0; cc <= maxC; cc++) {
             let maxW = 0;
             let hasAny = false;
+            let hasNum = false;
             for (let rr = 0; rr <= maxR; rr++) {
               if (_hMerged.has(`${rr},${cc}`)) continue;
               const cell = ws[cellAddr(rr, cc)];
@@ -12784,10 +12835,11 @@
               const rawV = cell.f ? evalCell(sheet, rr, cc, new Set(), _evCache) : cell.v;
               let disp = '';
               if (typeof rawV === 'number' && Number.isFinite(rawV)) {
+                hasNum = true;
                 const cf = cfMeta[`${rr},${cc}`];
                 if (cf && cf.type === 'dec') disp = rawV.toFixed(cf.digits);
-                else if (cf && cf.type === 'sig') disp = Number(rawV).toPrecision(cf.digits);
-                else disp = Number.isInteger(rawV) ? String(rawV) : String(Number(rawV.toFixed(3)));
+                else if (cf && cf.type === 'sig') disp = Number(rawV).toExponential(Math.max(0, cf.digits - 1));
+                else disp = Number.isInteger(rawV) ? String(rawV) : rawV.toFixed(2);
               } else {
                 disp = String(rawV ?? '');
               }
@@ -12798,9 +12850,10 @@
               if (w > maxW) maxW = w;
             }
             const _isCompactTimePreset = ['time_point', 'proliferation_assay', 'sensitivity'].includes(String(exp.subPreset || '').toLowerCase());
-            const padded = hasAny ? (maxW + (_isCompactTimePreset ? 0.45 : 1.0)) : (_isCompactTimePreset ? 3.2 : 3.8);
-            const _maxCapW = _isCompactTimePreset ? 28 : 44;
-            const _minCapW = hasAny ? (_isCompactTimePreset ? 3.6 : 4.2) : (_isCompactTimePreset ? 3.2 : 3.8);
+            const _padAmt = hasNum ? 2.6 : (_isCompactTimePreset ? 0.65 : 1.2);
+            const padded = hasAny ? (maxW + _padAmt) : (_isCompactTimePreset ? 3.2 : 3.8);
+            const _maxCapW = _isCompactTimePreset ? 30 : 46;
+            const _minCapW = hasNum ? 8.5 : (hasAny ? (_isCompactTimePreset ? 3.8 : 4.4) : (_isCompactTimePreset ? 3.2 : 3.8));
             colWidths.push({ wch: Math.min(_maxCapW, Math.max(_minCapW, Number(padded.toFixed(1)))) });
           }
           ws['!cols'] = colWidths;
@@ -13074,40 +13127,6 @@
                   }
                   const isStatValStr = typeof sc.v === 'string' && (/^-?\d+(?:\.\d+)?\s*\(/.test(rawStr) || /^F\(/.test(rawStr) || rawStr === '—' || rawStr === 'ns' || /^\*+$/.test(rawStr));
                   const isValCell = !!(sc.f || sc.t === 'n' || isStatValStr);
-                  let isRedHdr = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrLinkedCells && srcSheet.meta.qpcrLinkedCells[`${rr},${cc}`]);
-                  if (srcSheet && srcSheet.meta && srcSheet.meta.useSideBgByDay && Array.isArray(srcSheet.meta.sideBgTimeRows) && srcSheet.meta.sideBgTimeRows.some(p => p.r === rr && p.c === cc)) isRedHdr = true;
-                  if (srcSheet && srcSheet.meta && typeof srcSheet.meta.timeCol === 'number' && srcSheet.meta.timeCol >= 0 && rr >= 1 && cc === srcSheet.meta.timeCol && cellHasContent) isRedHdr = true;
-                  if (srcSheet && srcSheet.meta) {
-                    const mm = srcSheet.meta;
-                    const tchs = Math.max(1, Number(mm.techs || (srcExp && srcExp.techCount)) || 1);
-                    const blks = Array.isArray(mm.timeBlocks) ? mm.timeBlocks : [];
-                    if (rr === 0 && !mm.qpcrPivot && !mm.xenograftMode) {
-                      const _vColsEx = (Array.isArray(mm.vStartCols) && mm.vStartCols.length) ? mm.vStartCols : (typeof mm.vStartCol === 'number' && mm.vStartCol >= 0 ? [mm.vStartCol] : []);
-                      const inV = _vColsEx.some(vc => cc >= vc && cc < vc + tchs);
-                      const inR = typeof mm.rStartCol === 'number' && mm.rStartCol >= 0 && (cc >= mm.rStartCol && cc < mm.rStartCol + tchs);
-                      const inBg = (typeof mm.bgCol0 === 'number' && mm.bgCol0 >= 0 && (cc === mm.bgCol0 + 1 || cc === mm.bgCol0 + 2)) || (mm.bgSideVCol >= 0 && cc === mm.bgSideVCol) || (mm.bgSideRCol >= 0 && cc === mm.bgSideRCol);
-                      const rs = String(sc.v || '');
-                      if (inV || inR || inBg || /^BG\s*\(/i.test(rs)) isRedHdr = true;
-                    } else if (rr > 0) {
-                      const tCnt = (srcExp && srcExp.useTime) ? Math.max(1, (srcExp.timeLabels || []).length) : 1;
-                      const sCol = typeof mm.sampleCol === 'number' ? mm.sampleCol : 0;
-                      const gLen = (blks[0] && Array.isArray(blks[0].groups)) ? blks[0].groups.length : 0;
-                      const tLay = mm.timeLayout || getTimeLayout(srcExp);
-                      const idx = rr - 1;
-                      if (Array.isArray(mm.linkedSampleRows) && mm.linkedSampleRows.length) {
-                        if (cc === sCol && mm.linkedSampleRows.includes(rr)) isRedHdr = true;
-                        else if (srcExp && srcExp.useTime && typeof mm.timeCol === 'number' && mm.timeCol >= 0 && cc === mm.timeCol && Array.isArray(mm.linkedTimeRows) && mm.linkedTimeRows.includes(rr)) isRedHdr = true;
-                      } else {
-                        if (cc === sCol && rr >= 1 && gLen > 0 && idx < gLen * tCnt) {
-                          if (srcExp && srcExp.useTime && tLay === 'by_time') { if (idx < gLen) isRedHdr = true; }
-                          else { if ((idx % tCnt) === 0) isRedHdr = true; }
-                        } else if (srcExp && srcExp.useTime && typeof mm.timeCol === 'number' && mm.timeCol >= 0 && cc === mm.timeCol && rr >= 1 && gLen > 0 && idx < gLen * tCnt) {
-                          if (tLay === 'by_time') { if ((idx % gLen) === 0) isRedHdr = true; }
-                          else { if (idx < tCnt) isRedHdr = true; }
-                        }
-                      }
-                    }
-                  }
                   const cbMap = (srcSheet && srcSheet.meta && srcSheet.meta.cellBold) || {};
                   const boldFlag = cbMap[`${rr},${cc}`] !== undefined ? !!cbMap[`${rr},${cc}`] : (_cst && _cst.bold !== undefined ? !!_cst.bold : (isSectionTitleBanner || !isValCell));
                   const fgArgb = (_cst && _cst.color ? cssColorToArgb(_cst.color) : null) || 'FF0F172A';
@@ -13133,18 +13152,29 @@
                   if (![r1, c1, r2, c2].every(v => typeof v === 'number' && Number.isFinite(v))) return;
                   const loR = Math.max(0, Math.min(r1, r2)), hiR = Math.max(r1, r2);
                   const loC = Math.max(0, Math.min(c1, c2)), hiC = Math.max(c1, c2);
+                  const _cellPop = (rr, cc) => {
+                    const _scB = sws[cellAddr(rr, cc)];
+                    if (_scB && (_scB.f || _scB.t === 'n' || String(_scB.v ?? '').trim() !== '')) return true;
+                    if (srcSheet && isEditableInputCell(srcSheet, rr, cc)) return true;
+                    const _bcCheck = ews.getRow(rr + 1).getCell(cc + 1);
+                    return !!(_bcCheck.fill && _bcCheck.fill.fgColor);
+                  };
+                  const _popCols = [];
+                  for (let cc = loC; cc <= hiC; cc++) {
+                    let _colHas = false;
+                    for (let rr = loR; rr <= hiR; rr++) {
+                      if (_cellPop(rr, cc)) { _colHas = true; break; }
+                    }
+                    if (_colHas) _popCols.push(cc);
+                  }
+                  if (!_popCols.length) return;
                   for (let rr = loR; rr <= hiR; rr++) {
                     let _rowPopulated = false;
-                    for (let cc = loC; cc <= hiC; cc++) {
-                      const _scB = sws[cellAddr(rr, cc)];
-                      const _hasV = !!(_scB && (_scB.f || _scB.t === 'n' || String(_scB.v ?? '').trim() !== ''));
-                      const _isInpB = !!(srcSheet && isEditableInputCell(srcSheet, rr, cc));
-                      const _bcCheck = ews.getRow(rr + 1).getCell(cc + 1);
-                      const _hasFillB = !!(_bcCheck.fill && _bcCheck.fill.fgColor);
-                      if (_hasV || _isInpB || _hasFillB) { _rowPopulated = true; break; }
+                    for (const cc of _popCols) {
+                      if (_cellPop(rr, cc)) { _rowPopulated = true; break; }
                     }
                     if (!_rowPopulated) continue;
-                    for (let cc = loC; cc <= hiC; cc++) {
+                    for (const cc of _popCols) {
                       const bc = ews.getRow(rr + 1).getCell(cc + 1);
                       if (!bc.border) bc.border = _cloneThinB();
                     }
@@ -13601,18 +13631,42 @@
                   }
 
                   if (hasStats) {
-                    // Pack t-test / ANOVA stat tables evenly within the active visual footprint without skewing everything to one edge
-                    const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                    const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
-                    statSectionsList.forEach(sec => {
-                      const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
-                      const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
-                      const _spot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, _statCapC);
-                      writeStatSectionsAsExcelTable([sec], _spot.r + 1, _spot.c + 1);
-                      _markOcc(_spot.r, _spot.c, _sRows, _sCols);
-                      _maxBottomR = Math.max(_maxBottomR, _spot.r + _sRows - 1);
-                      _maxRightC = Math.max(_maxRightC, _spot.c + _sCols - 1);
-                    });
+                    const _isQpcrSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'qpcr';
+                    if (_isQpcrSheet || _isRescueSheet) {
+                      // Regular aligned grid below main data/charts so ANOVA and unpaired t-test never split apart
+                      const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
+                      const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                      const _startR = _maxBottomR + 2;
+                      const _startC = 0; // clean left margin directly below sheet content for vertical scrolling
+                      let _curGridR = _startR;
+                      for (let _si = 0; _si < statSectionsList.length; _si += _gridCols) {
+                        const _pair = statSectionsList.slice(_si, _si + _gridCols);
+                        let _rowMaxH = 0;
+                        _pair.forEach((sec, _pi) => {
+                          const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
+                          const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
+                          const _cPos = _startC + _pi * (_maxStatW + 1);
+                          writeStatSectionsAsExcelTable([sec], _curGridR + 1, _cPos + 1);
+                          _markOcc(_curGridR, _cPos, _sRows, _sCols);
+                          _maxRightC = Math.max(_maxRightC, _cPos + _sCols - 1);
+                          if (_sRows > _rowMaxH) _rowMaxH = _sRows;
+                        });
+                        _curGridR += _rowMaxH + 1;
+                        _maxBottomR = Math.max(_maxBottomR, _curGridR - 2);
+                      }
+                    } else {
+                      const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                      const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
+                      statSectionsList.forEach(sec => {
+                        const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
+                        const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
+                        const _spot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, _statCapC);
+                        writeStatSectionsAsExcelTable([sec], _spot.r + 1, _spot.c + 1);
+                        _markOcc(_spot.r, _spot.c, _sRows, _sCols);
+                        _maxBottomR = Math.max(_maxBottomR, _spot.r + _sRows - 1);
+                        _maxRightC = Math.max(_maxRightC, _spot.c + _sCols - 1);
+                      });
+                    }
                   }
                 }
               }
