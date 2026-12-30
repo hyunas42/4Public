@@ -12662,41 +12662,192 @@
           }
           const statSections = [];
 
+          const _pNumFmt = (pVal) => (Number.isFinite(pVal) && pVal > 0 && pVal < 0.0001) ? '0.00E+00' : '0.0000';
+          const _resolveGrpRng = (blk, gName) => {
+            if (!blk || !gName) return null;
+            const _nR = Math.max(1, Number(blk.nRep) || 1);
+            const _gArr = Array.isArray(blk.groups) ? blk.groups : groups;
+            const _gi = _gArr.indexOf(gName);
+            if (blk.qpcrPivotTarget) {
+              if (_gi < 0) return null;
+              if (typeof blk.pvHdrR === 'number' && typeof blk.prismCol0 === 'number') {
+                if (blk.prismTransposed) {
+                  return `${colLetter(blk.prismCol0 + 1)}${blk.pvHdrR + 2 + _gi}:${colLetter(blk.prismCol0 + _nR)}${blk.pvHdrR + 2 + _gi}`;
+                }
+                const _cL = colLetter(blk.prismCol0 + 1 + _gi);
+                return `${_cL}${blk.pvHdrR + 2}:${_cL}${blk.pvHdrR + 1 + _nR}`;
+              }
+              if (typeof blk.qpcrRelStartR === 'number' && typeof blk.sumCol0 === 'number') {
+                return `${colLetter(blk.sumCol0)}${blk.qpcrRelStartR + 1 + _gi}:${colLetter(blk.sumCol0 + _nR - 1)}${blk.qpcrRelStartR + 1 + _gi}`;
+              }
+              return null;
+            }
+            if (blk.qpcrPivot) {
+              if (_gi < 0) return null;
+              const _tm0 = (sheet && sheet.meta && Array.isArray(sheet.meta.targetMeta)) ? sheet.meta.targetMeta[0] : null;
+              if (_tm0 && typeof _tm0.pvHdrR === 'number' && typeof _tm0.prismCol0 === 'number') {
+                if (_tm0.prismTransposed) {
+                  return `${colLetter(_tm0.prismCol0 + 1)}${_tm0.pvHdrR + 2 + _gi}:${colLetter(_tm0.prismCol0 + _nR)}${_tm0.pvHdrR + 2 + _gi}`;
+                }
+                const _cL = colLetter(_tm0.prismCol0 + 1 + _gi);
+                return `${_cL}${_tm0.pvHdrR + 2}:${_cL}${_tm0.pvHdrR + 1 + _nR}`;
+              }
+              if (typeof blk.nsDataStartR === 'number' && typeof blk.sumCol0 === 'number') {
+                return `${colLetter(blk.sumCol0)}${blk.nsDataStartR + 1 + _gi}:${colLetter(blk.sumCol0 + _nR - 1)}${blk.nsDataStartR + 1 + _gi}`;
+              }
+              return null;
+            }
+            if (blk.transposed) {
+              const _dStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
+              const _colMap = isStdMetric ? (blk.stColByG || blk.nsColByG) : blk.nsColByG;
+              const _gc = (_colMap && _colMap[gName] !== undefined)
+                ? _colMap[gName]
+                : (_gi >= 0 && typeof blk.gCol0 === 'number' ? blk.gCol0 + _gi : null);
+              if (typeof _dStartR !== 'number' || typeof _gc !== 'number') return null;
+              const _cL = colLetter(_gc);
+              return `${_cL}${_dStartR + 1}:${_cL}${_dStartR + _nR}`;
+            } else {
+              const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+              const _rowMap = isStdMetric ? blk.stRowByG : blk.nsRowByG;
+              const _rr = (_rowMap && _rowMap[gName] !== undefined)
+                ? _rowMap[gName]
+                : (_gi >= 0 && typeof _hdrR === 'number' ? _hdrR + 1 + _gi : null);
+              if (typeof _rr !== 'number' || typeof blk.sumCol0 !== 'number') return null;
+              return `${colLetter(blk.sumCol0 + 1)}${_rr + 1}:${colLetter(blk.sumCol0 + _nR)}${_rr + 1}`;
+            }
+          };
+
+          const pushOneWayAnovaSection = (title, ov, blksOverride) => {
+            if (!ov) return;
+            const _blks = (Array.isArray(blksOverride) && blksOverride.length)
+              ? blksOverride
+              : (sheet && sheet.meta && Array.isArray(sheet.meta.timeBlocks) ? sheet.meta.timeBlocks : []);
+            const _blk0 = _blks[0] || (sheet && sheet.meta ? sheet.meta : null);
+            const _gRngs = _blk0 ? groups.map(g => _resolveGrpRng(_blk0, g)).filter(Boolean) : [];
+            const fDisp = Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—';
+            const starDisp = sigStars(ov.p) || '—';
+            let canFormula = _gRngs.length === groups.length && _gRngs.length >= 2 && _gRngs.length <= 250;
+            let fFormula = '', pFormula = '';
+            if (canFormula) {
+              const allR = _gRngs.join(',');
+              const ssw = _gRngs.map(r => `DEVSQ(${r})`).join('+');
+              const kCnt = _gRngs.map(r => `--(COUNT(${r})>0)`).join('+');
+              const dfn = `(${kCnt}-1)`;
+              const dfd = `(COUNT(${allR})-(${kCnt}))`;
+              const fExpr = `((MAX(0,DEVSQ(${allR})-(${ssw}))/${dfn})/((${ssw})/${dfd}))`;
+              fFormula = `IFERROR("F("&${dfn}&", "&${dfd}&") = "&TEXT(${fExpr},"0.00"),"—")`;
+              pFormula = `IFERROR(FDIST(${fExpr},${dfn},${dfd}),"—")`;
+              if (fFormula.length > 7500 || pFormula.length > 7500) canFormula = false;
+            }
+            if (canFormula) {
+              statSections.push({
+                title,
+                headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
+                rows: [[
+                  'One-Way',
+                  { f: fFormula, r: fDisp, disp: fDisp },
+                  { f: pFormula, r: Number.isFinite(ov.p) ? ov.p : null, numFmt: _pNumFmt(ov.p), disp: fmtP(ov.p) },
+                  { starFromOffset: -1, disp: starDisp }
+                ]],
+                accentBg: '#dcfce7',
+                accentFg: '#14532d'
+              });
+            } else {
+              statSections.push({
+                title,
+                headers: ['Test', 'Summary'],
+                rows: [['One-Way', starDisp]],
+                accentBg: '#dcfce7',
+                accentFg: '#14532d'
+              });
+            }
+          };
+
+          const pushTwoWayAnovaSection = (title, tw, blksOverride) => {
+            if (!tw) return;
+            const _blks = (Array.isArray(blksOverride) && blksOverride.length)
+              ? blksOverride
+              : (sheet && sheet.meta && Array.isArray(sheet.meta.timeBlocks) ? sheet.meta.timeBlocks : []);
+            const G = groups.length;
+            const T = (exp.timeLabels || []).length;
+            let canFormula = G >= 2 && T >= 2 && G * T <= 250 && _blks.length >= T;
+            const mat = [];
+            if (canFormula) {
+              for (let g = 0; g < G; g++) {
+                const rowR = [];
+                for (let t = 0; t < T; t++) {
+                  const rng = _resolveGrpRng(_blks[t], groups[g]);
+                  if (!rng) { canFormula = false; break; }
+                  rowR.push(rng);
+                }
+                if (!canFormula) break;
+                mat.push(rowR);
+              }
+            }
+            const items = [
+              ['Interaction (Group × Time)', tw.interaction],
+              ['Time Factor', tw.time],
+              ['Group Factor', tw.group]
+            ];
+            let builtRows = null;
+            if (canFormula) {
+              const allCells = mat.flat().join(',');
+              const ssTot = `DEVSQ(${allCells})`;
+              const ssRes = mat.flat().map(r => `DEVSQ(${r})`).join('+');
+              const sumDevG = mat.map(row => `DEVSQ(${row.join(',')})`).join('+');
+              const sumDevT = Array.from({ length: T }, (_, t) => `DEVSQ(${mat.map(row => row[t]).join(',')})`).join('+');
+              const ssRow = `MAX(0,${ssTot}-(${sumDevG}))`;
+              const ssCol = `MAX(0,${ssTot}-(${sumDevT}))`;
+              const ssInt = `MAX(0,(${sumDevG})+(${sumDevT})-${ssTot}-(${ssRes}))`;
+              const dfRes = `(COUNT(${allCells})-${G * T})`;
+              const msRes = `((${ssRes})/${dfRes})`;
+              const specs = [
+                [ssInt, String((G - 1) * (T - 1))],
+                [ssCol, String(T - 1)],
+                [ssRow, String(G - 1)]
+              ];
+              builtRows = items.map(([lbl, rr], idx) => {
+                const [ssE, dfE] = specs[idx];
+                const fTw = `((${ssE}/${dfE})/${msRes})`;
+                const fFormula = `IFERROR("F("&${dfE}&", "&${dfRes}&") = "&TEXT(${fTw},"0.00"),"—")`;
+                const pFormula = `IFERROR(FDIST(${fTw},${dfE},${dfRes}),"—")`;
+                if (fFormula.length > 7500 || pFormula.length > 7500) canFormula = false;
+                const fDisp = Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—';
+                const starDisp = sigStars(rr.p) || '—';
+                return [
+                  lbl,
+                  { f: fFormula, r: fDisp, disp: fDisp },
+                  { f: pFormula, r: Number.isFinite(rr.p) ? rr.p : null, numFmt: _pNumFmt(rr.p), disp: fmtP(rr.p) },
+                  { starFromOffset: -1, disp: starDisp }
+                ];
+              });
+            }
+            if (canFormula && builtRows) {
+              statSections.push({
+                title,
+                headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
+                rows: builtRows,
+                accentBg: '#dcfce7',
+                accentFg: '#14532d'
+              });
+            } else {
+              statSections.push({
+                title,
+                headers: ['Source', 'Summary'],
+                rows: items.map(([lbl, rr]) => [lbl, sigStars(rr.p) || '—']),
+                accentBg: '#dcfce7',
+                accentFg: '#14532d'
+              });
+            }
+          };
+
           const pushPairsSection = (title, testMode, pairs, useAdj, blksForPair) => {
             if (!pairs.length) return;
             const details = pairs.map(pr => tTestDetail(pr.aVals, pr.bVals, testMode));
             const rawPs = details.map(d => d.p);
-            const adjPs = useAdj ? holmSidakAdjust(rawPs) : rawPs;
-            const headers = useAdj
-              ? ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Adj.P', 'Summary']
-              : ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Summary'];
             const _tType = testMode === 'paired' ? 1 : (testMode === 'welch' ? 3 : 2);
-            const _resolveGrpRng = (blk, gName) => {
-              if (!blk || !gName) return null;
-              const _nR = Math.max(1, Number(blk.nRep) || 1);
-              const _gArr = Array.isArray(blk.groups) ? blk.groups : groups;
-              const _gi = _gArr.indexOf(gName);
-              if (blk.transposed) {
-                const _dStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
-                const _colMap = isStdMetric ? (blk.stColByG || blk.nsColByG) : blk.nsColByG;
-                const _gc = (_colMap && _colMap[gName] !== undefined)
-                  ? _colMap[gName]
-                  : (_gi >= 0 && typeof blk.gCol0 === 'number' ? blk.gCol0 + _gi : null);
-                if (typeof _dStartR !== 'number' || typeof _gc !== 'number') return null;
-                const _cL = colLetter(_gc);
-                return `${_cL}${_dStartR + 1}:${_cL}${_dStartR + _nR}`;
-              } else {
-                const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
-                const _rowMap = isStdMetric ? blk.stRowByG : blk.nsRowByG;
-                const _rr = (_rowMap && _rowMap[gName] !== undefined)
-                  ? _rowMap[gName]
-                  : (_gi >= 0 && typeof _hdrR === 'number' ? _hdrR + 1 + _gi : null);
-                if (typeof _rr !== 'number' || typeof blk.sumCol0 !== 'number') return null;
-                return `${colLetter(blk.sumCol0 + 1)}${_rr + 1}:${colLetter(blk.sumCol0 + _nR)}${_rr + 1}`;
-              }
-            };
             const _pairToRanges = (pr, blksOverride) => {
-              if (blksOverride === false) return null; // skip live range formula for qPCR ΔCq (avoids pointing at Target 1 fold-change)
+              if (blksOverride === false) return null;
               const _blks = (Array.isArray(blksOverride) && blksOverride.length)
                 ? blksOverride
                 : (sheet && sheet.meta && Array.isArray(sheet.meta.timeBlocks) ? sheet.meta.timeBlocks : []);
@@ -12733,30 +12884,50 @@
               }
               return null;
             };
+            const rngList = pairs.map(pr => _pairToRanges(pr, blksForPair));
+            const allHaveRngs = rngList.every(Boolean);
+            // Adj.P (Holm-Šidák step-down) cannot be expressed as a standalone standard Excel formula, so omit Adj.P column in Excel export
+            const cleanTitle = String(title || '').replace(/\s*\+\s*Holm[–-]Šidák/g, '');
+            if (!allHaveRngs) {
+              const sRowsFallback = pairs.map((pr, idx) => [pr.label, sigStars(rawPs[idx]) || '—']);
+              statSections.push({ title: cleanTitle, headers: ['비교 조합', 'Summary'], rows: sRowsFallback, accentBg: '#e0e7ff', accentFg: '#1e1b4b' });
+              return;
+            }
+            const headers = ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Summary'];
             const sRows = pairs.map((pr, idx) => {
-              const d = details[idx], pRaw = rawPs[idx], pAdj = adjPs[idx];
-              const pForStar = useAdj ? pAdj : pRaw;
+              const d = details[idx], pRaw = rawPs[idx];
               const diffStr = Number.isFinite(d.diff) ? (d.diff >= 0 ? '+' : '') + d.diff.toFixed(4) : '—';
               const tStr = Number.isFinite(d.t) ? `${d.t.toFixed(2)} (${Number.isFinite(d.df) ? (Number.isInteger(d.df) ? d.df : d.df.toFixed(1)) : '—'})` : '—';
-              const starFallback = sigStars(pForStar) || '—';
-              const rngs = _pairToRanges(pr, blksForPair);
-              const diffCell = rngs
-                ? { f: `IFERROR(AVERAGE(${rngs[1]})-AVERAGE(${rngs[0]}),"—")`, r: Number.isFinite(d.diff) ? d.diff : null, numFmt: '+0.0000;-0.0000;0.0000', disp: diffStr }
-                : diffStr;
-              const pCell = rngs
-                ? { f: `IFERROR(TTEST(${rngs[0]},${rngs[1]},2,${_tType}),"—")`, r: Number.isFinite(pRaw) ? pRaw : null, numFmt: '0.0000', disp: fmtP(pRaw) }
-                : fmtP(pRaw);
-              const adjCell = useAdj
-                ? (Number.isFinite(pAdj) ? { v: pAdj, numFmt: '0.0000', disp: fmtP(pAdj) } : fmtP(pAdj))
-                : null;
-              const starCell = (rngs || (useAdj && Number.isFinite(pAdj)))
-                ? { starFromOffset: -1, disp: starFallback }
-                : starFallback;
-              return useAdj
-                ? [pr.label, diffCell, tStr, pCell, adjCell, starCell]
-                : [pr.label, diffCell, tStr, pCell, starCell];
+              const starFallback = sigStars(pRaw) || '—';
+              const [r1, r2] = rngList[idx];
+              const diffCell = {
+                f: `IFERROR(AVERAGE(${r2})-AVERAGE(${r1}),"—")`,
+                r: Number.isFinite(d.diff) ? d.diff : null,
+                numFmt: '+0.0000;-0.0000;0.0000',
+                disp: diffStr
+              };
+              let tFormula = '';
+              if (testMode === 'paired') {
+                tFormula = `IFERROR(TEXT(IF(ISNUMBER({{COL+1}}),IF({{COL+1}}>=1,0,TINV({{COL+1}},MIN(COUNT(${r1}),COUNT(${r2}))-1)),NA()),"0.00")&" ("&(MIN(COUNT(${r1}),COUNT(${r2}))-1)&")","—")`;
+              } else if (testMode === 'welch') {
+                const s1 = `VAR(${r1})/COUNT(${r1})`;
+                const s2 = `VAR(${r2})/COUNT(${r2})`;
+                const wDf = `ROUND((${s1}+${s2})^2/((${s1})^2/(COUNT(${r1})-1)+(${s2})^2/(COUNT(${r2})-1)),1)`;
+                tFormula = `IFERROR(TEXT(ABS(AVERAGE(${r2})-AVERAGE(${r1}))/SQRT(${s1}+${s2}),"0.00")&" ("&${wDf}&")","—")`;
+              } else {
+                tFormula = `IFERROR(TEXT(ABS(AVERAGE(${r2})-AVERAGE(${r1}))/SQRT(((DEVSQ(${r1})+DEVSQ(${r2}))/(COUNT(${r1})+COUNT(${r2})-2))*(1/COUNT(${r1})+1/COUNT(${r2}))),"0.00")&" ("&(COUNT(${r1})+COUNT(${r2})-2)&")","—")`;
+              }
+              const tCell = { f: tFormula, r: tStr, disp: tStr };
+              const pCell = {
+                f: `IFERROR(TTEST(${r1},${r2},2,${_tType}),"—")`,
+                r: Number.isFinite(pRaw) ? pRaw : null,
+                numFmt: _pNumFmt(pRaw),
+                disp: fmtP(pRaw)
+              };
+              const starCell = { starFromOffset: -1, disp: starFallback };
+              return [pr.label, diffCell, tCell, pCell, starCell];
             });
-            statSections.push({ title, headers, rows: sRows, accentBg: '#e0e7ff', accentFg: '#1e1b4b' });
+            statSections.push({ title: cleanTitle, headers, rows: sRows, accentBg: '#e0e7ff', accentFg: '#1e1b4b' });
           };
 
           const _exportMultiT = getMultiTargetListForSheet(sheet, exp);
@@ -12775,51 +12946,25 @@
                 const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => _mtStatFn(allStatsByT[ti].rows[gi])));
                 const tw = twoWayAnova(matrix);
                 if (tw) {
-                  statSections.push({
-                    title: `${_tPrefix}${_isQpcrMT ? 'Two-Way (ΔCq)' : 'Two-Way'}`,
-                    headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
-                    rows: [
-                      ['Interaction (Group × Time)', tw.interaction],
-                      ['Time Factor', tw.time],
-                      ['Group Factor', tw.group]
-                    ].map(([lbl, rr]) => [
-                      lbl,
-                      Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—',
-                      fmtP(rr.p),
-                      sigStars(rr.p) || '—'
-                    ]),
-                    accentBg: '#dcfce7',
-                    accentFg: '#14532d'
-                  });
+                  pushTwoWayAnovaSection(`${_tPrefix}${_isQpcrMT ? 'Two-Way (ΔCq)' : 'Two-Way'}`, tw, mt.blocks);
                 }
                 const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, _mtStatFn);
                 const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
                 const useAdj = pairs.length > 1;
-                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? false : mt.blocks);
+                pushPairsSection(modeLabel, mode, pairs, useAdj, mt.blocks);
               } else {
                 const rows = extractMultiTargetRowsAt(sheet, mt, 0, groups, ctrlName, isStdMetric);
                 const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
                 if (useOneWay) {
                   const ov = oneWayAnova(rows.map(rw => _mtStatFn(rw)));
                   if (ov) {
-                    statSections.push({
-                      title: `${_tPrefix}${_isQpcrMT ? 'One-Way (ΔCq)' : 'One-Way'}`,
-                      headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
-                      rows: [[
-                        'One-Way',
-                        Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—',
-                        fmtP(ov.p),
-                        sigStars(ov.p) || '—'
-                      ]],
-                      accentBg: '#dcfce7',
-                      accentFg: '#14532d'
-                    });
+                    pushOneWayAnovaSection(`${_tPrefix}${_isQpcrMT ? 'One-Way (ΔCq)' : 'One-Way'}`, ov, mt.blocks);
                   }
                 }
                 const pairs = buildSingleComparePairs(rows, _mtStatFn);
                 const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
                 const useAdj = pairs.length > 1;
-                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? false : mt.blocks);
+                pushPairsSection(modeLabel, mode, pairs, useAdj, mt.blocks);
               }
             });
           } else if (exp.useTime && exp.timeLabels.length > 1) {
@@ -12827,47 +12972,21 @@
             const matrix = groups.map((_, gi) => exp.timeLabels.map((_, ti) => getVals(allStatsByT[ti].rows[gi])));
             const tw = twoWayAnova(matrix);
             if (tw) {
-              statSections.push({
-                title: isQpcr ? 'Two-Way (ΔCq)' : 'Two-Way',
-                headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
-                rows: [
-                  ['Interaction (Group × Time)', tw.interaction],
-                  ['Time Factor', tw.time],
-                  ['Group Factor', tw.group]
-                ].map(([lbl, rr]) => [
-                  lbl,
-                  Number.isFinite(rr.F) ? `F(${rr.df}, ${rr.dfd}) = ${rr.F.toFixed(2)}` : '—',
-                  fmtP(rr.p),
-                  sigStars(rr.p) || '—'
-                ]),
-                accentBg: '#dcfce7',
-                accentFg: '#14532d'
-              });
+              pushTwoWayAnovaSection(isQpcr ? 'Two-Way (ΔCq)' : 'Two-Way', tw);
             }
             const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, getVals);
             const _expPrism = (_expCp && _expCp.prismTest) ? _expCp.prismTest : state.prismTest;
             const mode = _expPrism === 'paired' ? 'paired' : (_expPrism === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (isQpcr ? ' (ΔCq)' : '');
             const useAdj = pairs.length > 1;
-            pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+            pushPairsSection(modeLabel, mode, pairs, useAdj);
           } else {
             const { rows } = extractStatsFromSheet(exp, cl, 0);
             const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
             if (useOneWay) {
               const ov = oneWayAnova(rows.map(rw => getVals(rw)));
               if (ov) {
-                statSections.push({
-                  title: isQpcr ? 'One-Way (ΔCq)' : 'One-Way',
-                  headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
-                  rows: [[
-                    'One-Way',
-                    Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—',
-                    fmtP(ov.p),
-                    sigStars(ov.p) || '—'
-                  ]],
-                  accentBg: '#dcfce7',
-                  accentFg: '#14532d'
-                });
+                pushOneWayAnovaSection(isQpcr ? 'One-Way (ΔCq)' : 'One-Way', ov);
               }
             }
             const pairs = buildSingleComparePairs(rows, getVals);
@@ -12875,7 +12994,7 @@
             const mode = _expPrism === 'paired' ? 'paired' : (_expPrism === 'welch' ? 'welch' : 'unpaired');
             const modeLabel = (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (isQpcr ? ' (ΔCq)' : '');
             const useAdj = pairs.length > 1;
-            pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj);
+            pushPairsSection(modeLabel, mode, pairs, useAdj);
           }
 
           const exportStatSections = state.exportStatsImg !== false ? statSections : [];
@@ -13623,7 +13742,10 @@
                         let val = '—';
                         if (rawItem && typeof rawItem === 'object' && !Array.isArray(rawItem)) {
                           if (rawItem.f) {
-                            cell.value = rawItem.r !== null && rawItem.r !== undefined ? { formula: rawItem.f, result: rawItem.r } : { formula: rawItem.f };
+                            const _fResolved = String(rawItem.f)
+                              .replace(/\{\{COL\+1\}\}/g, `${colLetter(c)}${curR}`)
+                              .replace(/\{\{COL-1\}\}/g, `${colLetter(c - 2)}${curR}`);
+                            cell.value = rawItem.r !== null && rawItem.r !== undefined ? { formula: _fResolved, result: rawItem.r } : { formula: _fResolved };
                             if (rawItem.numFmt) cell.numFmt = rawItem.numFmt;
                             val = rawItem.disp !== undefined ? String(rawItem.disp) : '—';
                           } else if (typeof rawItem.starFromOffset === 'number') {
@@ -13992,16 +14114,32 @@
                     const _isColonySheet = _subPresetLc === 'colony_formation';
                     if (_isSensitivitySheet) {
                       // Sensitivity: lay out both stat tables HORIZONTALLY in the bottom-right open space
+                      // anchored directly below the Standard table (to the right of the raw input table)
                       const _sGridCols = Math.max(1, statSectionsList.length);
-                      const _sRowW = statSectionsList.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
-                      const _sBlkBotR = Math.max(
-                        _lastChartBox ? (_lastChartBox.r + _lastChartBox.h - 1) : -1,
-                        _lastTmBox ? (_lastTmBox.r + _lastTmBox.h - 1) : -1
-                      );
-                      const _sMinR = _sBlkBotR >= 0 ? Math.max(_minFreeR, _sBlkBotR + 2) : Math.max(_minFreeR, ref.e.r + 1);
-                      const _sStartC = (_lastChartBox && _lastChartBox.c > _minFreeC)
-                        ? _lastChartBox.c
-                        : Math.max(_minFreeC, _maxRightC - _sRowW + 1);
+                      let _stdBotR = -1;
+                      let _stdStartC = -1;
+                      const _blksS = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
+                      _blksS.forEach(b => {
+                        if (!b) return;
+                        if (b.transposed && typeof b.stAvR === 'number') {
+                          if (b.stAvR > _stdBotR) {
+                            _stdBotR = b.stAvR;
+                            if (typeof b.sumCol0 === 'number') _stdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        } else if (typeof b.stdHdrR === 'number') {
+                          const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)));
+                          if (_end > _stdBotR) {
+                            _stdBotR = _end;
+                            if (typeof b.sumCol0 === 'number') _stdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        }
+                      });
+                      const _sStartC = _stdStartC >= 0
+                        ? _stdStartC
+                        : ((_lastChartBox && _lastChartBox.c > _minFreeC) ? _lastChartBox.c : _minFreeC);
+                      const _sMinR = _stdBotR >= 0
+                        ? Math.max(_minFreeR, _stdBotR + 2)
+                        : Math.max(_minFreeR, ref.e.r + 1);
                       const _r0 = _firstFreeGridRow(_sMinR, _sStartC, _sGridCols);
                       _placeAlignedGrid(_r0, _sStartC, _sGridCols);
                     } else if (_isProlifSheet) {
@@ -14033,6 +14171,28 @@
                         if (_nStats >= 2) _pCands.push(_evalLine(_nStats, _lastChartBox.c, _blkBotR + 2));
                         _pCands.push(_evalLine(1, _lastChartBox.c, _blkBotR + 2));
                       }
+                      // Directly below Standard table (right of raw input data) when open space exists
+                      let _pStdBotR = -1, _pStdStartC = -1;
+                      const _blksP = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
+                      _blksP.forEach(b => {
+                        if (!b) return;
+                        if (b.transposed && typeof b.stAvR === 'number') {
+                          if (b.stAvR > _pStdBotR) {
+                            _pStdBotR = b.stAvR;
+                            if (typeof b.sumCol0 === 'number') _pStdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        } else if (typeof b.stdHdrR === 'number') {
+                          const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)));
+                          if (_end > _pStdBotR) {
+                            _pStdBotR = _end;
+                            if (typeof b.sumCol0 === 'number') _pStdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        }
+                      });
+                      if (_pStdBotR >= 0 && _pStdStartC >= 0) {
+                        if (_nStats >= 2) _pCands.push(_evalLine(_nStats, _pStdStartC, Math.max(_minFreeR, _pStdBotR + 2)));
+                        _pCands.push(_evalLine(1, _pStdStartC, Math.max(_minFreeR, _pStdBotR + 2)));
+                      }
                       // Directly below main data table at _minFreeC (1 horizontal row or 1 vertical column)
                       if (_nStats >= 2) _pCands.push(_evalLine(_nStats, _minFreeC, Math.max(_minFreeR, ref.e.r + 1)));
                       _pCands.push(_evalLine(1, _minFreeC, Math.max(_minFreeR, ref.e.r + 1)));
@@ -14040,15 +14200,15 @@
                       const _pBest = _pCands[0];
                       _placeAlignedGrid(_pBest.r0, _pBest.cStart, _pBest.cols);
                     } else if (_isBeforeAfterSheet) {
-                      // Before/After (migration / scratch): place stat tables HORIZONTALLY on the SAME top row as the chart (to its right)
+                      // Before/After (migration / scratch): place stat tables HORIZONTALLY on the SAME top row as the chart (1 blank col right of chart so _isRectFree does not push below chart)
                       const _gridCols = Math.max(1, statSectionsList.length);
-                      const _baStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
+                      const _baStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
                       const _baStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
                       const _r0 = _firstFreeGridRow(_baStartR, _baStartC, _gridCols);
                       _placeAlignedGrid(_r0, _baStartC, _gridCols);
                     } else if (_isColonySheet) {
-                      // Colony formation: stack stat tables VERTICALLY right beside the chart (same top row)
-                      const _cfStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
+                      // Colony formation: stack stat tables VERTICALLY right beside the chart (1 blank col right of chart, aligned to chart top row to eliminate top gap)
+                      const _cfStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
                       const _cfStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
                       const _cfTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
                       const _cfMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
