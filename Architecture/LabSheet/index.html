@@ -17774,12 +17774,46 @@
     }
 
     async function _gTempPost(cfg, bodyObj) {
-      return fetch(cfg.scriptUrl, {
+      const payload = typeof bodyObj === 'string' ? bodyObj : JSON.stringify(bodyObj);
+      const doFetch = () => fetch(cfg.scriptUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         redirect: 'follow',
-        body: typeof bodyObj === 'string' ? bodyObj : JSON.stringify(bodyObj)
+        cache: 'no-store',
+        body: payload
       });
+      try {
+        const res = await doFetch();
+        if (res.status >= 500 && res.status <= 504) {
+          await new Promise(r => setTimeout(r, 450));
+          return await doFetch();
+        }
+        return res;
+      } catch (err) {
+        await new Promise(r => setTimeout(r, 450));
+        return await doFetch();
+      }
+    }
+
+    async function _gTempParseJsonSafe(res) {
+      if (!res) throw new Error('NETWORK_ERROR');
+      const txt = await res.text();
+      if (!res.ok) {
+        try {
+          const parsedErr = JSON.parse(txt || '{}');
+          if (parsedErr && parsedErr.error) return parsedErr;
+        } catch (_) {}
+        const e = new Error(`HTTP ${res.status}`);
+        e.code = `HTTP_${res.status}`;
+        throw e;
+      }
+      try {
+        return JSON.parse(txt || '{}');
+      } catch (_) {
+        const e = new Error(trText('Apps Script 응답을 읽을 수 없습니다. 배포 상태와 권한을 확인해 주세요.'));
+        e.code = 'INVALID_RESPONSE';
+        throw e;
+      }
     }
 
     function _gTempEnsureGlobalProgress() {
@@ -18075,7 +18109,8 @@
     async function _gTempUploadFileDirect(file, targetFolderId, onProgress) {
       const cfg = loadGTempCfg();
       const folderId = targetFolderId || cfg.rootFolderId || G_TEMP_DEFAULT_FOLDER_ID;
-      if (file.size <= 15 * 1024 * 1024) {
+      const mimeType = file.type || 'application/octet-stream';
+      const uploadViaBase64 = async () => {
         if (typeof onProgress === 'function') onProgress(15, true);
         const base64 = await _gTempReadBase64(file);
         if (typeof onProgress === 'function') onProgress(45, true);
@@ -18083,7 +18118,7 @@
           action: 'upload',
           folderId,
           name: file.name,
-          mimeType: file.type || 'application/octet-stream',
+          mimeType,
           base64,
           overwrite: false,
           locked: false
@@ -18091,50 +18126,60 @@
         // Use fetch with redirect:'follow' because Apps Script Web Apps return a 302 redirect
         // to script.googleusercontent.com, which causes XMLHttpRequest POST to fail with NETWORK_ERROR.
         const res = await _gTempPost(cfg, payload);
-        const text = await res.text();
-        let data = {};
-        try {
-          data = JSON.parse(text || '{}');
-        } catch (_) {
-          throw new Error('INVALID_RESPONSE');
-        }
+        const data = await _gTempParseJsonSafe(res);
         if (!data || !data.ok) {
-          const e = new Error((data && data.error) || 'UPLOAD_FAILED');
-          e.code = data && data.error;
+          const code = (data && data.error) || 'UPLOAD_FAILED';
+          const e = new Error(code === 'UNKNOWN_ACTION' ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)') : code);
+          e.code = code;
           throw e;
         }
         if (typeof onProgress === 'function') onProgress(100, false);
         return data;
-      }
-
-      const initRes = await _gTempPost(cfg, {
+      };
+      const uploadViaResumable = async () => {
+        const initRes = await _gTempPost(cfg, {
           action: 'getUploadUrl',
           folderId,
           name: file.name,
-          mimeType: file.type || 'application/octet-stream',
+          mimeType,
           origin: window.location.origin
         });
-      const initData = await initRes.json();
-      if (!initData || !initData.ok || !initData.uploadUrl) {
-        const e = new Error((initData && initData.error) || 'INIT_FAILED');
-        e.code = initData && initData.error;
-        throw e;
+        const initData = await _gTempParseJsonSafe(initRes);
+        if (!initData || !initData.ok || !initData.uploadUrl) {
+          const code = (initData && initData.error) || 'INIT_FAILED';
+          const e = new Error(code === 'UNKNOWN_ACTION' ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)') : code);
+          e.code = code;
+          throw e;
+        }
+        await new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('PUT', initData.uploadUrl, true);
+          xhr.setRequestHeader('Content-Type', mimeType);
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable && typeof onProgress === 'function') {
+              onProgress(Math.round((ev.loaded / ev.total) * 100), false);
+            }
+          };
+          xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error('HTTP ' + xhr.status));
+          xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
+          xhr.send(file);
+        });
+        if (typeof onProgress === 'function') onProgress(100, false);
+        return { ok: true };
+      };
+
+      // Apps Script POST bodies can fail above ~10MB base64 (~7.5MB raw).
+      if (file.size <= 8 * 1024 * 1024) {
+        return await uploadViaBase64();
       }
-      await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('PUT', initData.uploadUrl, true);
-        xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable && typeof onProgress === 'function') {
-            onProgress(Math.round((ev.loaded / ev.total) * 100), false);
-          }
-        };
-        xhr.onload = () => (xhr.status >= 200 && xhr.status < 300) ? resolve() : reject(new Error('HTTP ' + xhr.status));
-        xhr.onerror = () => reject(new Error('NETWORK_ERROR'));
-        xhr.send(file);
-      });
-      if (typeof onProgress === 'function') onProgress(100, false);
-      return { ok: true };
+      try {
+        return await uploadViaResumable();
+      } catch (resumErr) {
+        if (file.size <= 15 * 1024 * 1024) {
+          return await uploadViaBase64();
+        }
+        throw resumErr;
+      }
     }
 
     var _gTempSelIds = new Set();
@@ -18288,18 +18333,26 @@
     }
     var _gTempLastItems = [];
     var _gTempTokenCache = { token: '', exp: 0 };
+    var _gTempTokenSkipUntil = 0;
 
     async function _gTempGetDownloadToken() {
       const now = Date.now();
       if (_gTempTokenCache.token && _gTempTokenCache.exp > now) return _gTempTokenCache.token;
+      if (_gTempTokenSkipUntil > now) return '';
       const cfg = loadGTempCfg();
-      const res = await _gTempPost(cfg, { action: 'getDownloadToken' });
-      const data = await res.json();
-      if (data && data.ok && data.token) {
-        _gTempTokenCache = { token: data.token, exp: now + 45 * 60 * 1000 };
-        return data.token;
+      try {
+        const res = await _gTempPost(cfg, { action: 'getDownloadToken' });
+        const data = await _gTempParseJsonSafe(res);
+        if (data && data.ok && data.token) {
+          _gTempTokenCache = { token: data.token, exp: now + 45 * 60 * 1000 };
+          return data.token;
+        }
+        _gTempTokenSkipUntil = now + 5 * 60 * 1000;
+        return '';
+      } catch (_) {
+        _gTempTokenSkipUntil = now + 2 * 60 * 1000;
+        return '';
       }
-      return '';
     }
 
     function _gTempBase64ToBlob(b64, mimeType) {
@@ -18548,9 +18601,14 @@
       } catch (_) {
         // Fall through to getFileBase64
       }
-      // Fallback: Apps Script getFileBase64 (matches live AHS/LabSheet script)
-      const res = await _gTempPost(cfg, { action: 'getFileBase64', fileId: file.id, id: file.id });
-      const data = await res.json();
+      // Fallback 1: Apps Script getFileBase64
+      let res = await _gTempPost(cfg, { action: 'getFileBase64', fileId: file.id, id: file.id });
+      let data = await _gTempParseJsonSafe(res);
+      // Fallback 2: older Apps Script action name 'download'
+      if (data && data.error === 'UNKNOWN_ACTION') {
+        res = await _gTempPost(cfg, { action: 'download', fileId: file.id, id: file.id });
+        data = await _gTempParseJsonSafe(res);
+      }
       if (!data || !data.ok || typeof data.base64 !== 'string') {
         const errCode = (data && data.error) || 'DOWNLOAD_FAILED';
         const e = new Error(errCode === 'UNKNOWN_ACTION' ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)') : errCode);
@@ -18566,25 +18624,33 @@
     async function _gTempDownloadFile(file) {
       if (!file || !file.id) return;
       const name = file.name || 'download';
+      // Capture/verify saved download folder permission while click user gesture is still active
+      const savedDir = (typeof _resolveSavedDlDirHandle === 'function') ? await _resolveSavedDlDirHandle() : null;
       _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${name}`, pct: 20, indeterminate: true });
       try {
         const fetched = await _gTempFetchFileBlob(file);
-        const result = await _gTempSaveBlobClean(fetched.blob, fetched.name);
+        const result = await _gTempSaveBlobClean(fetched.blob, fetched.name, { dirHandle: savedDir || undefined, noPicker: !savedDir });
         if (result && (result.cancelled || result.missingDir)) {
           _gTempSetProgress({ active: false });
           return;
         }
         _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${fetched.name}`, pct: 100, done: true, autoHideMs: 1800 });
-      } catch (_) {
-        const dlUrl = file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
-        const a = document.createElement('a');
-        a.href = dlUrl;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 중...')} ${name}`, pct: 100, done: true, autoHideMs: 1800 });
+        if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(`${trText('다운로드 완료!')} ${fetched.name}`, false);
+      } catch (err) {
+        const errMsg = String((err && err.message) || err || 'DOWNLOAD_FAILED');
+        _gTempSetProgress({ active: true, mode: 'download', label: errMsg, pct: 100, error: true, autoHideMs: 3500 });
+        showModal(
+          'G_Temporary',
+          `<p class="text-rose-600 font-semibold mb-2">${escapeHtml(errMsg)}</p>`,
+          [
+            { label: trText('닫기'), cls: 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50', onClick: closeModal },
+            { label: trText('직접 열기'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: () => {
+              closeModal();
+              const dlUrl = file.downloadUrl || `https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`;
+              window.open(dlUrl, '_blank', 'noopener');
+            }}
+          ]
+        );
       }
     }
 
@@ -18746,7 +18812,7 @@
         }
         const zipBlob = await zip.generateAsync({ type: 'blob' });
         const zipName = picked.length === 1 ? `${picked[0].name}.zip` : `G_Temporary_${picked.length}개.zip`;
-        const result = await _gTempSaveBlobClean(zipBlob, zipName);
+        const result = await _gTempSaveBlobClean(zipBlob, zipName, { noPicker: true });
         if (result && (result.cancelled || result.missingDir)) {
           _gTempSetProgress({ active: false });
           return;
