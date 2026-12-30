@@ -10349,6 +10349,7 @@
       document.getElementById('btnLibSortCustom')?.addEventListener('click', () => _toggleLibSort('custom'));
       document.getElementById('btnLibSortName')?.addEventListener('click', () => _toggleLibSort('name'));
       document.getElementById('btnLibSortDate')?.addEventListener('click', () => _toggleLibSort('date'));
+      const isFromOutsideFolder = (f) => !!(f && !f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase()));
       const _startBreadcrumbFolderRename = (btnEl, targetFid) => {
         const f = (state.libFolders || []).find(x => x && String(x.id) === String(targetFid));
         if (!f || isFromOutsideFolder(f)) return;
@@ -10984,7 +10985,6 @@
         return;
       }
 
-      const isFromOutsideFolder = (f) => !!(f && !f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase()));
       const _isCustomSort = (_sBy === 'custom');
       const _customOrderEditable = (_isCustomSort && !!state.libArrangeMode);
       const _pinnedOutsideFolders = visibleFolders.filter(x => activeFid === null && isFromOutsideFolder(x));
@@ -17836,6 +17836,9 @@
     var _gTempStack = [{ id: '', name: 'G_Temporary' }];
     var _gTempInPreview = false;
     var _gTempUnlockedPw = '';
+    var _gTempProgHideTimer = null;
+    var _gTempDragDepth = 0;
+    var _gTempInlinePreviewFile = null;
 
     function isGTempAllowedUser() {
       try {
