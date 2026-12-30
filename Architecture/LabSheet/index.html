@@ -666,6 +666,14 @@
       </nav>
 
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
+        <button id="btnJumpExcel" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition whitespace-nowrap" title="엑셀표 보기">
+          <i data-lucide="table-2" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
+          <span class="hidden sm:inline">엑셀표 보기</span>
+        </button>
+        <button id="btnJumpAnalysis" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-medium border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition whitespace-nowrap" title="분석보기">
+          <i data-lucide="bar-chart-3" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
+          <span class="hidden sm:inline">분석보기</span>
+        </button>
         <button id="btnApplySetup" type="button" class="hidden inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 shadow-xs transition whitespace-nowrap">
           <i data-lucide="refresh-cw" class="w-3 h-3 sm:w-3.5 sm:h-3.5"></i>
           <span class="hidden sm:inline">설정 반영</span>
@@ -1037,7 +1045,7 @@
       </div>
 
       <!-- Formula Bar + Interactive Excel Grid -->
-      <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs max-w-[1360px] mx-auto w-full">
+      <div id="xlGridCard" class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs max-w-[1360px] mx-auto w-full">
         <div class="px-3 py-1 bg-rose-50/70 border-b border-rose-100 text-[11px] text-rose-700 flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-rose-600 shrink-0"></span>
           <span>붉은 글씨 셀을 먼저 수정해 관련 항목과 실험 설정을 맞춘 뒤, 노란 칸에 값을 채워 넣으세요.</span>
@@ -1957,6 +1965,8 @@
       '시트 편집 · 분석': { en: 'Sheet & Analysis', ja: 'シート編集・分析' },
       '실험 관리': { en: 'Library', ja: '実験管理' },
       '저장': { en: 'Save', ja: '保存' },
+      '엑셀표 보기': { en: 'View Sheet', ja: 'シート表示' },
+      '분석보기': { en: 'View Analysis', ja: '分析表示' },
       '설정 반영': { en: 'Apply Setup', ja: '設定を反映' },
       '설정이 반영되었습니다.': { en: 'Setup changes applied.', ja: '設定が反映されました。' },
       '현재 설정으로 시트를 다시 반영했습니다.': { en: 'Sheet refreshed with current setup.', ja: '現在の設定でシートを更新しました。' },
@@ -8814,6 +8824,8 @@
       const _showSaveBtn = _isDataTab;
       document.getElementById('btnSaveExpData')?.classList.toggle('hidden', !_showSaveBtn);
       document.getElementById('btnExportCurrent')?.classList.toggle('hidden', !_isDataTab);
+      document.getElementById('btnJumpExcel')?.classList.toggle('hidden', !_isDataTab);
+      document.getElementById('btnJumpAnalysis')?.classList.toggle('hidden', !_isDataTab);
       if (typeof window._updateApplySetupButtons === 'function') window._updateApplySetupButtons();
       else {
         const _btnAS = document.getElementById('btnApplySetup');
@@ -10584,6 +10596,16 @@
         }, '확인');
       });
 
+      window._libSelectAllVisible = () => {
+        if (!visibleFiles.length && !visibleFolders.length) return;
+        const nf = new Set(state.libSelectedIds);
+        const nd = new Set(state.libSelectedFolderIds);
+        visibleFiles.forEach(x => nf.add(x.id));
+        visibleFolders.forEach(f => nd.add(f.id));
+        state.libSelectedIds = [...nf];
+        state.libSelectedFolderIds = [...nd];
+        renderLibrary();
+      };
       document.getElementById('btnLibToggleAll')?.addEventListener('click', () => {
         if (allVisibleSelected) {
           const visF = new Set(visibleFiles.map(x => x.id));
@@ -13694,7 +13716,7 @@
                   let _maxRightC = ref.e.c;
                   const _subPresetLc = String((srcExp && srcExp.subPreset) || '').toLowerCase();
                   const _isRescueSheet = _subPresetLc === 'rescue_assay';
-                  const _isProlifSheet = _subPresetLc === 'proliferation_assay';
+                  const _isProlifSheet = _subPresetLc === 'proliferation_assay' || _subPresetLc === 'time_point';
                   const _isTimeOrProlif = ['time_point', 'proliferation_assay', 'sensitivity'].includes(_subPresetLc);
                   const _isXenograftSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.xenograftMode) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'xenograft';
                   // Physical span matching oneCellAnchor (3 cm/cat clamped 6..24 cm, 6.2 cm height ≈ 12 Excel rows)
@@ -13891,11 +13913,11 @@
                           // Pack subsequent qPCR charts tightly right below with zero extra gap
                           spot = { r: _qNextR, c: _qNextC };
                         }
-                        if (_qNextC + _spW + 1 + _spW - 1 <= Math.max(_dataRightCap, _baseC + _spW * 2)) {
-                          _qNextC += _spW + 1;
+                        if (_qNextC + _spW + _spW - 1 <= Math.max(_dataRightCap, _baseC + _spW * 2)) {
+                          _qNextC += _spW;
                         } else {
                           _qNextC = _baseC;
-                          _qNextR += _spH + 1;
+                          _qNextR += _spH;
                         }
                       } else {
                         const _spCapC = Math.max(_dataRightCap, _baseC + _spW - 1);
@@ -13962,23 +13984,21 @@
                         _maxBottomR = Math.max(_maxBottomR, _curGridR - 2);
                       }
                     };
+                    const _isColonySheet = _subPresetLc === 'colony_formation';
                     if (_isSensitivitySheet) {
-                      // Sensitivity: tuck both stat tables tightly right beside the Chart/_tMatrix block (same top row)
-                      // so Chart + _tMatrix + 2 stat tables form one compact, balanced 2-column area
-                      const _sBaseC = _lastChartBox ? (_lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
-                      const _sBaseR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : _firstFreeGridRow(_minFreeR, _minFreeC, 1);
-                      const _sTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
-                      const _sMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      if (_lastChartBox && _isRectFree(_sBaseR, _sBaseC, _sTotH, _sMaxW)) {
-                        _placeAlignedGrid(_sBaseR, _sBaseC, 1);
-                      } else if (_lastChartBox) {
-                        // Fallback: align right under Chart/_tMatrix block starting at same left col
-                        const _underR = _firstFreeGridRow(_lastChartBox.r + _lastChartBox.h + 1, _lastChartBox.c, statSectionsList.length >= 2 ? 2 : 1);
-                        _placeAlignedGrid(_underR, _lastChartBox.c, statSectionsList.length >= 2 ? 2 : 1);
-                      } else {
-                        const _r0 = _firstFreeGridRow(_minFreeR, _minFreeC, 1);
-                        _placeAlignedGrid(_r0, _minFreeC, 1);
-                      }
+                      // Sensitivity: lay out both stat tables HORIZONTALLY in the bottom-right open space
+                      const _sGridCols = Math.max(1, statSectionsList.length);
+                      const _sRowW = statSectionsList.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
+                      const _sBlkBotR = Math.max(
+                        _lastChartBox ? (_lastChartBox.r + _lastChartBox.h - 1) : -1,
+                        _lastTmBox ? (_lastTmBox.r + _lastTmBox.h - 1) : -1
+                      );
+                      const _sMinR = _sBlkBotR >= 0 ? Math.max(_minFreeR, _sBlkBotR + 2) : Math.max(_minFreeR, ref.e.r + 1);
+                      const _sStartC = (_lastChartBox && _lastChartBox.c > _minFreeC)
+                        ? _lastChartBox.c
+                        : Math.max(_minFreeC, _maxRightC - _sRowW + 1);
+                      const _r0 = _firstFreeGridRow(_sMinR, _sStartC, _sGridCols);
+                      _placeAlignedGrid(_r0, _sStartC, _sGridCols);
                     } else if (_isProlifSheet) {
                       // Proliferation: keep all t-test tables strictly in ONE aligned line (1 row horizontal OR 1 col vertical),
                       // completely clear of the physical chart footprint and _tMatrix block
@@ -14015,16 +14035,24 @@
                       const _pBest = _pCands[0];
                       _placeAlignedGrid(_pBest.r0, _pBest.cStart, _pBest.cols);
                     } else if (_isBeforeAfterSheet) {
-                      // Before/After (migration / scratch): lay out stat tables horizontally in the bottom-right open space,
-                      // strictly clear of the physical chart footprint
+                      // Before/After (migration / scratch): place stat tables HORIZONTALLY on the SAME top row as the chart (to its right)
                       const _gridCols = Math.max(1, statSectionsList.length);
-                      const _baRowW = statSectionsList.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
-                      const _baMinR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r + _lastChartBox.h + 1) : Math.max(_minFreeR, ref.e.r + 1);
-                      const _baStartC = (_lastChartBox && _lastChartBox.c > _minFreeC)
-                        ? _lastChartBox.c
-                        : Math.max(_minFreeC, _maxRightC - _baRowW + 1);
-                      const _r0 = _firstFreeGridRow(_baMinR, _baStartC, _gridCols);
+                      const _baStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
+                      const _baStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
+                      const _r0 = _firstFreeGridRow(_baStartR, _baStartC, _gridCols);
                       _placeAlignedGrid(_r0, _baStartC, _gridCols);
+                    } else if (_isColonySheet) {
+                      // Colony formation: stack stat tables VERTICALLY right beside the chart (same top row)
+                      const _cfStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
+                      const _cfStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
+                      const _cfTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
+                      const _cfMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                      let _r0 = _cfStartR;
+                      const _lim = Math.max(_maxBottomR + 4, _cfStartR + 40);
+                      for (let rr = _cfStartR; rr <= _lim; rr++) {
+                        if (_isRectFree(rr, _cfStartC, _cfTotH, _cfMaxW)) { _r0 = rr; break; }
+                      }
+                      _placeAlignedGrid(_r0, _cfStartC, 1);
                     } else if (_isRescueSheet) {
                       // Rescue: anchor directly under the actual Standard block (NOT ref.e.r),
                       // choosing 1-col vertical vs 2-col horizontal to minimize the thick-frame bounding box area
@@ -14072,7 +14100,7 @@
                       _placeAlignedGrid(_best.r0, _best.cStart, _best.cols);
                     } else if (_isXenograftSheet) {
                       // Xenograft: place t-test tables to the right of the chart in the open bottom-right space
-                      const _xStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
+                      const _xStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
                       const _xStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : _firstFreeGridRow(ref.e.r + 1, _minFreeC, 1);
                       _placeAlignedGrid(_xStartR, _xStartC, 1);
                     } else if (_isQpcrSheet) {
@@ -14125,14 +14153,15 @@
                         (code >= 0xF900 && code <= 0xFAFF) ||
                         (code >= 0xFF00 && code <= 0xFFEF)
                       ) w += 1.75;
-                      else if (code >= 65 && code <= 90) w += 1.08;
-                      else if ('.,:;!|iIl1\'` '.indexOf(ln[i]) >= 0) w += 0.55;
-                      else w += 0.95;
+                      else if (code >= 65 && code <= 90) w += 1.15;
+                      else if (code >= 48 && code <= 57) w += 1.05;
+                      else if ('.:,;!|iIl1\'` '.indexOf(ln[i]) >= 0) w += 0.62;
+                      else w += 1.02;
                     }
                     if (w > maxLine) maxLine = w;
                   }
                   const scale = (Number(fs) > 0 ? Number(fs) : 10) / 10;
-                  return maxLine * scale * (isBold ? 1.08 : 1);
+                  return maxLine * scale * (isBold ? 1.14 : 1);
                 };
                 const _fmtNumText = (numVal, fmtRaw) => {
                   const _fmt = String(fmtRaw || '');
@@ -14145,6 +14174,7 @@
                     const _m = _fmt.match(/0\.(0+)/);
                     const _dec = _m ? _m[1].length : 2;
                     let _s = numVal.toFixed(_dec);
+                    if (/^\+/.test(_fmt) && numVal >= 0) _s = '+' + _s;
                     if (/#,##0/.test(_fmt)) {
                       const parts = _s.split('.');
                       parts[0] = Number(parts[0]).toLocaleString('en-US');
@@ -14189,13 +14219,13 @@
                     if (!_txt) return;
                     if (_isNum) _numColSet.add(c1);
                     const _fObj = cell.font || {};
-                    const _need = _visWidth(_txt, _fObj.size || 10, !!_fObj.bold) + (_isNum ? 1.8 : 1.2);
+                    const _need = _visWidth(_txt, _fObj.size || 10, !!_fObj.bold) + (_isNum ? 2.4 : 1.6);
                     const _prev = _fitColMap.get(c1) || 0;
                     if (_need > _prev) _fitColMap.set(c1, _need);
                   });
                 });
                 _fitColMap.forEach((_fitW, c1) => {
-                  const _minW = _numColSet.has(c1) ? 8.2 : 3.8;
+                  const _minW = _numColSet.has(c1) ? 9.0 : 4.2;
                   const _finalW = Math.min(42, Math.max(_minW, _fitW));
                   ews.getColumn(c1).width = Number(_finalW.toFixed(1));
                 });
@@ -16274,7 +16304,31 @@
       });
 
       document.getElementById('modalClose').addEventListener('click', closeModal);
-            if (!window._libArrangeEscBound) {
+            if (!window._libHoverTrackBound) {
+        window._libHoverTrackBound = true;
+        document.addEventListener('mousemove', (e) => { window._libLastHoverEl = e.target; }, { passive: true });
+      }
+      if (!window._jumpBtnsBound) {
+        window._jumpBtnsBound = true;
+        const _scrollToWithHeader = (el) => {
+          if (!el) return;
+          const hdr = document.querySelector('header');
+          const offset = (hdr ? hdr.getBoundingClientRect().height : 56) + 10;
+          const top = Math.max(0, window.scrollY + el.getBoundingClientRect().top - offset);
+          window.scrollTo({ top, behavior: 'smooth' });
+        };
+        document.getElementById('btnJumpExcel')?.addEventListener('click', () => {
+          const card = document.getElementById('xlGridCard') || document.getElementById('xlScroll');
+          const xlSc = document.getElementById('xlScroll');
+          if (xlSc) xlSc.scrollTop = 0;
+          _scrollToWithHeader(card);
+        });
+        document.getElementById('btnJumpAnalysis')?.addEventListener('click', () => {
+          const grid = document.getElementById('analysisChartGrid');
+          _scrollToWithHeader(grid);
+        });
+      }
+      if (!window._libArrangeEscBound) {
         window._libArrangeEscBound = true;
         document.addEventListener('keydown', (e) => {
           const _inEditable = !!(e.target && e.target.closest('input, textarea, select, [contenteditable="true"]'));
@@ -16290,6 +16344,18 @@
             if (window._libRedoStack && window._libRedoStack.length) {
               e.preventDefault();
               if (!e.repeat && typeof window._libRedoMove === 'function') window._libRedoMove();
+              return;
+            }
+          } else if (_lk === 'a' && !e.shiftKey) {
+            const _libArea = document.getElementById('libraryList');
+            const _libBar = document.getElementById('libCellFilterBar');
+            const _hoverEl = window._libLastHoverEl;
+            const _inLibHover = !!(_libArea && (_libArea.matches(':hover') || (_hoverEl && _libArea.contains(_hoverEl))))
+              || !!(_libBar && (_libBar.matches(':hover') || (_hoverEl && _libBar.contains(_hoverEl))));
+            const _hasModal = !!document.querySelector('#modalOverlay:not(.hidden), #settingsModalOverlay:not(.hidden), #trashModalOverlay:not(.hidden)');
+            if (_inLibHover && !_hasModal && typeof window._libSelectAllVisible === 'function') {
+              e.preventDefault();
+              if (!e.repeat) window._libSelectAllVisible();
               return;
             }
           }
