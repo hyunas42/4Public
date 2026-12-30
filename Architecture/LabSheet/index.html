@@ -12641,7 +12641,7 @@
             const rawPs = details.map(d => d.p);
             const adjPs = useAdj ? holmSidakAdjust(rawPs) : rawPs;
             const headers = useAdj
-              ? ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Adj. P (Holm–Šidák)', 'Summary']
+              ? ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Adj.P', 'Summary']
               : ['비교 조합', 'Mean Diff', 't (df)', 'P value', 'Summary'];
             const _tType = testMode === 'paired' ? 1 : (testMode === 'welch' ? 3 : 2);
             const _resolveGrpRng = (blk, gName) => {
@@ -12669,6 +12669,7 @@
               }
             };
             const _pairToRanges = (pr, blksOverride) => {
+              if (blksOverride === false) return null; // skip live range formula for qPCR ΔCq (avoids pointing at Target 1 fold-change)
               const _blks = (Array.isArray(blksOverride) && blksOverride.length)
                 ? blksOverride
                 : (sheet && sheet.meta && Array.isArray(sheet.meta.timeBlocks) ? sheet.meta.timeBlocks : []);
@@ -12748,7 +12749,7 @@
                 const tw = twoWayAnova(matrix);
                 if (tw) {
                   statSections.push({
-                    title: `${_tPrefix}${_isQpcrMT ? 'Two-Way ANOVA (Prism Grouped Analysis · ΔCq)' : 'Two-Way ANOVA (Prism Grouped Analysis)'}`,
+                    title: `${_tPrefix}${_isQpcrMT ? 'Two-Way (ΔCq)' : 'Two-Way'}`,
                     headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
                     rows: [
                       ['Interaction (Group × Time)', tw.interaction],
@@ -12767,7 +12768,7 @@
                 const pairs = buildTimeComparePairs(groups, ctrlName, exp.timeLabels, allStatsByT, _mtStatFn);
                 const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
                 const useAdj = pairs.length > 1;
-                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? null : mt.blocks);
+                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? false : mt.blocks);
               } else {
                 const rows = extractMultiTargetRowsAt(sheet, mt, 0, groups, ctrlName, isStdMetric);
                 const useOneWay = groups.length >= 3 || state.prismTest === 'oneway';
@@ -12775,10 +12776,10 @@
                   const ov = oneWayAnova(rows.map(rw => _mtStatFn(rw)));
                   if (ov) {
                     statSections.push({
-                      title: `${_tPrefix}${_isQpcrMT ? 'One-Way ANOVA (Prism Column Analysis · ΔCq)' : 'One-Way ANOVA (Prism Column Analysis)'}`,
+                      title: `${_tPrefix}${_isQpcrMT ? 'One-Way (ΔCq)' : 'One-Way'}`,
                       headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
                       rows: [[
-                        `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`,
+                        'One-Way',
                         Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—',
                         fmtP(ov.p),
                         sigStars(ov.p) || '—'
@@ -12791,7 +12792,7 @@
                 const pairs = buildSingleComparePairs(rows, _mtStatFn);
                 const modeLabel = `${_tPrefix}` + (mode === 'paired' ? 'Paired two-tailed t-test' : (mode === 'welch' ? "Welch's two-tailed t-test" : 'Unpaired two-tailed t-test')) + (_isQpcrMT ? ' (ΔCq)' : '');
                 const useAdj = pairs.length > 1;
-                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? null : mt.blocks);
+                pushPairsSection(useAdj ? `${modeLabel} + Holm–Šidák` : modeLabel, mode, pairs, useAdj, _isQpcrMT ? false : mt.blocks);
               }
             });
           } else if (exp.useTime && exp.timeLabels.length > 1) {
@@ -12800,7 +12801,7 @@
             const tw = twoWayAnova(matrix);
             if (tw) {
               statSections.push({
-                title: isQpcr ? 'Two-Way ANOVA (Prism Grouped Analysis · ΔCq)' : 'Two-Way ANOVA (Prism Grouped Analysis)',
+                title: isQpcr ? 'Two-Way (ΔCq)' : 'Two-Way',
                 headers: ['Source', 'F (DFn, DFd)', 'P value', 'Summary'],
                 rows: [
                   ['Interaction (Group × Time)', tw.interaction],
@@ -12829,10 +12830,10 @@
               const ov = oneWayAnova(rows.map(rw => getVals(rw)));
               if (ov) {
                 statSections.push({
-                  title: isQpcr ? 'One-Way ANOVA (Prism Column Analysis · ΔCq)' : 'One-Way ANOVA (Prism Column Analysis)',
+                  title: isQpcr ? 'One-Way (ΔCq)' : 'One-Way',
                   headers: ['Test', 'F (DFn, DFd)', 'P value', 'Summary'],
                   rows: [[
-                    `One-Way ANOVA (R² = ${Number.isFinite(ov.r2) ? ov.r2.toFixed(3) : '—'})`,
+                    'One-Way',
                     Number.isFinite(ov.F) ? `F(${ov.df1}, ${ov.df2}) = ${ov.F.toFixed(2)}` : '—',
                     fmtP(ov.p),
                     sigStars(ov.p) || '—'
@@ -13601,7 +13602,7 @@
                         }
                         const hdrName = String(hdrs[idx] || '').trim().toLowerCase();
                         const isCompareCol = hdrName.includes('비교') || hdrName.includes('compare') || hdrName.includes('source') || hdrName.includes('test');
-                        const isPCol = hdrName.includes('p value') || hdrName.includes('adj. p');
+                        const isPCol = hdrName.includes('p value') || hdrName.includes('adj.p') || hdrName.includes('adj. p');
                         const isSummary = idx === nCols - 1 || hdrName.includes('summary');
                         const isSig = isSummary && val.includes('*');
                         cell.font = {
@@ -13636,7 +13637,7 @@
                 const statSectionsList = Array.isArray(sws.__meta.statSections) ? sws.__meta.statSections : [];
                 const hasStats = statSectionsList.length > 0;
                 const _chartSpanCols = Math.max(4, Math.min(5, (ref.e.c >= 5 ? 5 : 4)));
-                const _chartSpanRows = 11;
+                const _chartSpanRows = 9;
                 if (hasChart || hasStats) {
                   // Compact inward 2D empty-space packer:
                   // - Strictly avoids frozen panes (_minFreeR, _minFreeC)
@@ -13680,7 +13681,7 @@
                   const _isTimeOrProlif = ['time_point', 'proliferation_assay', 'sensitivity'].includes(_subPresetLc);
                   const _isXenograftSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.xenograftMode) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'xenograft';
                   // Allow compact expansion to the right when upper-side space is open (prevents tables dropping far below)
-                  const _dataRightCap = Math.max(ref.e.c, _minFreeC + _chartSpanCols + (_isTimeOrProlif ? 4 : 1));
+                  const _dataRightCap = Math.max(ref.e.c, _minFreeC + _chartSpanCols);
                   const _findFreeSpot = (h, w, startR, startC, maxColEnd) => {
                     const _capEnd = Math.max(startC + w - 1, maxColEnd);
                     const _maxStartC = Math.max(startC, _capEnd - w + 1);
@@ -13699,7 +13700,7 @@
                         const overflowRight = Math.max(0, newMaxC - _maxRightC);
                         const overflowDown = Math.max(0, newMaxR - _maxBottomR);
                         // Upper-first compact packing: fill open right-side gaps instead of dropping far below
-                        const expandPenalty = overflowRight * 28 + overflowDown * 46;
+                        const expandPenalty = overflowRight * 58 + overflowDown * 28;
                         const aspectPenalty = Math.abs(bboxW - bboxH) * 4;
                         const _alignBonus = (c === startC ? -12 : (c + w - 1 === _maxRightC ? -10 : 0));
                         const inwardPull = r * 6.5 + c * 2.2;
@@ -13713,6 +13714,7 @@
                     return best || { r: _maxBottomR + 2, c: startC };
                   };
                   const _baseC = _minFreeC;
+                  let _lastChartBox = null;
 
                   if (useNativeCharts) {
                     if (_tMatrix) {
@@ -13727,7 +13729,7 @@
                       let _tmSpot = null;
                       if (_isTimeOrProlif) {
                         // Place Chart at the top (tightly beside body or right below header), then _tMatrix directly underneath Chart
-                        const _topCap = Math.max(ref.e.c + _vertPairW + 2, _baseC + _vertPairW);
+                        const _topCap = Math.max(ref.e.c + _vertPairW, _baseC + _vertPairW);
                         let _sideHit = null;
                         for (let tc = _baseC; tc <= _topCap; tc++) {
                           if (_isRectFree(_minFreeR, tc, _chartSpanRows + 1 + _tmRows, _vertPairW)) {
@@ -13841,6 +13843,7 @@
                         toRow: spot.r + _chartSpanRows,
                         spec: sp
                       });
+                      _lastChartBox = { r: spot.r, c: spot.c, h: _chartSpanRows, w: _chartSpanCols };
                       _markOcc(spot.r, spot.c, _chartSpanRows, _chartSpanCols);
                       _maxBottomR = Math.max(_maxBottomR, spot.r + _chartSpanRows - 1);
                       _maxRightC = Math.max(_maxRightC, spot.c + _chartSpanCols - 1);
@@ -13861,7 +13864,18 @@
 
                   if (hasStats) {
                     const _isQpcrSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'qpcr';
-                    const _isScratchSheet = _subPresetLc === 'scratch_assay' || _subPresetLc === 'sensitivity' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
+                    const _isSensitivitySheet = _subPresetLc === 'sensitivity';
+                    const _isBeforeAfterSheet = _subPresetLc === 'scratch_assay' || _subPresetLc === 'migration_assay' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
+                    const _firstFreeGridRow = (minR, startC, gridCols) => {
+                      const _slice = statSectionsList.slice(0, gridCols);
+                      const _totW = _slice.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
+                      const _h0 = Math.max(..._slice.map(s => (s.title ? 1 : 0) + 1 + (Array.isArray(s.rows) ? s.rows.length : 0)));
+                      const _lim = Math.max(_maxBottomR + 4, minR + 40);
+                      for (let rr = minR; rr <= _lim; rr++) {
+                        if (_isRectFree(rr, startC, _h0, _totW)) return rr;
+                      }
+                      return _maxBottomR + 1;
+                    };
                     const _placeAlignedGrid = (startR, startC, gridCols) => {
                       let _curGridR = startR;
                       for (let _si = 0; _si < statSectionsList.length; _si += gridCols) {
@@ -13881,17 +13895,38 @@
                         _maxBottomR = Math.max(_maxBottomR, _curGridR - 2);
                       }
                     };
-                    if (_isQpcrSheet || _isXenograftSheet) {
-                      // Strictly start in unfrozen columns (_minFreeC) in a clean regular 2×n grid below data
+                    if (_isSensitivitySheet) {
+                      // Sensitivity: stack both stat tables vertically directly in open space under the main table
+                      const _r0 = _firstFreeGridRow(_minFreeR, _minFreeC, 1);
+                      _placeAlignedGrid(_r0, _minFreeC, 1);
+                    } else if (_isBeforeAfterSheet) {
+                      // Before/After (migration / scratch): lay out stat tables horizontally across the open bottom space
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
-                      _placeAlignedGrid(_maxBottomR + 2, _minFreeC, _gridCols);
-                    } else if (_isScratchSheet) {
-                      // Scratch assay: align all t-test / ANOVA tables neatly along a single vertical column
-                      _placeAlignedGrid(_maxBottomR + 2, _minFreeC, 1);
+                      const _r0 = _firstFreeGridRow(Math.max(_minFreeR, ref.e.r + 1), _minFreeC, _gridCols);
+                      _placeAlignedGrid(_r0, _minFreeC, _gridCols);
                     } else if (_isRescueSheet) {
-                      // For Rescue, place both stat tables cleanly below the sheet content with ample breathing room
+                      // Rescue: place both stat tables cleanly right below the Standard block
+                      let _stdBotR = ref.e.r;
+                      const _blksR = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
+                      _blksR.forEach(b => {
+                        if (b && typeof b.stdHdrR === 'number') {
+                          const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1))) + 1;
+                          if (_end > _stdBotR) _stdBotR = _end;
+                        }
+                      });
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
-                      _placeAlignedGrid(_maxBottomR + 2, _minFreeC, _gridCols);
+                      const _r0 = _firstFreeGridRow(_stdBotR + 1, _minFreeC, _gridCols);
+                      _placeAlignedGrid(_r0, _minFreeC, _gridCols);
+                    } else if (_isXenograftSheet) {
+                      // Xenograft: place t-test tables to the right of the chart in the open bottom-right space
+                      const _xStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
+                      const _xStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : _firstFreeGridRow(ref.e.r + 1, _minFreeC, 1);
+                      _placeAlignedGrid(_xStartR, _xStartC, 1);
+                    } else if (_isQpcrSheet) {
+                      // Strictly start in unfrozen columns (_minFreeC) in a clean compact 2×n grid below data
+                      const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
+                      const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
+                      _placeAlignedGrid(_r0, _minFreeC, _gridCols);
                     } else {
                       const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
