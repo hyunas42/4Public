@@ -1567,9 +1567,7 @@
   </div>
 
   <script>
-    // =========================================================================
     // 1. 100% GENERIC WET-LAB PRESETS (Zero personal names/files/values)
-    // =========================================================================
     const PRESETS = [
       {
         id: 'ratio', short: 'Relative', name: '측정값 상대비교',
@@ -1671,9 +1669,7 @@
       return uid ? `labsheet_trash_v1_uid_${uid}` : `labsheet_trash_v1_local`;
     }
     const FAV_PRESET_KEY = 'labsheet_fav_presets_v1';
-    // =========================================================================
     // I18N ENGINE (Lag-free KO / EN / JP dictionary, WeakMap original backup)
-    // =========================================================================
     const LANG_KEY = 'labsheet_lang_v1';
     const START_TAB_KEY = 'labsheet_start_tab_v1';
     function getDeviceStartTab() {
@@ -2332,7 +2328,6 @@
     }
     const COLORS_LIGHT = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#ec4899', '#f97316', '#6366f1', '#14b8a6'];
     const COLORS_DARK  = ['#60a5fa', '#34d399', '#fbbf24', '#f87171', '#a78bfa', '#22d3ee', '#f472b6', '#fb923c', '#818cf8', '#2dd4bf'];
-    const COLORS = COLORS_LIGHT;
     function getActiveChartTheme(forceLight) {
       const isDark = !forceLight && !window._chartExportForceLight && document.documentElement.classList.contains('theme-dark');
       return {
@@ -2346,9 +2341,7 @@
       };
     }
 
-    // =========================================================================
     // 2. STATE & HELPERS
-    // =========================================================================
     let state = {
       lang: (() => {
         const urlLang = readUrlLang();
@@ -2538,9 +2531,7 @@
     const escapeAttr = (s) => escapeHtml(s).replace(/"/g, '&quot;');
     const sanitizeFilename = (n) => String(n || 'LabSheet').replace(/[\\/?*:"<>|]/g, '_').trim() || 'LabSheet';
 
-    // =========================================================================
     // 3. FORMULA EVALUATOR (Excel-compatible basic & statistical functions)
-    // =========================================================================
     function toNum(v) {
       if (v === '' || v === null || v === undefined || typeof v === 'boolean') return NaN;
       const n = Number(String(v).replace(/,/g, '').trim());
@@ -3200,9 +3191,7 @@
       return res;
     }
 
-    // =========================================================================
     // 4. SHEET TEMPLATE BUILDER (Populates an Excel-ready grid with live formulas)
-    // =========================================================================
     const QPCR_SCHEMA_V = 9;
     function buildBsaSheet(exp, cellLine, fillDemo = false) {
       const cells = {};
@@ -5684,9 +5673,7 @@
       renderAll();
     }
 
-    // =========================================================================
     // 5. SPREADSHEET ENGINE (Selection, Edit, Copy/Cut/Paste, Delete, Fill, Undo)
-    // =========================================================================
     function normalizeLegacyDetailNames(exp) {
       if (!exp || !Array.isArray(exp.cellLines)) return false;
       let changed = false;
@@ -7177,9 +7164,7 @@
       });
     }
 
-    // =========================================================================
     // 6. ANALYSIS SUMMARY & CHART (reads directly from live sheet formulas!)
-    // =========================================================================
     const T_VARS = [
       { tails: 1, type: 1, key: 't11', label: '1-tail Paired (1,1)' },
       { tails: 1, type: 2, key: 't12', label: '1-tail Equal (1,2)' },
@@ -8815,9 +8800,7 @@
       }
     }
 
-    // =========================================================================
     // 7. VIEW RENDERERS (Setup, Tabs, Library)
-    // =========================================================================
     const _hasPendingSetupDraft = () => (typeof window._hasPendingSetupDraft === 'function' ? window._hasPendingSetupDraft() : false);
     function renderAll() {
       document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -10350,6 +10333,16 @@
       document.getElementById('btnLibSortName')?.addEventListener('click', () => _toggleLibSort('name'));
       document.getElementById('btnLibSortDate')?.addEventListener('click', () => _toggleLibSort('date'));
       const isFromOutsideFolder = (f) => !!(f && !f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase()));
+      const _commitFolderRename = (targetFid, rawName) => {
+        const clean = String(rawName || '').trim();
+        const liveF = (state.libFolders || []).find(x => x && String(x.id) === String(targetFid));
+        if (!clean || !liveF || isFromOutsideFolder(liveF) || clean === liveF.name) return false;
+        const prevTs = (typeof _getItemTs === 'function') ? (_getItemTs(liveF) || 0) : (Number(liveF.updatedAt) || 0);
+        liveF.name = clean;
+        liveF.updatedAt = Math.max(Date.now(), prevTs + 1);
+        saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [liveF.id], immediate: true });
+        return true;
+      };
       const _startBreadcrumbFolderRename = (btnEl, targetFid) => {
         const f = (state.libFolders || []).find(x => x && String(x.id) === String(targetFid));
         if (!f || isFromOutsideFolder(f)) return;
@@ -10371,14 +10364,7 @@
         const commit = () => {
           if (done) return;
           done = true;
-          const clean = String(inp.value || '').trim();
-          const liveF = (state.libFolders || []).find(x => x && String(x.id) === String(targetFid));
-          if (clean && liveF && !isFromOutsideFolder(liveF) && clean !== liveF.name) {
-            const prevTs = (typeof _getItemTs === 'function') ? (_getItemTs(liveF) || 0) : (Number(liveF.updatedAt) || 0);
-            liveF.name = clean;
-            liveF.updatedAt = Math.max(Date.now(), prevTs + 1);
-            saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [liveF.id], immediate: true });
-          }
+          _commitFolderRename(targetFid, inp.value);
           renderLibrary();
         };
         inp.addEventListener('blur', commit);
@@ -11257,56 +11243,7 @@
       };
       wrap.querySelectorAll('.lib-folder-card').forEach(el => {
         const fid = el.dataset.id;
-        if (_customOrderEditable && !(activeFid === null && isFromOutsideFolder(folderMap.get(fid)))) {
-          el.addEventListener('dragenter', (e) => {
-            if (!window._libHtmlDrag) return;
-            e.preventDefault();
-            e.stopPropagation();
-          });
-          el.addEventListener('dragover', (e) => {
-            const payload = window._libHtmlDrag;
-            if (!payload) return;
-            const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
-            const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
-            if (!fList.length && !dList.length) return;
-            if (dList.includes(fid)) return;
-            e.preventDefault();
-            e.stopPropagation();
-            if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-            el.classList.add('ring-2', 'ring-indigo-500', 'border-indigo-500');
-          });
-          el.addEventListener('dragleave', () => {
-            el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
-          });
-          el.addEventListener('drop', (e) => {
-            const payload = window._libHtmlDrag;
-            if (!payload) return;
-            const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
-            const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
-            if (!fList.length && !dList.length) return;
-            e.preventDefault();
-            e.stopPropagation();
-            el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
-            window._libHtmlDrag = null;
-            if (dList.includes(fid)) return;
-            const movingKeys = [
-              ...dList.map(xid => `folder:${xid}`),
-              ...fList.map(xid => `file:${xid}`)
-            ];
-            const movingSet = new Set(movingKeys);
-            const rest = _unifiedCustom.filter(u => !movingSet.has(`${u.kind}:${u.id}`));
-            const tgtKey = `folder:${fid}`;
-            const tgtIdx = rest.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
-            if (tgtIdx < 0) return;
-            const origMoveIdxs = _unifiedCustom
-              .map((u, idx) => movingSet.has(`${u.kind}:${u.id}`) ? idx : -1)
-              .filter(idx => idx >= 0);
-            const origTgtIdx = _unifiedCustom.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
-            const minMoveIdx = origMoveIdxs.length ? Math.min(...origMoveIdxs) : origTgtIdx;
-            const insertAfter = origTgtIdx > minMoveIdx;
-            _reorderUnified(movingKeys, insertAfter ? tgtIdx + 1 : tgtIdx);
-          });
-        } else {
+        if (!_customOrderEditable) {
           attachDropZone(el, fid);
         }
         el.addEventListener('click', (e) => {
@@ -11373,14 +11310,7 @@
         const commit = () => {
           if (done) return;
           done = true;
-          const clean = String(inp.value || '').trim();
-          const liveF = (state.libFolders || []).find(x => x && String(x.id) === targetFid);
-          if (clean && liveF && !isFromOutsideFolder(liveF) && clean !== liveF.name) {
-            const prevTs = (typeof _getItemTs === 'function') ? (_getItemTs(liveF) || 0) : (Number(liveF.updatedAt) || 0);
-            liveF.name = clean;
-            liveF.updatedAt = Math.max(Date.now(), prevTs + 1);
-            saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: [liveF.id], immediate: true });
-          }
+          _commitFolderRename(targetFid, inp.value);
           if (prevDrag !== null) cardEl.setAttribute('draggable', prevDrag);
           renderLibrary();
         };
@@ -11569,56 +11499,6 @@
           _clearLibClickGuard();
           if (_customOrderEditable) return;
           _openLibFile(id);
-        });
-        el.addEventListener('dragenter', (e) => {
-          if (!_customOrderEditable || !window._libHtmlDrag) return;
-          e.preventDefault();
-          e.stopPropagation();
-        });
-        el.addEventListener('dragover', (e) => {
-          if (!_customOrderEditable) return;
-          const payload = window._libHtmlDrag;
-          if (!payload) return;
-          const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
-          const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
-          if (!fList.length && !dList.length) return;
-          if (fList.includes(id)) return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
-          el.classList.add('ring-2', 'ring-indigo-500', 'border-indigo-500');
-        });
-        el.addEventListener('dragleave', () => {
-          el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
-        });
-        el.addEventListener('drop', (e) => {
-          if (!_customOrderEditable) return;
-          const payload = window._libHtmlDrag;
-          if (!payload) return;
-          const fList = Array.isArray(payload.fileIds) ? payload.fileIds : [];
-          const dList = Array.isArray(payload.fldIds) ? payload.fldIds : [];
-          if (!fList.length && !dList.length) return;
-          e.preventDefault();
-          e.stopPropagation();
-          el.classList.remove('ring-2', 'ring-indigo-500', 'border-indigo-500');
-          window._libHtmlDrag = null;
-          if (fList.includes(id)) return;
-          const movingKeys = [
-            ...dList.map(fid => `folder:${fid}`),
-            ...fList.map(fid => `file:${fid}`)
-          ];
-          const movingSet = new Set(movingKeys);
-          const rest = _unifiedCustom.filter(u => !movingSet.has(`${u.kind}:${u.id}`));
-          const tgtKey = `file:${id}`;
-          const tgtIdx = rest.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
-          if (tgtIdx < 0) return;
-          const origMoveIdxs = _unifiedCustom
-            .map((u, idx) => movingSet.has(`${u.kind}:${u.id}`) ? idx : -1)
-            .filter(idx => idx >= 0);
-          const origTgtIdx = _unifiedCustom.findIndex(u => `${u.kind}:${u.id}` === tgtKey);
-          const minMoveIdx = origMoveIdxs.length ? Math.min(...origMoveIdxs) : origTgtIdx;
-          const insertAfter = origTgtIdx > minMoveIdx;
-          _reorderUnified(movingKeys, insertAfter ? tgtIdx + 1 : tgtIdx);
         });
       });
 
@@ -12471,9 +12351,7 @@
       if (getLang() !== 'ko') { applyI18n(fBar); applyI18n(wrap); }
     }
 
-    // =========================================================================
     // 8. EXCEL (.xlsx) EXPORT (Preserves EVERY live cell formula!)
-    // =========================================================================
     function safeSheetName(name, used) {
       let clean = String(name || 'Sheet').replace(/[\\/?*[\]:]/g, '_').trim().slice(0, 28) || 'Sheet';
       let fin = clean, i = 1;
@@ -13504,19 +13382,21 @@
                         : _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _dataRightCap);
                       const _hdrRow1 = _tmSpot.r + 1;
                       const _lblCol1 = _tmSpot.c + 1;
+                      const _tmFontSz = Math.max(9, _exBaseFontSize - 0.5);
+                      const _styleTmCell = (cell, bgArgb, bold, numFmt) => {
+                        cell.font = { name: _exBaseFontName, size: _tmFontSz, bold: !!bold, color: { argb: 'FF0F172A' } };
+                        if (bgArgb) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+                        cell.border = _exAllThinBlk;
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        if (numFmt) cell.numFmt = numFmt;
+                      };
                       const _hdrCell0 = ews.getCell(_hdrRow1, _lblCol1);
                       _hdrCell0.value = 'Group / Time';
-                      _hdrCell0.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
-                      _hdrCell0.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
-                      _hdrCell0.border = _exAllThinBlk;
-                      _hdrCell0.alignment = { horizontal: 'center', vertical: 'middle' };
+                      _styleTmCell(_hdrCell0, 'FFE0E7FF', true);
                       _tMatrix.timeLabels.forEach((tl, ti) => {
                         const c = ews.getCell(_hdrRow1, _lblCol1 + 1 + ti);
                         c.value = String(tl);
-                        c.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
-                        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE0E7FF' } };
-                        c.border = _exAllThinBlk;
-                        c.alignment = { horizontal: 'center', vertical: 'middle' };
+                        _styleTmCell(c, 'FFE0E7FF', true);
                       });
                       const _tmPal = ['4F46E5', '0EA5E9', '10B981', 'F59E0B', 'EF4444', '8B5CF6'];
                       const _tSeries = [];
@@ -13527,10 +13407,7 @@
                         const r1 = _hdrRow1 + 1 + ri;
                         const gCell = ews.getCell(r1, _lblCol1);
                         gCell.value = rw.group;
-                        gCell.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), bold: true, color: { argb: 'FF0F172A' } };
-                        gCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
-                        gCell.border = _exAllThinBlk;
-                        gCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                        _styleTmCell(gCell, 'FFF1F5F9', true);
                         rw.formulas.forEach((fm, ti) => {
                           const vCell = ews.getCell(r1, _lblCol1 + 1 + ti);
                           if (fm && typeof fm === 'object' && fm.f && fm.f.startsWith('=')) {
@@ -13538,10 +13415,7 @@
                           } else if (typeof fm === 'string' && fm.startsWith('=')) {
                             vCell.value = { formula: fm.slice(1) };
                           }
-                          vCell.numFmt = '0.00';
-                          vCell.font = { name: _exBaseFontName, size: Math.max(9, _exBaseFontSize - 0.5), color: { argb: 'FF0F172A' } };
-                          vCell.border = _exAllThinBlk;
-                          vCell.alignment = { horizontal: 'center', vertical: 'middle' };
+                          _styleTmCell(vCell, null, false, '0.00');
                         });
                         _tSeries.push({
                           nameFormula: `${_tMatrix.sheetNameEsc}!$${colLetter(_tmSpot.c)}$${r1}`,
@@ -13753,7 +13627,6 @@
 <c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <c:lang val="ko-KR"/>
   <c:roundedCorners val="0"/>
-  <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="9525"><a:solidFill><a:srgbClr val="94A3B8"/></a:solidFill></a:ln></c:spPr>
   <c:chart>
     <c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="1100" b="1"><a:solidFill><a:srgbClr val="0F172A"/></a:solidFill></a:defRPr></a:pPr><a:r><a:rPr lang="en-US" sz="1100" b="1"/><a:t>${_xmlEsc(spec.title || 'Chart')}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
     <c:autoTitleDeleted val="0"/>
@@ -13867,10 +13740,13 @@
                   zip.file(sheetRelsPath, sheetRelsXml);
                   let sXml = await sheetFile.async('string');
                   const drawTag = `<drawing r:id="${newRid}"/>`;
-                  if (sXml.includes('<extLst')) {
-                    sXml = sXml.replace('<extLst', `${drawTag}<extLst`);
-                  } else {
-                    sXml = sXml.replace('</worksheet>', `${drawTag}</worksheet>`);
+                  const _drawInsertRe = /<(?:legacyDrawing|legacyDrawingHF|drawingHF|picture|oleObjects|controls|webPublishItems|tableParts|extLst)[\s/>]/;
+                  if (!/<drawing[\s/>]/.test(sXml)) {
+                    if (_drawInsertRe.test(sXml)) {
+                      sXml = sXml.replace(_drawInsertRe, (m) => `${drawTag}${m}`);
+                    } else {
+                      sXml = sXml.replace('</worksheet>', `${drawTag}</worksheet>`);
+                    }
                   }
                   zip.file(sheetPath, sXml);
                 }
@@ -13943,9 +13819,7 @@
       XLSX.writeFile(wb, filename);
     }
 
-    // =========================================================================
     // 9. TOAST, MODAL, CLIPBOARD, GLOBAL EVENTS
-    // =========================================================================
     function toast(msg, type = 'success', duration = 2600) {
       const text = String(msg || '').trim();
       if (!text) return;
@@ -15747,9 +15621,7 @@
       if (st) st.checked = appSettings.exportStatsImg !== false;
     }
 
-    // =========================================================================
     // 11. FIREBASE AUTH + CLOUD FIRESTORE (SPARK FREE TIER) SYNC
-    // =========================================================================
     // For permanent deployment (e.g., GitHub Pages), paste your firebaseConfig object here:
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCd7l47BOaJilpdwupImZibnrU9ErggZw0",
@@ -17826,16 +17698,11 @@
       });
     }
 
-    // =========================================================================
     // G_Temporary Google Drive Integration (hyunas42 / hyunas4242@gmail.com only)
-    // =========================================================================
-    var G_TEMP_ALLOWED_EMAILS = ['hyunas42@labsheet.local', 'hyunas4242@gmail.com'];
     var G_TEMP_CFG_KEY = 'labsheet_gtemp_cfg_v1';
     var G_TEMP_DEFAULT_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzV4wkPileLQIz64T8Z_kap1-yWtnlRGBE9LfSHDdFQLyU45KEIg3yrI7tCj1qocSrP/exec';
     var G_TEMP_DEFAULT_FOLDER_ID = '1RdUFB3W4LbGugEdIzhGARDwTlaFEZ3Og';
     var _gTempStack = [{ id: '', name: 'G_Temporary' }];
-    var _gTempInPreview = false;
-    var _gTempUnlockedPw = '';
     var _gTempProgHideTimer = null;
     var _gTempDragDepth = 0;
     var _gTempInlinePreviewFile = null;
@@ -17911,6 +17778,21 @@
         }
         return await doFetch(primaryUrl);
       }
+    }
+
+    function _gTempAlert(msg, tone = 'error') {
+      const cls = tone === 'success' ? 'text-emerald-700 font-semibold' : (tone === 'info' ? 'text-xs text-slate-700' : 'text-xs text-rose-600 font-semibold');
+      showModal('G_Temporary', `<p class="${cls}">${escapeHtml(String(msg || ''))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+    }
+
+    function _gTempHandleErr(err, mode, onMsg) {
+      const msg = (err && err.code === 'WRONG_PASSWORD')
+        ? 'Apps Script 재배포가 필요합니다. (비밀번호 제거 버전)'
+        : String((err && err.message) || err || 'ERROR');
+      if (typeof onMsg === 'function') onMsg(msg, true);
+      if (mode) _gTempSetProgress({ active: true, mode, label: msg, pct: 100, error: true, autoHideMs: 3500 });
+      if (/fetch|network|HTTP_|INVALID_RESPONSE|UNKNOWN_ACTION|재배포|응답/i.test(msg)) _gTempOpenConnectionModal(msg);
+      else _gTempAlert(msg, 'error');
     }
 
     function _gTempOpenConnectionModal(errMsg) {
@@ -18134,7 +18016,7 @@
         const res = _importLabSheetFromXlsxBuffer(ab);
         _gTempSetProgress({ active: false });
         if (!res.ok) {
-          showModal('G_Temporary', `<p class="text-xs text-slate-700">${escapeHtml(trText('LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.'))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+          _gTempAlert(trText('LabSheet 메타데이터가 없는 일반 엑셀 파일입니다.'), 'info');
           return;
         }
         const commitRestore = () => {
@@ -18160,7 +18042,7 @@
         }
       } catch (err) {
         _gTempSetProgress({ active: false });
-        showModal('G_Temporary', `<p class="text-xs text-rose-600 font-semibold">${escapeHtml(String((err && err.message) || err))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+        _gTempAlert(String((err && err.message) || err), 'error');
       }
     }
 
@@ -18374,12 +18256,12 @@
           const msg = (data && data.error === 'UNKNOWN_ACTION')
             ? trText('Apps Script 재배포가 필요합니다. (최신 버전 적용)')
             : ((data && data.error) || 'Rename failed');
-          showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+          _gTempAlert(msg, 'error');
           return;
         }
         await renderGTempInline();
       } catch (err) {
-        showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(String((err && err.message) || err))}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+        _gTempAlert(String((err && err.message) || err), 'error');
       }
     }
 
@@ -18431,7 +18313,7 @@
       } catch (err) {
         const msg = String((err && err.message) || err);
         _gTempSetProgress({ active: true, mode: 'upload', label: msg, pct: 100, error: true, autoHideMs: 3000 });
-        showModal('G_Temporary', `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`, [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]);
+        _gTempAlert(msg, 'error');
         await renderGTempInline();
       }
     }
@@ -18979,17 +18861,7 @@
         _gTempSetProgress({ active: true, mode: 'download', label: `${trText('다운로드 완료!')} ${zipName}`, pct: 100, done: true, autoHideMs: 2000 });
         { const _dlMsg = `${trText('다운로드 완료!')} ${zipName}`; if (typeof flashSaveBtnDone === 'function') flashSaveBtnDone(_dlMsg, false); else toast(_dlMsg); }
       } catch (err) {
-        const msg = String((err && err.message) || err);
-        _gTempSetProgress({ active: true, mode: 'download', label: msg, pct: 100, error: true, autoHideMs: 3500 });
-        if (/fetch|network|HTTP_|INVALID_RESPONSE|UNKNOWN_ACTION|재배포|응답/i.test(msg)) {
-          _gTempOpenConnectionModal(msg);
-        } else {
-          showModal(
-            'G_Temporary',
-            `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`,
-            [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
-          );
-        }
+        _gTempHandleErr(err, 'download');
       }
     }
 
@@ -19187,27 +19059,10 @@
         if (state.libActiveFolder === '__G_TEMP__') {
           await renderGTempInline();
         } else {
-          showModal(
-            'G_Temporary',
-            `<p class="text-emerald-700 font-semibold">${escapeHtml(trText('업로드 완료!'))}</p>`,
-            [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
-          );
+          _gTempAlert(trText('업로드 완료!'), 'success');
         }
       } catch (err) {
-        const msg = (err && err.code === 'WRONG_PASSWORD')
-          ? 'Apps Script 재배포가 필요합니다. (비밀번호 제거 버전)'
-          : String((err && err.message) || err);
-        setMsg(msg, true);
-        _gTempSetProgress({ active: true, mode: 'upload', label: msg, pct: 100, error: true, autoHideMs: 3500 });
-        if (/fetch|network|HTTP_|INVALID_RESPONSE|UNKNOWN_ACTION|재배포|응답/i.test(msg)) {
-          _gTempOpenConnectionModal(msg);
-        } else {
-          showModal(
-            'G_Temporary',
-            `<p class="text-rose-600 font-semibold">${escapeHtml(msg)}</p>`,
-            [{ label: trText('확인'), cls: 'bg-indigo-600 hover:bg-indigo-700 text-white', isConfirm: true, onClick: closeModal }]
-          );
-        }
+        _gTempHandleErr(err, 'upload', setMsg);
       }
     }
 
