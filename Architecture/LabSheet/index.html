@@ -10055,12 +10055,97 @@
         const f = folderMap.get(fid);
         return !!(f && !f.parentId && ['from outside', 'from g_tem', 'from g_temporary'].includes(String(f.name || '').trim().toLowerCase()));
       };
+      if (!Array.isArray(window._libUndoStack)) window._libUndoStack = [];
+      if (!Array.isArray(window._libRedoStack)) window._libRedoStack = [];
+      const _captureLibMoveSnap = (label = '') => ({
+        label,
+        folders: (state.libFolders || []).map(f => ({
+          id: String(f.id),
+          parentId: f.parentId || null,
+          sortOrder: (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) ? f.sortOrder : null
+        })),
+        files: (state.library || []).map(x => ({
+          id: String(x.id),
+          folderId: x.folderId || null,
+          sortOrder: (typeof x.sortOrder === 'number' && Number.isFinite(x.sortOrder)) ? x.sortOrder : null
+        }))
+      });
+      const _pushLibUndoSnap = (snap) => {
+        if (!snap) return;
+        window._libUndoStack.push(snap);
+        if (window._libUndoStack.length > 30) window._libUndoStack.shift();
+        window._libRedoStack = [];
+      };
+      const _applyLibMoveSnap = (snap) => {
+        if (!snap) return false;
+        const now = Date.now();
+        const fMap = new Map(snap.folders.map(o => [o.id, o]));
+        const xMap = new Map(snap.files.map(o => [o.id, o]));
+        const dirtyFldIds = [];
+        const dirtyExpIds = [];
+        (state.libFolders || []).forEach(f => {
+          const sv = fMap.get(String(f.id));
+          if (!sv) return;
+          const curP = f.parentId || null;
+          const curO = (typeof f.sortOrder === 'number' && Number.isFinite(f.sortOrder)) ? f.sortOrder : null;
+          if (curP !== sv.parentId || curO !== sv.sortOrder) {
+            if (sv.parentId) f.parentId = sv.parentId; else delete f.parentId;
+            if (sv.sortOrder !== null) f.sortOrder = sv.sortOrder; else delete f.sortOrder;
+            f.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(f) : 0) || 0) + 1);
+            dirtyFldIds.push(f.id);
+          }
+        });
+        (state.library || []).forEach(x => {
+          const sv = xMap.get(String(x.id));
+          if (!sv) return;
+          const curF = x.folderId || null;
+          const curO = (typeof x.sortOrder === 'number' && Number.isFinite(x.sortOrder)) ? x.sortOrder : null;
+          if (curF !== sv.folderId || curO !== sv.sortOrder) {
+            if (sv.folderId) x.folderId = sv.folderId; else delete x.folderId;
+            if (sv.sortOrder !== null) x.sortOrder = sv.sortOrder; else delete x.sortOrder;
+            x.updatedAt = Math.max(now, ((typeof _getItemTs === 'function' ? _getItemTs(x) : 0) || 0) + 1);
+            dirtyExpIds.push(x.id);
+          }
+        });
+        if (!dirtyFldIds.length && !dirtyExpIds.length) return false;
+        state.libSelectedIds = [];
+        state.libSelectedFolderIds = [];
+        if (dirtyFldIds.length && dirtyExpIds.length) {
+          saveLibrary({ dirtyExpIds, dirtyFolders: true, dirtyFolderIds: dirtyFldIds, immediate: true });
+        } else if (dirtyFldIds.length) {
+          saveLibrary({ foldersOnly: true, dirtyFolders: true, dirtyFolderIds: dirtyFldIds, immediate: true });
+        } else {
+          saveLibrary({ dirtyExpIds, dirtyFolders: false, immediate: true });
+        }
+        renderLibrary();
+        return true;
+      };
+      window._libUndoMove = () => {
+        if (!window._libUndoStack.length) return false;
+        const curSnap = _captureLibMoveSnap();
+        const prevSnap = window._libUndoStack.pop();
+        window._libRedoStack.push(curSnap);
+        const ok = _applyLibMoveSnap(prevSnap);
+        if (ok) toast(trText('실행 취소됨'));
+        return ok;
+      };
+      window._libRedoMove = () => {
+        if (!window._libRedoStack.length) return false;
+        const curSnap = _captureLibMoveSnap();
+        const nextSnap = window._libRedoStack.pop();
+        window._libUndoStack.push(curSnap);
+        const ok = _applyLibMoveSnap(nextSnap);
+        if (ok) toast(trText('다시 실행됨'));
+        return ok;
+      };
+
       const moveItemsToFolder = (fileIds, fldIds, targetFid) => {
         const dest = targetFid || null;
         if (_isFromOutsideFld(dest)) {
           toast(trText('From Outside 폴더 안으로는 이동할 수 없습니다.'), 'error');
           return;
         }
+        const _preMoveSnap = _captureLibMoveSnap('move');
         const now = Date.now();
         const dirtyExpIds = [];
         const dirtyFldIds = [];
@@ -10153,6 +10238,7 @@
               }
             });
           }
+          _pushLibUndoSnap(_preMoveSnap);
           state.libSelectedIds = [];
           state.libSelectedFolderIds = [];
           saveLibrary({ dirtyExpIds, dirtyFolders: folderChanged, dirtyFolderIds: dirtyFldIds, immediate: true });
@@ -11032,6 +11118,7 @@
         const nextOrdered = rest.slice(0, insertAt).concat(groupOrdered, rest.slice(insertAt));
         const sameOrder = nextOrdered.length === orderedKeys.length && nextOrdered.every((k, i) => k === orderedKeys[i]);
         if (sameOrder) return false;
+        _pushLibUndoSnap(_captureLibMoveSnap('reorder'));
         _captureLibFlip();
         const dirtyExpIds = [];
         const dirtyFldIds = [];
@@ -11161,7 +11248,7 @@
         }
         const now = Date.now();
         const prev = window._libLastClick;
-        if (prev && prev.kind === kind && prev.id === id && (now - prev.ts) < 550) {
+        if (prev && prev.kind === kind && prev.id === id && (now - prev.ts) < 600) {
           window._libLastClick = null;
           return true;
         }
@@ -11226,13 +11313,13 @@
           if (e.target.closest('button')) return;
           clearTimeout(window._libHoldTimer);
           window._libHoldTimer = null;
-          if (window._libSuppressClick && e.detail < 2) { window._libSuppressClick = false; return; }
-          window._libSuppressClick = false;
+          // Always honor folder double-click even if a prior hold/drag timer flipped _libSuppressClick
           if ((_isTouchEnv() && !_hasLibSelection()) || _isLibQuickDbl('folder', fid, e.detail)) {
             _clearLibClickGuard();
             _openLibFolder(fid);
             return;
           }
+          if (window._libSuppressClick) { window._libSuppressClick = false; return; }
           if (e.target.closest('[data-frename-name]') && selFldSet.has(fid) && !isFromOutsideFolder(folderMap.get(fid))) {
             const _prev = window._libSlowRen;
             const _now = Date.now();
@@ -11921,6 +12008,7 @@
 
           window._libHoldMode = true;
           window._libHoldTimer = setTimeout(() => {
+            if (window._libLastClick && window._libLastClick.kind === kind && window._libLastClick.id === id && (Date.now() - window._libLastClick.ts) < 600) return;
             window._libHoldActive = true;
             window._libSuppressClick = true;
             window._libHoldLastEl = el;
@@ -15552,7 +15640,24 @@
             if (!window._libArrangeEscBound) {
         window._libArrangeEscBound = true;
         document.addEventListener('keydown', (e) => {
-          if (e.key !== 'Escape' || !state.libArrangeMode) return;
+          const _inEditable = !!(e.target && e.target.closest('input, textarea, select, [contenteditable="true"]'));
+        if (state.activeTab === 'library' && !_inEditable && (e.ctrlKey || e.metaKey) && !e.altKey) {
+          const _lk = String(e.key || '').toLowerCase();
+          if (_lk === 'z' && !e.shiftKey) {
+            if (window._libUndoStack && window._libUndoStack.length) {
+              e.preventDefault();
+              if (!e.repeat && typeof window._libUndoMove === 'function') window._libUndoMove();
+              return;
+            }
+          } else if (_lk === 'y' || (_lk === 'z' && e.shiftKey)) {
+            if (window._libRedoStack && window._libRedoStack.length) {
+              e.preventDefault();
+              if (!e.repeat && typeof window._libRedoMove === 'function') window._libRedoMove();
+              return;
+            }
+          }
+        }
+        if (e.key !== 'Escape' || !state.libArrangeMode) return;
           if (document.querySelector('#modalOverlay:not(.hidden), #settingsModalOverlay:not(.hidden), #trashModalOverlay:not(.hidden)')) return;
           state.libArrangeMode = false;
           window._libHtmlDrag = null;
