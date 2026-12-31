@@ -6144,8 +6144,10 @@
           btn.setAttribute('aria-expanded', 'false');
         };
 
-        const linkHtml = (name, url) =>
-          `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span><span>↗</span></a>`;
+        const linkHtml = (name, url, sameTab = false) =>
+          sameTab
+            ? `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}"><span>${esc(name)}</span><span>→</span></a>`
+            : `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span><span>↗</span></a>`;
 
         const renderWorkshop = (directLinks, groups) => {
           let html = '';
@@ -6160,9 +6162,11 @@
             seenUrls.add(it.url);
             return true;
           });
-          const topLinks = [...pinned, ...combined];
-          if (topLinks.length) {
-            html += topLinks.map((it) => linkHtml(it.name, it.url)).join('');
+          if (pinned.length) {
+            html += pinned.map((it) => linkHtml(it.name, it.url, true)).join('');
+          }
+          if (combined.length) {
+            html += combined.map((it) => linkHtml(it.name, it.url)).join('');
           }
           if (Array.isArray(groups) && groups.length) {
             groups.forEach((g) => {
