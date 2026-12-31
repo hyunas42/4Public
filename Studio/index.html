@@ -10,8 +10,8 @@
   <meta name="apple-mobile-web-app-title" content="Studio HS" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Cpath d='M78 44h36M86 44v34l-30 56a12 12 0 0 0 10.6 17.6h58.8A12 12 0 0 0 136 134l-30-56V44' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Cpath d='M78 44h36M86 44v34l-30 56a12 12 0 0 0 10.6 17.6h58.8A12 12 0 0 0 136 134l-30-56V44' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Ctext x='96' y='125' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-size='86' font-weight='800' letter-spacing='-3' fill='%23ffffff'%3EHS%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Ctext x='96' y='125' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-size='86' font-weight='800' letter-spacing='-3' fill='%23ffffff'%3EHS%3C/text%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -1022,6 +1022,64 @@
       border-radius: 50%;
       animation: spin 0.75s linear infinite;
     }
+    /* Fullscreen Standalone App Frame Overlay (ESC / Back returns to Studio HS) */
+    .app-frame-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+    .app-frame-bar {
+      height: env(titlebar-area-height, 36px);
+      min-height: 36px;
+      padding: 0 0.75rem 0 max(0.5rem, env(titlebar-area-x, 0.5rem));
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+      -webkit-app-region: drag;
+      app-region: drag;
+    }
+    .app-frame-back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      height: 26px;
+      padding: 0 0.55rem;
+      border-radius: 0.4rem;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-app-region: no-drag;
+      app-region: no-drag;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .app-frame-back-btn:hover { background: var(--border); }
+    .app-frame-title {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .app-frame-overlay iframe {
+      flex: 1;
+      width: 100%;
+      height: 0;
+      border: 0;
+      display: block;
+      background: #ffffff;
+    }
   </style>
 </head>
 <body>
@@ -1030,7 +1088,7 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a href="https://hyunas42.github.io/4Public/Studio/" class="brand">
-        <span class="brand-icon" data-icon="flask"></span>
+        <span class="brand-icon" aria-hidden="true" style="font-size:0.9rem;font-weight:800;letter-spacing:-0.04em;line-height:1;">HS</span>
         <span id="studioTitle" class="brand-title">Studio HS</span>
       </a>
 
@@ -1065,8 +1123,33 @@
 
   <!-- Main Content -->
   <main>
-    <!-- Row 1: Useful files - DBHS - Blot editor - LabSheet -->
-    <section aria-label="Main">
+    <!-- Row 0: Published -->
+    <section aria-label="Published">
+      <div class="section-head">
+        <span style="color: var(--indigo-icon);" data-icon="book" data-size="16"></span>
+        <h2 data-i18n="published_heading">Published</h2>
+      </div>
+      <div id="publishedGrid" class="card-grid">
+        <!-- DBHS -->
+        <a href="https://dailybiologyandhumansociety.pages.dev/" class="studio-card tone-indigo">
+          <div class="card-top">
+            <span class="card-icon" data-icon="book" data-size="20"></span>
+            <span class="card-arrow" data-icon="arrowUpRight" data-size="16"></span>
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">DBHS</h3>
+            <p data-i18n="dbhs_sub" class="card-sub">Daily Biology &amp; Human Society</p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- Row 1: For my group (Useful files - Blot editor - LabSheet) -->
+    <section aria-label="For my group">
+      <div class="section-head">
+        <span style="color: var(--teal-icon);" data-icon="folder" data-size="16"></span>
+        <h2 data-i18n="group_heading">For my group</h2>
+      </div>
       <div id="mainGrid" class="card-grid">
         <!-- 1. Useful files -->
         <button id="openFilesBtn" type="button" class="studio-card tone-amber">
@@ -1080,19 +1163,7 @@
           </div>
         </button>
 
-        <!-- 2. DBHS -->
-        <a href="https://dailybiologyandhumansociety.pages.dev/" class="studio-card tone-indigo">
-          <div class="card-top">
-            <span class="card-icon" data-icon="book" data-size="20"></span>
-            <span class="card-arrow" data-icon="arrowUpRight" data-size="16"></span>
-          </div>
-          <div class="card-body">
-            <h2 class="card-title">DBHS</h2>
-            <p data-i18n="dbhs_sub" class="card-sub">Daily Biology &amp; Human Society</p>
-          </div>
-        </a>
-
-        <!-- 3. Blot editor -->
+        <!-- 2. Blot editor -->
         <a href="https://hyunas42.github.io/4Public/Blot%20editor/" data-match-key="bloteditor" class="studio-card tone-teal">
           <div class="card-top">
             <span class="card-icon" data-icon="crop" data-size="20"></span>
@@ -1328,6 +1399,18 @@
     </div>
   </div>
 
+  <!-- Fullscreen Embedded App Viewer (PWA standalone mode) -->
+  <div id="appFrameModal" class="app-frame-overlay hidden" role="dialog" aria-modal="true" aria-label="Studio HS App Viewer">
+    <div class="app-frame-bar">
+      <button id="appFrameBackBtn" type="button" class="app-frame-back-btn" aria-label="Studio HS로 돌아가기">
+        <span data-icon="arrowLeft" data-size="14"></span>
+        <span>Studio HS</span>
+      </button>
+      <span id="appFrameTitle" class="app-frame-title"></span>
+    </div>
+    <iframe id="appFrame" title="Studio HS Tool" allowfullscreen allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+  </div>
+
   <script>
     // =========================================================================
     // 1. 인라인 SVG 아이콘 (외부 CDN 없음 -> 오프라인 100% 동작)
@@ -1402,6 +1485,8 @@
         blot_sub: 'Blot 이미지 편집',
         labsheet_sub: '실험 시트',
         files_sub: '유용한 자료들',
+        published_heading: 'Published',
+        group_heading: 'For my group',
         games_heading: 'Games',
         bbp_sub: '게임',
         tips_sub: '게임',
@@ -1504,6 +1589,8 @@
         blot_sub: 'Blot Image Editor',
         labsheet_sub: 'Lab Sheet',
         files_sub: 'Useful resources',
+        published_heading: 'Published',
+        group_heading: 'For my group',
         games_heading: 'Games',
         bbp_sub: 'Game',
         tips_sub: 'Game',
@@ -1606,6 +1693,8 @@
         blot_sub: 'Blot 画像エディター',
         labsheet_sub: '実験シート',
         files_sub: '便利な資料',
+        published_heading: 'Published',
+        group_heading: 'For my group',
         games_heading: 'Games',
         bbp_sub: 'ゲーム',
         tips_sub: 'ゲーム',
@@ -4359,6 +4448,91 @@
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
+
+    // Standalone PWA (including Window Controls Overlay): open same-origin 4Public tools in an embedded viewer with top-bar Back + ESC + popstate
+    const isStandalonePwa = () => (
+      (window.matchMedia && (
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: window-controls-overlay)').matches
+      )) ||
+      window.navigator.standalone === true
+    );
+    const appFrameModal = document.getElementById('appFrameModal');
+    const appFrame = document.getElementById('appFrame');
+    const appFrameTitle = document.getElementById('appFrameTitle');
+    const appFrameBackBtn = document.getElementById('appFrameBackBtn');
+    let appFrameHistoryPushed = false;
+
+    function closeAppFrame(fromPopstate) {
+      if (!appFrameModal || appFrameModal.classList.contains('hidden')) return;
+      appFrameModal.classList.add('hidden');
+      if (appFrame) appFrame.src = 'about:blank';
+      if (appFrameTitle) appFrameTitle.textContent = '';
+      document.body.style.overflow = '';
+      if (appFrameHistoryPushed) {
+        appFrameHistoryPushed = false;
+        if (!fromPopstate) {
+          try { history.back(); } catch (e) {}
+        }
+      }
+    }
+
+    function openAppFrame(url, title) {
+      if (!appFrameModal || !appFrame) return;
+      if (appFrameTitle) appFrameTitle.textContent = title || '';
+      appFrame.src = url;
+      appFrameModal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      try {
+        history.pushState({ studioFrame: true }, '', location.href);
+        appFrameHistoryPushed = true;
+      } catch (e) {
+        appFrameHistoryPushed = false;
+      }
+    }
+
+    appFrameBackBtn?.addEventListener('click', () => closeAppFrame(false));
+
+    appFrame?.addEventListener('load', () => {
+      try {
+        const win = appFrame.contentWindow;
+        if (!win) return;
+        win.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape') {
+            ev.preventDefault();
+            closeAppFrame(false);
+          }
+        }, true);
+      } catch (e) {}
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!isStandalonePwa()) return;
+      const link = e.target.closest('a.studio-card[href]');
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      try {
+        const parsed = new URL(href, location.href);
+        if (parsed.origin === location.origin && parsed.pathname.startsWith('/4Public/')) {
+          e.preventDefault();
+          const titleEl = link.querySelector('.card-title');
+          openAppFrame(parsed.href, titleEl ? titleEl.textContent.trim() : '');
+        }
+      } catch (err) {}
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && appFrameModal && !appFrameModal.classList.contains('hidden')) {
+        e.preventDefault();
+        closeAppFrame(false);
+      }
+    }, true);
+
+    window.addEventListener('popstate', () => {
+      if (appFrameModal && !appFrameModal.classList.contains('hidden')) {
+        closeAppFrame(true);
+      }
+    });
   </script>
 </body>
 </html>
