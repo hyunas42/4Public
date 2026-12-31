@@ -901,12 +901,11 @@
         <div class="workshop-menu" id="workshopMenu">
           <button id="btnWorkshop" type="button" aria-expanded="false">🛠️ 제작자의 공방 ▾</button>
           <div class="workshop-dropdown" id="workshopDropdown">
-            <a href="https://hyunas42.github.io/4Public/BreakingPhD/" target="_blank" rel="noopener noreferrer">
-              <span>BreakingPhD</span><span>↗</span>
-            </a>
-            <a href="https://hyunas42.github.io/4Public/Insert%20tips/" target="_blank" rel="noopener noreferrer">
-              <span>Insert tips</span><span>↗</span>
-            </a>
+            <div class="workshop-group-title">Architecture</div>
+            <a href="https://hyunas42.github.io/4Public/Studio/"><span>Studio HS</span></a>
+            <div class="workshop-sep"></div>
+            <div class="workshop-group-title">Published</div>
+            <a href="https://dailybiologyandhumansociety.pages.dev/" target="_blank" rel="noopener noreferrer"><span>DBHS (Daily Biology)</span></a>
           </div>
         </div>
       </div>
@@ -6100,12 +6099,12 @@
         const GH_REPO = '4Public';
         const API_BASE = `https://api.github.com/repos/${GH_USER}/${GH_REPO}/contents/`;
         const PAGES_BASE = `https://${GH_USER}.github.io/${GH_REPO}/`;
-        const CACHE_KEY = 'blotWorkshopLinksCacheV8';
+        const CACHE_KEY = 'blotWorkshopLinksCacheV9';
         const CACHE_TTL_MS = 10 * 60 * 1000;
-        const PINNED_TOP_LINKS = [
+        const ARCHITECTURE_PINNED = [
           { name: 'Studio HS', url: `${PAGES_BASE}Studio/` }
         ];
-        const EXTRA_LINKS = [
+        const PUBLISHED_LINKS = [
           { name: 'DBHS (Daily Biology)', url: 'https://dailybiologyandhumansociety.pages.dev/' }
         ];
         const FALLBACK_LINKS = [
@@ -6146,38 +6145,75 @@
 
         const linkHtml = (name, url, sameTab = false) =>
           sameTab
-            ? `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}"><span>${esc(name)}</span><span>→</span></a>`
-            : `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span><span>↗</span></a>`;
+            ? `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}"><span>${esc(name)}</span></a>`
+            : `<a href="${esc(withLangParam(url))}" data-base-url="${esc(url)}" target="_blank" rel="noopener noreferrer"><span>${esc(name)}</span></a>`;
+
+        const renderGroup = (title, items, sameTab = false, existingHtml = '') => {
+          if (!items.length) return existingHtml;
+          let out = existingHtml ? existingHtml + '<div class="workshop-sep"></div>' : '';
+          out += `<div class="workshop-group-title">${esc(title)}</div>`;
+          out += items.map((it) => linkHtml(it.name, it.url, sameTab)).join('');
+          return out;
+        };
 
         const renderWorkshop = (directLinks, groups) => {
           let html = '';
           const seenUrls = new Set();
-          const pinned = PINNED_TOP_LINKS.filter((it) => {
+          const safeGroups = Array.isArray(groups) ? groups : [];
+
+          // 1. Architecture (Studio HS pinned + auto-discovered Architecture items; opens in current tab)
+          const archItems = [];
+          ARCHITECTURE_PINNED.forEach((it) => {
+            if (!it || !it.url || seenUrls.has(it.url)) return;
+            seenUrls.add(it.url);
+            archItems.push(it);
+          });
+          safeGroups.filter((g) => /^architecture$/i.test(g.title || '')).forEach((g) => {
+            (g.items || []).forEach((it) => {
+              if (!it || !it.url || isExcludedEntry(it.name, it.url) || seenUrls.has(it.url)) return;
+              seenUrls.add(it.url);
+              archItems.push(it);
+            });
+          });
+          html = renderGroup('Architecture', archItems, true, html);
+
+          // 2. Published (DBHS; opens in new tab)
+          const pubItems = PUBLISHED_LINKS.filter((it) => {
             if (!it || !it.url || seenUrls.has(it.url)) return false;
             seenUrls.add(it.url);
             return true;
           });
-          const combined = [...EXTRA_LINKS, ...((Array.isArray(directLinks) && directLinks.length) ? directLinks : [])].filter((it) => {
+          html = renderGroup('Published', pubItems, false, html);
+
+          // 3. Games & any other auto-discovered groups (opens in new tab)
+          const otherGroups = safeGroups
+            .filter((g) => g && !/^architecture$/i.test(g.title || '') && !isExcludedEntry(g.title))
+            .sort((a, b) => {
+              const aGames = /^games$/i.test(a.title || '') ? 0 : 1;
+              const bGames = /^games$/i.test(b.title || '') ? 0 : 1;
+              if (aGames !== bGames) return aGames - bGames;
+              return String(a.title || '').localeCompare(String(b.title || ''), getLang());
+            });
+          otherGroups.forEach((g) => {
+            const visibleItems = (g.items || []).filter((it) => {
+              if (!it || !it.url || isExcludedEntry(it.name, it.url) || seenUrls.has(it.url)) return false;
+              seenUrls.add(it.url);
+              return true;
+            });
+            html = renderGroup(g.title, visibleItems, false, html);
+          });
+
+          // 4. Any remaining root direct links (e.g. BreakingPhD, Insert tips; opens in new tab)
+          const extraDirect = ((Array.isArray(directLinks) && directLinks.length) ? directLinks : []).filter((it) => {
             if (!it || !it.url || isExcludedEntry(it.name, it.url) || seenUrls.has(it.url)) return false;
             seenUrls.add(it.url);
             return true;
           });
-          if (pinned.length) {
-            html += pinned.map((it) => linkHtml(it.name, it.url, true)).join('');
+          if (extraDirect.length) {
+            if (html) html += '<div class="workshop-sep"></div>';
+            html += extraDirect.map((it) => linkHtml(it.name, it.url, false)).join('');
           }
-          if (combined.length) {
-            html += combined.map((it) => linkHtml(it.name, it.url)).join('');
-          }
-          if (Array.isArray(groups) && groups.length) {
-            groups.forEach((g) => {
-              if (!g.items || !g.items.length || isExcludedEntry(g.title)) return;
-              const visibleItems = g.items.filter((it) => it && it.url && !isExcludedEntry(it.name, it.url));
-              if (!visibleItems.length) return;
-              if (html) html += '<div class="workshop-sep"></div>';
-              html += `<div class="workshop-group-title">${esc(g.title)}</div>`;
-              html += visibleItems.map((it) => linkHtml(it.name, it.url)).join('');
-            });
-          }
+
           dd.innerHTML = html;
           dd.querySelectorAll('a').forEach((a) => on(a, 'click', closeDd));
         };
