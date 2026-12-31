@@ -6102,6 +6102,9 @@
         const PAGES_BASE = `https://${GH_USER}.github.io/${GH_REPO}/`;
         const CACHE_KEY = 'blotWorkshopLinksCacheV8';
         const CACHE_TTL_MS = 10 * 60 * 1000;
+        const PINNED_TOP_LINKS = [
+          { name: 'Studio HS', url: `${PAGES_BASE}Studio/` }
+        ];
         const EXTRA_LINKS = [
           { name: 'DBHS (Daily Biology)', url: 'https://dailybiologyandhumansociety.pages.dev/' }
         ];
@@ -6147,13 +6150,19 @@
         const renderWorkshop = (directLinks, groups) => {
           let html = '';
           const seenUrls = new Set();
+          const pinned = PINNED_TOP_LINKS.filter((it) => {
+            if (!it || !it.url || seenUrls.has(it.url)) return false;
+            seenUrls.add(it.url);
+            return true;
+          });
           const combined = [...EXTRA_LINKS, ...((Array.isArray(directLinks) && directLinks.length) ? directLinks : [])].filter((it) => {
             if (!it || !it.url || isExcludedEntry(it.name, it.url) || seenUrls.has(it.url)) return false;
             seenUrls.add(it.url);
             return true;
           });
-          if (combined.length) {
-            html += combined.map((it) => linkHtml(it.name, it.url)).join('');
+          const topLinks = [...pinned, ...combined];
+          if (topLinks.length) {
+            html += topLinks.map((it) => linkHtml(it.name, it.url)).join('');
           }
           if (Array.isArray(groups) && groups.length) {
             groups.forEach((g) => {
