@@ -625,20 +625,18 @@
           <i data-lucide="chevron-down" class="w-3 h-3"></i>
         </button>
         <div id="workshopDropdown" class="hidden absolute right-0 sm:right-auto sm:left-0 top-full mt-1.5 w-56 max-w-[calc(100vw-1.5rem)] max-h-[70vh] overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-lg py-1.5 z-50">
-          <a href="https://hyunas42.github.io/4Public/Studio/" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 transition">
-            <span class="truncate">Studio HS</span>
-            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-indigo-400 shrink-0"></i>
-          </a>
-          <a href="https://dailybiologyandhumansociety.pages.dev/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
-            <span class="truncate">DBHS (Daily Biology)</span>
-            <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-          </a>
-          <div class="my-1 border-t border-slate-100"></div>
           <div id="workshopItemsList">
-            <a href="https://hyunas42.github.io/4Public/Blot%20editor/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition">
-              <span>Blot editor</span>
-              <i data-lucide="arrow-up-right" class="w-3.5 h-3.5 text-slate-400"></i>
-            </a>
+            <div>
+              <div data-ws-group="Architecture" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-400">Architecture</div>
+              <a href="https://hyunas42.github.io/4Public/Studio/" data-base-href="https://hyunas42.github.io/4Public/Studio/" class="flex items-center px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 transition"><span class="truncate">Studio HS</span></a>
+            </div>
+            <div class="mt-1 pt-1 border-t border-slate-100">
+              <div data-ws-group="Published" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-400">Published</div>
+              <a href="https://dailybiologyandhumansociety.pages.dev/" data-base-href="https://dailybiologyandhumansociety.pages.dev/" target="_blank" rel="noopener noreferrer" class="flex items-center px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">DBHS (Daily Biology)</span></a>
+            </div>
+            <div class="mt-1 pt-1 border-t border-slate-100">
+              <a href="https://hyunas42.github.io/4Public/Blot%20editor/" data-base-href="https://hyunas42.github.io/4Public/Blot%20editor/" target="_blank" rel="noopener noreferrer" class="flex items-center px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">Blot editor</span></a>
+            </div>
           </div>
           <div id="workshopStatus" class="hidden px-3 py-1 text-[10px] text-slate-400"></div>
         </div>
@@ -1722,6 +1720,7 @@
       const key = String(rawTitle || '').trim().toLowerCase();
       const map = {
         architecture: { ko: 'Architecture', en: 'Architecture', ja: 'Architecture' },
+        published: { ko: 'Published', en: 'Published', ja: 'Published' },
         games: { ko: '게임 (Games)', en: 'Games', ja: 'ゲーム (Games)' }
       };
       const entry = map[key];
@@ -16237,7 +16236,7 @@
       const wsBtn = document.getElementById('btnWorkshopMenu');
       const wsDrop = document.getElementById('workshopDropdown');
       const wsWrap = document.getElementById('workshopMenuWrap');
-      const WS_CACHE_KEY = 'labsheet_workshop_cache_v3';
+      const WS_CACHE_KEY = 'labsheet_workshop_cache_v4';
       const WS_ERR_KEY = 'labsheet_workshop_err_ts_v1';
       const WS_TTL_MS = 6 * 60 * 60 * 1000;
       const WS_ERR_COOLDOWN_MS = 15 * 60 * 1000;
@@ -16255,27 +16254,50 @@
         } catch (e) {}
         return false;
       };
-      const ARROW_SVG = '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>';
-      const linkHtml = (label, url) =>
-        `<a href="${escapeAttr(withLangParam(url))}" data-base-href="${escapeAttr(url)}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition"><span class="truncate">${escapeHtml(label)}</span>${ARROW_SVG}</a>`;
+      const linkHtml = (label, url, sameTab = false, accent = false) => {
+        const tgt = sameTab ? '' : ' target="_blank" rel="noopener noreferrer"';
+        const cls = accent
+          ? 'flex items-center px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 transition'
+          : 'flex items-center px-3 py-2 text-xs font-medium text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 transition';
+        return `<a href="${escapeAttr(withLangParam(url))}" data-base-href="${escapeAttr(url)}"${tgt} class="${cls}"><span class="truncate">${escapeHtml(label)}</span></a>`;
+      };
 
       const renderWorkshopCache = (direct, groups) => {
         const listEl = document.getElementById('workshopItemsList');
         const statusEl = document.getElementById('workshopStatus');
         if (!listEl) return;
-        let html = (direct || []).map(it => linkHtml(it.name, it.url)).join('');
-        (groups || []).forEach(g => {
+        const archGroup = (groups || []).find(g => /^architecture$/i.test(g.title));
+        const otherGroups = (groups || []).filter(g => !/^architecture$/i.test(g.title));
+        const archItems = [{ name: 'Studio HS', url: 'https://hyunas42.github.io/4Public/Studio/', accent: true }];
+        if (archGroup && Array.isArray(archGroup.items)) {
+          archGroup.items.forEach(it => {
+            if (!it || !it.url) return;
+            if (/\/4public\/studio\/?$/i.test(it.url) || /^studio\s*hs$/i.test(it.name)) return;
+            archItems.push(it);
+          });
+        }
+        let html = `<div><div data-ws-group="Architecture" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-400">${escapeHtml(getWorkshopGroupLabel('Architecture'))}</div>`;
+        html += archItems.map(it => linkHtml(it.name, it.url, true, !!it.accent)).join('');
+        html += '</div>';
+
+        html += `<div class="mt-1 pt-1 border-t border-slate-100"><div data-ws-group="Published" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-400">${escapeHtml(getWorkshopGroupLabel('Published'))}</div>`;
+        html += linkHtml('DBHS (Daily Biology)', 'https://dailybiologyandhumansociety.pages.dev/', false, false);
+        html += '</div>';
+
+        const filteredDirect = (direct || []).filter(it => it && !/^architecture$/i.test(it.name) && !/\/4public\/studio\/?$/i.test(it.url));
+        if (filteredDirect.length) {
+          html += `<div class="mt-1 pt-1 border-t border-slate-100">${filteredDirect.map(it => linkHtml(it.name, it.url, false, false)).join('')}</div>`;
+        }
+        otherGroups.forEach(g => {
           if (!g.items || !g.items.length) return;
           const groupLabel = getWorkshopGroupLabel(g.title);
           html += `<div class="mt-1 pt-1 border-t border-slate-100"><div data-ws-group="${escapeAttr(g.title)}" class="px-3 pt-1.5 pb-1 text-[11px] font-semibold tracking-wider text-slate-400">${escapeHtml(groupLabel)}</div>`;
-          html += g.items.map(it => linkHtml(it.name, it.url)).join('');
+          html += g.items.map(it => linkHtml(it.name, it.url, false, false)).join('');
           html += '</div>';
         });
-        if (html) {
-          listEl.innerHTML = html;
-          syncWorkshopLinksLang();
-          if (statusEl) statusEl.classList.add('hidden');
-        }
+        listEl.innerHTML = html;
+        syncWorkshopLinksLang();
+        if (statusEl) statusEl.classList.add('hidden');
       };
 
       const loadWorkshopItems = async (silent = false) => {
