@@ -13294,10 +13294,16 @@
                     const cL = colLetter(pCol0);
                     const avColIdx = typeof tm.prismAvCol === 'number' ? tm.prismAvCol : (pCol0 + 1 + _nR);
                     const vL = colLetter(avColIdx);
+                    const rStartL = colLetter(pCol0 + 1);
+                    const rEndL = colLetter(pCol0 + _nR);
+                    const sdFormulas = _nR > 1
+                      ? Array.from({ length: _nG }, (_, gi) => `IFERROR(STDEV.S(${_snEsc}!$${rStartL}$${pHdrR + 2 + gi}:$${rEndL}$${pHdrR + 2 + gi}),0)`)
+                      : [];
                     catFormula = `${_snEsc}!$${cL}$${pHdrR + 2}:$${cL}$${pHdrR + 1 + _nG}`;
                     series.push({
                       nameFormula: `${_snEsc}!$${vL}$${pHdrR + 1}`,
                       valFormula: `${_snEsc}!$${vL}$${pHdrR + 2}:$${vL}$${pHdrR + 1 + _nG}`,
+                      sdFormulas,
                       color: _palette[ti % _palette.length]
                     });
                   } else {
@@ -13305,10 +13311,17 @@
                     const cEnd = colLetter(pCol0 + _nG);
                     const avRow0 = typeof tm.prismAvR === 'number' ? tm.prismAvR : (pHdrR + 1 + _nR);
                     const rNum = avRow0 + 1;
+                    const sdFormulas = _nR > 1
+                      ? Array.from({ length: _nG }, (_, gi) => {
+                          const gL = colLetter(pCol0 + 1 + gi);
+                          return `IFERROR(STDEV.S(${_snEsc}!$${gL}$${pHdrR + 2}:$${gL}$${pHdrR + 1 + _nR}),0)`;
+                        })
+                      : [];
                     catFormula = `${_snEsc}!$${cStart}$${pHdrR + 1}:$${cEnd}$${pHdrR + 1}`;
                     series.push({
                       nameFormula: `${_snEsc}!$${colLetter(pCol0)}$${rNum}`,
                       valFormula: `${_snEsc}!$${cStart}$${rNum}:$${cEnd}$${rNum}`,
+                      sdFormulas,
                       color: _palette[ti % _palette.length]
                     });
                   }
@@ -13340,9 +13353,16 @@
                     const _nameRef = (typeof blk.nsTitleR === 'number' || typeof blk.stTitleR === 'number')
                       ? `${_snEsc}!$${colLetter(blk.sumCol0)}$${(isStdMetric ? (blk.stTitleR ?? blk.nsTitleR) : (blk.nsTitleR ?? blk.stTitleR)) + 1}`
                       : `${_snEsc}!$${colLetter(_gCol0 - 1)}$${_avRow0 + 1}`;
+                    const _xSdTr = (_nR > 1 && typeof _tDataStartR === 'number')
+                      ? Array.from({ length: _nG }, (_, gi) => {
+                          const gL = colLetter(_gCol0 + gi);
+                          return `IFERROR(STDEV.S(${_snEsc}!$${gL}$${_tDataStartR + 1}:$${gL}$${_tDataStartR + _nR}),0)`;
+                        })
+                      : [];
                     _xSeries.push({
                       nameFormula: _nameRef,
                       valFormula: `${_snEsc}!$${colLetter(_gCol0)}$${_avRow0 + 1}:$${colLetter(_gCol0 + _nG - 1)}$${_avRow0 + 1}`,
+                      sdFormulas: _xSdTr,
                       color: _sColor
                     });
                   }
@@ -13358,9 +13378,17 @@
                     const _nameRef = (typeof blk.nsTitleR === 'number' || typeof blk.stTitleR === 'number')
                       ? `${_snEsc}!$${cL}$${(isStdMetric ? (blk.stTitleR ?? blk.nsTitleR) : (blk.nsTitleR ?? blk.stTitleR)) + 1}`
                       : `${_snEsc}!$${vL}$${_hdrR + 1}`;
+                    const _xSdNt = _nR > 1
+                      ? Array.from({ length: _nG }, (_, gi) => {
+                          const rStartL = colLetter(blk.sumCol0 + 1);
+                          const rEndL = colLetter(blk.sumCol0 + _nR);
+                          return `IFERROR(STDEV.S(${_snEsc}!$${rStartL}$${_hdrR + 2 + gi}:$${rEndL}$${_hdrR + 2 + gi}),0)`;
+                        })
+                      : [];
                     _xSeries.push({
                       nameFormula: _nameRef,
                       valFormula: `${_snEsc}!$${vL}$${_hdrR + 2}:$${vL}$${_hdrR + 1 + _nG}`,
+                      sdFormulas: _xSdNt,
                       color: _sColor
                     });
                   }
@@ -13400,7 +13428,10 @@
                       : ((typeof blk.gCol0 === 'number' ? blk.gCol0 : (blk.sumCol0 + 1)) + gi);
                     if (typeof _avR !== 'number' || typeof _gc !== 'number') return null;
                     const _ev = toNum(evalCell(sheet, _avR, _gc, new Set(), _evCache));
-                    return { f: `=${cellAddr(_avR, _gc)}`, v: Number.isFinite(_ev) ? _ev : null };
+                    const _sdF = (_nRepB > 1 && typeof _dataStartR === 'number')
+                      ? `=IFERROR(STDEV.S(${cellAddr(_dataStartR, _gc)}:${cellAddr(_dataStartR + _nRepB - 1, _gc)}),0)`
+                      : '';
+                    return { f: `=${cellAddr(_avR, _gc)}`, v: Number.isFinite(_ev) ? _ev : null, sdF: _sdF };
                   } else {
                     const _rawAvC = isStdMetric ? blk.stAvCol : blk.nsAvCol;
                     const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
@@ -13411,7 +13442,10 @@
                       : (typeof _hdrR === 'number' ? _hdrR + 1 + gi : null);
                     if (typeof _avC !== 'number' || typeof _rr !== 'number') return null;
                     const _ev = toNum(evalCell(sheet, _rr, _avC, new Set(), _evCache));
-                    return { f: `=${cellAddr(_rr, _avC)}`, v: Number.isFinite(_ev) ? _ev : null };
+                    const _sdF = (_nRepB > 1 && typeof blk.sumCol0 === 'number')
+                      ? `=IFERROR(STDEV.S(${cellAddr(_rr, blk.sumCol0 + 1)}:${cellAddr(_rr, blk.sumCol0 + _nRepB)}),0)`
+                      : '';
+                    return { f: `=${cellAddr(_rr, _avC)}`, v: Number.isFinite(_ev) ? _ev : null, sdF: _sdF };
                   }
                 });
                 return { group: g, formulas };
@@ -13441,9 +13475,16 @@
                 if (typeof _avRow0 === 'number' && typeof _tHdrR === 'number') {
                   catFormula = `${_snEsc}!$${colLetter(_gCol0)}$${_tHdrR + 1}:$${colLetter(_gCol0 + _nCats - 1)}$${_tHdrR + 1}`;
                   const rNum = _avRow0 + 1;
+                  const _stdSdTr = (_nSer > 1 && typeof _tDataStartR === 'number')
+                    ? Array.from({ length: _nCats }, (_, ci) => {
+                        const gL = colLetter(_gCol0 + ci);
+                        return `IFERROR(STDEV.S(${_snEsc}!$${gL}$${_tDataStartR + 1}:$${gL}$${_tDataStartR + _nSer}),0)`;
+                      })
+                    : [];
                   series.push({
                     nameFormula: `${_snEsc}!$${colLetter(_gCol0 - 1)}$${rNum}`,
                     valFormula: `${_snEsc}!$${colLetter(_gCol0)}$${rNum}:$${colLetter(_gCol0 + _nCats - 1)}$${rNum}`,
+                    sdFormulas: _stdSdTr,
                     color: _palette[0]
                   });
                 }
@@ -13454,9 +13495,17 @@
                   : (typeof activeBlk.nsAvCol === 'number' ? activeBlk.nsAvCol : (cr.valStartCol + _nSer));
                 const vL = colLetter(avColIdx);
                 catFormula = `${_snEsc}!$${cL}$${cr.hdrR + 2}:$${cL}$${cr.hdrR + 1 + _nCats}`;
+                const _stdSdNt = _nSer > 1
+                  ? Array.from({ length: _nCats }, (_, ci) => {
+                      const rStartL = colLetter(cr.valStartCol);
+                      const rEndL = colLetter(cr.valStartCol + _nSer - 1);
+                      return `IFERROR(STDEV.S(${_snEsc}!$${rStartL}$${cr.hdrR + 2 + ci}:$${rEndL}$${cr.hdrR + 2 + ci}),0)`;
+                    })
+                  : [];
                 series.push({
                   nameFormula: `${_snEsc}!$${vL}$${cr.hdrR + 1}`,
                   valFormula: `${_snEsc}!$${vL}$${cr.hdrR + 2}:$${vL}$${cr.hdrR + 1 + _nCats}`,
+                  sdFormulas: _stdSdNt,
                   color: _palette[0]
                 });
               }
@@ -14155,9 +14204,11 @@
                           }
                           _styleTmCell(vCell, null, false, '0.00');
                         });
+                        const _tmSdArr = (rw.formulas || []).map(fm => (fm && typeof fm === 'object' && fm.sdF) ? fm.sdF : '');
                         _tSeries.push({
                           nameFormula: `${_tMatrix.sheetNameEsc}!$${colLetter(_tmSpot.c)}$${r1}`,
                           valFormula: `${_tMatrix.sheetNameEsc}!$${_cStartL}$${r1}:$${_cEndL}$${r1}`,
+                          sdFormulas: _tmSdArr.some(Boolean) ? _tmSdArr.map(s => s || '0') : [],
                           color: _tmPal[ri % _tmPal.length]
                         });
                       });
@@ -14744,17 +14795,42 @@
               } catch (_) {}
             }
 
+            // Materialize live STDEV.S error-bar helper rows in hidden rows below each sheet's frame
+            chartMetaList.forEach(cm => {
+              const sp = cm && cm.spec;
+              if (!sp || !Array.isArray(sp.series) || !sp.series.length) return;
+              const tWs = ewb.getWorksheet(cm.sheetName);
+              if (!tWs) return;
+              const _qNm = `'${String(cm.sheetName).replace(/'/g, "''")}'`;
+              sp.series.forEach(sr => {
+                if (sr && Array.isArray(sr.sdFormulas) && sr.sdFormulas.length > 0 && !sr.errFormula) {
+                  const hRowNum = Math.max(tWs.rowCount || 1, 1) + 2;
+                  const hRow = tWs.getRow(hRowNum);
+                  sr.sdFormulas.forEach((fStr, fi) => {
+                    const cleanF = String(fStr || '').replace(/^=/, '');
+                    if (!cleanF) return;
+                    hRow.getCell(fi + 1).value = { formula: cleanF, result: 0 };
+                  });
+                  hRow.hidden = true;
+                  sr.errFormula = `${_qNm}!$A$${hRowNum}:$${colLetter(sr.sdFormulas.length - 1)}$${hRowNum}`;
+                }
+              });
+            });
             let outBuf = await ewb.xlsx.writeBuffer();
             if (chartMetaList.length > 0 && typeof JSZip !== 'undefined') {
               try {
                 const _xmlEsc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
                 const _buildChartXml = (spec) => {
                   const _isLine = spec.chartType === 'line';
+                  const _hasErrBars = spec.series.some(sr => sr && sr.errFormula);
                   const sers = spec.series.map((sr, idx) => {
                     const colHex = sr.color || '4F46E5';
                     const spPr = _isLine
                       ? `<c:spPr><a:ln w="25400" cap="rnd"><a:solidFill><a:srgbClr val="${colHex}"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="5"/><c:spPr><a:solidFill><a:srgbClr val="${colHex}"/></a:solidFill><a:ln><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill></a:ln></c:spPr></c:marker>`
                       : `<c:spPr><a:solidFill><a:srgbClr val="${colHex}"/></a:solidFill><a:ln><a:noFill/></a:ln></c:spPr>`;
+                    const errBarsXml = sr.errFormula
+                      ? `<c:errBars><c:errDir val="y"/><c:errBarType val="both"/><c:errValType val="cust"/><c:noEndCap val="0"/><c:plus><c:numRef><c:f>${_xmlEsc(sr.errFormula)}</c:f></c:numRef></c:plus><c:minus><c:numRef><c:f>${_xmlEsc(sr.errFormula)}</c:f></c:numRef></c:minus><c:spPr><a:ln w="9525" cap="flat"><a:solidFill><a:srgbClr val="334155"/></a:solidFill></a:ln></c:spPr></c:errBars>`
+                      : '';
                     return `
                     <c:ser>
                       <c:idx val="${idx}"/>
@@ -14763,6 +14839,7 @@
                       ${spPr}
                       <c:cat><c:strRef><c:f>${_xmlEsc(spec.catFormula)}</c:f></c:strRef></c:cat>
                       <c:val><c:numRef><c:f>${_xmlEsc(sr.valFormula)}</c:f></c:numRef></c:val>
+                      ${errBarsXml}
                       ${_isLine ? '<c:smooth val="0"/>' : ''}
                     </c:ser>`;
                   }).join('');
@@ -14823,7 +14900,7 @@
       </c:valAx>
     </c:plotArea>
     <c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>
-    <c:plotVisOnly val="1"/>
+    <c:plotVisOnly val="${_hasErrBars ? '0' : '1'}"/>
   </c:chart>
   <c:spPr><a:solidFill><a:srgbClr val="FFFFFF"/></a:solidFill><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></c:spPr>
 </c:chartSpace>`;
