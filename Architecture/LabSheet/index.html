@@ -13459,6 +13459,77 @@
                   sheetNameEsc: _snEsc
                 };
               }
+            } else if (Array.isArray(_cmE.multiTargets) && _cmE.multiTargets.length > 1) {
+              _cmE.multiTargets.forEach((mt, mi) => {
+                const blk = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
+                if (!blk) return;
+                const _isTransM = !!blk.transposed;
+                const _nSerM = Math.max(1, Number(blk.nRep) || 1);
+                const _nCatsM = _isTransM
+                  ? Math.max(0, (Array.isArray(blk.colItems) && blk.colItems.length) || (Array.isArray(blk.groups) && blk.groups.length) || 0)
+                  : Math.max(0, Array.isArray(blk.groups) ? blk.groups.length : 0);
+                if (_nCatsM <= 0) return;
+                const _mtLbl = mt.targetLabel || blk.targetLabel || `Target ${mi + 1}`;
+                const _mtColor = _palette[mi % _palette.length];
+                let catFormula = '';
+                const series = [];
+                if (_isTransM) {
+                  const _tAvR = isStdMetric ? blk.stAvR : blk.nsAvR;
+                  const _tDataStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
+                  const _tHdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+                  const _gCol0 = (typeof blk.gCol0 === 'number') ? blk.gCol0 : (blk.sumCol0 + 1);
+                  const _avRow0 = (typeof _tAvR === 'number') ? _tAvR : (typeof _tDataStartR === 'number' ? _tDataStartR + _nSerM : null);
+                  if (typeof _avRow0 === 'number' && typeof _tHdrR === 'number') {
+                    catFormula = `${_snEsc}!$${colLetter(_gCol0)}$${_tHdrR + 1}:$${colLetter(_gCol0 + _nCatsM - 1)}$${_tHdrR + 1}`;
+                    const rNum = _avRow0 + 1;
+                    const _mtSdTr = (_nSerM > 1 && typeof _tDataStartR === 'number')
+                      ? Array.from({ length: _nCatsM }, (_, ci) => {
+                          const gL = colLetter(_gCol0 + ci);
+                          return `IFERROR(STDEV(${_snEsc}!$${gL}$${_tDataStartR + 1}:$${gL}$${_tDataStartR + _nSerM}),0)`;
+                        })
+                      : [];
+                    series.push({
+                      nameFormula: `${_snEsc}!$${colLetter(_gCol0 - 1)}$${rNum}`,
+                      valFormula: `${_snEsc}!$${colLetter(_gCol0)}$${rNum}:$${colLetter(_gCol0 + _nCatsM - 1)}$${rNum}`,
+                      sdFormulas: _mtSdTr,
+                      color: _mtColor
+                    });
+                  }
+                } else {
+                  const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+                  const _sumC0 = blk.sumCol0;
+                  if (typeof _hdrR === 'number' && typeof _sumC0 === 'number') {
+                    const cL = colLetter(_sumC0);
+                    const valStartC = _sumC0 + 1;
+                    const avColIdx = isStdMetric
+                      ? (typeof blk.stAvCol === 'number' ? blk.stAvCol : (valStartC + _nSerM))
+                      : (typeof blk.nsAvCol === 'number' ? blk.nsAvCol : (valStartC + _nSerM));
+                    const vL = colLetter(avColIdx);
+                    catFormula = `${_snEsc}!$${cL}$${_hdrR + 2}:$${cL}$${_hdrR + 1 + _nCatsM}`;
+                    const _mtSdNt = _nSerM > 1
+                      ? Array.from({ length: _nCatsM }, (_, ci) => {
+                          const rStartL = colLetter(valStartC);
+                          const rEndL = colLetter(valStartC + _nSerM - 1);
+                          return `IFERROR(STDEV(${_snEsc}!$${rStartL}$${_hdrR + 2 + ci}:$${rEndL}$${_hdrR + 2 + ci}),0)`;
+                        })
+                      : [];
+                    series.push({
+                      nameFormula: `${_snEsc}!$${vL}$${_hdrR + 1}`,
+                      valFormula: `${_snEsc}!$${vL}$${_hdrR + 2}:$${vL}$${_hdrR + 1 + _nCatsM}`,
+                      sdFormulas: _mtSdNt,
+                      color: _mtColor
+                    });
+                  }
+                }
+                if (catFormula && series.length > 0) {
+                  _nativeChartSpecs.push({
+                    title: `${_mtLbl} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
+                    chartType: _resolvedChartType,
+                    catFormula,
+                    series
+                  });
+                }
+              });
             } else if (sheet.__chartRange && sheet.__chartRange.nCats > 0) {
               const cr = sheet.__chartRange;
               const _isTrans = !!(activeBlk && activeBlk.transposed);
@@ -14249,6 +14320,7 @@
                       _maxRightC = Math.max(_maxRightC, _cSpot.c + _actualChCols - 1);
                     }
                     const _isQpcrChartPack = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot);
+                    const _isMultiChartPack = _isQpcrChartPack || _nSpecs.length > 1;
                     let _qNextR = null, _qNextC = _baseC;
                     _nSpecs.forEach((sp) => {
                       const _colL2NSp = (cl) => String(cl || '').toUpperCase().split('').reduce((a, ch) => a * 26 + (ch.charCodeAt(0) - 64), 0);
@@ -14261,16 +14333,17 @@
                       const _spH = _isQpcrChartPack ? _chartSpanRows : _physChartRows;
                       let _spW = _isQpcrChartPack ? _chartSpanCols : _calcPhysChartCols(_baseC, _spCatPts);
                       let spot = null;
-                      if (_isQpcrChartPack && _nSpecs.length > 1) {
+                      if (_isMultiChartPack && _nSpecs.length > 1) {
                         if (_qNextR === null) {
-                          spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, _dataRightCap);
+                          spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, Math.max(_dataRightCap, _baseC + _spW * 2 - 1));
                           _qNextR = spot.r;
                           _qNextC = spot.c;
                         } else {
-                          // Pack subsequent qPCR charts tightly right below with zero extra gap
+                          // Pack subsequent target charts neatly in a grid with zero overlap
                           spot = { r: _qNextR, c: _qNextC };
                         }
-                        if (_qNextC + _spW + _spW - 1 <= Math.max(_dataRightCap, _baseC + _spW * 2)) {
+                        if (!_isQpcrChartPack) _spW = _calcPhysChartCols(spot.c, _spCatPts);
+                        if (_qNextC + _spW + _spW - 1 <= Math.max(_dataRightCap, _baseC + _spW * 2 - 1)) {
                           _qNextC += _spW;
                         } else {
                           _qNextC = _baseC;
