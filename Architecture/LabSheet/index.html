@@ -14320,8 +14320,22 @@
                       _maxRightC = Math.max(_maxRightC, _cSpot.c + _actualChCols - 1);
                     }
                     const _isQpcrChartPack = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot);
-                    const _isMultiChartPack = _isQpcrChartPack || _nSpecs.length > 1;
+                    const _isMultiTargetPack = !_isQpcrChartPack && _nSpecs.length > 1;
                     let _qNextR = null, _qNextC = _baseC;
+                    let _mtCurR = null, _mtCurC = _baseC, _mtRowH = 0;
+                    const _mtTopR = _isMultiTargetPack ? Math.max(_minFreeR, ref.e.r + 1) : _minFreeR;
+                    let _chartBandTopR = null, _chartBandMaxRightC = -1;
+                    // For multi-target Expression sheets, compute true pixel column span (no forced 5-col min when 6 cm fits in 3-4 cols)
+                    const _calcTightChartCols = (cStart0, nPts) => {
+                      const _cmW = Math.min(24, Math.max(6, Math.max(1, Number(nPts) || 3) * 3));
+                      let _acc = 0, _cnt = 0;
+                      while (_acc < _cmW && _cnt < 25) {
+                        const _wch = Number(ews.getColumn(cStart0 + _cnt + 1).width) || 8.43;
+                        _acc += Math.max(0.5, _wch * 0.195);
+                        _cnt++;
+                      }
+                      return Math.max(3, _cnt);
+                    };
                     _nSpecs.forEach((sp) => {
                       const _colL2NSp = (cl) => String(cl || '').toUpperCase().split('').reduce((a, ch) => a * 26 + (ch.charCodeAt(0) - 64), 0);
                       let _spCatPts = 3;
@@ -14331,24 +14345,46 @@
                         if (_rm) _spCatPts = Math.max(Math.abs(_colL2NSp(_rm[3]) - _colL2NSp(_rm[1])) + 1, Math.abs(Number(_rm[4]) - Number(_rm[2])) + 1, 1);
                       } catch (_) {}
                       const _spH = _isQpcrChartPack ? _chartSpanRows : _physChartRows;
-                      let _spW = _isQpcrChartPack ? _chartSpanCols : _calcPhysChartCols(_baseC, _spCatPts);
+                      let _spW = _isQpcrChartPack ? _chartSpanCols : (_isMultiTargetPack ? _calcTightChartCols(_baseC, _spCatPts) : _calcPhysChartCols(_baseC, _spCatPts));
                       let spot = null;
-                      if (_isMultiChartPack && _nSpecs.length > 1) {
+                      if (_isQpcrChartPack && _nSpecs.length > 1) {
                         if (_qNextR === null) {
-                          spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, Math.max(_dataRightCap, _baseC + _spW * 2 - 1));
+                          spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, _dataRightCap);
                           _qNextR = spot.r;
                           _qNextC = spot.c;
                         } else {
-                          // Pack subsequent target charts neatly in a grid with zero overlap
+                          // Pack subsequent qPCR charts tightly right below with zero extra gap
                           spot = { r: _qNextR, c: _qNextC };
                         }
-                        if (!_isQpcrChartPack) _spW = _calcPhysChartCols(spot.c, _spCatPts);
-                        if (_qNextC + _spW + _spW - 1 <= Math.max(_dataRightCap, _baseC + _spW * 2 - 1)) {
+                        if (_qNextC + _spW + _spW - 1 <= Math.max(_dataRightCap, _baseC + _spW * 2)) {
                           _qNextC += _spW;
                         } else {
                           _qNextC = _baseC;
                           _qNextR += _spH;
                         }
+                      } else if (_isMultiTargetPack) {
+                        // Place all Expression/multi-target charts strictly below data/summary band in a tight side-by-side grid
+                        const _mtRightLim = Math.max(ref.e.c, _baseC + _spW * 2 - 1);
+                        if (_mtCurR === null) {
+                          _mtCurR = _mtTopR;
+                          _mtCurC = _baseC;
+                        }
+                        _spW = _calcTightChartCols(_mtCurC, _spCatPts);
+                        if (_mtCurC > _baseC && (_mtCurC + _spW - 1 > _mtRightLim || !_isRectFree(_mtCurR, _mtCurC, _spH, _spW))) {
+                          _mtCurR += _mtRowH;
+                          _mtCurC = _baseC;
+                          _mtRowH = 0;
+                          _spW = _calcTightChartCols(_mtCurC, _spCatPts);
+                        }
+                        // Advance row if somehow blocked (safety guard for zero overlap)
+                        let _guard = 0;
+                        while (!_isRectFree(_mtCurR, _mtCurC, _spH, _spW) && _guard < 40) {
+                          _mtCurR++;
+                          _guard++;
+                        }
+                        spot = { r: _mtCurR, c: _mtCurC };
+                        _mtCurC += _spW;
+                        _mtRowH = Math.max(_mtRowH, _spH);
                       } else {
                         const _spCapC = Math.max(_dataRightCap, _baseC + _spW - 1);
                         spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, _spCapC);
@@ -14363,6 +14399,8 @@
                         spec: sp
                       });
                       _lastChartBox = { r: spot.r, c: spot.c, h: _spH, w: _spW };
+                      if (_chartBandTopR === null || spot.r < _chartBandTopR) _chartBandTopR = spot.r;
+                      _chartBandMaxRightC = Math.max(_chartBandMaxRightC, spot.c + _spW - 1);
                       _markOcc(spot.r, spot.c, _spH, _spW);
                       _maxBottomR = Math.max(_maxBottomR, spot.r + _spH - 1);
                       _maxRightC = Math.max(_maxRightC, spot.c + _spW - 1);
@@ -14591,6 +14629,17 @@
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
                       const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
                       _placeAlignedGrid(_r0, _minFreeC, _gridCols);
+                    } else if (_nSpecs.length > 1 && statSectionsList.length > 1 && typeof _chartBandTopR === 'number' && _chartBandMaxRightC >= 0) {
+                      const _mtMaxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                      const _mtTotStatH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
+                      const _sideC = Math.max(_minFreeC, _chartBandMaxRightC + 2);
+                      if (_sideC + _mtMaxStatW - 1 <= ref.e.c && _isRectFree(_chartBandTopR, _sideC, _mtTotStatH, _mtMaxStatW)) {
+                        _placeAlignedGrid(_chartBandTopR, _sideC, 1);
+                      } else {
+                        const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
+                        const _r0 = _firstFreeGridRow(Math.max(_minFreeR, _maxBottomR + 1), _minFreeC, _gridCols);
+                        _placeAlignedGrid(_r0, _minFreeC, _gridCols);
+                      }
                     } else {
                       const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
