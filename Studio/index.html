@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Studio HS</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Studio HS" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Cpath d='M78 44h36M86 44v34l-30 56a12 12 0 0 0 10.6 17.6h58.8A12 12 0 0 0 136 134l-30-56V44' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Cpath d='M78 44h36M86 44v34l-30 56a12 12 0 0 0 10.6 17.6h58.8A12 12 0 0 0 136 134l-30-56V44' fill='none' stroke='%23ffffff' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
       --bg: #f8fafc;
@@ -1041,6 +1049,10 @@
         <button id="adminOdBtn" type="button" class="admin-btn" title="Admin">
           <span data-icon="lock" data-size="14"></span>
           <span class="admin-btn-label" data-i18n="admin_btn">관리자</span>
+        </button>
+
+        <button id="installAppBtn" type="button" aria-label="Install app" title="앱 설치" class="icon-btn hidden">
+          <span data-icon="download" data-size="16"></span>
         </button>
 
         <button id="themeToggle" type="button" aria-label="Toggle theme" class="icon-btn">
@@ -4323,6 +4335,30 @@
       const files = Array.from(e.dataTransfer.files || []);
       if (files.length > 0) await uploadAdmFiles(files);
     });
+    // PWA Install & Service Worker
+    let deferredInstallPrompt = null;
+    const installAppBtn = document.getElementById('installAppBtn');
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      installAppBtn?.classList.remove('hidden');
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      installAppBtn?.classList.add('hidden');
+    });
+    installAppBtn?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (e) {}
+      deferredInstallPrompt = null;
+      installAppBtn.classList.add('hidden');
+    });
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
