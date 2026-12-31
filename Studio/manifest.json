@@ -4,12 +4,11 @@
   "start_url": "/4Public/Studio/",
   "scope": "/4Public/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Cpath d='M130 48C126 32 113 26 96 26C73 26 60 36 60 49' fill='none' stroke='%23ffffff' stroke-width='16' stroke-linecap='round'/%3E%3Cpath d='M52 68H68V88H124V68H140V124H124V104H68V124H52Z' fill='%23ffffff'/%3E%3Cpath d='M62 144C66 160 79 166 96 166C119 166 132 156 132 143' fill='none' stroke='%23ffffff' stroke-width='16' stroke-linecap='round'/%3E%3C/svg%3E",
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%234f46e5'/%3E%3Ctext x='96' y='125' text-anchor='middle' font-family='system-ui,-apple-system,sans-serif' font-size='86' font-weight='800' letter-spacing='-3' fill='%23ffffff'%3EHS%3C/text%3E%3C/svg%3E",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any maskable"
