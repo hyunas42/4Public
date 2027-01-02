@@ -3886,7 +3886,7 @@
         const firstPrismHdrR = prismStartR;
         const prismBaseCol = 2; // Start at Column C (col index 2)
         const prismW = _qpcrTrans ? (1 + nRep + 1) : (1 + G); // label + nRep + AV (transposed) or label + G
-        const prismStride = Math.max(prismW, 5) + 1;
+        const prismStride = prismW + 1;
         const prismStackVert = false;
         let maxPrismR = prismStartR;
         let maxPrismC = prismBaseCol + prismW;
@@ -13343,46 +13343,7 @@
             if (_cmE.qpcrPivot && Array.isArray(_cmE.targetMeta) && _cmE.targetMeta.length > 0) {
               const _nG = Array.isArray(_cmE.groups) ? _cmE.groups.length : 0;
               const _nR = Math.max(1, _cmE.nRep || 1);
-              const _qGroups = Array.isArray(_cmE.groups) ? _cmE.groups : [];
-              if (_nG > 0 && _cmE.targetMeta.length > 1) {
-                // Combine all qPCR targets into ONE grouped chart (X-axis = Targets, Series = Groups)
-                const _qLabels = _cmE.targetMeta.map((tm, ti) => tm.tName || `Target ${ti + 1}`);
-                const _qRows = _qGroups.map((g, gi) => {
-                  const formulas = _cmE.targetMeta.map((tm) => {
-                    const pHdrR = tm.prismHdrR ?? 0;
-                    const pCol0 = tm.prismCol0 ?? 2;
-                    if (tm.prismTransposed) {
-                      const avColIdx = typeof tm.prismAvCol === 'number' ? tm.prismAvCol : (pCol0 + 1 + _nR);
-                      const avR = pHdrR + 1 + gi;
-                      const _ev = toNum(evalCell(sheet, avR, avColIdx, new Set(), _evCache));
-                      const _sdF = _nR > 1
-                        ? `=IFERROR(STDEV(${cellAddr(avR, pCol0 + 1)}:${cellAddr(avR, pCol0 + _nR)}),0)`
-                        : '';
-                      return { f: `=${cellAddr(avR, avColIdx)}`, v: Number.isFinite(_ev) ? _ev : null, sdF: _sdF };
-                    } else {
-                      const avRow0 = typeof tm.prismAvR === 'number' ? tm.prismAvR : (pHdrR + 1 + _nR);
-                      const gColIdx = pCol0 + 1 + gi;
-                      const _ev = toNum(evalCell(sheet, avRow0, gColIdx, new Set(), _evCache));
-                      const _sdF = _nR > 1
-                        ? `=IFERROR(STDEV(${cellAddr(pHdrR + 1, gColIdx)}:${cellAddr(pHdrR + _nR, gColIdx)}),0)`
-                        : '';
-                      return { f: `=${cellAddr(avRow0, gColIdx)}`, v: Number.isFinite(_ev) ? _ev : null, sdF: _sdF };
-                    }
-                  });
-                  return { group: g, formulas };
-                }).filter(r => r.formulas.some(Boolean));
-                if (_qRows.length > 0 && _qLabels.length > 1) {
-                  _timeChartMatrix = {
-                    title: `${exp.title || cl || 'qPCR'} (AV)`,
-                    chartType: _resolvedChartType,
-                    timeLabels: _qLabels,
-                    rows: _qRows,
-                    sheetNameEsc: _snEsc,
-                    headerLabel: 'Group / Target',
-                    isMultiTargetQpcr: true
-                  };
-                }
-              } else if (_nG > 0) {
+              if (_nG > 0) {
                 _cmE.targetMeta.forEach((tm, ti) => {
                   const pHdrR = tm.prismHdrR ?? 0;
                   const pCol0 = tm.prismCol0 ?? 2;
@@ -14224,41 +14185,9 @@
                   let _maxRightC = ref.e.c;
                   const _subPresetLc = String((srcExp && srcExp.subPreset) || '').toLowerCase();
                   const _isRescueSheet = _subPresetLc === 'rescue_assay';
-                  const _isSensitivitySheet = _subPresetLc === 'sensitivity';
                   const _isProlifSheet = _subPresetLc === 'proliferation_assay' || _subPresetLc === 'time_point';
                   const _isTimeOrProlif = ['time_point', 'proliferation_assay', 'sensitivity'].includes(_subPresetLc);
-                  const _isColonySheetTop = _subPresetLc === 'colony_formation';
-                  const _isBeforeAfterTop = _subPresetLc === 'scratch_assay' || _subPresetLc === 'migration_assay' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
                   const _isXenograftSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.xenograftMode) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'xenograft';
-                  // Helper: find bottom row & start col of Standard summary table(s)
-                  const _getStdAnchor = () => {
-                    let _botR = -1, _stCol = -1;
-                    const _blksAll = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
-                    _blksAll.forEach(b => {
-                      if (!b) return;
-                      if (b.transposed && typeof b.stAvR === 'number') {
-                        if (b.stAvR >= _botR) {
-                          _botR = b.stAvR;
-                          if (typeof b.sumCol0 === 'number' && (_stCol < 0 || b.sumCol0 < _stCol)) _stCol = Math.max(_minFreeC, b.sumCol0);
-                        }
-                      } else if (typeof b.stdHdrR === 'number') {
-                        const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)));
-                        if (_end >= _botR) {
-                          _botR = _end;
-                          if (typeof b.sumCol0 === 'number' && (_stCol < 0 || b.sumCol0 < _stCol)) _stCol = Math.max(_minFreeC, b.sumCol0);
-                        }
-                      }
-                    });
-                    return { botR: _botR, startC: _stCol };
-                  };
-                  const _isRawRectFree = (r0, c0, h, w) => {
-                    for (let rr = r0; rr < r0 + h; rr++) {
-                      for (let cc = c0; cc < c0 + w; cc++) {
-                        if (_occ.has(`${rr},${cc}`)) return false;
-                      }
-                    }
-                    return true;
-                  };
                   // Physical span matching oneCellAnchor (3 cm/cat clamped 6..24 cm, 6.2 cm height ≈ 12 Excel rows)
                   const _calcPhysChartCols = (cStart0, nPts) => {
                     const _cmW = Math.min(24, Math.max(6, Math.max(1, Number(nPts) || 3) * 3));
@@ -14322,10 +14251,10 @@
                         }
                         return Math.max(3, _cnt);
                       };
-                      const _tmChRows = (_isTimeOrProlif || _tMatrix.isMultiTargetExp || _tMatrix.isMultiTargetQpcr || _isRescueSheet) ? _physChartRows : _chartSpanRows;
-                      const _tmChCols = (_tMatrix.isMultiTargetExp || _tMatrix.isMultiTargetQpcr)
+                      const _tmChRows = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _physChartRows : _chartSpanRows;
+                      const _tmChCols = _tMatrix.isMultiTargetExp
                         ? _calcTightTmCols(_baseC, _tMatrix.timeLabels.length)
-                        : ((_isTimeOrProlif || _isRescueSheet) ? _calcPhysChartCols(_baseC, _tMatrix.timeLabels.length) : _chartSpanCols);
+                        : (_isTimeOrProlif ? _calcPhysChartCols(_baseC, _tMatrix.timeLabels.length) : _chartSpanCols);
                       const _sidePairW = _tmCols + 1 + _tmChCols;
                       const _sidePairH = Math.max(_tmRows, _tmChRows);
                       const _vertPairW = Math.max(_tmCols, _tmChCols);
@@ -14333,90 +14262,63 @@
                       let _useSideBySide = false;
                       let _chartTopSpot = null;
                       let _tmSpot = null;
-                      if (_isProlifSheet || _isSensitivitySheet || _isRescueSheet) {
-                        // Compact vertical stack directly under Standard summary table:
-                        // [Non-Standard] -> [Standard] -> [Group / Time matrix] -> [Chart]
-                        const _stdAnc = _getStdAnchor();
-                        const _tCol = _stdAnc.startC >= 0 ? _stdAnc.startC : _baseC;
-                        const _tStartR = _stdAnc.botR >= 0 ? Math.max(_minFreeR, _stdAnc.botR + 2) : Math.max(_minFreeR, ref.e.r + 1);
-                        let _pickedR = null;
-                        const _scanLim = Math.max(_maxBottomR + 6, _tStartR + 30);
-                        for (let rr = _tStartR; rr <= _scanLim; rr++) {
-                          if (_isRawRectFree(rr, _tCol, _tmRows + 1 + _tmChRows, _vertPairW)) {
-                            _pickedR = rr;
+                      if (_isTimeOrProlif) {
+                        // Place Chart at the top using true physical footprint so _tMatrix & t-test tables are never covered
+                        const _topCap = Math.max(ref.e.c + _vertPairW, _baseC + _vertPairW);
+                        let _sideHit = null;
+                        for (let tc = _baseC; tc <= _topCap; tc++) {
+                          if (_isRectFree(_minFreeR, tc, _tmChRows + 1 + _tmRows, _vertPairW)) {
+                            _sideHit = { r: _minFreeR, c: tc };
                             break;
                           }
                         }
-                        if (_pickedR !== null) {
-                          _tmSpot = { r: _pickedR, c: _tCol };
-                          _chartTopSpot = { r: _pickedR + _tmRows + 1, c: _tCol };
+                        if (_sideHit) {
+                          _chartTopSpot = _sideHit;
+                          _tmSpot = { r: _sideHit.r + _tmChRows + 1, c: _sideHit.c };
                         } else {
-                          const _fallback = _findFreeSpot(_vertPairH, _vertPairW, _minFreeR, _tCol, Math.max(ref.e.c, _tCol + _vertPairW));
-                          _tmSpot = _fallback;
-                          _chartTopSpot = { r: _fallback.r + _tmRows + 1, c: _fallback.c };
-                        }
-                      } else if (_tMatrix.isMultiTargetQpcr) {
-                        // qPCR combined chart: place to the right of the summary tables (aligned to first target header row),
-                        // and tuck the compact Group / Target matrix directly beneath the chart.
-                        const _qMeta = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.targetMeta)) ? srcSheet.meta.targetMeta : [];
-                        const _qHdrR = (_qMeta[0] && typeof _qMeta[0].prismHdrR === 'number') ? _qMeta[0].prismHdrR : _minFreeR;
-                        const _qNR = Math.max(1, Number((srcSheet && srcSheet.meta && srcSheet.meta.nRep) || 1));
-                        const _qNG = Array.isArray(srcSheet && srcSheet.meta && srcSheet.meta.groups) ? srcSheet.meta.groups.length : 1;
-                        let _qMaxEndC = ref.e.c;
-                        _qMeta.forEach(tm => {
-                          if (!tm) return;
-                          const _c0 = Number(tm.prismCol0 ?? 2);
-                          const _w = tm.prismTransposed ? (_qNR + 2) : (_qNG + 1);
-                          _qMaxEndC = Math.max(_qMaxEndC, _c0 + _w - 1);
-                        });
-                        const _qStartC = Math.max(_minFreeC, _qMaxEndC + 2);
-                        let _qPlaced = null;
-                        for (let rr = _qHdrR; rr <= _qHdrR + 20; rr++) {
-                          if (_isRawRectFree(rr, _qStartC, _tmChRows + 1 + _tmRows, Math.max(_tmChCols, _tmCols))) {
-                            _qPlaced = { r: rr, c: _qStartC };
-                            break;
-                          }
-                        }
-                        if (_qPlaced) {
-                          _chartTopSpot = _qPlaced;
-                          _tmSpot = { r: _qPlaced.r + _tmChRows + 1, c: _qPlaced.c };
-                        } else {
-                          const _qf = _findFreeSpot(_tmChRows + 1 + _tmRows, Math.max(_tmChCols, _tmCols), _minFreeR, _baseC, Math.max(ref.e.c, _qStartC + _tmChCols));
-                          _chartTopSpot = _qf;
-                          _tmSpot = { r: _qf.r + _tmChRows + 1, c: _qf.c };
+                          _chartTopSpot = _findFreeSpot(_tmChRows + 1 + _tmRows, _vertPairW, _minFreeR, _baseC, _topCap);
+                          _tmSpot = { r: _chartTopSpot.r + _tmChRows + 1, c: _chartTopSpot.c };
                         }
                       } else if (_tMatrix.isMultiTargetExp) {
-                        // Expression (MOD layout): compact Group / Target matrix directly under Raw data table (left side),
-                        // and combined Chart directly beside it on the same top row!
-                        const _mtList = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.multiTargets)) ? srcSheet.meta.multiTargets : [];
-                        const _mtSumCol = (_mtList[0] && _mtList[0].blocks && _mtList[0].blocks[0] && typeof _mtList[0].blocks[0].sumCol0 === 'number')
-                          ? _mtList[0].blocks[0].sumCol0 : -1;
-                        const _rawLimitC = _mtSumCol > _minFreeC ? (_mtSumCol - 2) : ref.e.c;
-                        let _rawEndR = -1;
-                        for (let rr = ref.s.r; rr <= ref.e.r; rr++) {
-                          let _anyInRaw = false;
-                          for (let cc = ref.s.c; cc <= Math.min(ref.e.c, Math.max(ref.s.c, _rawLimitC)); cc++) {
-                            if (_occ.has(`${rr},${cc}`)) { _anyInRaw = true; break; }
+                        // Area-minimizing placement: tuck the single combined chart into the tightest open space
+                        // (e.g. directly under Raw data table while keeping the outer thick-frame area minimal),
+                        // and place the compact Group/Target matrix in the nearest free slot beside it.
+                        const _mtCapC = Math.max(ref.e.c, _baseC + _tmChCols - 1);
+                        _chartTopSpot = _findFreeSpot(_tmChRows, _tmChCols, _minFreeR, _baseC, _mtCapC);
+                        _markOcc(_chartTopSpot.r, _chartTopSpot.c, _tmChRows, _tmChCols);
+                        _maxBottomR = Math.max(_maxBottomR, _chartTopSpot.r + _tmChRows - 1);
+                        _maxRightC = Math.max(_maxRightC, _chartTopSpot.c + _tmChCols - 1);
+                        // Pick best free slot for compact Group/Target matrix (prefer right beside chart, vertically centered)
+                        const _tmNearCap = Math.max(_maxRightC, _chartTopSpot.c + _tmChCols + _tmCols);
+                        const _tmCandSide = {
+                          r: _chartTopSpot.r + Math.max(0, Math.floor((_tmChRows - _tmRows) / 2)),
+                          c: _chartTopSpot.c + _tmChCols + 1
+                        };
+                        const _tmCandFlush = {
+                          r: _chartTopSpot.r + Math.max(0, Math.floor((_tmChRows - _tmRows) / 2)),
+                          c: _chartTopSpot.c + _tmChCols
+                        };
+                        const _isRawFree = (r0, c0, h, w) => {
+                          for (let rr = r0; rr < r0 + h; rr++) {
+                            for (let cc = c0; cc < c0 + w; cc++) {
+                              if (_occ.has(`${rr},${cc}`)) return false;
+                            }
                           }
-                          if (_anyInRaw) _rawEndR = rr;
-                        }
-                        const _expTmR = _rawEndR >= 0 ? Math.max(_minFreeR, _rawEndR + 2) : _minFreeR;
-                        const _expTmC = Math.max(_minFreeC, 2); // align nicely near col C when available
-                        const _expPairW = _tmCols + _tmChCols;
-                        if (_isRawRectFree(_expTmR, _expTmC, _tmRows, _tmCols) && _isRawRectFree(_expTmR, _expTmC + _tmCols, _tmChRows, _tmChCols)) {
-                          _tmSpot = { r: _expTmR, c: _expTmC };
-                          _chartTopSpot = { r: _expTmR, c: _expTmC + _tmCols };
-                        } else if (_isRawRectFree(_expTmR, _baseC, _tmRows, _tmCols) && _isRawRectFree(_expTmR, _baseC + _tmCols, _tmChRows, _tmChCols)) {
-                          _tmSpot = { r: _expTmR, c: _baseC };
-                          _chartTopSpot = { r: _expTmR, c: _baseC + _tmCols };
+                          return true;
+                        };
+                        if (_tmCandSide.c + _tmCols - 1 <= ref.e.c && _isRectFree(_tmCandSide.r, _tmCandSide.c, _tmRows, _tmCols)) {
+                          _tmSpot = _tmCandSide;
+                        } else if (_tmCandFlush.c + _tmCols - 1 <= ref.e.c && _isRawFree(_tmCandFlush.r, _tmCandFlush.c, _tmRows, _tmCols)) {
+                          _tmSpot = _tmCandFlush;
                         } else {
-                          // Fallback to tightest free area
-                          const _mtCapC = Math.max(ref.e.c, _baseC + _tmChCols - 1);
-                          _chartTopSpot = _findFreeSpot(_tmChRows, _tmChCols, _minFreeR, _baseC, _mtCapC);
-                          _markOcc(_chartTopSpot.r, _chartTopSpot.c, _tmChRows, _tmChCols);
-                          _maxBottomR = Math.max(_maxBottomR, _chartTopSpot.r + _tmChRows - 1);
-                          _maxRightC = Math.max(_maxRightC, _chartTopSpot.c + _tmChCols - 1);
-                          _tmSpot = _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, Math.max(_maxRightC, _chartTopSpot.c + _tmChCols + _tmCols));
+                          _tmSpot = _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _tmNearCap);
+                        }
+                      } else if (_isRescueSheet) {
+                        const _sideCap = Math.max(_dataRightCap, _baseC + _sidePairW - 1);
+                        const _sideCand = _findFreeSpot(_sidePairH, _sidePairW, _minFreeR, _baseC, _sideCap);
+                        if (_isRectFree(_sideCand.r, _sideCand.c, _sidePairH, _sidePairW)) {
+                          _useSideBySide = true;
+                          _tmSpot = _sideCand;
                         }
                       }
                       if (!_tmSpot) {
@@ -14575,32 +14477,6 @@
                         spot = { r: _mtCurR, c: _mtCurC };
                         _mtCurC += _spW;
                         _mtRowH = Math.max(_mtRowH, _spH);
-                      } else if (_isColonySheetTop) {
-                        // Colony formation (MOD): place chart at top-right right beside summary table
-                        const _cfChC = Math.max(_minFreeC, ref.e.c + 2);
-                        const _cfChR = _minFreeR;
-                        _spW = _calcPhysChartCols(_cfChC, _spCatPts);
-                        if (_isRawRectFree(_cfChR, _cfChC, _spH, _spW)) {
-                          spot = { r: _cfChR, c: _cfChC };
-                        } else {
-                          const _spCapC = Math.max(_dataRightCap, _baseC + _spW - 1);
-                          spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, _spCapC);
-                          _spW = _calcPhysChartCols(spot.c, _spCatPts);
-                        }
-                      } else if (!_isQpcrChartPack && !_isBeforeAfterTop && !_isXenograftSheet && _nSpecs.length === 1) {
-                        // Standard single-compare sheet (e.g. Major): tuck chart directly under Standard table
-                        const _mAnc = _getStdAnchor();
-                        const _mC = _mAnc.startC >= 0 ? Math.max(_minFreeC, _mAnc.startC - 1) : _baseC;
-                        const _mR = _mAnc.botR >= 0 ? Math.max(_minFreeR, _mAnc.botR + 2) : _minFreeR;
-                        const _mW = _calcPhysChartCols(_mC, _spCatPts);
-                        if (_mAnc.botR >= 0 && _isRawRectFree(_mR, _mC, _spH, _mW)) {
-                          spot = { r: _mR, c: _mC };
-                          _spW = _mW;
-                        } else {
-                          const _spCapC = Math.max(_dataRightCap, _baseC + _spW - 1);
-                          spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, _spCapC);
-                          _spW = _calcPhysChartCols(spot.c, _spCatPts);
-                        }
                       } else {
                         const _spCapC = Math.max(_dataRightCap, _baseC + _spW - 1);
                         spot = _findFreeSpot(_spH, _spW, _minFreeR, _baseC, _spCapC);
@@ -14638,7 +14514,8 @@
 
                   if (hasStats) {
                     const _isQpcrSheet = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot) || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'qpcr';
-                    const _isBeforeAfterSheet = _isBeforeAfterTop;
+                    const _isSensitivitySheet = _subPresetLc === 'sensitivity';
+                    const _isBeforeAfterSheet = _subPresetLc === 'scratch_assay' || _subPresetLc === 'migration_assay' || String((srcExp && srcExp.calcMode) || '').toLowerCase() === 'closure_rate';
                     const _firstFreeGridRow = (minR, startC, gridCols) => {
                       const _slice = statSectionsList.slice(0, gridCols);
                       const _totW = _slice.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
@@ -14669,135 +14546,190 @@
                       }
                     };
                     const _isColonySheet = _subPresetLc === 'colony_formation';
-                    if (_isSensitivitySheet || _isRescueSheet) {
-                      // Sensitivity / Rescue (MOD): stack Two-Way + t-test vertically in 1 column right beside matrix & chart
-                      const _srRightC = Math.max(
-                        _lastTmBox ? (_lastTmBox.c + _lastTmBox.w - 1) : -1,
-                        _lastChartBox ? (_lastChartBox.c + _lastChartBox.w - 1) : -1
-                      );
-                      const _srStartC = _srRightC >= 0 ? (_srRightC + 2) : _minFreeC;
-                      const _srStartR = _lastTmBox ? Math.max(_minFreeR, _lastTmBox.r) : (_lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : _minFreeR);
-                      const _srTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
-                      const _srMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      let _r0 = _srStartR;
-                      let _placedSr = false;
-                      for (let rr = _srStartR; rr <= Math.max(_maxBottomR + 4, _srStartR + 30); rr++) {
-                        if (_isRawRectFree(rr, _srStartC, _srTotH, _srMaxW)) { _r0 = rr; _placedSr = true; break; }
-                      }
-                      if (!_placedSr) {
-                        const _fb = _findFreeSpot(_srTotH, _srMaxW, _minFreeR, _lastTmBox ? _lastTmBox.c : _minFreeC, Math.max(_maxRightC, _srStartC + _srMaxW));
-                        _placeAlignedGrid(_fb.r, _fb.c, 1);
-                      } else {
-                        _placeAlignedGrid(_r0, _srStartC, 1);
-                      }
+                    if (_isSensitivitySheet) {
+                      // Sensitivity: lay out both stat tables HORIZONTALLY in the bottom-right open space
+                      // anchored directly below the Standard table (to the right of the raw input table)
+                      const _sGridCols = Math.max(1, statSectionsList.length);
+                      let _stdBotR = -1;
+                      let _stdStartC = -1;
+                      const _blksS = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
+                      _blksS.forEach(b => {
+                        if (!b) return;
+                        if (b.transposed && typeof b.stAvR === 'number') {
+                          if (b.stAvR > _stdBotR) {
+                            _stdBotR = b.stAvR;
+                            if (typeof b.sumCol0 === 'number') _stdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        } else if (typeof b.stdHdrR === 'number') {
+                          const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)));
+                          if (_end > _stdBotR) {
+                            _stdBotR = _end;
+                            if (typeof b.sumCol0 === 'number') _stdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        }
+                      });
+                      const _sStartC = _stdStartC >= 0
+                        ? _stdStartC
+                        : ((_lastChartBox && _lastChartBox.c > _minFreeC) ? _lastChartBox.c : _minFreeC);
+                      const _sMinR = _stdBotR >= 0
+                        ? Math.max(_minFreeR, _stdBotR + 2)
+                        : Math.max(_minFreeR, ref.e.r + 1);
+                      const _r0 = _firstFreeGridRow(_sMinR, _sStartC, _sGridCols);
+                      _placeAlignedGrid(_r0, _sStartC, _sGridCols);
                     } else if (_isProlifSheet) {
-                      // Proliferation / CHX (MOD): keep sheet super narrow by stacking Two-Way + t-test
-                      // directly below the chart aligned to the SAME starting column as Standard summary / matrix / chart.
-                      const _pStartC = _lastChartBox ? _lastChartBox.c : (_lastTmBox ? _lastTmBox.c : _minFreeC);
-                      const _pBotR = Math.max(
-                        _lastChartBox ? (_lastChartBox.r + _lastChartBox.h - 1) : -1,
-                        _lastTmBox ? (_lastTmBox.r + _lastTmBox.h - 1) : -1
-                      );
-                      const _pStartR = _pBotR >= 0 ? (_pBotR + 1) : Math.max(_minFreeR, ref.e.r + 1);
+                      // Proliferation: keep all t-test tables strictly in ONE aligned line (1 row horizontal OR 1 col vertical),
+                      // completely clear of the physical chart footprint and _tMatrix block
+                      const _nStats = statSectionsList.length;
                       const _pTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
                       const _pMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      let _r0 = _pStartR;
-                      for (let rr = _pStartR; rr <= Math.max(_maxBottomR + 4, _pStartR + 30); rr++) {
-                        if (_isRawRectFree(rr, _pStartC, _pTotH, _pMaxW)) { _r0 = rr; break; }
+                      const _pRowH = Math.max(...statSectionsList.map(sec => (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0)));
+                      const _pRowW = statSectionsList.reduce((acc, sec) => acc + Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4) + 1, 0) - 1;
+                      const _evalLine = (cols, cStart, minR) => {
+                        const _boxH = cols === 1 ? _pTotH : _pRowH;
+                        const _boxW = cols === 1 ? _pMaxW : _pRowW;
+                        const _lim = Math.max(_maxBottomR + 4, minR + 40);
+                        let r0 = _maxBottomR + 1;
+                        for (let rr = minR; rr <= _lim; rr++) {
+                          if (_isRectFree(rr, cStart, _boxH, _boxW)) { r0 = rr; break; }
+                        }
+                        const maxR = Math.max(_maxBottomR, r0 + _boxH - 1);
+                        const maxC = Math.max(_maxRightC, cStart + _boxW - 1);
+                        return { cols, cStart, r0, area: (maxR + 1) * (maxC + 1) };
+                      };
+                      const _pCands = [];
+                      if (_lastChartBox) {
+                        const _blkBotR = Math.max(_lastChartBox.r + _lastChartBox.h - 1, _lastTmBox ? (_lastTmBox.r + _lastTmBox.h - 1) : -1);
+                        // Right of chart/table block (1 vertical column)
+                        _pCands.push(_evalLine(1, _lastChartBox.c + _lastChartBox.w + 1, Math.max(_minFreeR, _lastChartBox.r)));
+                        // Directly below chart/_tMatrix block (1 horizontal row or 1 vertical column)
+                        if (_nStats >= 2) _pCands.push(_evalLine(_nStats, _lastChartBox.c, _blkBotR + 2));
+                        _pCands.push(_evalLine(1, _lastChartBox.c, _blkBotR + 2));
                       }
-                      _placeAlignedGrid(_r0, _pStartC, 1);
+                      // Directly below Standard table (right of raw input data) when open space exists
+                      let _pStdBotR = -1, _pStdStartC = -1;
+                      const _blksP = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
+                      _blksP.forEach(b => {
+                        if (!b) return;
+                        if (b.transposed && typeof b.stAvR === 'number') {
+                          if (b.stAvR > _pStdBotR) {
+                            _pStdBotR = b.stAvR;
+                            if (typeof b.sumCol0 === 'number') _pStdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        } else if (typeof b.stdHdrR === 'number') {
+                          const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)));
+                          if (_end > _pStdBotR) {
+                            _pStdBotR = _end;
+                            if (typeof b.sumCol0 === 'number') _pStdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
+                        }
+                      });
+                      if (_pStdBotR >= 0 && _pStdStartC >= 0) {
+                        if (_nStats >= 2) _pCands.push(_evalLine(_nStats, _pStdStartC, Math.max(_minFreeR, _pStdBotR + 2)));
+                        _pCands.push(_evalLine(1, _pStdStartC, Math.max(_minFreeR, _pStdBotR + 2)));
+                      }
+                      // Directly below main data table at _minFreeC (1 horizontal row or 1 vertical column)
+                      if (_nStats >= 2) _pCands.push(_evalLine(_nStats, _minFreeC, Math.max(_minFreeR, ref.e.r + 1)));
+                      _pCands.push(_evalLine(1, _minFreeC, Math.max(_minFreeR, ref.e.r + 1)));
+                      _pCands.sort((a, b) => a.area - b.area || a.r0 - b.r0);
+                      const _pBest = _pCands[0];
+                      _placeAlignedGrid(_pBest.r0, _pBest.cStart, _pBest.cols);
                     } else if (_isBeforeAfterSheet) {
-                      // Scratch / Before-After (MOD): stack One-Way + t-test vertically in 1 column
-                      // directly under the summary table (aligned to summary sumCol0)
-                      const _baAnc = _getStdAnchor();
-                      const _baStartC = _baAnc.startC >= 0 ? _baAnc.startC : (_lastChartBox ? (_lastChartBox.c + _lastChartBox.w) : _minFreeC);
-                      const _baStartR = _baAnc.botR >= 0 ? Math.max(_minFreeR, _baAnc.botR + 2) : (_lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1));
-                      const _baTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
-                      const _baMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      let _r0 = _baStartR;
-                      for (let rr = _baStartR; rr <= Math.max(_maxBottomR + 4, _baStartR + 30); rr++) {
-                        if (_isRawRectFree(rr, _baStartC, _baTotH, _baMaxW)) { _r0 = rr; break; }
+                      // Before/After (migration / scratch): place stat tables HORIZONTALLY on the SAME top row as the chart,
+                      // pulled 1 column left (directly at _lastChartBox.c + _lastChartBox.w) while keeping 1-row top clearance from data
+                      const _gridCols = Math.max(1, statSectionsList.length);
+                      const _baStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
+                      const _baStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
+                      const _baSlice = statSectionsList.slice(0, _gridCols);
+                      const _baTotW = _baSlice.reduce((acc, s) => acc + Math.max(2, Array.isArray(s.headers) ? s.headers.length : 4) + 1, 0) - 1;
+                      const _baH0 = Math.max(..._baSlice.map(s => (s.title ? 1 : 0) + 1 + (Array.isArray(s.rows) ? s.rows.length : 0)));
+                      const _baLim = Math.max(_maxBottomR + 4, _baStartR + 40);
+                      let _r0 = _maxBottomR + 1;
+                      for (let rr = _baStartR; rr <= _baLim; rr++) {
+                        let _ok = true;
+                        const _padR0 = Math.max(0, rr - 1);
+                        for (let rChk = _padR0; rChk <= rr + _baH0 && _ok; rChk++) {
+                          for (let cChk = _baStartC; cChk <= _baStartC + _baTotW; cChk++) {
+                            if (_occ.has(`${rChk},${cChk}`)) { _ok = false; break; }
+                          }
+                        }
+                        if (_ok) { _r0 = rr; break; }
                       }
-                      _placeAlignedGrid(_r0, _baStartC, 1);
+                      _placeAlignedGrid(_r0, _baStartC, _gridCols);
                     } else if (_isColonySheet) {
-                      // Colony formation (MOD): stack One-Way + t-test vertically directly below the chart in the same column
-                      const _cfStartC = _lastChartBox ? _lastChartBox.c : _minFreeC;
-                      const _cfStartR = _lastChartBox ? (_lastChartBox.r + _lastChartBox.h) : Math.max(_minFreeR, ref.e.r + 1);
+                      // Colony formation: stack stat tables VERTICALLY right beside the chart (1 blank col right of chart, aligned to chart top row to eliminate top gap)
+                      const _cfStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1) : _minFreeC;
+                      const _cfStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : Math.max(_minFreeR, ref.e.r + 1);
                       const _cfTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
                       const _cfMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       let _r0 = _cfStartR;
-                      for (let rr = _cfStartR; rr <= Math.max(_maxBottomR + 4, _cfStartR + 30); rr++) {
-                        if (_isRawRectFree(rr, _cfStartC, _cfTotH, _cfMaxW)) { _r0 = rr; break; }
+                      const _lim = Math.max(_maxBottomR + 4, _cfStartR + 40);
+                      for (let rr = _cfStartR; rr <= _lim; rr++) {
+                        if (_isRectFree(rr, _cfStartC, _cfTotH, _cfMaxW)) { _r0 = rr; break; }
                       }
                       _placeAlignedGrid(_r0, _cfStartC, 1);
-                    } else if (_isXenograftSheet) {
-                      // Xenograft (MOD): compact 2x2 grid ([One-Way | t-test] per metric) right beside chart / under summary tables
-                      const _xGridCols = statSectionsList.length >= 2 ? 2 : 1;
-                      const _xStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
-                      const _xStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : _firstFreeGridRow(ref.e.r + 1, _minFreeC, _xGridCols);
-                      _placeAlignedGrid(_xStartR, _xStartC, _xGridCols);
-                    } else if (_isQpcrSheet) {
-                      // qPCR (MOD): stack each target's ANOVA + t-test VERTICALLY directly under its own summary table!
-                      const _qMeta = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.targetMeta)) ? srcSheet.meta.targetMeta : [];
-                      const _grouped = new Map();
-                      const _unmatched = [];
-                      statSectionsList.forEach(sec => {
-                        const _titleStr = String(sec.title || '');
-                        const _hitTi = _qMeta.findIndex(tm => tm && tm.tName && _titleStr.startsWith(`${tm.tName} ·`));
-                        if (_hitTi >= 0) {
-                          if (!_grouped.has(_hitTi)) _grouped.set(_hitTi, []);
-                          _grouped.get(_hitTi).push(sec);
-                        } else {
-                          _unmatched.push(sec);
-                        }
-                      });
-                      if (_qMeta.length > 0 && _grouped.size > 0 && _unmatched.length === 0) {
-                        const _qNG = Array.isArray(srcSheet && srcSheet.meta && srcSheet.meta.groups) ? srcSheet.meta.groups.length : 0;
-                        const _qNR = Math.max(1, Number((srcSheet && srcSheet.meta && srcSheet.meta.nRep) || 1));
-                        _grouped.forEach((secs, ti) => {
-                          const tm = _qMeta[ti];
-                          const _c0 = Math.max(_minFreeC, Number(tm.prismCol0 ?? _minFreeC));
-                          const _pvEnd = (typeof tm.pvHdrR === 'number')
-                            ? (tm.pvHdrR + (tm.prismTransposed ? _qNG : _qNR + 1))
-                            : ref.e.r;
-                          let _curR = Math.max(_minFreeR, _pvEnd + 2);
-                          secs.forEach(sec => {
-                            const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
-                            const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
-                            writeStatSectionsAsExcelTable([sec], _curR + 1, _c0 + 1);
-                            _markOcc(_curR, _c0, _sRows, _sCols);
-                            _maxRightC = Math.max(_maxRightC, _c0 + _sCols - 1);
-                            _maxBottomR = Math.max(_maxBottomR, _curR + _sRows - 1);
-                            _curR += _sRows + 1;
-                          });
-                        });
-                      } else {
-                        const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
-                        const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
-                        _placeAlignedGrid(_r0, _minFreeC, _gridCols);
-                      }
-                    } else if (_tMatrix && _tMatrix.isMultiTargetExp) {
-                      // Expression (MOD): stack all target t-test tables VERTICALLY directly under the summary tables
-                      const _mtList = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.multiTargets)) ? srcSheet.meta.multiTargets : [];
-                      let _mtSumC = -1, _mtSumBotR = -1;
-                      _mtList.forEach(mt => {
-                        const b = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
-                        if (!b) return;
-                        if (typeof b.sumCol0 === 'number' && (_mtSumC < 0 || b.sumCol0 < _mtSumC)) _mtSumC = Math.max(_minFreeC, b.sumCol0);
-                        if (typeof b.stdHdrR === 'number') {
+                    } else if (_isRescueSheet) {
+                      // Rescue: anchor directly under the actual Standard block (NOT ref.e.r),
+                      // choosing 1-col vertical vs 2-col horizontal to minimize the thick-frame bounding box area
+                      let _stdBotR = -1;
+                      let _stdStartC = _minFreeC;
+                      const _blksR = (srcSheet && srcSheet.meta && Array.isArray(srcSheet.meta.timeBlocks)) ? srcSheet.meta.timeBlocks : [];
+                      _blksR.forEach(b => {
+                        if (b && typeof b.stdHdrR === 'number') {
                           const _end = b.stdHdrR + Math.max(1, Number(b.stRowCount || (Array.isArray(b.groups) ? b.groups.length : 1)));
-                          if (_end > _mtSumBotR) _mtSumBotR = _end;
+                          if (_end > _stdBotR) {
+                            _stdBotR = _end;
+                            if (typeof b.sumCol0 === 'number') _stdStartC = Math.max(_minFreeC, b.sumCol0);
+                          }
                         }
                       });
+                      if (_stdBotR < 0) _stdBotR = ref.e.r;
+                      const _evalCand = (cols, cStart) => {
+                        const r0 = _firstFreeGridRow(_stdBotR + 1, cStart, cols);
+                        let curR = r0, maxR = _maxBottomR, maxC = _maxRightC;
+                        for (let si = 0; si < statSectionsList.length; si += cols) {
+                          const pair = statSectionsList.slice(si, si + cols);
+                          let rowH = 0, curC = cStart;
+                          pair.forEach(sec => {
+                            const w = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
+                            const h = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
+                            maxC = Math.max(maxC, curC + w - 1);
+                            if (h > rowH) rowH = h;
+                            curC += w + 1;
+                          });
+                          maxR = Math.max(maxR, curR + rowH - 1);
+                          curR += rowH + 1;
+                        }
+                        return { cols, cStart, r0, area: (maxR + 1) * (maxC + 1) };
+                      };
+                      const _cands = [
+                        _evalCand(1, _stdStartC),
+                        _evalCand(1, _minFreeC)
+                      ];
+                      if (statSectionsList.length >= 2) {
+                        _cands.push(_evalCand(2, _stdStartC));
+                        _cands.push(_evalCand(2, _minFreeC));
+                      }
+                      _cands.sort((a, b) => a.area - b.area || a.r0 - b.r0);
+                      const _best = _cands[0];
+                      _placeAlignedGrid(_best.r0, _best.cStart, _best.cols);
+                    } else if (_isXenograftSheet) {
+                      // Xenograft: place t-test tables to the right of the chart in the open bottom-right space
+                      const _xStartC = _lastChartBox ? Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w) : _minFreeC;
+                      const _xStartR = _lastChartBox ? Math.max(_minFreeR, _lastChartBox.r) : _firstFreeGridRow(ref.e.r + 1, _minFreeC, 1);
+                      _placeAlignedGrid(_xStartR, _xStartC, 1);
+                    } else if (_isQpcrSheet) {
+                      // Strictly start in unfrozen columns (_minFreeC) in a clean compact 2×n grid below data
+                      const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
+                      const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
+                      _placeAlignedGrid(_r0, _minFreeC, _gridCols);
+                    } else if (_tMatrix && _tMatrix.isMultiTargetExp) {
+                      // Keep all target t-test tables stacked VERTICALLY together as one aligned block,
+                      // tucked into whichever free space minimizes the outer thick-frame bounding-box area.
                       const _blkW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       const _blkH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
-                      if (_mtSumC >= 0 && _mtSumBotR >= 0 && _isRawRectFree(_mtSumBotR + 2, _mtSumC, _blkH, _blkW)) {
-                        _placeAlignedGrid(_mtSumBotR + 2, _mtSumC, 1);
-                      } else {
-                        const _tCapC = Math.max(ref.e.c, _maxRightC, _baseC + _blkW - 1);
-                        const _tSpot = _findFreeSpot(_blkH, _blkW, _minFreeR, _mtSumC >= 0 ? _mtSumC : _baseC, _tCapC);
-                        _placeAlignedGrid(_tSpot.r, _tSpot.c, 1);
-                      }
+                      const _tCapC = Math.max(ref.e.c, _maxRightC, _baseC + _blkW - 1);
+                      const _tSpot = _findFreeSpot(_blkH, _blkW, _minFreeR, _baseC, _tCapC);
+                      _placeAlignedGrid(_tSpot.r, _tSpot.c, 1);
                     } else if (_nSpecs.length > 1 && statSectionsList.length > 1 && typeof _chartBandTopR === 'number' && _chartBandMaxBotR >= 0) {
                       // Horizontal side-by-side t-test layout directly below the chart band:
                       // - Never stack narrow 1-column tables vertically
@@ -14809,26 +14741,17 @@
                         : Math.min(2, statSectionsList.length);
                       _placeAlignedGrid(Math.max(_minFreeR, _chartBandMaxBotR + 2), _baseC, _gridCols);
                     } else {
-                      // Standard single-compare sheet (e.g. Major): stack stats vertically below chart aligned to Standard table col
-                      const _gAnc = _getStdAnchor();
-                      const _gStartC = _gAnc.startC >= 0 ? Math.max(_minFreeC, _gAnc.startC) : (_lastChartBox ? _lastChartBox.c : _baseC);
-                      const _gStartR = _lastChartBox ? (_lastChartBox.r + _lastChartBox.h) : (_gAnc.botR >= 0 ? _gAnc.botR + 2 : Math.max(_minFreeR, ref.e.r + 1));
-                      const _gTotH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
-                      const _gMaxW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      if (_isRawRectFree(_gStartR, _gStartC, _gTotH, _gMaxW)) {
-                        _placeAlignedGrid(_gStartR, _gStartC, 1);
-                      } else {
-                        const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _gMaxW - 1);
-                        statSectionsList.forEach(sec => {
-                          const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
-                          const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
-                          const _spot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, _statCapC);
-                          writeStatSectionsAsExcelTable([sec], _spot.r + 1, _spot.c + 1);
-                          _markOcc(_spot.r, _spot.c, _sRows, _sCols);
-                          _maxBottomR = Math.max(_maxBottomR, _spot.r + _sRows - 1);
-                          _maxRightC = Math.max(_maxRightC, _spot.c + _sCols - 1);
-                        });
-                      }
+                      const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                      const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
+                      statSectionsList.forEach(sec => {
+                        const _sCols = Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4);
+                        const _sRows = (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0);
+                        const _spot = _findFreeSpot(_sRows, _sCols, _minFreeR, _baseC, _statCapC);
+                        writeStatSectionsAsExcelTable([sec], _spot.r + 1, _spot.c + 1);
+                        _markOcc(_spot.r, _spot.c, _sRows, _sCols);
+                        _maxBottomR = Math.max(_maxBottomR, _spot.r + _sRows - 1);
+                        _maxRightC = Math.max(_maxRightC, _spot.c + _sCols - 1);
+                      });
                     }
                   }
                 }
