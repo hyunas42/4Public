@@ -14448,10 +14448,14 @@
                         toRow: _cSpot.r + _actualChRows,
                         spec: { title: _tMatrix.title, chartType: _tMatrix.chartType, catFormula: _catFormula, series: _tSeries }
                       });
-                      _lastChartBox = { r: _cSpot.r, c: _cSpot.c, h: _actualChRows, w: _actualChCols };
-                      _markOcc(_cSpot.r, _cSpot.c, _actualChRows, _actualChCols);
+                      let _tmOccW = _actualChCols;
+                      if ((_isSensitivitySheet || _isRescueSheet) && _lastTmBox) {
+                        _tmOccW = Math.min(_tmOccW, _lastTmBox.w);
+                      }
+                      _lastChartBox = { r: _cSpot.r, c: _cSpot.c, h: _actualChRows, w: _tmOccW };
+                      _markOcc(_cSpot.r, _cSpot.c, _actualChRows, _tmOccW);
                       _maxBottomR = Math.max(_maxBottomR, _cSpot.r + _actualChRows - 1);
-                      _maxRightC = Math.max(_maxRightC, _cSpot.c + _actualChCols - 1);
+                      _maxRightC = Math.max(_maxRightC, _cSpot.c + _tmOccW - 1);
                     }
                     const _isQpcrChartPack = !!(srcSheet && srcSheet.meta && srcSheet.meta.qpcrPivot);
                     const _isMultiTargetPack = !_isQpcrChartPack && _nSpecs.length > 1;
@@ -14558,7 +14562,7 @@
                         const _baEstC = _baChAnc.startC >= 0 ? Math.max(_minFreeC, _baChAnc.startC - _spW - 1) : _baseC;
                         _spW = _calcTightChartCols(_baEstC, _spCatPts);
                         const _baC2 = _baChAnc.startC >= 0 ? Math.max(_minFreeC, _baChAnc.startC - _spW - 1) : _baseC;
-                        const _baR2 = _baChAnc.botR >= 0 ? Math.max(_minFreeR, _baChAnc.botR + 1) : _minFreeR;
+                        const _baR2 = _baChAnc.botR >= 0 ? Math.max(_minFreeR, _baChAnc.botR + 2) : _minFreeR;
                         if (_isRawRectFree(_baR2, _baC2, _spH, _spW)) {
                           spot = { r: _baR2, c: _baC2 };
                         } else {
@@ -14670,7 +14674,7 @@
                       let _r0 = _srStartR;
                       let _placedSr = false;
                       for (let rr = _srStartR; rr <= Math.max(_maxBottomR + 4, _srStartR + 30); rr++) {
-                        if (_isRectFree(rr, _srStartC, _srTotH, _srMaxW)) { _r0 = rr; _placedSr = true; break; }
+                        if (_isRawRectFree(rr, _srStartC, _srTotH, _srMaxW)) { _r0 = rr; _placedSr = true; break; }
                       }
                       if (!_placedSr) {
                         const _fb = _findFreeSpot(_srTotH, _srMaxW, _minFreeR, _lastTmBox ? _lastTmBox.c : _minFreeC, Math.max(_maxRightC, _srStartC + _srMaxW));
