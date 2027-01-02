@@ -244,6 +244,59 @@
     html.theme-dark input[type="date"] {
       color-scheme: dark !important;
     }
+    /* Localized Custom Calendar Popover (ko/en/ja) */
+    #lsCustomCalPopover {
+      position: fixed;
+      z-index: 9999;
+      width: 268px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      padding: 10px;
+      user-select: none;
+      font-size: 12px;
+      color: #1e293b;
+    }
+    #lsCustomCalPopover .lsc-hdr { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 8px; }
+    #lsCustomCalPopover .lsc-nav { width: 26px; height: 26px; border-radius: 7px; border: 1px solid #e2e8f0; background: #f8fafc; color: #334155; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; line-height: 1; }
+    #lsCustomCalPopover .lsc-nav:hover { background: #e2e8f0; }
+    #lsCustomCalPopover .lsc-sel-wrap { display: inline-flex; align-items: center; gap: 4px; }
+    #lsCustomCalPopover select { border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px 4px; font-size: 12px; font-weight: 600; background: #f8fafc; color: #0f172a; cursor: pointer; }
+    #lsCustomCalPopover .lsc-dow { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin-bottom: 4px; }
+    #lsCustomCalPopover .lsc-dow span { text-align: center; font-size: 11px; font-weight: 600; color: #64748b; padding: 3px 0; }
+    #lsCustomCalPopover .lsc-dow span.sun { color: #e11d48; }
+    #lsCustomCalPopover .lsc-dow span.sat { color: #2563eb; }
+    #lsCustomCalPopover .lsc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+    #lsCustomCalPopover .lsc-day { height: 30px; border-radius: 7px; border: none; background: transparent; color: #1e293b; font-size: 12px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    #lsCustomCalPopover .lsc-day:hover { background: #e0e7ff; color: #3730a3; }
+    #lsCustomCalPopover .lsc-day.out { color: #94a3b8; }
+    #lsCustomCalPopover .lsc-day.today { box-shadow: inset 0 0 0 1.5px #4f46e5; font-weight: 700; color: #4338ca; }
+    #lsCustomCalPopover .lsc-day.sel { background: #4f46e5; color: #ffffff; font-weight: 700; }
+    #lsCustomCalPopover .lsc-day.sel:hover { background: #4338ca; color: #ffffff; }
+    #lsCustomCalPopover .lsc-ftr { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+    #lsCustomCalPopover .lsc-act { padding: 4px 10px; border-radius: 6px; border: 1px solid transparent; font-size: 11px; font-weight: 600; cursor: pointer; background: transparent; }
+    #lsCustomCalPopover .lsc-act.clr { color: #e11d48; }
+    #lsCustomCalPopover .lsc-act.clr:hover { background: #fff1f2; border-color: #fecdd3; }
+    #lsCustomCalPopover .lsc-act.tod { color: #4f46e5; }
+    #lsCustomCalPopover .lsc-act.tod:hover { background: #eef2ff; border-color: #c7d2fe; }
+    html.theme-dark #lsCustomCalPopover { background: #1e293b; border-color: #334155; color: #e2e8f0; box-shadow: 0 12px 32px rgba(0,0,0,0.45); }
+    html.theme-dark #lsCustomCalPopover .lsc-nav,
+    html.theme-dark #lsCustomCalPopover select { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+    html.theme-dark #lsCustomCalPopover .lsc-nav:hover { background: #334155; }
+    html.theme-dark #lsCustomCalPopover .lsc-dow span { color: #94a3b8; }
+    html.theme-dark #lsCustomCalPopover .lsc-dow span.sun { color: #fb7185; }
+    html.theme-dark #lsCustomCalPopover .lsc-dow span.sat { color: #60a5fa; }
+    html.theme-dark #lsCustomCalPopover .lsc-day { color: #e2e8f0; }
+    html.theme-dark #lsCustomCalPopover .lsc-day:hover { background: #312e81; color: #e0e7ff; }
+    html.theme-dark #lsCustomCalPopover .lsc-day.out { color: #64748b; }
+    html.theme-dark #lsCustomCalPopover .lsc-day.today { box-shadow: inset 0 0 0 1.5px #818cf8; color: #a5b4fc; }
+    html.theme-dark #lsCustomCalPopover .lsc-day.sel { background: #6366f1; color: #ffffff; }
+    html.theme-dark #lsCustomCalPopover .lsc-ftr { border-top-color: #334155; }
+    html.theme-dark #lsCustomCalPopover .lsc-act.clr { color: #fb7185; }
+    html.theme-dark #lsCustomCalPopover .lsc-act.clr:hover { background: rgba(244,63,94,0.16); border-color: rgba(244,63,94,0.35); }
+    html.theme-dark #lsCustomCalPopover .lsc-act.tod { color: #a5b4fc; }
+    html.theme-dark #lsCustomCalPopover .lsc-act.tod:hover { background: rgba(99,102,241,0.18); border-color: rgba(99,102,241,0.38); }
     html.theme-dark input[type="date"]::-webkit-calendar-picker-indicator {
       filter: brightness(1.8) contrast(1.2) !important;
       opacity: 1 !important;
@@ -1933,6 +1986,11 @@
       '파일을 여기에 끌어다 놓아 업로드하세요': { en: 'Drag and drop files here to upload', ja: 'ここにファイルをドラッグ＆ドロップしてアップロード' },
       '비밀번호 변경 중 오류가 발생했습니다.': { en: 'Failed to change password.', ja: 'パスワードの変更中にエラーが発生しました。' },
       '오프라인 상태에서는 비밀번호를 변경할 수 없습니다.': { en: 'Cannot change password while offline.', ja: 'オフライン中はパスワードを変更できません。' },
+      '오늘': { en: 'Today', ja: '今日' },
+      '이전 달': { en: 'Previous month', ja: '前の月' },
+      '다음 달': { en: 'Next month', ja: '次の月' },
+      '달력 열기': { en: 'Open calendar', ja: 'カレンダーを開く' },
+      '로그아웃되어 다운로드 저장 폴더 지정이 해제되었습니다.': { en: 'Signed out. The saved download folder has been cleared.', ja: 'ログアウトしたため、ダウンロード保存フォルダーの指定を解除しました。' },
       '요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.': { en: 'Too many attempts. Please try again later.', ja: '試行回数が多すぎます。しばらくしてから再試行してください。' },
       '변경 중...': { en: 'Updating...', ja: '変更中...' },
       '계정 관리': { en: 'Account', ja: 'アカウント管理' },
@@ -2232,6 +2290,8 @@
       }
       if (typeof updateSetButtonLabel === 'function' && state && state.current) updateSetButtonLabel(state.current.setsPerGel);
       if (typeof updateNormHints === 'function' && state && state.current) updateNormHints(state.current.normMode);
+      try { document.documentElement.lang = next; } catch (_) {}
+      if (typeof window._lsRefreshCustomCal === 'function') window._lsRefreshCustomCal();
       applyI18n(document.body);
     }
 
@@ -13460,76 +13520,59 @@
                 };
               }
             } else if (Array.isArray(_cmE.multiTargets) && _cmE.multiTargets.length > 1) {
-              _cmE.multiTargets.forEach((mt, mi) => {
-                const blk = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
-                if (!blk) return;
-                const _isTransM = !!blk.transposed;
-                const _nSerM = Math.max(1, Number(blk.nRep) || 1);
-                const _nCatsM = _isTransM
-                  ? Math.max(0, (Array.isArray(blk.colItems) && blk.colItems.length) || (Array.isArray(blk.groups) && blk.groups.length) || 0)
-                  : Math.max(0, Array.isArray(blk.groups) ? blk.groups.length : 0);
-                if (_nCatsM <= 0) return;
-                const _mtLbl = mt.targetLabel || blk.targetLabel || `Target ${mi + 1}`;
-                const _mtColor = _palette[mi % _palette.length];
-                let catFormula = '';
-                const series = [];
-                if (_isTransM) {
-                  const _tAvR = isStdMetric ? blk.stAvR : blk.nsAvR;
-                  const _tDataStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
-                  const _tHdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
-                  const _gCol0 = (typeof blk.gCol0 === 'number') ? blk.gCol0 : (blk.sumCol0 + 1);
-                  const _avRow0 = (typeof _tAvR === 'number') ? _tAvR : (typeof _tDataStartR === 'number' ? _tDataStartR + _nSerM : null);
-                  if (typeof _avRow0 === 'number' && typeof _tHdrR === 'number') {
-                    catFormula = `${_snEsc}!$${colLetter(_gCol0)}$${_tHdrR + 1}:$${colLetter(_gCol0 + _nCatsM - 1)}$${_tHdrR + 1}`;
-                    const rNum = _avRow0 + 1;
-                    const _mtSdTr = (_nSerM > 1 && typeof _tDataStartR === 'number')
-                      ? Array.from({ length: _nCatsM }, (_, ci) => {
-                          const gL = colLetter(_gCol0 + ci);
-                          return `IFERROR(STDEV(${_snEsc}!$${gL}$${_tDataStartR + 1}:$${gL}$${_tDataStartR + _nSerM}),0)`;
-                        })
-                      : [];
-                    series.push({
-                      nameFormula: `${_snEsc}!$${colLetter(_gCol0 - 1)}$${rNum}`,
-                      valFormula: `${_snEsc}!$${colLetter(_gCol0)}$${rNum}:$${colLetter(_gCol0 + _nCatsM - 1)}$${rNum}`,
-                      sdFormulas: _mtSdTr,
-                      color: _mtColor
-                    });
+              // Build ONE combined grouped chart across all targets (X-axis = Targets, Series = Groups)
+              const _mt0 = _cmE.multiTargets[0];
+              const _mtBlk0 = _mt0 && Array.isArray(_mt0.blocks) ? _mt0.blocks[0] : null;
+              const _mtGroups = (_mtBlk0 && Array.isArray(_mtBlk0.groups) && _mtBlk0.groups.length) ? _mtBlk0.groups : allGroups(exp);
+              const _mtLabels = _cmE.multiTargets.map((mt, mi) => mt.targetLabel || (mt.blocks && mt.blocks[0] && mt.blocks[0].targetLabel) || `Target ${mi + 1}`);
+              const _mtRows = _mtGroups.map((g, gi) => {
+                const formulas = _cmE.multiTargets.map((mt) => {
+                  const blk = mt && Array.isArray(mt.blocks) ? mt.blocks[0] : null;
+                  if (!blk) return null;
+                  const _nRepB = Math.max(1, Number(blk.nRep) || 1);
+                  if (blk.transposed) {
+                    const _rawAvR = isStdMetric ? blk.stAvR : blk.nsAvR;
+                    const _dataStartR = isStdMetric ? blk.stDataStartR : blk.nsDataStartR;
+                    const _avR = (typeof _rawAvR === 'number') ? _rawAvR : (typeof _dataStartR === 'number' ? _dataStartR + _nRepB : null);
+                    const _colMap = blk.nsColByG || null;
+                    const _gc = (_colMap && _colMap[g] !== undefined)
+                      ? _colMap[g]
+                      : ((typeof blk.gCol0 === 'number' ? blk.gCol0 : (blk.sumCol0 + 1)) + gi);
+                    if (typeof _avR !== 'number' || typeof _gc !== 'number') return null;
+                    const _ev = toNum(evalCell(sheet, _avR, _gc, new Set(), _evCache));
+                    const _sdF = (_nRepB > 1 && typeof _dataStartR === 'number')
+                      ? `=IFERROR(STDEV(${cellAddr(_dataStartR, _gc)}:${cellAddr(_dataStartR + _nRepB - 1, _gc)}),0)`
+                      : '';
+                    return { f: `=${cellAddr(_avR, _gc)}`, v: Number.isFinite(_ev) ? _ev : null, sdF: _sdF };
+                  } else {
+                    const _rawAvC = isStdMetric ? blk.stAvCol : blk.nsAvCol;
+                    const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
+                    const _rowMap = isStdMetric ? blk.stRowByG : blk.nsRowByG;
+                    const _avC = (typeof _rawAvC === 'number') ? _rawAvC : (typeof blk.sumCol0 === 'number' ? blk.sumCol0 + 1 + _nRepB : null);
+                    const _rr = (_rowMap && _rowMap[g] !== undefined)
+                      ? _rowMap[g]
+                      : (typeof _hdrR === 'number' ? _hdrR + 1 + gi : null);
+                    if (typeof _avC !== 'number' || typeof _rr !== 'number') return null;
+                    const _ev = toNum(evalCell(sheet, _rr, _avC, new Set(), _evCache));
+                    const _sdF = (_nRepB > 1 && typeof blk.sumCol0 === 'number')
+                      ? `=IFERROR(STDEV(${cellAddr(_rr, blk.sumCol0 + 1)}:${cellAddr(_rr, blk.sumCol0 + _nRepB)}),0)`
+                      : '';
+                    return { f: `=${cellAddr(_rr, _avC)}`, v: Number.isFinite(_ev) ? _ev : null, sdF: _sdF };
                   }
-                } else {
-                  const _hdrR = isStdMetric ? blk.stdHdrR : blk.nonStdHdrR;
-                  const _sumC0 = blk.sumCol0;
-                  if (typeof _hdrR === 'number' && typeof _sumC0 === 'number') {
-                    const cL = colLetter(_sumC0);
-                    const valStartC = _sumC0 + 1;
-                    const avColIdx = isStdMetric
-                      ? (typeof blk.stAvCol === 'number' ? blk.stAvCol : (valStartC + _nSerM))
-                      : (typeof blk.nsAvCol === 'number' ? blk.nsAvCol : (valStartC + _nSerM));
-                    const vL = colLetter(avColIdx);
-                    catFormula = `${_snEsc}!$${cL}$${_hdrR + 2}:$${cL}$${_hdrR + 1 + _nCatsM}`;
-                    const _mtSdNt = _nSerM > 1
-                      ? Array.from({ length: _nCatsM }, (_, ci) => {
-                          const rStartL = colLetter(valStartC);
-                          const rEndL = colLetter(valStartC + _nSerM - 1);
-                          return `IFERROR(STDEV(${_snEsc}!$${rStartL}$${_hdrR + 2 + ci}:$${rEndL}$${_hdrR + 2 + ci}),0)`;
-                        })
-                      : [];
-                    series.push({
-                      nameFormula: `${_snEsc}!$${vL}$${_hdrR + 1}`,
-                      valFormula: `${_snEsc}!$${vL}$${_hdrR + 2}:$${vL}$${_hdrR + 1 + _nCatsM}`,
-                      sdFormulas: _mtSdNt,
-                      color: _mtColor
-                    });
-                  }
-                }
-                if (catFormula && series.length > 0) {
-                  _nativeChartSpecs.push({
-                    title: `${_mtLbl} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
-                    chartType: _resolvedChartType,
-                    catFormula,
-                    series
-                  });
-                }
-              });
+                });
+                return { group: g, formulas };
+              }).filter(r => r.formulas.some(Boolean));
+              if (_mtRows.length > 0 && _mtLabels.length > 1) {
+                _timeChartMatrix = {
+                  title: `${exp.title || cl || 'Expression'} (${isStdMetric ? 'Standard' : 'Non-Standard'} AV)`,
+                  chartType: _resolvedChartType,
+                  timeLabels: _mtLabels,
+                  rows: _mtRows,
+                  sheetNameEsc: _snEsc,
+                  headerLabel: 'Group / Target',
+                  isMultiTargetExp: true
+                };
+              }
             } else if (sheet.__chartRange && sheet.__chartRange.nCats > 0) {
               const cr = sheet.__chartRange;
               const _isTrans = !!(activeBlk && activeBlk.transposed);
@@ -14198,8 +14241,8 @@
                     if (_tMatrix) {
                       const _tmCols = 1 + _tMatrix.timeLabels.length;
                       const _tmRows = 1 + _tMatrix.rows.length;
-                      const _tmChRows = _isTimeOrProlif ? _physChartRows : _chartSpanRows;
-                      const _tmChCols = _isTimeOrProlif ? _calcPhysChartCols(_baseC, _tMatrix.timeLabels.length) : _chartSpanCols;
+                      const _tmChRows = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _physChartRows : _chartSpanRows;
+                      const _tmChCols = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _calcPhysChartCols(_baseC, _tMatrix.timeLabels.length) : _chartSpanCols;
                       const _sidePairW = _tmCols + 1 + _tmChCols;
                       const _sidePairH = Math.max(_tmRows, _tmChRows);
                       const _vertPairW = Math.max(_tmCols, _tmChCols);
@@ -14224,6 +14267,16 @@
                           _chartTopSpot = _findFreeSpot(_tmChRows + 1 + _tmRows, _vertPairW, _minFreeR, _baseC, _topCap);
                           _tmSpot = { r: _chartTopSpot.r + _tmChRows + 1, c: _chartTopSpot.c };
                         }
+                      } else if (_tMatrix.isMultiTargetExp) {
+                        // Place ONE combined Expression chart strictly below all data/summary tables,
+                        // with the compact Group/Target formula matrix directly beneath the chart
+                        let _mtDataMaxR = ref.e.r;
+                        _occ.forEach(k => {
+                          const _rr = Number(String(k).split(',')[0]);
+                          if (Number.isFinite(_rr) && _rr > _mtDataMaxR) _mtDataMaxR = _rr;
+                        });
+                        _chartTopSpot = { r: Math.max(_minFreeR, _mtDataMaxR + 2), c: _baseC };
+                        _tmSpot = { r: _chartTopSpot.r + _tmChRows + 1, c: _baseC };
                       } else if (_isRescueSheet) {
                         const _sideCap = Math.max(_dataRightCap, _baseC + _sidePairW - 1);
                         const _sideCand = _findFreeSpot(_sidePairH, _sidePairW, _minFreeR, _baseC, _sideCap);
@@ -14249,7 +14302,7 @@
                         if (numFmt) cell.numFmt = numFmt;
                       };
                       const _hdrCell0 = ews.getCell(_hdrRow1, _lblCol1);
-                      _hdrCell0.value = 'Group / Time';
+                      _hdrCell0.value = _tMatrix.headerLabel || 'Group / Time';
                       _styleTmCell(_hdrCell0, 'FFE0E7FF', true);
                       _tMatrix.timeLabels.forEach((tl, ti) => {
                         const c = ews.getCell(_hdrRow1, _lblCol1 + 1 + ti);
@@ -14284,7 +14337,7 @@
                         });
                       });
                       const _tmLblCol = ews.getColumn(_lblCol1);
-                      const _tmLblNeed = Math.max(8.5, ...['Group / Time', ..._tMatrix.rows.map(r => r.group)].map(s => String(s || '').length * 1.05 + 1.6));
+                      const _tmLblNeed = Math.max(8.5, ...[(_tMatrix.headerLabel || 'Group / Time'), ..._tMatrix.rows.map(r => r.group)].map(s => String(s || '').length * 1.05 + 1.6));
                       if (!_tmLblCol.width || _tmLblCol.width < _tmLblNeed) _tmLblCol.width = Number(_tmLblNeed.toFixed(1));
                       _tMatrix.timeLabels.forEach((tl, ti) => {
                         const _vc = ews.getColumn(_lblCol1 + 1 + ti);
@@ -14304,7 +14357,7 @@
                           : (_isRectFree(_directChartR, _tmSpot.c, _tmChRows, _tmChCols)
                             ? { r: _directChartR, c: _tmSpot.c }
                             : _findFreeSpot(_tmChRows, _tmChCols, _minFreeR, _baseC, _dataRightCap)));
-                      const _actualChCols = _isTimeOrProlif ? _calcPhysChartCols(_cSpot.c, _tMatrix.timeLabels.length) : _chartSpanCols;
+                      const _actualChCols = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _calcPhysChartCols(_cSpot.c, _tMatrix.timeLabels.length) : _chartSpanCols;
                       const _actualChRows = _tmChRows;
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
@@ -14631,6 +14684,11 @@
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
                       const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
                       _placeAlignedGrid(_r0, _minFreeC, _gridCols);
+                    } else if (_tMatrix && _tMatrix.isMultiTargetExp && _lastChartBox) {
+                      // Stack all target t-test tables VERTICALLY together in ONE aligned column right beside the combined chart
+                      const _tSideC = Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1);
+                      const _tStartR = Math.max(_minFreeR, _lastChartBox.r);
+                      _placeAlignedGrid(_tStartR, _tSideC, 1);
                     } else if (_nSpecs.length > 1 && statSectionsList.length > 1 && typeof _chartBandTopR === 'number' && _chartBandMaxBotR >= 0) {
                       // Horizontal side-by-side t-test layout directly below the chart band:
                       // - Never stack narrow 1-column tables vertically
@@ -17301,6 +17359,7 @@
           window._dataTabSessionLocked = true;
           updateDataTabLockUI();
         }
+        if (typeof _clearSavedDownloadDirOnLogout === 'function') _clearSavedDownloadDirOnLogout();
         fbAuth.signOut().then(() => {
           fbUser = null;
           updateLibraryAuthUI();
@@ -18454,6 +18513,7 @@
                 window._dataTabSessionLocked = true;
                 updateDataTabLockUI();
               }
+              if (typeof _clearSavedDownloadDirOnLogout === 'function') _clearSavedDownloadDirOnLogout();
               fbAuth.signOut().then(() => {
                 setAuthMsg(getAutoLogoutExpiredMsg(), true);
                 if (wasOnDataTab) showDataTabSessionExpiredModal();
@@ -18797,6 +18857,9 @@
         btnLogout.addEventListener('click', async () => {
           if (!fbAuth) return;
           try { localStorage.removeItem(LAST_ACTIVITY_KEY); } catch (_) {}
+          if (typeof _clearSavedDownloadDirOnLogout === 'function') {
+            await _clearSavedDownloadDirOnLogout(true);
+          }
           try { await fbAuth.signOut(); } catch (_) {}
           updateHeaderLogoutUI();
         });
@@ -19922,6 +19985,19 @@
         pick.title = trText('폴더 지정');
         pick.className = 'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition truncate max-w-[200px]';
         clr.classList.add('hidden');
+      }
+    }
+
+    async function _clearSavedDownloadDirOnLogout(notify = false) {
+      let hadSaved = false;
+      try {
+        const cur = await _getSavedDownloadDirHandle();
+        hadSaved = !!(cur && cur.name);
+        await _setSavedDownloadDirHandle(null);
+      } catch (_) {}
+      try { await _refreshDownloadDirUI(); } catch (_) {}
+      if (notify && hadSaved && typeof setAuthMsg === 'function') {
+        setAuthMsg(trText('로그아웃되어 다운로드 저장 폴더 지정이 해제되었습니다.'), false);
       }
     }
 
@@ -21063,7 +21139,221 @@
       }
     }
 
-    </script>
+    
+    // ===== Localized Custom Calendar Popover (ko / en / ja) =====
+    (function initLocalizedDatePicker() {
+      const CAL_I18N = {
+        ko: {
+          weekdays: ['일', '월', '화', '수', '목', '금', '토'],
+          months: ['1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월', '12월'],
+          yearFmt: y => `${y}년`,
+          dayTitle: (y, m, d) => `${y}년 ${m + 1}월 ${d}일`,
+          clear: '삭제',
+          today: '오늘',
+          monthFirst: false
+        },
+        en: {
+          weekdays: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+          months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+          yearFmt: y => `${y}`,
+          dayTitle: (y, m, d) => `${['January','February','March','April','May','June','July','August','September','October','November','December'][m]} ${d}, ${y}`,
+          clear: 'Clear',
+          today: 'Today',
+          monthFirst: true
+        },
+        ja: {
+          weekdays: ['日', '月', '火', '水', '木', '金', '土'],
+          months: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+          yearFmt: y => `${y}年`,
+          dayTitle: (y, m, d) => `${y}年 ${m + 1}月 ${d}日`,
+          clear: '削除',
+          today: '今日',
+          monthFirst: false
+        }
+      };
+
+      let pop = null;
+      let activeInput = null;
+      let viewY = new Date().getFullYear();
+      let viewM = new Date().getMonth();
+
+      const getLoc = () => {
+        const l = (typeof getUiLang === 'function' ? getUiLang() : (state && state.lang)) || 'ko';
+        return CAL_I18N[l] || CAL_I18N.ko;
+      };
+      const pad2 = n => String(n).padStart(2, '0');
+      const toISO = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+      const parseISO = (val) => {
+        const m = String(val || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return null;
+        return { y: Number(m[1]), m: Number(m[2]) - 1, d: Number(m[3]) };
+      };
+
+      function ensurePop() {
+        if (pop) return pop;
+        pop = document.createElement('div');
+        pop.id = 'lsCustomCalPopover';
+        pop.className = 'hidden';
+        pop.setAttribute('role', 'dialog');
+        pop.setAttribute('aria-modal', 'false');
+        document.body.appendChild(pop);
+        pop.addEventListener('mousedown', (e) => e.stopPropagation());
+        return pop;
+      }
+
+      function positionPop(inp) {
+        if (!pop || !inp) return;
+        const r = inp.getBoundingClientRect();
+        const pw = 268;
+        const ph = pop.offsetHeight || 295;
+        let left = r.left;
+        let top = r.bottom + 6;
+        if (left + pw > window.innerWidth - 8) left = Math.max(8, window.innerWidth - pw - 8);
+        if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 6);
+        pop.style.left = `${left}px`;
+        pop.style.top = `${top}px`;
+      }
+
+      function emitDateValue(inp, iso) {
+        inp.value = iso;
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+
+      function closePop() {
+        if (pop) pop.classList.add('hidden');
+        activeInput = null;
+      }
+
+      function renderPop() {
+        if (!activeInput) return;
+        const el = ensurePop();
+        const loc = getLoc();
+        const now = new Date();
+        const todayISO = toISO(now.getFullYear(), now.getMonth(), now.getDate());
+        const selISO = String(activeInput.value || '').trim();
+
+        const yOpts = [];
+        for (let y = viewY - 20; y <= viewY + 10; y++) {
+          yOpts.push(`<option value="${y}"${y === viewY ? ' selected' : ''}>${loc.yearFmt(y)}</option>`);
+        }
+        const mOpts = loc.months.map((nm, mi) =>
+          `<option value="${mi}"${mi === viewM ? ' selected' : ''}>${nm}</option>`
+        ).join('');
+        const selPair = loc.monthFirst
+          ? `<select data-lsc-m="1">${mOpts}</select><select data-lsc-y="1">${yOpts.join('')}</select>`
+          : `<select data-lsc-y="1">${yOpts.join('')}</select><select data-lsc-m="1">${mOpts}</select>`;
+
+        const dowHtml = loc.weekdays.map((w, i) =>
+          `<span class="${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</span>`
+        ).join('');
+
+        const firstDow = new Date(viewY, viewM, 1).getDay();
+        const daysInCur = new Date(viewY, viewM + 1, 0).getDate();
+        const daysInPrev = new Date(viewY, viewM, 0).getDate();
+        const cells = [];
+        for (let i = 0; i < firstDow; i++) {
+          const d = daysInPrev - firstDow + 1 + i;
+          const py = viewM === 0 ? viewY - 1 : viewY;
+          const pm = viewM === 0 ? 11 : viewM - 1;
+          const iso = toISO(py, pm, d);
+          cells.push(`<button type="button" class="lsc-day out${iso === selISO ? ' sel' : ''}" data-lsc-iso="${iso}" title="${loc.dayTitle(py, pm, d)}">${d}</button>`);
+        }
+        for (let d = 1; d <= daysInCur; d++) {
+          const iso = toISO(viewY, viewM, d);
+          const cls = `lsc-day${iso === todayISO ? ' today' : ''}${iso === selISO ? ' sel' : ''}`;
+          cells.push(`<button type="button" class="${cls}" data-lsc-iso="${iso}" title="${loc.dayTitle(viewY, viewM, d)}">${d}</button>`);
+        }
+        const rem = (7 - (cells.length % 7)) % 7;
+        for (let d = 1; d <= rem; d++) {
+          const ny = viewM === 11 ? viewY + 1 : viewY;
+          const nm = viewM === 11 ? 0 : viewM + 1;
+          const iso = toISO(ny, nm, d);
+          cells.push(`<button type="button" class="lsc-day out${iso === selISO ? ' sel' : ''}" data-lsc-iso="${iso}" title="${loc.dayTitle(ny, nm, d)}">${d}</button>`);
+        }
+
+        el.innerHTML = `
+          <div class="lsc-hdr">
+            <button type="button" class="lsc-nav" data-lsc-nav="-1" aria-label="${trText('이전 달')}">‹</button>
+            <div class="lsc-sel-wrap">${selPair}</div>
+            <button type="button" class="lsc-nav" data-lsc-nav="1" aria-label="${trText('다음 달')}">›</button>
+          </div>
+          <div class="lsc-dow">${dowHtml}</div>
+          <div class="lsc-grid">${cells.join('')}</div>
+          <div class="lsc-ftr">
+            <button type="button" class="lsc-act clr" data-lsc-clear="1">${loc.clear}</button>
+            <button type="button" class="lsc-act tod" data-lsc-today="1">${loc.today}</button>
+          </div>`;
+
+        el.querySelectorAll('[data-lsc-nav]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const delta = Number(btn.getAttribute('data-lsc-nav')) || 0;
+            viewM += delta;
+            if (viewM < 0) { viewM = 11; viewY -= 1; }
+            if (viewM > 11) { viewM = 0; viewY += 1; }
+            renderPop();
+          });
+        });
+        const ySel = el.querySelector('[data-lsc-y]');
+        if (ySel) ySel.addEventListener('change', () => { viewY = Number(ySel.value); renderPop(); });
+        const mSel = el.querySelector('[data-lsc-m]');
+        if (mSel) mSel.addEventListener('change', () => { viewM = Number(mSel.value); renderPop(); });
+        el.querySelectorAll('[data-lsc-iso]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (activeInput) emitDateValue(activeInput, btn.getAttribute('data-lsc-iso') || '');
+            closePop();
+          });
+        });
+        const clrBtn = el.querySelector('[data-lsc-clear]');
+        if (clrBtn) clrBtn.addEventListener('click', () => {
+          if (activeInput) emitDateValue(activeInput, '');
+          closePop();
+        });
+        const todBtn = el.querySelector('[data-lsc-today]');
+        if (todBtn) todBtn.addEventListener('click', () => {
+          if (activeInput) emitDateValue(activeInput, todayISO);
+          closePop();
+        });
+
+        el.classList.remove('hidden');
+        positionPop(activeInput);
+      }
+
+      function openFor(inp) {
+        activeInput = inp;
+        const p = parseISO(inp.value);
+        const now = new Date();
+        viewY = p ? p.y : now.getFullYear();
+        viewM = p ? p.m : now.getMonth();
+        renderPop();
+      }
+
+      window._lsRefreshCustomCal = () => {
+        if (activeInput && pop && !pop.classList.contains('hidden')) renderPop();
+      };
+
+      document.addEventListener('click', (e) => {
+        const tgt = e.target;
+        if (tgt && tgt.matches && tgt.matches('input[type="date"]')) {
+          e.preventDefault();
+          openFor(tgt);
+          return;
+        }
+        if (pop && !pop.classList.contains('hidden') && !pop.contains(tgt)) {
+          closePop();
+        }
+      }, true);
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && pop && !pop.classList.contains('hidden')) closePop();
+      });
+      window.addEventListener('resize', () => {
+        if (activeInput && pop && !pop.classList.contains('hidden')) positionPop(activeInput);
+      });
+      window.addEventListener('scroll', () => {
+        if (activeInput && pop && !pop.classList.contains('hidden')) positionPop(activeInput);
+      }, true);
+    })();
+</script>
 
 </body>
 </html>
