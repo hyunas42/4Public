@@ -14371,7 +14371,7 @@
                       } else if (_isMultiTargetPack) {
                         // Deterministic flush grid strictly below all tables (_mtTopR = _trueDataMaxR + 2)
                         // Never wraps early on sibling chart padding
-                        const _mtRightLim = Math.max(ref.e.c, _baseC + _spW * 2 - 1);
+                        const _mtRightLim = Math.max(ref.e.c, _baseC + _spW * Math.min(_nSpecs.length, 3) - 1);
                         if (_mtCurR === null) {
                           _mtCurR = _mtTopR;
                           _mtCurC = _baseC;
@@ -14631,18 +14631,16 @@
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
                       const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
                       _placeAlignedGrid(_r0, _minFreeC, _gridCols);
-                    } else if (_nSpecs.length > 1 && statSectionsList.length > 1 && typeof _chartBandTopR === 'number' && _chartBandMaxRightC >= 0) {
-                      // Deterministic, aligned t-test layout (no _isRectFree padding false rejections):
-                      // 1) If all t-test tables fit beside the chart band inside the sheet width, stack vertically 1 blank col right of charts
-                      // 2) Otherwise place strictly below the chart band (1 blank row gap) in a clean aligned 2-column grid
-                      const _mtMaxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
-                      const _sideC = Math.max(_minFreeC, _chartBandMaxRightC + 2);
-                      if (_sideC + _mtMaxStatW - 1 <= ref.e.c) {
-                        _placeAlignedGrid(_chartBandTopR, _sideC, 1);
-                      } else {
-                        const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
-                        _placeAlignedGrid(Math.max(_minFreeR, _chartBandMaxBotR + 2), _baseC, _gridCols);
-                      }
+                    } else if (_nSpecs.length > 1 && statSectionsList.length > 1 && typeof _chartBandTopR === 'number' && _chartBandMaxBotR >= 0) {
+                      // Horizontal side-by-side t-test layout directly below the chart band:
+                      // - Never stack narrow 1-column tables vertically
+                      // - Fit all tables in 1 row when <= 3 tables fit within sheet/chart width; otherwise balanced 2-col grid
+                      const _mtTotalW = statSectionsList.reduce((acc, sec) => acc + Math.max(2, Array.isArray(sec.headers) ? sec.headers.length : 4) + 1, 0) - 1;
+                      const _mtAvailW = Math.max(ref.e.c, _chartBandMaxRightC) - _baseC + 1;
+                      const _gridCols = (statSectionsList.length <= 3 && _mtTotalW <= _mtAvailW)
+                        ? statSectionsList.length
+                        : Math.min(2, statSectionsList.length);
+                      _placeAlignedGrid(Math.max(_minFreeR, _chartBandMaxBotR + 2), _baseC, _gridCols);
                     } else {
                       const _maxStatW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
                       const _statCapC = Math.max(_maxRightC, _dataRightCap, _baseC + _maxStatW - 1);
