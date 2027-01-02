@@ -14241,8 +14241,20 @@
                     if (_tMatrix) {
                       const _tmCols = 1 + _tMatrix.timeLabels.length;
                       const _tmRows = 1 + _tMatrix.rows.length;
+                      const _calcTightTmCols = (cStart0, nPts) => {
+                        const _cmW = Math.min(24, Math.max(6, Math.max(1, Number(nPts) || 3) * 3));
+                        let _acc = 0, _cnt = 0;
+                        while (_acc < _cmW && _cnt < 25) {
+                          const _wch = Number(ews.getColumn(cStart0 + _cnt + 1).width) || 8.43;
+                          _acc += Math.max(0.5, _wch * 0.195);
+                          _cnt++;
+                        }
+                        return Math.max(3, _cnt);
+                      };
                       const _tmChRows = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _physChartRows : _chartSpanRows;
-                      const _tmChCols = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _calcPhysChartCols(_baseC, _tMatrix.timeLabels.length) : _chartSpanCols;
+                      const _tmChCols = _tMatrix.isMultiTargetExp
+                        ? _calcTightTmCols(_baseC, _tMatrix.timeLabels.length)
+                        : (_isTimeOrProlif ? _calcPhysChartCols(_baseC, _tMatrix.timeLabels.length) : _chartSpanCols);
                       const _sidePairW = _tmCols + 1 + _tmChCols;
                       const _sidePairH = Math.max(_tmRows, _tmChRows);
                       const _vertPairW = Math.max(_tmCols, _tmChCols);
@@ -14268,15 +14280,39 @@
                           _tmSpot = { r: _chartTopSpot.r + _tmChRows + 1, c: _chartTopSpot.c };
                         }
                       } else if (_tMatrix.isMultiTargetExp) {
-                        // Place ONE combined Expression chart strictly below all data/summary tables,
-                        // with the compact Group/Target formula matrix directly beneath the chart
-                        let _mtDataMaxR = ref.e.r;
-                        _occ.forEach(k => {
-                          const _rr = Number(String(k).split(',')[0]);
-                          if (Number.isFinite(_rr) && _rr > _mtDataMaxR) _mtDataMaxR = _rr;
-                        });
-                        _chartTopSpot = { r: Math.max(_minFreeR, _mtDataMaxR + 2), c: _baseC };
-                        _tmSpot = { r: _chartTopSpot.r + _tmChRows + 1, c: _baseC };
+                        // Area-minimizing placement: tuck the single combined chart into the tightest open space
+                        // (e.g. directly under Raw data table while keeping the outer thick-frame area minimal),
+                        // and place the compact Group/Target matrix in the nearest free slot beside it.
+                        const _mtCapC = Math.max(ref.e.c, _baseC + _tmChCols - 1);
+                        _chartTopSpot = _findFreeSpot(_tmChRows, _tmChCols, _minFreeR, _baseC, _mtCapC);
+                        _markOcc(_chartTopSpot.r, _chartTopSpot.c, _tmChRows, _tmChCols);
+                        _maxBottomR = Math.max(_maxBottomR, _chartTopSpot.r + _tmChRows - 1);
+                        _maxRightC = Math.max(_maxRightC, _chartTopSpot.c + _tmChCols - 1);
+                        // Pick best free slot for compact Group/Target matrix (prefer right beside chart, vertically centered)
+                        const _tmNearCap = Math.max(_maxRightC, _chartTopSpot.c + _tmChCols + _tmCols);
+                        const _tmCandSide = {
+                          r: _chartTopSpot.r + Math.max(0, Math.floor((_tmChRows - _tmRows) / 2)),
+                          c: _chartTopSpot.c + _tmChCols + 1
+                        };
+                        const _tmCandFlush = {
+                          r: _chartTopSpot.r + Math.max(0, Math.floor((_tmChRows - _tmRows) / 2)),
+                          c: _chartTopSpot.c + _tmChCols
+                        };
+                        const _isRawFree = (r0, c0, h, w) => {
+                          for (let rr = r0; rr < r0 + h; rr++) {
+                            for (let cc = c0; cc < c0 + w; cc++) {
+                              if (_occ.has(`${rr},${cc}`)) return false;
+                            }
+                          }
+                          return true;
+                        };
+                        if (_tmCandSide.c + _tmCols - 1 <= ref.e.c && _isRectFree(_tmCandSide.r, _tmCandSide.c, _tmRows, _tmCols)) {
+                          _tmSpot = _tmCandSide;
+                        } else if (_tmCandFlush.c + _tmCols - 1 <= ref.e.c && _isRawFree(_tmCandFlush.r, _tmCandFlush.c, _tmRows, _tmCols)) {
+                          _tmSpot = _tmCandFlush;
+                        } else {
+                          _tmSpot = _findFreeSpot(_tmRows, _tmCols, _minFreeR, _baseC, _tmNearCap);
+                        }
                       } else if (_isRescueSheet) {
                         const _sideCap = Math.max(_dataRightCap, _baseC + _sidePairW - 1);
                         const _sideCand = _findFreeSpot(_sidePairH, _sidePairW, _minFreeR, _baseC, _sideCap);
@@ -14357,7 +14393,9 @@
                           : (_isRectFree(_directChartR, _tmSpot.c, _tmChRows, _tmChCols)
                             ? { r: _directChartR, c: _tmSpot.c }
                             : _findFreeSpot(_tmChRows, _tmChCols, _minFreeR, _baseC, _dataRightCap)));
-                      const _actualChCols = (_isTimeOrProlif || _tMatrix.isMultiTargetExp) ? _calcPhysChartCols(_cSpot.c, _tMatrix.timeLabels.length) : _chartSpanCols;
+                      const _actualChCols = _tMatrix.isMultiTargetExp
+                        ? _calcTightTmCols(_cSpot.c, _tMatrix.timeLabels.length)
+                        : (_isTimeOrProlif ? _calcPhysChartCols(_cSpot.c, _tMatrix.timeLabels.length) : _chartSpanCols);
                       const _actualChRows = _tmChRows;
                       chartMetaList.push({
                         sheetName: sws.__meta.sheetName || sName,
@@ -14684,11 +14722,14 @@
                       const _gridCols = statSectionsList.length >= 2 ? 2 : 1;
                       const _r0 = _firstFreeGridRow(ref.e.r + 1, _minFreeC, _gridCols);
                       _placeAlignedGrid(_r0, _minFreeC, _gridCols);
-                    } else if (_tMatrix && _tMatrix.isMultiTargetExp && _lastChartBox) {
-                      // Stack all target t-test tables VERTICALLY together in ONE aligned column right beside the combined chart
-                      const _tSideC = Math.max(_minFreeC, _lastChartBox.c + _lastChartBox.w + 1);
-                      const _tStartR = Math.max(_minFreeR, _lastChartBox.r);
-                      _placeAlignedGrid(_tStartR, _tSideC, 1);
+                    } else if (_tMatrix && _tMatrix.isMultiTargetExp) {
+                      // Keep all target t-test tables stacked VERTICALLY together as one aligned block,
+                      // tucked into whichever free space minimizes the outer thick-frame bounding-box area.
+                      const _blkW = Math.max(2, ...statSectionsList.map(sec => Array.isArray(sec.headers) ? sec.headers.length : 4));
+                      const _blkH = statSectionsList.reduce((acc, sec) => acc + (sec.title ? 1 : 0) + 1 + (Array.isArray(sec.rows) ? sec.rows.length : 0) + 1, 0) - 1;
+                      const _tCapC = Math.max(ref.e.c, _maxRightC, _baseC + _blkW - 1);
+                      const _tSpot = _findFreeSpot(_blkH, _blkW, _minFreeR, _baseC, _tCapC);
+                      _placeAlignedGrid(_tSpot.r, _tSpot.c, 1);
                     } else if (_nSpecs.length > 1 && statSectionsList.length > 1 && typeof _chartBandTopR === 'number' && _chartBandMaxBotR >= 0) {
                       // Horizontal side-by-side t-test layout directly below the chart band:
                       // - Never stack narrow 1-column tables vertically
@@ -18501,6 +18542,7 @@
         fbAuth.onAuthStateChanged(user => {
           fbAuthResolved = true;
           fbUser = user || null;
+          if (typeof _refreshDownloadDirUI === 'function') _refreshDownloadDirUI();
           if (fbUser) {
             autoLogoutSettings = loadAutoLogoutSettings(fbUser.uid);
             startIdleLogoutMonitor();
@@ -19932,12 +19974,25 @@
       });
     }
 
+    function _getActiveDownloadDirKey() {
+      // Scoped strictly per device (IndexedDB) AND per signed-in account (fbUser.uid)
+      if (typeof fbUser !== 'undefined' && fbUser && fbUser.uid) {
+        return `user_dir_${fbUser.uid}`;
+      }
+      if (typeof fbReady !== 'undefined' && fbReady && !(typeof fbLocalBypass !== 'undefined' && fbLocalBypass)) {
+        return null;
+      }
+      return _DL_DIR_KEY;
+    }
+
     async function _getSavedDownloadDirHandle() {
+      const key = _getActiveDownloadDirKey();
+      if (!key) return null;
       try {
         const db = await _openDlDirDb();
         return await new Promise((resolve) => {
           const tx = db.transaction(_DL_DIR_STORE, 'readonly');
-          const req = tx.objectStore(_DL_DIR_STORE).get(_DL_DIR_KEY);
+          const req = tx.objectStore(_DL_DIR_STORE).get(key);
           req.onsuccess = () => resolve(req.result || null);
           req.onerror = () => resolve(null);
         });
@@ -19947,18 +20002,20 @@
     }
 
     async function _setSavedDownloadDirHandle(handle) {
+      const key = _getActiveDownloadDirKey();
+      if (!key) return;
       const db = await _openDlDirDb();
       return new Promise((resolve, reject) => {
         const tx = db.transaction(_DL_DIR_STORE, 'readwrite');
         const store = tx.objectStore(_DL_DIR_STORE);
-        if (handle) store.put(handle, _DL_DIR_KEY);
-        else store.delete(_DL_DIR_KEY);
+        if (handle) store.put(handle, key);
+        else store.delete(key);
         tx.oncomplete = () => resolve();
         tx.onerror = () => reject(tx.error || new Error('IDB_WRITE_ERROR'));
       });
     }
 
-    async function _refreshDownloadDirUI() {
+    async function _refreshDownloadDirUI(forceCleared = false) {
       const clr = document.getElementById('btnClearDownloadDir');
       const pick = document.getElementById('btnPickDownloadDir');
       const note = document.getElementById('lblSettingDownloadDirNote');
@@ -19974,7 +20031,7 @@
       }
       pick.disabled = false;
       pick.classList.remove('opacity-50', 'cursor-not-allowed');
-      const handle = await _getSavedDownloadDirHandle();
+      const handle = forceCleared ? null : await _getSavedDownloadDirHandle();
       if (handle && handle.name) {
         pick.textContent = handle.name;
         pick.title = trText('클릭하여 다른 폴더 지정');
@@ -19993,9 +20050,8 @@
       try {
         const cur = await _getSavedDownloadDirHandle();
         hadSaved = !!(cur && cur.name);
-        await _setSavedDownloadDirHandle(null);
       } catch (_) {}
-      try { await _refreshDownloadDirUI(); } catch (_) {}
+      try { await _refreshDownloadDirUI(true); } catch (_) {}
       if (notify && hadSaved && typeof setAuthMsg === 'function') {
         setAuthMsg(trText('로그아웃되어 다운로드 저장 폴더 지정이 해제되었습니다.'), false);
       }
